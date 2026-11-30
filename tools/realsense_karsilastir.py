@@ -11,6 +11,7 @@ import base64
 import json
 import math
 import os
+import subprocess
 import sys
 import urllib.request
 
@@ -34,21 +35,36 @@ DEVICE = "mps" if torch.backends.mps.is_available() else "cpu"
 def theta_kare_cek(host):
     """Jetson MJPEG akisindan anlik tek Theta S JPEG karesi ceker."""
     req = urllib.request.Request(f"http://{host}:8080/goruntu.mjpg?fps=15")
-    with urllib.request.urlopen(req, timeout=5.0) as resp:
+    with urllib.request.urlopen(req, timeout=8.0) as resp:
         buf = b""
-        while len(buf) < 400000:
-            buf += resp.read(16384)
+        while len(buf) < 2000000:
+            ch = resp.read(32768)
+            if not ch:
+                break
+            buf += ch
             s = buf.find(b"\xff\xd8")
             if s != -1:
                 e = buf.find(b"\xff\xd9", s + 2)
                 if e != -1:
-                    return cv2.imdecode(np.frombuffer(buf[s:e + 2], np.uint8), cv2.IMREAD_COLOR)
+                    im = cv2.imdecode(np.frombuffer(buf[s:e + 2], np.uint8), cv2.IMREAD_COLOR)
+                    if im is not None:
+                        return im
     raise RuntimeError("Theta S karesi alinamadi")
 
 
 def realsense_paket_cek(host):
-    with urllib.request.urlopen(f"http://{host}:8082/api/rs/paket", timeout=5.0) as r:
-        d = json.loads(r.read().decode("utf-8"))
+    """Once dogrudan :8082 dener; EDUROAM port 8082'yi keserse SSH uzerinden Jetson 127.0.0.1:8082'den alir."""
+    raw = None
+    try:
+        with urllib.request.urlopen(f"http://{host}:8082/api/rs/paket", timeout=2.5) as r:
+            raw = r.read().decode("utf-8")
+    except Exception:
+        raw = subprocess.check_output(
+            ["ssh", "-o", "ConnectTimeout=5", "jetson",
+             "python3 -c 'import urllib.request; print(urllib.request.urlopen(\"http://127.0.0.1:8082/api/rs/paket\", timeout=10).read().decode())'"],
+            timeout=15.0,
+        ).decode("utf-8")
+    d = json.loads(raw)
     dep_png = base64.b64decode(d["depth_png_b64"])
     dep_mm = cv2.imdecode(np.frombuffer(dep_png, np.uint8), cv2.IMREAD_UNCHANGED)
     rgb = None
@@ -95,13 +111,6 @@ def main():
         cv2.imwrite(os.path.join(OUT_DIR, "rs_rgb.jpg"), rs_rgb)
 
     CW, CH = 256, 256
-    kam = teta.SanalKamera(0.0, 90.0, CW, CH, -7.0)
-    th_on = cv2.remap(theta_bgr, kam._m1, kam._m2, cv2.INTER_LINEAR)
-    v, u = np.mgrid[0:CH, 0:CW]
-    a_ = (u + 0.5 - kam.cx) / kam.f
-    b_ = (v + 0.5 - kam.cy) / kam.f
-    isin = (np.stack([a_, b_, np.ones_like(a_)], -1).reshape(-1, 3) @ kam.R.T).reshape(CH, CW, 3).astype(np.float32)
-
     # DAv2 + XFeat yukle
     d_model = AutoModelForDepthEstimation.from_pretrained("depth-anything/Depth-Anything-V2-Small-hf").to(DEVICE).eval()
     im_mean = torch.tensor([0.485, 0.456, 0.406], device=DEVICE).view(1, 3, 1, 1)
@@ -109,6 +118,38 @@ def main():
     xf = torch.hub.load("verlab/accelerated_features", "XFeat", pretrained=True, top_k=512, trust_repo=True, verbose=False)
     xf.dev = torch.device(DEVICE)
     xf.net = xf.net.to(DEVICE).eval()
+
+    # RealSense hangi yone bakiyorsa 4 Theta yuzu (-90, 0, 90, 180) arasindan otomatik bul!
+    en_iyi_yaw = 0.0
+    if rs_rgb is not None:
+        rs_sm = cv2.resize(rs_rgb, (320, 240), interpolation=cv2.INTER_AREA)
+        with torch.no_grad():
+            t_rs = torch.from_numpy(cv2.cvtColor(rs_sm, cv2.COLOR_BGR2RGB)[None]).to(DEVICE, dtype=torch.float32).permute(0, 3, 1, 2) / 255.0
+            o_rs = xf.detectAndCompute(t_rs, top_k=512)[0]
+        d1_rs = o_rs["descriptors"].cpu().numpy()
+        en_cok = -1
+        for yv in (-90.0, 0.0, 90.0, 180.0):
+            kv = teta.SanalKamera(yv, 90.0, CW, CH, -7.0)
+            imv = cv2.remap(theta_bgr, kv._m1, kv._m2, cv2.INTER_LINEAR)
+            with torch.no_grad():
+                t_th = torch.from_numpy(cv2.cvtColor(imv, cv2.COLOR_BGR2RGB)[None]).to(DEVICE, dtype=torch.float32).permute(0, 3, 1, 2) / 255.0
+                o_th = xf.detectAndCompute(t_th, top_k=512)[0]
+            d0_th = o_th["descriptors"].cpu().numpy()
+            sim = d0_th @ d1_rs.T
+            i1 = sim.argmax(axis=1); i2 = sim.argmax(axis=0)
+            n_m = int(((i2[i1] == np.arange(len(i1))) & (sim[np.arange(len(i1)), i1] > 0.78)).sum())
+            print(f"  Yon tarama yaw={yv:+5.0f}°: {n_m} eslesme")
+            if n_m > en_cok:
+                en_cok = n_m
+                en_iyi_yaw = yv
+        print(f"RealSense otomatik eslesen Theta yonu: {en_iyi_yaw:+.0f}° ({en_cok} eslesme)")
+
+    kam = teta.SanalKamera(en_iyi_yaw, 90.0, CW, CH, -7.0)
+    th_on = cv2.remap(theta_bgr, kam._m1, kam._m2, cv2.INTER_LINEAR)
+    v, u = np.mgrid[0:CH, 0:CW]
+    a_ = (u + 0.5 - kam.cx) / kam.f
+    b_ = (v + 0.5 - kam.cy) / kam.f
+    isin = (np.stack([a_, b_, np.ones_like(a_)], -1).reshape(-1, 3) @ kam.R.T).reshape(CH, CW, 3).astype(np.float32)
 
     with torch.no_grad():
         arr = cv2.cvtColor(cv2.resize(th_on, (252, 252), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)[None]
