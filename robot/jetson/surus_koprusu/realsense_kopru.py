@@ -53,16 +53,19 @@ def realsense_dugumleri_bul():
 
 
 def _v4l2_son_kare(dev, pixfmt, n_kare=4):
-    """v4l2-ctl --stream-mmap ile n_kare cekip isinmis son kareyi ham byte olarak doner."""
+    """v4l2-ctl --stream-mmap ile /dev/shm (RAM) uzerine temiz raw kare yazar (stdout 1-byte kayma olmaz!)."""
+    yol = "/dev/shm/rs_%s.raw" % pixfmt.strip()
     cmd = [
         "v4l2-ctl", "-d", dev,
         "--set-fmt-video=width=%d,height=%d,pixelformat=%s" % (W, H, pixfmt),
         "--set-parm=15",
         "--stream-mmap",
         "--stream-count=%d" % n_kare,
-        "--stream-to=-",
+        "--stream-to=%s" % yol,
     ]
-    raw = subprocess.check_output(cmd, stderr=subprocess.DEVNULL, timeout=5.0)
+    subprocess.check_call(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=6.0)
+    with open(yol, "rb") as f:
+        raw = f.read()
     if len(raw) < FRAME_BYTES:
         raise RuntimeError("Eksik V4L2 karesi: %d byte" % len(raw))
     return raw[-FRAME_BYTES:]
