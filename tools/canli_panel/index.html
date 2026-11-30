@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ARobot — Canlı Harita, Derinlik, 2D Radar & 3B Oda</title>
+<title>ARobot — Canlı Harita, Sürüş, Derinlik & Otonom Keşif</title>
 <style>
   :root {
     --bg:#0b0e13; --surface:#121720; --surface2:#18202c; --border:#242e3e;
@@ -14,15 +14,15 @@
   body {
     margin:0; background:var(--bg); color:var(--text);
     font:14px/1.45 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
-    padding:16px 20px; max-width:1440px; margin-inline:auto;
+    padding:14px 18px; max-width:1460px; margin-inline:auto;
   }
-  header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
   .brand { display:flex; align-items:baseline; gap:10px; }
   .brand h1 { margin:0; font-size:18px; font-weight:650; letter-spacing:-.2px; }
   .brand span { font-size:12px; color:var(--muted); }
-  .pills { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .pills { display:flex; gap:7px; flex-wrap:wrap; align-items:center; }
   .pill {
-    padding:5px 11px; border-radius:999px; font-size:12px; font-weight:600;
+    padding:5px 10px; border-radius:999px; font-size:12px; font-weight:600;
     background:var(--surface2); border:1px solid var(--border); color:var(--text);
     font-variant-numeric:tabular-nums;
   }
@@ -31,28 +31,41 @@
   .pill.bad { background:rgba(248,113,113,.16); color:var(--red); border-color:rgba(248,113,113,.4); }
   .btn {
     background:var(--surface2); border:1px solid var(--border); color:var(--text);
-    padding:6px 12px; border-radius:9px; font-size:12px; font-weight:600; cursor:pointer; transition:.15s;
+    padding:6px 11px; border-radius:9px; font-size:12px; font-weight:600; cursor:pointer; transition:.15s;
   }
   .btn:hover { border-color:var(--accent); }
   .btn.rec { display:inline-flex; align-items:center; gap:6px; border-color:rgba(248,113,113,.45); }
   .btn.rec i { width:8px; height:8px; border-radius:50%; background:var(--red); display:inline-block; }
   .btn.rec.aktif { background:rgba(248,113,113,.22); color:#ffd2cc; border-color:var(--red); }
   .btn.rec.aktif i { border-radius:2px; animation:nabiz 1s infinite; }
+  .btn.oto { border-color:rgba(167,139,250,.45); color:var(--purple); }
+  .btn.oto.aktif { background:rgba(167,139,250,.24); border-color:var(--purple); color:#ede9fe; box-shadow:0 0 12px rgba(167,139,250,.28); }
+  .btn.stop { background:rgba(248,113,113,.16); border-color:rgba(248,113,113,.5); color:#fecaca; }
   @keyframes nabiz { 0%,100%{opacity:1} 50%{opacity:.3} }
 
-  .main { display:grid; grid-template-columns:1.18fr 1fr; gap:16px; }
+  /* Canlı yönlendirme şeridi */
+  .guide-bar {
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    background:linear-gradient(90deg, rgba(56,189,248,.10), rgba(167,139,250,.10));
+    border:1px solid rgba(56,189,248,.32); border-radius:12px; padding:9px 14px; margin-bottom:12px;
+  }
+  .guide-bar.engel { background:rgba(248,113,113,.14); border-color:rgba(248,113,113,.5); }
+  .guide-txt { font-size:14px; font-weight:700; color:var(--text); letter-spacing:.01em; }
+  .guide-sub { font-size:12px; color:var(--muted); }
+
+  .main { display:grid; grid-template-columns:1.18fr 1fr; gap:14px; }
   @media (max-width:980px) { .main { grid-template-columns:1fr; } }
   .panel {
     background:var(--surface); border:1px solid var(--border);
-    border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:10px;
+    border-radius:14px; padding:13px; display:flex; flex-direction:column; gap:10px;
   }
   .panel-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
   .panel-title { font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; }
 
   .tabs { display:flex; flex-wrap:wrap; gap:4px; background:var(--bg); padding:3px; border-radius:9px; border:1px solid var(--border); }
   .tab {
-    border:0; background:transparent; color:var(--muted); padding:5px 9px;
-    border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; transition:.15s;
+    border:0; background:transparent; color:var(--muted); padding:5px 8px;
+    border-radius:7px; font-size:11.5px; font-weight:600; cursor:pointer; transition:.15s;
   }
   .tab:hover { color:var(--text); }
   .tab.active { background:var(--surface2); color:var(--accent); box-shadow:inset 0 0 0 1px rgba(56,189,248,.35); }
@@ -80,7 +93,7 @@
   .zbtn:hover { border-color:var(--accent); }
 
   .map-wrap {
-    position:relative; width:100%; aspect-ratio:1/1; max-height:520px; background:#060a0f;
+    position:relative; width:100%; aspect-ratio:1/1; max-height:500px; background:#060a0f;
     border-radius:10px; overflow:hidden; border:1px solid var(--border);
   }
   .map-wrap canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
@@ -90,11 +103,32 @@
   .legend span { display:inline-flex; align-items:center; gap:5px; }
   .legend i { width:9px; height:9px; border-radius:2px; display:inline-block; }
 
-  .metrics { display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; margin-top:14px; }
+  /* Sürüş + Metrikler Alt Bar */
+  .bottom-grid { display:grid; grid-template-columns:320px 1fr; gap:14px; margin-top:12px; align-items:stretch; }
+  @media (max-width:980px) { .bottom-grid { grid-template-columns:1fr; } }
+  .drive-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:12px 14px;
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+  }
+  .dpad { display:grid; grid-template-columns:repeat(3, 42px); grid-template-rows:repeat(2, 42px); gap:5px; }
+  .dpad button {
+    background:var(--surface2); border:1px solid var(--border); border-radius:9px; color:var(--text);
+    font-size:16px; font-weight:700; cursor:pointer; user-select:none; touch-action:none;
+  }
+  .dpad button.basili { background:var(--accent); color:#07101c; border-color:var(--accent); }
+  .dpad .u { grid-column:2; grid-row:1; }
+  .dpad .l { grid-column:1; grid-row:2; }
+  .dpad .d { grid-column:2; grid-row:2; }
+  .dpad .r { grid-column:3; grid-row:2; }
+  .drive-meta { flex:1; display:flex; flex-direction:column; gap:8px; }
+  .drive-meta label { font-size:11px; color:var(--muted); display:flex; justify-content:space-between; }
+  .drive-meta input[type=range] { width:100%; accent-color:var(--accent); }
+
+  .metrics { display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; }
   @media (max-width:1100px) { .metrics { grid-template-columns:repeat(3, 1fr); } }
-  .mcard { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:11px 13px; }
+  .mcard { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 12px; }
   .mcard .k { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; }
-  .mcard .v { font-size:18px; font-weight:700; margin:4px 0 2px; font-variant-numeric:tabular-nums; }
+  .mcard .v { font-size:17px; font-weight:700; margin:4px 0 2px; font-variant-numeric:tabular-nums; }
   .mcard .s { font-size:11px; color:var(--muted); }
 </style>
 </head>
@@ -102,18 +136,28 @@
 <header>
   <div class="brand">
     <h1>ARobot · Canlı Panel</h1>
-    <span>DAv2 + XFeat + BEV Zemin + 2D Radar + 3B WebGL Oda</span>
+    <span>Modeller bu Mac'te (MPS) · Sürüş UDP 8081</span>
   </div>
   <div class="pills">
     <span id="pLive" class="pill warn">Kamera bekleniyor…</span>
     <span id="pBlur" class="pill">—</span>
     <span id="pBrake" class="pill ok">YOL AÇIK</span>
     <span id="pAr" class="pill">ArUco: yok</span>
-    <button class="btn" id="btnAr" style="color:var(--accent)">✦ AR Kutusu: AÇIK</button>
+    <button class="btn oto" id="btnOto" title="Frontier otonom haritalama (Space anında durdurur)">🤖 Otonom Keşif</button>
+    <button class="btn stop" id="btnStop" title="Acil Dur (Space)">■ DUR</button>
+    <button class="btn" id="btnAr" style="color:var(--accent)">✦ AR: AÇIK</button>
     <button class="btn" id="btnReset">↺ Sıfırla</button>
     <button class="btn rec" id="btnRec"><i></i><span>15 FPS Kayıt</span></button>
   </div>
 </header>
+
+<div class="guide-bar" id="guideBar">
+  <div>
+    <div class="guide-txt" id="guideTxt">🧭 Keşif önerisi hesaplanıyor…</div>
+    <div class="guide-sub" id="guideSub">Kamera uzağı bulanık gördüğü / haritalanmamış yönü otomatik önerir · WASD veya ok tuşlarıyla sürebilirsin</div>
+  </div>
+  <span class="pill" id="pOtoState">Mod: Manuel</span>
+</div>
 
 <div class="main">
   <section class="panel">
@@ -133,7 +177,7 @@
     <div class="viewer" id="viewerBox">
       <div id="bekle">
         <b>Ricoh Theta S canlı görüntüsü bekleniyor…</b>
-        <span>Kamerayı USB canlı (LIVE) modda açtığın an harita ve 3B oda otomatik başlayacak.<br>Jetson durumu altta canlı takip ediliyor.</span>
+        <span>Kamerayı USB canlı (LIVE) modda açtığın an harita ve 3B oda otomatik başlayacak.</span>
       </div>
       <div class="viewer-inner" id="viewerInner">
         <img id="img" alt="">
@@ -147,7 +191,7 @@
     </div>
     <div class="legend">
       <span><i style="background:#34d399"></i>Açık zemin</span>
-      <span><i style="background:#f87171"></i>2,8–26 cm engel</span>
+      <span><i style="background:#f87171"></i>2,5–26 cm engel (profiller dahil)</span>
       <span><i style="background:#60a5fa"></i>26 cm+ üst</span>
       <span><i style="background:#5c2449"></i>Dinamik &lt;50 cm gövde/anten</span>
     </div>
@@ -176,24 +220,40 @@
       <span><i style="background:#34d399"></i>Açık zemin / Radar</span>
       <span><i style="background:#f87171"></i>Engel / Duvar</span>
       <span><i style="background:#38bdf8"></i>Robot izi</span>
+      <span><i style="background:#a78bfa"></i>Keşif hedefi</span>
       <span><i style="background:#fbbf24"></i>ArUco</span>
-      <span><i style="background:#22d3ee"></i>AR Kutusu (Haritaya tıkla taşı!)</span>
     </div>
   </section>
 </div>
 
-<div class="metrics">
-  <div class="mcard"><div class="k">En Yakın Engel</div><div class="v" id="mDist">-</div><div class="s">Fren &lt;55cm · Yavaş &lt;80cm</div></div>
-  <div class="mcard"><div class="k">Bulanıklık Kapısı</div><div class="v" id="mBlur">-</div><div class="s" id="mBlurSub">-</div></div>
-  <div class="mcard"><div class="k">Konum (BEV+XFeat)</div><div class="v" id="mXf">-</div><div class="s" id="mXfSub">-</div></div>
-  <div class="mcard"><div class="k">DINOv2 Hafıza</div><div class="v" id="mDino">-</div><div class="s">360° oda benzerliği</div></div>
-  <div class="mcard"><div class="k">Canlı Hız / Jetson</div><div class="v" id="mFps">-</div><div class="s" id="mJetson">-</div></div>
-  <div class="mcard"><div class="k">Sıradaki Keşif</div><div class="v" id="mFront">-</div><div class="s" id="mFrontSub">Frontier hedefi</div></div>
+<div class="bottom-grid">
+  <div class="drive-card">
+    <div class="dpad" id="dpad">
+      <button class="u" data-k="w" title="İleri (W / ↑)">▲</button>
+      <button class="l" data-k="a" title="Sol (A / ←)">◀</button>
+      <button class="d" data-k="s" title="Geri (S / ↓)">▼</button>
+      <button class="r" data-k="d" title="Sağ (D / →)">▶</button>
+    </div>
+    <div class="drive-meta">
+      <label><span>SÜRÜŞ GÜCÜ (WASD / Ok)</span><b id="lblGuc">50%</b></label>
+      <input type="range" id="rngGuc" min="30" max="90" step="5" value="50">
+      <div style="font-size:11px;color:var(--muted)">Space = Acil Dur · Tuşa basınca otonom kapanır</div>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="mcard"><div class="k">En Yakın Engel</div><div class="v" id="mDist">-</div><div class="s">Fren &lt;55cm · Yavaş &lt;80cm</div></div>
+    <div class="mcard"><div class="k">Bulanıklık</div><div class="v" id="mBlur">-</div><div class="s" id="mBlurSub">-</div></div>
+    <div class="mcard"><div class="k">Konum / Ölçek</div><div class="v" id="mXf">-</div><div class="s" id="mXfSub">-</div></div>
+    <div class="mcard"><div class="k">DINOv2 Hafıza</div><div class="v" id="mDino">-</div><div class="s">360° oda benzerliği</div></div>
+    <div class="mcard"><div class="k">Mac MPS / Jetson</div><div class="v" id="mFps">-</div><div class="s" id="mJetson">-</div></div>
+    <div class="mcard"><div class="k">Keşif Hedefi</div><div class="v" id="mFront">-</div><div class="s" id="mFrontSub">Frontier</div></div>
+  </div>
 </div>
 
 <script>
 let STATE = null, layer = 'floor', mapMode = '2d', arOn = true, arObj = { x: 0.0, z: 1.0 };
-let radarAngle = 0, loadedMeshVer = -1, kayitAktif = false;
+let radarAngle = 0, loadedMeshVer = -1, kayitAktif = false, otonomAktif = false;
 let vz = 1, vx = 0, vy = 0, vDrag = false, vLx = 0, vLy = 0;
 let mz = 1, mox = 0, moy = 0, mDrag = false, mMoved = false, mLx = 0, mLy = 0;
 let cam3Mode = 'fps', fpsYaw = 0, fpsPitch = 0.06, camYaw = 2.65, camPitch = 0.65, camDist = 5.2, cDrag = false, cLx = 0, cLy = 0;
@@ -205,7 +265,65 @@ const cv = $('map'), ctx = cv.getContext('2d');
 const cvGl = $('map3dgl'), cv3 = $('map3d'), ctx3 = cv3.getContext('2d');
 const H_KAM = 0.18, PITCH = -7.0 * Math.PI / 180;
 
-// WebGL 3B Mesh
+// --- Sürüş mekaniği (WASD + Ok tuşları + D-pad -> Mac sunucu -> Jetson UDP 8081)
+const tus = { w:false, s:false, a:false, d:false };
+function tusGuncelleUI() {
+  document.querySelectorAll('#dpad button').forEach(b => b.classList.toggle('basili', !!tus[b.dataset.k]));
+}
+const KEY_MAP = { KeyW:'w', ArrowUp:'w', KeyS:'s', ArrowDown:'s', KeyA:'a', ArrowLeft:'a', KeyD:'d', ArrowRight:'d' };
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); tus.w=tus.s=tus.a=tus.d=false; tusGuncelleUI(); fetch('/api/dur', {method:'POST'}); return; }
+  const k = KEY_MAP[e.code];
+  if (k) { e.preventDefault(); if (!tus[k]) { tus[k] = true; tusGuncelleUI(); surGonder(); } }
+});
+window.addEventListener('keyup', e => {
+  const k = KEY_MAP[e.code];
+  if (k) { tus[k] = false; tusGuncelleUI(); surGonder(); }
+});
+window.addEventListener('blur', () => { tus.w=tus.s=tus.a=tus.d=false; tusGuncelleUI(); });
+
+document.querySelectorAll('#dpad button').forEach(btn => {
+  const k = btn.dataset.k;
+  const bas = (e) => { e.preventDefault(); tus[k] = true; tusGuncelleUI(); surGonder(); };
+  const birak = () => { if (tus[k]) { tus[k] = false; tusGuncelleUI(); surGonder(); } };
+  btn.addEventListener('pointerdown', bas);
+  btn.addEventListener('pointerup', birak);
+  btn.addEventListener('pointerleave', birak);
+  btn.addEventListener('pointercancel', birak);
+});
+$('rngGuc').oninput = () => $('lblGuc').textContent = $('rngGuc').value + '%';
+
+let sonSur = '0,0';
+function surGonder() {
+  const f = (tus.w ? 1 : 0) - (tus.s ? 1 : 0);
+  const t = (tus.d ? 1 : 0) - (tus.a ? 1 : 0);
+  const guc = Number($('rngGuc').value) / 100;
+  let sol = 0, sag = 0;
+  if (f !== 0 && t !== 0) {
+    const o = Math.sign(f) * Math.max(Math.abs(f), 0.7);
+    const ic = -0.25 * o;
+    [sol, sag] = t > 0 ? [o, ic] : [ic, o];
+  } else if (t !== 0) {
+    [sol, sag] = [t * 0.85, -t * 0.85];
+  } else {
+    [sol, sag] = [f, f];
+  }
+  sol = Math.round(sol * guc * 255);
+  sag = Math.round(sag * guc * 255);
+  const k = sol + ',' + sag;
+  if (sol !== 0 || sag !== 0 || sonSur !== '0,0') {
+    sonSur = k;
+    fetch('/api/sur', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({sol, sag}) }).catch(()=>{});
+  }
+}
+setInterval(() => { if (tus.w || tus.s || tus.a || tus.d) surGonder(); }, 80);
+
+$('btnStop').onclick = () => { tus.w=tus.s=tus.a=tus.d=false; tusGuncelleUI(); fetch('/api/dur', {method:'POST'}); };
+$('btnOto').onclick = async () => {
+  await fetch('/api/otonom', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ acik: !otonomAktif }) });
+};
+
+// --- WebGL 3B Mesh
 let gl = null, glProg = null, glBuf = null, glVertCount = 0;
 function initWebGL(floatData) {
   if (!gl) {
@@ -296,14 +414,35 @@ function drawArCubeInRect(k, faceYawDeg, rx, ry, rw, rh) {
   arCtx.restore();
 }
 
+function drawGuidanceArrow(k) {
+  if (!k || !k.oneri || k.oneri.yon == null) return;
+  const yon = k.oneri.yon;
+  const isEngel = k.oneri.tur === 'engel';
+  // Ön kamera görünümünde üst ortada yönlendirme oku çiz
+  const cx = arCv.width / 2, cy = 44;
+  arCtx.save();
+  arCtx.translate(cx, cy);
+  const clampA = Math.max(-1.25, Math.min(1.25, yon * Math.PI / 180));
+  arCtx.rotate(clampA);
+  arCtx.fillStyle = isEngel ? 'rgba(248,113,113,0.92)' : 'rgba(167,139,250,0.92)';
+  arCtx.strokeStyle = '#0b0e13'; arCtx.lineWidth = 2;
+  arCtx.beginPath();
+  arCtx.moveTo(0, -20); arCtx.lineTo(14, 12); arCtx.lineTo(0, 5); arCtx.lineTo(-14, 12); arCtx.closePath();
+  arCtx.fill(); arCtx.stroke();
+  arCtx.restore();
+}
+
 function drawArOverlay(k) {
   arCtx.clearRect(0, 0, arCv.width, arCv.height);
-  if (!arOn || !k || !k.bagli || layer === 'pan' || layer === 'bev') return;
-  if (layer === 'floor' || layer === 'raw' || layer === 'depth') drawArCubeInRect(k, 0, 0, 0, arCv.width, arCv.height);
-  else {
-    const sh = arCv.width * (200/1024), sy = (arCv.height - sh)/2, tw = arCv.width/4;
-    [-90, 0, 90, 180].forEach((vy, i) => drawArCubeInRect(k, vy, i*tw, sy, tw, sh));
+  if (!k || !k.bagli) return;
+  if (arOn && layer !== 'pan' && layer !== 'bev') {
+    if (layer === 'floor' || layer === 'raw' || layer === 'depth') drawArCubeInRect(k, 0, 0, 0, arCv.width, arCv.height);
+    else {
+      const sh = arCv.width * (200/1024), sy = (arCv.height - sh)/2, tw = arCv.width/4;
+      [-90, 0, 90, 180].forEach((vy, i) => drawArCubeInRect(k, vy, i*tw, sy, tw, sh));
+    }
   }
+  if (layer === 'floor' || layer === 'raw' || layer === 'depth') drawGuidanceArrow(k);
 }
 
 function drawMap(k) {
@@ -385,7 +524,6 @@ function drawMap(k) {
   ctx.fill(); ctx.restore();
 }
 
-// Zoom / pan / etkileşimler
 function applyViewerTransform() { vIn.style.transform = `translate(${vx}px,${vy}px) scale(${vz})`; $('vZoomRst').textContent = vz.toFixed(1)+'×'; }
 vBox.addEventListener('wheel', e => { e.preventDefault(); vz = Math.max(1, Math.min(5, vz*(e.deltaY<0?1.15:0.87))); if(vz===1){vx=vy=0;} applyViewerTransform(); }, {passive:false});
 vBox.addEventListener('mousedown', e => { if(e.target.closest('.zbtn')) return; vDrag=true; vLx=e.clientX; vLy=e.clientY; });
@@ -397,7 +535,7 @@ cv.addEventListener('click', e => {
   const px = (e.clientX - rect.left)*(cv.width/rect.width), py = (e.clientY - rect.top)*(cv.height/rect.height);
   const scale = 76*mz, cx = cv.width/2 - (STATE.x||0)*scale + mox, cy = cv.height/2 + (STATE.z||0)*scale + moy;
   arObj = { x: (px - cx)/scale, z: (cy - py)/scale }; arOn = true;
-  $('btnAr').textContent = '✦ AR Kutusu: AÇIK';
+  $('btnAr').textContent = '✦ AR: AÇIK';
 });
 cv3.addEventListener('mousedown', e => { cDrag=true; cLx=e.clientX; cLy=e.clientY; });
 cv3.addEventListener('wheel', e => { e.preventDefault(); camDist = Math.max(1.5, Math.min(14, camDist*(e.deltaY<0?0.9:1.12))); }, {passive:false});
@@ -434,7 +572,7 @@ $('mapTabs').onclick = e => {
   cv3.style.display = mapMode==='3d' ? 'block' : 'none';
   $('btnCamMode').style.display = mapMode==='3d' ? 'inline-block' : 'none';
 };
-$('btnAr').onclick = () => { arOn = !arOn; $('btnAr').textContent = arOn ? '✦ AR Kutusu: AÇIK' : '✦ AR Kutusu: KAPALI'; };
+$('btnAr').onclick = () => { arOn = !arOn; $('btnAr').textContent = arOn ? '✦ AR: AÇIK' : '✦ AR: KAPALI'; };
 $('btnReset').onclick = async () => { await fetch('/api/sifirla', {method:'POST'}); loadedMeshVer = -1; glVertCount = 0; };
 $('btnRec').onclick = async () => {
   const yol = kayitAktif ? '/api/kayit/durdur' : '/api/kayit/baslat';
@@ -452,6 +590,12 @@ async function poll() {
       const pL = $('pLive');
       pL.textContent = bagli ? `CANLI · ${STATE.islem_fps || 0} FPS` : 'Kamera bekleniyor…';
       pL.className = 'pill ' + (bagli ? 'ok' : 'warn');
+
+      otonomAktif = !!STATE.otonom;
+      $('btnOto').classList.toggle('aktif', otonomAktif);
+      $('btnOto').textContent = otonomAktif ? '🤖 Otonom: AÇIK' : '🤖 Otonom Keşif';
+      $('pOtoState').textContent = otonomAktif ? `Otonom: ${STATE.otonom_durum || 'aktif'}` : 'Mod: Manuel';
+      $('pOtoState').className = 'pill ' + (otonomAktif ? 'ok' : '');
 
       const rb = STATE.robot || {};
       $('mJetson').textContent = `Jetson ${rb.sicaklik ?? '—'}°C · ${rb.sinyal ?? '—'} dBm · ${rb.arduino ? 'Arduino OK' : 'Arduino yok'}`;
@@ -477,14 +621,25 @@ async function poll() {
         pBr.className = 'pill ' + (STATE.fren ? 'bad' : (STATE.yavasla ? 'warn' : 'ok'));
         const gor = STATE.gorulen || [];
         $('pAr').textContent = gor.length ? 'ArUco: ' + gor.map(g=>`M${g[0]}(${g[1]}m)`).join(' ') : 'ArUco: yok';
+
+        const onr = STATE.oneri;
+        const gb = $('guideBar');
+        if (onr) {
+          gb.classList.toggle('engel', onr.tur === 'engel');
+          $('guideTxt').textContent = onr.metin;
+        } else {
+          gb.classList.remove('engel');
+          $('guideTxt').textContent = '✅ Yakın alan tarandı — başka odaya/köşeye sürebilirsin';
+        }
+
         $('mDist').textContent = `${STATE.en_yakin} m`;
         $('mBlur').textContent = STATE.bulanik ? 'Atlandı' : 'İşlendi';
         $('mBlurSub').textContent = `SAD:${STATE.sad} · Ten:${STATE.tenengrad}`;
         $('mXf').textContent = STATE.kaynak || '-';
-        $('mXfSub').textContent = `XFeat:${STATE.xf_eslesme} · BEV:${STATE.bev_inl}`;
+        $('mXfSub').textContent = `H:${STATE.h_kam_cm||18}cm · XF:${STATE.xf_eslesme} · BEV:${STATE.bev_inl}`;
         $('mDino').textContent = `${STATE.dino_sim || 0}%`;
         if (STATE.frontier) { $('mFront').textContent = `${STATE.frontier.dist} m`; $('mFrontSub').textContent = `Yön: ${STATE.frontier.yon}°`; }
-        else { $('mFront').textContent = 'Tamam'; $('mFrontSub').textContent = 'Açık sınır yok'; }
+        else { $('mFront').textContent = '—'; $('mFrontSub').textContent = 'Uzak yön öneriliyor'; }
 
         if (STATE.mesh_ver && STATE.mesh_ver !== loadedMeshVer) {
           loadedMeshVer = STATE.mesh_ver;
