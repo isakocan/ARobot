@@ -217,7 +217,7 @@ let mz = 1.0, mox = 0, moy = 0, mDrag = false, mMoved = false, mLx = 0, mLy = 0;
 // 3B kamera: varsayilan FPS 360 (robot gozunden etrafa bak!), istenirse Kusbakisi (orbit)
 let cam3Mode = 'fps'; // 'fps' veya 'orbit'
 let fpsYaw = 0.0, fpsPitch = 0.06; // robot bakisina gore ofset (radyan; + = hafif asagi bak)
-let camYaw = -0.65, camPitch = 0.65, camDist = 5.6, cDrag = false, cLx = 0, cLy = 0;
+let camYaw = 2.65, camPitch = 0.65, camDist = 5.6, cDrag = false, cLx = 0, cLy = 0;
 
 const img = document.getElementById('img');
 const vBox = document.getElementById('viewerBox'), vIn = document.getElementById('viewerInner');
@@ -278,6 +278,9 @@ function initWebGL(floatData) {
   gl.enableVertexAttribArray(locC);
   gl.vertexAttribPointer(locC, 3, gl.FLOAT, false, 24, 12);
   gl.enable(gl.DEPTH_TEST);
+  gl.frontFace(gl.CW);
+  gl.enable(gl.CULL_FACE);
+  gl.cullFace(gl.BACK);
   gl.viewport(0, 0, 540, 540);
 }
 
