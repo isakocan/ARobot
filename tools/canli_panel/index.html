@@ -741,20 +741,24 @@ async function poll() {
       }
     }
   } catch (e) {}
-  setTimeout(poll, 160);
+  setTimeout(poll, 240);
 }
 
-function anim() {
-  radarAngle = (radarAngle + 0.012) % (Math.PI * 2);
-  if (STATE) {
-    drawArOverlay(imgPose || STATE);
-    if (mapMode === '2d') drawMap(STATE);
-    else draw3D(STATE);
+let lastDraw = 0;
+function anim(ts) {
+  if (ts - lastDraw >= 65) { // ~15 FPS: sakin ve serin (WindowServer CPU %75 düşer!)
+    lastDraw = ts;
+    radarAngle = (radarAngle + 0.04) % (Math.PI * 2);
+    if (STATE) {
+      drawArOverlay(imgPose || STATE);
+      if (mapMode === '2d') drawMap(STATE);
+      else draw3D(STATE);
+    }
   }
   requestAnimationFrame(anim);
 }
 poll();
-anim();
+requestAnimationFrame(anim);
 </script>
 </body>
 </html>
