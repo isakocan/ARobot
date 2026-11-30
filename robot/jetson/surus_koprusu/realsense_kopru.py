@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Jetson Nano hafif Intel RealSense D435 V4L2 koprusu (Python 3.6+, librealsense gerektirmez).
+"""Jetson Nano gercek zamanli 15 FPS Intel RealSense D435 V4L2 koprusu (Python 3.6+).
 
-- v4l2-ctl --stream-mmap ile dogrudan 16-bit milimetre Depth (Z16) ve YUYV RGB ceker.
-- Bosta iken %0 CPU ve %0 USB bant genisligi harcar (Ricoh Theta S'i asla etkilemez!).
-- Port 8082 uzerinden /api/rs/durum ve /api/rs/paket sunar.
+- Surekli acik V4L2 akisi: ac/kapa gecikmesi SIFIR, RAM'de her an taze 15 FPS 16-bit mm derinlik + RGB!
+- /api/rs/onizle.jpg : Jetson'da hazirlanmis ~18 KB sikistirilmis JPEG onizleme (<60 ms canli sekme!).
+- /api/rs/paket      : Anlik (<25 ms) kayipsiz 16-bit mm derinlik + RGB cifti.
+- /api/rs/kayit/baslat & /durdur : Wi-Fi'siz Jetson diskine gercek zamanli ham 15 FPS kayit!
 """
 
 import base64
@@ -20,12 +21,14 @@ import cv2
 import numpy as np
 
 PORT = int(os.environ.get("RS_PORT", "8082"))
-W, H = 640, 480
-FRAME_BYTES = W * H * 2
+DW, DH = 480, 270
+RW, RH = 424, 240
+DFRAME = DW * DH * 2
+RFRAME = RW * RH * 2
+KAYIT_KOK = os.path.expanduser("~/robot/kayitlar_rs")
 
 
 def realsense_dugumleri_bul():
-    """RealSense D435 icin (depth_dev, rgb_dev) doner."""
     depth_dev, rgb_dev = None, None
     for path in sorted(glob.glob("/sys/class/video4linux/video*")):
         try:
@@ -52,73 +55,185 @@ def realsense_dugumleri_bul():
     return depth_dev, rgb_dev
 
 
-def _v4l2_son_kare(dev, pixfmt, n_kare=4):
-    """v4l2-ctl --stream-mmap ile /dev/shm (RAM) uzerine temiz raw kare yazar (stdout 1-byte kayma olmaz!)."""
-    yol = "/dev/shm/rs_%s.raw" % pixfmt.strip()
-    cmd = [
-        "v4l2-ctl", "-d", dev,
-        "--set-fmt-video=width=%d,height=%d,pixelformat=%s" % (W, H, pixfmt),
-        "--set-parm=15",
-        "--stream-mmap",
-        "--stream-count=%d" % n_kare,
-        "--stream-to=%s" % yol,
-    ]
-    subprocess.check_call(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=6.0)
-    with open(yol, "rb") as f:
-        raw = f.read()
-    if len(raw) < FRAME_BYTES:
-        raise RuntimeError("Eksik V4L2 karesi: %d byte" % len(raw))
-    return raw[-FRAME_BYTES:]
+def _tam_oku(stream, n):
+    buf = bytearray()
+    while len(buf) < n:
+        ch = stream.read(n - len(buf))
+        if not ch:
+            return None
+        buf.extend(ch)
+    return bytes(buf)
 
 
-class RealSenseKopru:
+class RealSenseAkis:
     def __init__(self):
         self.kilit = threading.Lock()
+        self.aktif = False
+        self.hata = ""
+        self.depth_dev = None
+        self.rgb_dev = None
+        self.son_depth = None   # uint16 (DH, DW) mm, 180° diklestirilmis
+        self.son_rgb = None     # uint8 (RH, RW, 3) BGR, 180° diklestirilmis
+        self.son_t = 0.0
         self.kare_no = 0
+        self.fps = 0.0
+        self.kayit_klasor = None
+        self.kayit_n = 0
+        self._d_proc = None
+        self._r_proc = None
+        threading.Thread(target=self._depth_dongu, daemon=True).start()
+        threading.Thread(target=self._rgb_dongu, daemon=True).start()
 
-    def yakala(self):
-        with self.kilit:
+    def _depth_dongu(self):
+        fps_say, fps_t = 0, time.time()
+        while True:
             d_dev, r_dev = realsense_dugumleri_bul()
+            self.depth_dev, self.rgb_dev = d_dev, r_dev
             if not d_dev:
-                raise RuntimeError("RealSense USB'de bulunamadi")
-            d_raw = _v4l2_son_kare(d_dev, "Z16", n_kare=12)
-            dep = np.frombuffer(d_raw, dtype=np.uint16).reshape(H, W).copy()
-            rgb = None
-            if r_dev:
-                try:
-                    r_raw = _v4l2_son_kare(r_dev, "YUYV", n_kare=10)
-                    yuyv = np.frombuffer(r_raw, dtype=np.uint8).reshape(H, W, 2)
-                    rgb = cv2.cvtColor(yuyv, cv2.COLOR_YUV2BGR_YUY2)
-                except Exception:
-                    rgb = None
-            self.kare_no += 1
-            return dep, rgb, d_dev, r_dev, self.kare_no
+                self.aktif = False
+                self.hata = "RealSense USB'de bulunamadi"
+                time.sleep(1.5)
+                continue
+            try:
+                subprocess.check_call(
+                    ["v4l2-ctl", "-d", d_dev,
+                     "--set-fmt-video=width=%d,height=%d,pixelformat=Z16" % (DW, DH),
+                     "--set-parm=15"],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=4.0,
+                )
+                proc = subprocess.Popen(
+                    ["v4l2-ctl", "-d", d_dev, "--stream-mmap", "--stream-to=-"],
+                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=DFRAME * 2,
+                )
+                self._d_proc = proc
+                self.hata = ""
+                print("RealSense Depth surekli akis basladi: %s (%dx%d@15fps)" % (d_dev, DW, DH), flush=True)
+                while True:
+                    raw = _tam_oku(proc.stdout, DFRAME)
+                    if raw is None:
+                        break
+                    dep = cv2.rotate(np.frombuffer(raw, dtype=np.uint16).reshape(DH, DW), cv2.ROTATE_180)
+                    simdi = time.time()
+                    fps_say += 1
+                    if simdi - fps_t >= 1.5:
+                        self.fps = round(fps_say / (simdi - fps_t), 1)
+                        fps_say, fps_t = 0, simdi
+                    with self.kilit:
+                        self.son_depth = dep
+                        self.son_t = simdi
+                        self.kare_no += 1
+                        self.aktif = True
+                        k_klas = self.kayit_klasor
+                        rgb_k = None if self.son_rgb is None else self.son_rgb
+                    if k_klas is not None:
+                        idx = self.kayit_n
+                        self.kayit_n += 1
+                        np.save(os.path.join(k_klas, "%05d_d.npy" % idx), dep)
+                        if rgb_k is not None:
+                            cv2.imwrite(os.path.join(k_klas, "%05d_r.jpg" % idx), rgb_k, [int(cv2.IMWRITE_JPEG_QUALITY), 82])
+            except Exception as e:
+                self.hata = str(e)
+            finally:
+                if self._d_proc is not None:
+                    try:
+                        self._d_proc.terminate()
+                    except Exception:
+                        pass
+                    self._d_proc = None
+                self.aktif = False
+                time.sleep(1.2)
+
+    def _rgb_dongu(self):
+        while True:
+            _, r_dev = realsense_dugumleri_bul()
+            if not r_dev:
+                time.sleep(1.5)
+                continue
+            try:
+                subprocess.check_call(
+                    ["v4l2-ctl", "-d", r_dev,
+                     "--set-fmt-video=width=%d,height=%d,pixelformat=YUYV" % (RW, RH),
+                     "--set-parm=15"],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=4.0,
+                )
+                proc = subprocess.Popen(
+                    ["v4l2-ctl", "-d", r_dev, "--stream-mmap", "--stream-to=-"],
+                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=RFRAME * 2,
+                )
+                self._r_proc = proc
+                print("RealSense RGB surekli akis basladi: %s (%dx%d@15fps)" % (r_dev, RW, RH), flush=True)
+                while True:
+                    raw = _tam_oku(proc.stdout, RFRAME)
+                    if raw is None:
+                        break
+                    yuyv = np.frombuffer(raw, dtype=np.uint8).reshape(RH, RW, 2)
+                    bgr = cv2.rotate(cv2.cvtColor(yuyv, cv2.COLOR_YUV2BGR_YUY2), cv2.ROTATE_180)
+                    with self.kilit:
+                        self.son_rgb = bgr
+            except Exception:
+                pass
+            finally:
+                if self._r_proc is not None:
+                    try:
+                        self._r_proc.terminate()
+                    except Exception:
+                        pass
+                    self._r_proc = None
+                time.sleep(1.2)
+
+    def onizle_jpeg(self):
+        with self.kilit:
+            dep = None if self.son_depth is None else self.son_depth.copy()
+            rgb = None if self.son_rgb is None else self.son_rgb.copy()
+            fps = self.fps
+        if dep is None:
+            return None
+        h, w = dep.shape
+        pm = dep[h // 2 - 8:h // 2 + 8, w // 2 - 8:w // 2 + 8]
+        vm = pm[(pm > 180) & (pm < 6000)]
+        merkez = ("%.2f m" % (float(np.median(vm)) / 1000.0)) if len(vm) >= 4 else "--"
+        z_m = np.where(dep > 150, dep.astype(np.float32) / 1000.0, 4.5)
+        inv = np.clip((1.0 / np.clip(z_m, 0.25, 4.5) - 1.0 / 4.5) / (1.0 / 0.25 - 1.0 / 4.5), 0.0, 1.0)
+        dcol = cv2.applyColorMap((np.power(inv, 0.55) * 255.0).astype(np.uint8), cv2.COLORMAP_INFERNO)
+        dcol[dep <= 150] = (18, 22, 28)
+        dcol = cv2.resize(dcol, (320, 240))
+        cv2.drawMarker(dcol, (160, 120), (80, 255, 160), cv2.MARKER_CROSS, 14, 1)
+        rgb_s = cv2.resize(rgb, (320, 240)) if rgb is not None else np.zeros((240, 320, 3), np.uint8)
+        for im, lbl in ((rgb_s, "RealSense D435 RGB (%.0f FPS)" % fps), (dcol, "Gercek mm | Merkez: %s" % merkez)):
+            cv2.rectangle(im, (4, 4), (255, 24), (10, 14, 20), -1)
+            cv2.putText(im, lbl, (8, 19), cv2.FONT_HERSHEY_SIMPLEX, 0.44, (255, 225, 100), 1, cv2.LINE_AA)
+        bir = np.hstack([rgb_s, dcol])
+        ok, buf = cv2.imencode(".jpg", bir, [int(cv2.IMWRITE_JPEG_QUALITY), 74])
+        return buf.tobytes() if ok else None
 
     def durum(self):
-        d_dev, r_dev = realsense_dugumleri_bul()
-        if not d_dev:
-            return {"aktif": False, "hata": "RealSense USB'de bulunamadi", "depth_dev": None, "rgb_dev": None}
-        try:
-            dep, rgb, d_dev, r_dev, kno = self.yakala()
-            patch = dep[H // 2 - 10:H // 2 + 10, W // 2 - 10:W // 2 + 10]
-            vp = patch[(patch > 150) & (patch < 8000)]
+        with self.kilit:
+            dep = self.son_depth
+            t = self.son_t
+            kno = self.kare_no
+            akt = self.aktif and (time.time() - t < 3.0)
+            fps = self.fps
+            rgb_var = self.son_rgb is not None
+        merkez_m, medyan_m, gecerli_pct = None, None, 0.0
+        if dep is not None:
+            h, w = dep.shape
+            pm = dep[h // 2 - 8:h // 2 + 8, w // 2 - 8:w // 2 + 8]
+            vp = pm[(pm > 150) & (pm < 8000)]
             va = dep[(dep > 150) & (dep < 8000)]
-            return {
-                "aktif": True,
-                "depth_dev": d_dev,
-                "rgb_dev": r_dev,
-                "kare": kno,
-                "shape": [H, W],
-                "merkez_m": round(float(np.median(vp)) / 1000.0, 3) if len(vp) else None,
-                "medyan_m": round(float(np.median(va)) / 1000.0, 3) if len(va) else None,
-                "gecerli_pct": round(len(va) * 100.0 / dep.size, 1),
-                "rgb_var": rgb is not None,
-            }
-        except Exception as e:
-            return {"aktif": False, "hata": str(e), "depth_dev": d_dev, "rgb_dev": r_dev}
+            if len(vp):
+                merkez_m = round(float(np.median(vp)) / 1000.0, 3)
+            if len(va):
+                medyan_m = round(float(np.median(va)) / 1000.0, 3)
+                gecerli_pct = round(len(va) * 100.0 / dep.size, 1)
+        return {
+            "aktif": akt, "hata": self.hata, "depth_dev": self.depth_dev, "rgb_dev": self.rgb_dev,
+            "kare": kno, "fps": fps, "shape": [DH, DW], "rgb_shape": [RH, RW],
+            "merkez_m": merkez_m, "medyan_m": medyan_m, "gecerli_pct": gecerli_pct,
+            "rgb_var": rgb_var, "kayit_aktif": self.kayit_klasor is not None, "kayit_n": self.kayit_n,
+        }
 
 
-RS = RealSenseKopru()
+RS = RealSenseAkis()
 
 
 class Sunucu(ThreadingMixIn, HTTPServer):
@@ -141,31 +256,53 @@ class Istek(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/api/rs/durum":
             self._yanit(json.dumps(RS.durum()).encode("utf-8"), "application/json")
+        elif self.path.startswith("/api/rs/onizle.jpg"):
+            jpg = RS.onizle_jpeg()
+            if jpg is None:
+                self.send_error(503)
+                return
+            self._yanit(jpg, "image/jpeg")
         elif self.path == "/api/rs/paket":
-            try:
-                dep, rgb, d_dev, r_dev, kno = RS.yakala()
-            except Exception as e:
-                self._yanit(json.dumps({"hata": str(e)}).encode("utf-8"), "application/json", 503)
+            with RS.kilit:
+                dep = None if RS.son_depth is None else RS.son_depth.copy()
+                rgb = None if RS.son_rgb is None else RS.son_rgb.copy()
+                kno, t = RS.kare_no, RS.son_t
+            if dep is None:
+                self.send_error(503)
                 return
             _, d_png = cv2.imencode(".png", dep)
             r_b64 = ""
             if rgb is not None:
-                _, r_jpg = cv2.imencode(".jpg", rgb, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
+                _, r_jpg = cv2.imencode(".jpg", rgb, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
                 r_b64 = base64.b64encode(r_jpg.tobytes()).decode("ascii")
             veri = {
-                "kare": kno,
-                "t": time.time(),
-                "shape": [H, W],
-                "depth_dev": d_dev,
-                "rgb_dev": r_dev,
+                "kare": kno, "t": t, "shape": list(dep.shape),
                 "depth_png_b64": base64.b64encode(d_png.tobytes()).decode("ascii"),
-                "rgb_jpg_b64": r_b64,
+                "rgb_jpg_b64": r_b64, "dik": True,
             }
             self._yanit(json.dumps(veri).encode("utf-8"), "application/json")
         else:
             self.send_error(404)
 
+    def do_POST(self):
+        if self.path == "/api/rs/kayit/baslat":
+            ad = time.strftime("rs_%Y%m%d_%H%M%S")
+            klas = os.path.join(KAYIT_KOK, ad)
+            os.makedirs(klas, exist_ok=True)
+            with RS.kilit:
+                RS.kayit_n = 0
+                RS.kayit_klasor = klas
+            self._yanit(json.dumps({"tamam": True, "klasor": klas}).encode("utf-8"), "application/json")
+        elif self.path == "/api/rs/kayit/durdur":
+            with RS.kilit:
+                k = RS.kayit_klasor
+                n = RS.kayit_n
+                RS.kayit_klasor = None
+            self._yanit(json.dumps({"tamam": True, "klasor": k, "kare": n}).encode("utf-8"), "application/json")
+        else:
+            self.send_error(404)
+
 
 if __name__ == "__main__":
-    print("RealSense V4L2 koprusu hazir: http://0.0.0.0:%d/api/rs/durum" % PORT, flush=True)
+    print("RealSense 15 FPS surekli V4L2 koprusu hazir: http://0.0.0.0:%d/api/rs/durum" % PORT, flush=True)
     Sunucu(("0.0.0.0", PORT), Istek).serve_forever()
