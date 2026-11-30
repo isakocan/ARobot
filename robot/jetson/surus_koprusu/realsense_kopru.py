@@ -11,6 +11,7 @@ import base64
 import glob
 import json
 import os
+import select
 import subprocess
 import threading
 import time
@@ -21,7 +22,7 @@ import cv2
 import numpy as np
 
 PORT = int(os.environ.get("RS_PORT", "8082"))
-DW, DH = 480, 270
+DW, DH, RS_FPS = 480, 270, 6
 RW, RH = 424, 240
 DFRAME = DW * DH * 2
 RFRAME = RW * RH * 2
@@ -55,10 +56,19 @@ def realsense_dugumleri_bul():
     return depth_dev, rgb_dev
 
 
-def _tam_oku(stream, n):
+def _tam_oku(stream, n, timeout=2.5):
+    """Zaman asimli tam kare okuma: USB resetlenirse asla sonsuza kadar donmaz!"""
     buf = bytearray()
+    fd = stream.fileno()
+    son = time.monotonic() + timeout
     while len(buf) < n:
-        ch = stream.read(n - len(buf))
+        kalan = son - time.monotonic()
+        if kalan <= 0:
+            return None
+        r, _, _ = select.select([fd], [], [], min(0.5, kalan))
+        if not r:
+            continue
+        ch = os.read(fd, n - len(buf))
         if not ch:
             return None
         buf.extend(ch)
@@ -98,16 +108,16 @@ class RealSenseAkis:
                 subprocess.check_call(
                     ["v4l2-ctl", "-d", d_dev,
                      "--set-fmt-video=width=%d,height=%d,pixelformat=Z16" % (DW, DH),
-                     "--set-parm=15"],
+                     "--set-parm=%d" % RS_FPS],
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=4.0,
                 )
                 proc = subprocess.Popen(
                     ["v4l2-ctl", "-d", d_dev, "--stream-mmap", "--stream-to=-"],
-                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=DFRAME * 2,
+                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0,
                 )
                 self._d_proc = proc
                 self.hata = ""
-                print("RealSense Depth surekli akis basladi: %s (%dx%d@15fps)" % (d_dev, DW, DH), flush=True)
+                print("RealSense Depth surekli akis basladi: %s (%dx%d@%dfps)" % (d_dev, DW, DH, RS_FPS), flush=True)
                 while True:
                     raw = _tam_oku(proc.stdout, DFRAME)
                     if raw is None:
@@ -153,15 +163,15 @@ class RealSenseAkis:
                 subprocess.check_call(
                     ["v4l2-ctl", "-d", r_dev,
                      "--set-fmt-video=width=%d,height=%d,pixelformat=YUYV" % (RW, RH),
-                     "--set-parm=15"],
+                     "--set-parm=%d" % RS_FPS],
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=4.0,
                 )
                 proc = subprocess.Popen(
                     ["v4l2-ctl", "-d", r_dev, "--stream-mmap", "--stream-to=-"],
-                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=RFRAME * 2,
+                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0,
                 )
                 self._r_proc = proc
-                print("RealSense RGB surekli akis basladi: %s (%dx%d@15fps)" % (r_dev, RW, RH), flush=True)
+                print("RealSense RGB surekli akis basladi: %s (%dx%d@%dfps)" % (r_dev, RW, RH, RS_FPS), flush=True)
                 while True:
                     raw = _tam_oku(proc.stdout, RFRAME)
                     if raw is None:
@@ -267,7 +277,8 @@ class Istek(BaseHTTPRequestHandler):
                 dep = None if RS.son_depth is None else RS.son_depth.copy()
                 rgb = None if RS.son_rgb is None else RS.son_rgb.copy()
                 kno, t = RS.kare_no, RS.son_t
-            if dep is None:
+                taze = RS.aktif and (time.time() - t < 2.5)
+            if dep is None or (not taze):
                 self.send_error(503)
                 return
             _, d_png = cv2.imencode(".png", dep)
