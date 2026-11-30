@@ -22,10 +22,12 @@ def _sozluk_ve_bulucu():
     if hasattr(ar, "ArucoDetector"):  # OpenCV 4.7+
         p = ar.DetectorParameters()
         p.cornerRefinementMethod = ar.CORNER_REFINE_SUBPIX
+        p.errorCorrectionRate = 0.0
         bul = ar.ArucoDetector(sozluk, p)
         return lambda g: bul.detectMarkers(g)
     p = ar.DetectorParameters_create()  # OpenCV 4.1-4.6 (Jetson)
     p.cornerRefinementMethod = ar.CORNER_REFINE_SUBPIX
+    p.errorCorrectionRate = 0.0
     return lambda g: ar.detectMarkers(g, sozluk, parameters=p)
 
 
@@ -112,7 +114,10 @@ def bul(ham_gri):
             cozum = ippe_poz(k, yuz) if IPPE_VAR else []
             belirsiz = False
             if cozum:
-                t, nk, _, _ = cozum[0]
+                t, nk, err, egim = cozum[0]
+                # Sahte 4x4 desenleri (ör. yer/kutu üzerinde M17: err ~3.7px vs gerçek M0/M2: ~0.1px) anında ele!
+                if err > 1.2 or egim > 32.0:
+                    continue
                 tr = yuz.R @ t
                 n3 = yuz.R @ nk
                 n = np.array([n3[0], 0.0, n3[2]])

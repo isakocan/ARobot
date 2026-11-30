@@ -563,6 +563,7 @@ class CanliMotor:
             self.prev_feat = None
             self.prev_bev = None
             self.ev_map = {}
+            self.ar_aday = {}
             self.hafiza = []
             self.mesh_tris = []
             self.mesh_poses = []
@@ -810,8 +811,11 @@ class CanliMotor:
                     if okl.sum() >= 8:
                         d_a = (np.arctan2(r0[okl, 0], r0[okl, 2]) - np.arctan2(r1[okl, 0], r1[okl, 2]) + math.pi) % (2 * math.pi) - math.pi
                         dy_deg = math.degrees(float(np.median(d_a)))
-                        if abs(dy_deg) < 60.0:
+                        # Robot duruyorken XFeat ±0.5° kuantalama titremesini entegre etme (AR küpü kaya gibi sabit kalır!)
+                        if abs(dy_deg) < 60.0 and (har or abs(dy_deg) > 0.85):
                             self.yaw = (self.yaw + dy_deg + 180.0) % 360.0 - 180.0
+                        elif not har:
+                            dy_deg = 0.0
 
             # 3) BEV + DAv2 Düz-Zemin Maskeli Metrik Çeviri
             if har and (not don) and abs(sol + sag) > 60 and self.prev_bev is not None:
@@ -836,27 +840,45 @@ class CanliMotor:
                 if res_b is not None:
                     dx_l, dz_l, bev_inl, bp0, bp1 = res_b
                     bev_pts = (bp0, bp1)
-                    if har or math.hypot(dx_l, dz_l) > 0.008:
+                    if har or (math.hypot(dx_l, dz_l) > 0.022 and abs(dy_deg) > 0.85):
                         ym = math.radians(self.yaw - 0.5 * dy_deg)
                         self.x += dx_l * math.cos(ym) + dz_l * math.sin(ym)
                         self.z += -dx_l * math.sin(ym) + dz_l * math.cos(ym)
 
-            # 4) Ham ArUco otomatik çapa
+            # 4) Ham ArUco otomatik çapa (4 karelik tutarlı teyit + yumuşak düzeltme: sahte M17 yok, AR titremez!)
             gorulen = []
+            simdi_ar = time.time()
             for a in ar_list:
-                gorulen.append([a["id"], round(a["mesafe"], 2), round(a["yon"], 1)])
-                if not a.get("belirsiz") and a["mesafe"] <= 1.85 and not bulanik:
-                    iid = int(a["id"])
+                iid = int(a["id"])
+                if a.get("belirsiz") or a["mesafe"] > 2.2 or a["mesafe"] < 0.55 or a.get("y", 0.3) < 0.15:
+                    continue
+                gorulen.append([iid, round(a["mesafe"], 2), round(a["yon"], 1)])
+                if a["mesafe"] <= 1.85 and not bulanik:
                     m_rob = Poz2(a["x"], a["z"], a["aci"])
+                    w_m = Poz2(self.x, self.z, math.radians(self.yaw)).sonra(m_rob)
                     if iid not in self.ev_map:
-                        self.ev_map[iid] = Poz2(self.x, self.z, math.radians(self.yaw)).sonra(m_rob)
+                        aday = self.ar_aday.get(iid)
+                        if aday and (simdi_ar - aday["t"] < 4.0) and math.hypot(w_m.x - aday["x"], w_m.z - aday["z"]) < 0.28:
+                            aday["n"] += 1
+                            aday["t"] = simdi_ar
+                            aday["xs"].append(w_m.x)
+                            aday["zs"].append(w_m.z)
+                            aday["as"].append(w_m.aci)
+                            if aday["n"] >= 4:
+                                self.ev_map[iid] = Poz2(float(np.median(aday["xs"])), float(np.median(aday["zs"])), float(np.median(aday["as"])))
+                        else:
+                            self.ar_aday[iid] = {"n": 1, "t": simdi_ar, "x": w_m.x, "z": w_m.z, "xs": [w_m.x], "zs": [w_m.z], "as": [w_m.aci]}
                     else:
                         r_ev = self.ev_map[iid].sonra(m_rob.ters())
-                        w_a = 0.45 if a["mesafe"] <= 1.4 else 0.20
-                        self.x = (1.0 - w_a) * self.x + w_a * r_ev.x
-                        self.z = (1.0 - w_a) * self.z + w_a * r_ev.z
+                        d_err = math.hypot(r_ev.x - self.x, r_ev.z - self.z)
                         y_ev = (math.degrees(r_ev.aci) + 180.0) % 360.0 - 180.0
-                        self.yaw = (self.yaw + w_a * aci_fark_deg(y_ev, self.yaw) + 180.0) % 360.0 - 180.0
+                        a_err = abs(aci_fark_deg(y_ev, self.yaw))
+                        # Yalnız gerçek kayma (>2 cm veya >1.2°) varsa yumuşak çek; tek kare PnP titremesini bastır!
+                        if d_err > 0.02 or a_err > 1.2:
+                            w_a = 0.14 if a["mesafe"] <= 1.4 else 0.06
+                            self.x = (1.0 - w_a) * self.x + w_a * r_ev.x
+                            self.z = (1.0 - w_a) * self.z + w_a * r_ev.z
+                            self.yaw = (self.yaw + w_a * aci_fark_deg(y_ev, self.yaw) + 180.0) % 360.0 - 180.0
                         kaynak = f"hibrit(M{iid})"
 
             self.prev_feat = feat

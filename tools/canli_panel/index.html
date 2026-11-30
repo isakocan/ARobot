@@ -264,7 +264,8 @@
 </div>
 
 <script>
-let STATE = null, layer = 'floor', mapMode = '2d', arOn = true, arObj = { x: 0.0, z: 1.0 };
+let STATE = null, imgPose = null, pendingPose = null, imgBusy = false, lastKare = -1;
+let layer = 'floor', mapMode = '2d', arOn = true, arObj = { x: 0.0, z: 1.0 };
 let radarAngle = 0, loadedMeshVer = -1, kayitAktif = false, otonomAktif = false;
 let vz = 1, vx = 0, vy = 0, vDrag = false, vLx = 0, vLy = 0;
 let mz = 1, mox = 0, moy = 0, mDrag = false, mMoved = false, mLx = 0, mLy = 0;
@@ -272,6 +273,8 @@ let cam3Mode = 'fps', fpsYaw = 0, fpsPitch = 0.06, camYaw = 2.65, camPitch = 0.6
 
 const $ = id => document.getElementById(id);
 const img = $('img'), vBox = $('viewerBox'), vIn = $('viewerInner');
+img.onload = () => { if (pendingPose) imgPose = pendingPose; imgBusy = false; };
+img.onerror = () => { imgBusy = false; };
 const arCv = $('arCanvas'), arCtx = arCv.getContext('2d');
 const cv = $('map'), ctx = cv.getContext('2d');
 const cvGl = $('map3dgl'), cv3 = $('map3d'), ctx3 = cv3.getContext('2d');
@@ -639,7 +642,7 @@ $('btnCamMode').onclick = () => { cam3Mode = cam3Mode==='fps'?'orbit':'fps'; $('
 $('tabs').onclick = e => {
   const b = e.target.closest('.tab'); if (!b) return;
   document.querySelectorAll('#tabs .tab').forEach(x=>x.classList.remove('active'));
-  b.classList.add('active'); layer = b.dataset.layer;
+  b.classList.add('active'); layer = b.dataset.layer; lastKare = -1;
 };
 $('mapTabs').onclick = e => {
   const b = e.target.closest('.tab'); if (!b) return;
@@ -689,7 +692,12 @@ async function poll() {
       } else bRec.lastChild.textContent = '15 FPS Kayıt';
 
       if (bagli) {
-        img.src = `/img/${layer}.jpg?t=${Date.now()}`;
+        if (!imgBusy && (STATE.kare !== lastKare || !img.src)) {
+          imgBusy = true;
+          lastKare = STATE.kare;
+          pendingPose = { bagli: true, x: STATE.x || 0, z: STATE.z || 0, yaw: STATE.yaw || 0, oneri: STATE.oneri };
+          img.src = `/img/${layer}.jpg?k=${STATE.kare}&t=${Date.now()}`;
+        }
         $('lblPose').textContent = `x:${(STATE.x||0).toFixed(2)} z:${(STATE.z||0).toFixed(2)} · ${(STATE.yaw||0).toFixed(0)}°`;
         const pB = $('pBlur');
         pB.textContent = STATE.bulanik ? `BULANIK (${STATE.blur_sebep})` : (STATE.durgun_net ? 'NET · DURGUN' : 'NET · HAREKET');
@@ -739,7 +747,7 @@ async function poll() {
 function anim() {
   radarAngle = (radarAngle + 0.012) % (Math.PI * 2);
   if (STATE) {
-    drawArOverlay(STATE);
+    drawArOverlay(imgPose || STATE);
     if (mapMode === '2d') drawMap(STATE);
     else draw3D(STATE);
   }
