@@ -230,11 +230,9 @@
     </div>
     <div class="legend">
       <span><i style="background:#10b981"></i>Açık zemin</span>
-      <span><i style="background:#fb7185"></i>Duvar (Katman A)</span>
-      <span><i style="background:#f59e0b"></i>Yer profili (Katman B)</span>
+      <span><i style="background:#fb7185"></i>Duvar / Engel</span>
       <span><i style="background:#38bdf8"></i>Robot izi</span>
-      <span><i style="background:#e879f9;border-radius:50%"></i>Hafıza (DINOv2)</span>
-      <span><i style="background:#a78bfa"></i>Keşif rotası</span>
+      <span><i style="background:#a78bfa"></i>Planlanan rota</span>
       <span><i style="background:#fbbf24"></i>ArUco</span>
     </div>
   </section>
@@ -488,12 +486,12 @@ function drawMap(k) {
   ctx.fillStyle = 'rgba(16,185,129,0.22)';
   for (const [ix, iz] of (k.acik || [])) ctx.fillRect(cx + ix*hc*scale - cs/2, cy - iz*hc*scale - cs/2, cs, cs);
 
-  ctx.fillStyle = 'rgba(251,113,133,0.24)';
+  // Katman A + Onaylı Katman B engelleri (tek sade, mimari duvar rengi — renk karmaşası yok!)
+  ctx.fillStyle = 'rgba(251,113,133,0.22)';
   for (const [ix, iz] of (k.engel || [])) ctx.fillRect(cx + ix*hc*scale - (cs+2)/2, cy - iz*hc*scale - (cs+2)/2, cs+2, cs+2);
   ctx.fillStyle = 'rgba(251,113,133,0.92)';
   for (const [ix, iz] of (k.engel || [])) ctx.fillRect(cx + ix*hc*scale - cs/2, cy - iz*hc*scale - cs/2, cs, cs);
-  // Katman B: 2-8 cm yer profilleri / kablolar (üst ışınlarla asla silinmez, turuncu/amber)
-  ctx.fillStyle = 'rgba(245,158,11,0.92)';
+  ctx.fillStyle = 'rgba(251,146,60,0.85)';
   for (const [ix, iz] of (k.engel_b || [])) ctx.fillRect(cx + ix*hc*scale - cs/2, cy - iz*hc*scale - cs/2, cs, cs);
 
   // 3) Sakin radar taraması + 1.5m garanti menzil çemberi
@@ -555,26 +553,22 @@ function drawMap(k) {
     ctx.restore();
   }
 
-  // 5) DINOv2 görsel hafıza düğümleri (eşleşen varsa parlak halka!)
+  // 5) DINOv2 hafıza düğümleri: sade küçük noktalar (yalnız robot bir düğümü tanıdığında halkası parlar!)
   const eslId = k.hafiza_eslesme || -1;
   for (const [hid, hx, hz] of (k.hafiza || [])) {
     const px = cx + hx*scale, py = cy - hz*scale;
     const akt = (hid === eslId);
     if (akt) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(232,121,249,0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = 'rgba(192,132,252,0.55)'; ctx.lineWidth = 1.4; ctx.setLineDash([3, 3]);
       ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(px, py); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.strokeStyle = 'rgba(232,121,249,0.9)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(px, py, 9, 0, 6.283); ctx.stroke();
+      ctx.strokeStyle = 'rgba(192,132,252,0.9)'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(px, py, 7.5, 0, 6.283); ctx.stroke();
       ctx.restore();
     }
-    ctx.fillStyle = akt ? '#f0abfc' : 'rgba(217,70,239,0.72)';
-    ctx.strokeStyle = '#070b11'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(px, py, akt ? 5.2 : 4.0, 0, 6.283); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = 'rgba(245,208,254,0.85)'; ctx.font = 'bold 9px sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-    ctx.fillText(`H${hid}`, px, py - 6);
+    ctx.fillStyle = akt ? '#e9d5ff' : 'rgba(192,132,252,0.45)';
+    ctx.beginPath(); ctx.arc(px, py, akt ? 4.0 : 2.3, 0, 6.283); ctx.fill();
   }
 
   // 6) ArUco işaretleri

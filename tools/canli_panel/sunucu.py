@@ -180,9 +180,16 @@ class SafDonusGovdeMaskesi:
         """4 yüzü 360° dairesel birleştirip yalnız alt şasiye bağlı gövde/anten bileşenlerini korur."""
         serit_raw = np.hstack([(self.oylar[vi] >= min_oy).astype(np.uint8) for vi in range(4)])
         serit_raw[int(CH * 0.89):, :] = 1
-        # Alt şasi içi koyu delikleri (ör. ARKA 180 pil kapağı) kapat
-        alt = serit_raw[int(CH * 0.72):, :]
-        serit_raw[int(CH * 0.72):, :] = cv2.morphologyEx(alt, cv2.MORPH_CLOSE, np.ones((11, 11), np.uint8))
+        # Alt şasi içi koyu delikleri (ör. ARKA 180 antenler arası pil kapağı) yatay taramayla tamamen kapat!
+        for r in range(int(CH * 0.72), CH):
+            xs_r = np.nonzero(serit_raw[r])[0]
+            if len(xs_r) >= 2:
+                # Her yüz içinde (256 px) sol ve sağ maske pikselleri arasındaki şasi boşluğunu doldur
+                for vi in range(4):
+                    x0, x1 = vi * CW, (vi + 1) * CW
+                    in_v = xs_r[(xs_r >= x0) & (xs_r < x1)]
+                    if len(in_v) >= 2 and (in_v[-1] - in_v[0]) > 40:
+                        serit_raw[r, in_v[0]:in_v[-1] + 1] = 1
         serit_raw = cv2.morphologyEx(serit_raw, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
 
         # 360° dairesel wraparound: ARKA 180 ile SOL -90 sınırından taşan anten ucu kopmasın!
@@ -295,9 +302,9 @@ def zemin_kalibre(d_pred, isin, govde, h_kam, ar_obs=None):
     ucan = cv2.dilate((mag > max(p95, 0.35)).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
 
     gec = gec_ham & (~ucan)
-    acik = gec & (h_m >= -0.045) & (h_m <= 0.018) & (Z <= 2.6)
-    engel_B = gec & (h_m > 0.018) & (h_m <= 0.080) & (Z <= 1.35)   # Katman B: 2-8 cm yer profilleri/kablolar
-    engel_A = gec & (h_m > 0.080) & (h_m <= 0.350) & (Z <= 2.50)   # Katman A: duvar/masa/yürüyen ayak
+    acik = gec & (h_m >= -0.045) & (h_m <= 0.028) & (Z <= 2.6)
+    engel_B = gec & (h_m > 0.030) & (h_m <= 0.085) & (Z <= 1.15)   # Katman B: 3-8.5 cm gerçek yer profilleri (düz zemin gürültüsü yok!)
+    engel_A = gec & (h_m > 0.085) & (h_m <= 0.350) & (Z <= 2.50)   # Katman A: duvar/masa/yürüyen ayak
     engel = engel_A | engel_B
     ust = gec & (h_m > 0.350) & (Z <= 2.4)
     return Z, acik, engel, engel_A, engel_B, ust, ucan
@@ -357,15 +364,14 @@ def harita_guncelle_cift(grid_A, grid_B, px, pz, yaw_deg, Z, acik, engel_A, enge
             if 0 <= gx < MAP_N and 0 <= gz < MAP_N:
                 grid_A[gz, gx] = min(3.8, grid_A[gz, gx] + 0.85 * w)
 
-    # 2) Katman B (2-8 cm yer profilleri, r <= 1.30 m): doğrudan piksel projeksiyonu (asla üst ışınla oyulmaz!)
+    # 2) Katman B (3-8.5 cm yer profilleri, r <= 1.15 m): yüksek güven + düz zeminle temizleme
     isin = ISIN_V[int(offset_deg)]
     cy, sy = math.cos(math.radians(yaw_deg)), math.sin(math.radians(yaw_deg))
-    # Alçak engel (Katman B) işaretle
     ys_b, xs_b = np.nonzero(engel_B[::2, ::2])
-    if len(ys_b) >= 3:
+    if len(ys_b) >= 6:
         ys_b *= 2; xs_b *= 2
         zb = Z[ys_b, xs_b]
-        ok_r = (zb >= 0.24) & (zb <= 1.30)
+        ok_r = (zb >= 0.30) & (zb <= 1.15)
         if ok_r.any():
             pr = isin[ys_b[ok_r], xs_b[ok_r]] * zb[ok_r, None]
             wx = px + pr[:, 0] * cy + pr[:, 2] * sy
@@ -374,17 +380,15 @@ def harita_guncelle_cift(grid_A, grid_B, px, pz, yaw_deg, Z, acik, engel_A, enge
             gzs = np.round(wz / MAP_HC).astype(np.int32) + HALF
             ok = (gxs >= 0) & (gxs < MAP_N) & (gzs >= 0) & (gzs < MAP_N)
             if ok.any():
-                # Aynı karede aynı hücreyi tek kez artır
                 hucre = np.unique(gzs[ok] * MAP_N + gxs[ok])
                 hz, hx = hucre // MAP_N, hucre % MAP_N
-                grid_B[hz, hx] = np.minimum(3.5, grid_B[hz, hx] + 0.75)
+                grid_B[hz, hx] = np.minimum(3.8, grid_B[hz, hx] + 0.55)
 
-    # Katman B'yi YALNIZ doğrudan düz zemin (acik, r <= 1.30 m) görülen hücrelerde temizle!
-    ys_g, xs_g = np.nonzero(acik[::3, ::3])
+    ys_g, xs_g = np.nonzero(acik[::2, ::2])
     if len(ys_g) >= 6:
-        ys_g *= 3; xs_g *= 3
+        ys_g *= 2; xs_g *= 2
         zg = Z[ys_g, xs_g]
-        ok_r = (zg >= 0.25) & (zg <= 1.30)
+        ok_r = (zg >= 0.28) & (zg <= 1.30)
         if ok_r.any():
             pr = isin[ys_g[ok_r], xs_g[ok_r]] * zg[ok_r, None]
             wx = px + pr[:, 0] * cy + pr[:, 2] * sy
@@ -395,7 +399,7 @@ def harita_guncelle_cift(grid_A, grid_B, px, pz, yaw_deg, Z, acik, engel_A, enge
             if ok.any():
                 hucre = np.unique(gzs[ok] * MAP_N + gxs[ok])
                 hz, hx = hucre // MAP_N, hucre % MAP_N
-                grid_B[hz, hx] = np.maximum(-1.5, grid_B[hz, hx] - 0.40)
+                grid_B[hz, hx] = np.maximum(-1.5, grid_B[hz, hx] - 0.55)
 
 
 def csm_duzelt(grid_A, px, pz, yaw_deg, radar_360):
@@ -466,8 +470,9 @@ def harita_temizle_cift(grid_A, grid_B):
     occ_A = ((occ_A_raw > 0) & ((komsu_A >= 1) | (grid_A > 2.5))).astype(np.uint8)
     occ_A = cv2.morphologyEx(occ_A, cv2.MORPH_CLOSE, ker3)
 
-    occ_B = (grid_B > 1.25).astype(np.uint8)
-    occ_B = cv2.morphologyEx(occ_B, cv2.MORPH_CLOSE, ker3)
+    occ_B_raw = (grid_B > 2.25).astype(np.uint8)
+    komsu_B = cv2.filter2D(occ_B_raw, -1, np.array([[1, 1, 1], [1, 0, 1], [1, 1, 1]], np.uint8))
+    occ_B = ((occ_B_raw > 0) & (komsu_B >= 2)).astype(np.uint8)
     occ_B[occ_A > 0] = 0
 
     occ_bir = (occ_A > 0) | (occ_B > 0)
@@ -480,11 +485,10 @@ def frontier_ve_rota_bul(grid_A, grid_B, px, pz, yaw_deg, iz=None, mevcut_hedef=
     free, occ_A, occ_B = harita_temizle_cift(grid_A, grid_B)
     occ = occ_A | occ_B
     unk = (~free) & (~occ)
-    # Düşük güvenli (>1.5 m uzaktan zayıf görülmüş) hücreler de ikincil NBV hedefi!
-    dusuk_guven = (np.abs(grid_A) > 0.15) & (np.abs(grid_A) < 0.95) & (~occ)
-    bilgi_aday = unk | dusuk_guven
+    bilgi_aday = unk
 
-    ker = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))
+    # 18 cm güvenli gövde şişirmesi (dar kapı/koridorları kapatmaz!)
+    ker = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
     sis = cv2.dilate(occ.astype(np.uint8), ker) > 0
     trav = free & (~sis)
 
@@ -840,10 +844,10 @@ class UdpSurucu:
         return en_iyi[1]
 
     def _sakin_don(self, sgn, simdi):
-        """Sarsıntısız adım-dönüş: 0.22 sn yumuşak dön -> 0.28 sn durup net bak (aşma ve bulanıklık yok!)."""
-        faz = (simdi - self._darbe_t0) % 0.50
-        if faz < 0.22:
-            return 92 * sgn, -92 * sgn
+        """Kararlı akıcı adım-dönüş (4WD kızaklı şasi için yeterli tork!): 0.28 sn dön -> 0.16 sn net bak."""
+        faz = (simdi - self._darbe_t0) % 0.44
+        if faz < 0.28:
+            return 122 * sgn, -122 * sgn
         return 0, 0
 
     def _vfh_sec(self, radar_360, hedef_rel_deg, acik_esik=0.82):
@@ -937,60 +941,60 @@ class UdpSurucu:
         if self._kacis_faz == "geri":
             if simdi < self._kacis_bitis and self._arka_aciklik(m.son_radar_360) > 0.26:
                 self.otonom_durum = "geri_cekil"
-                return -90, -90
+                return -112, -112
             self._kacis_faz = "don"
-            self._kacis_bitis = simdi + 4.5
+            self._kacis_bitis = simdi + 3.8
             self._darbe_t0 = simdi
             return 0, 0
 
         if self._kacis_faz == "don":
             err = aci_fark_deg(self._kacis_hedef_yaw, m.yaw)
-            if (abs(err) < 20.0 and on_d > 0.88) or simdi > self._kacis_bitis:
-                if on_d > 0.82:
+            if (abs(err) < 22.0 and on_d > 0.85) or simdi > self._kacis_bitis:
+                if on_d > 0.78:
                     self._kacis_faz = "ileri"
-                    self._kacis_bitis = simdi + 1.4
+                    self._kacis_bitis = simdi + 1.2
                 else:
                     rel = self._en_acik_yon(m.son_radar_360, m.yaw, simdi)
                     self._kacis_hedef_yaw = ((m.yaw + rel + 180.0) % 360.0) - 180.0
-                    self._kacis_bitis = simdi + 4.5
+                    self._kacis_bitis = simdi + 3.8
                 self.otonom_durum = "kacis_hazir"
                 return 0, 0
             sgn = 1 if err > 0 else -1
-            self.otonom_durum = f"sakin_kacis ({err:+.0f}°)"
+            self.otonom_durum = f"kacis_don ({err:+.0f}°)"
             return self._sakin_don(sgn, simdi)
 
         if self._kacis_faz == "ileri":
-            if on_d < 0.68:
+            if on_d < 0.65:
                 self._kacis_faz = None
             elif simdi < self._kacis_bitis:
                 self.otonom_durum = "acik_alana_cik"
-                return 84, 84
+                return 116, 116
             else:
                 self._kacis_faz = None
                 self._ilerleme_iz.clear()
                 self._son_durak_x, self._son_durak_z, self._son_durak_yaw = m.x, m.z, m.yaw
-                self._durakla_bitis = simdi + 0.60
+                self._durakla_bitis = simdi + 0.35
                 return 0, 0
 
-        # 2) Acil güvenlik freni (0.68 m)
-        if on_d < 0.68:
+        # 2) Acil güvenlik freni (0.65 m)
+        if on_d < 0.65:
             self._kacis_baslat(m, simdi, "engel")
             return 0, 0
 
-        # 3) Periyodik 0.65 sn netlik duraklaması
+        # 3) Periyodik 0.40 sn netlik duraklaması (yalnız her 1.5 m'de bir — akışı kesmez!)
         if simdi < self._durakla_bitis:
             self.otonom_durum = "netlik_bekle"
             return 0, 0
-        if math.hypot(m.x - self._son_durak_x, m.z - self._son_durak_z) >= 0.90 or abs(aci_fark_deg(m.yaw, self._son_durak_yaw)) >= 70.0:
+        if math.hypot(m.x - self._son_durak_x, m.z - self._son_durak_z) >= 1.50:
             self._son_durak_x, self._son_durak_z, self._son_durak_yaw = m.x, m.z, m.yaw
-            self._durakla_bitis = simdi + 0.65
+            self._durakla_bitis = simdi + 0.40
             self.otonom_durum = "netlik_bekle"
             return 0, 0
 
-        # 4) Aktif SLAM kayma tetiği (D_drift > 6.0 m veya Θ_drift > 360° -> en yakın hafıza/ArUco çapasına yönel!)
+        # 4) Aktif SLAM kayma tetiği (D_drift > 8.0 m veya Θ_drift > 450°)
         hedef_yon = None
         durum_onek = "vfh"
-        if (m.drift_yol > 6.0 or m.drift_aci > 360.0) and (len(m.hafiza) >= 5 or len(m.ev_map) >= 1):
+        if (m.drift_yol > 8.0 or m.drift_aci > 450.0) and (len(m.hafiza) >= 5 or len(m.ev_map) >= 1):
             capalar = [(p.x, p.z) for p in m.ev_map.values()] + [(n["x"], n["z"]) for n in m.hafiza[:-3]]
             if capalar:
                 ax, az = min(capalar, key=lambda p: math.hypot(p[0] - m.x, p[1] - m.z))
@@ -1012,15 +1016,15 @@ class UdpSurucu:
             self._kacis_baslat(m, simdi, "dar_cikmaz")
             return 0, 0
 
-        # Keskin yön değişimi gerekiyorsa (|vfh_yon| > 22°) Sönümlü Adım-ve-Gör (<=30°/sn, sıfır aşım!)
-        if abs(vfh_yon) > 22.0:
+        # Keskin yön değişimi gerekiyorsa (|vfh_yon| > 26°) kararlı adım-dönüş
+        if abs(vfh_yon) > 26.0:
             sgn = 1 if vfh_yon > 0 else -1
             self.otonom_durum = f"{durum_onek}_don ({vfh_yon:+.0f}°)"
             return self._sakin_don(sgn, simdi)
 
-        # 6) Akıcı yavaş yay (<= 0.17 m/s, 200ms gecikmede yalnız ~3 cm fren mesafesi!)
-        baz = 86 if on_d > 1.05 else 78
-        duzelt = int(max(-18, min(18, vfh_yon * 0.68)))
+        # 6) Akıcı, kararlı ileri sürüş (4WD şasi için PWM 106–124, yay çizerek gider!)
+        baz = 124 if on_d > 1.05 else 106
+        duzelt = int(max(-28, min(28, vfh_yon * 1.0)))
         self.otonom_durum = f"{durum_onek}_ileri ({vfh_yon:+.0f}°)"
         return baz + duzelt, baz - duzelt
 
