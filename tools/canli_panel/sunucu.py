@@ -9,10 +9,12 @@
   - İsteğe bağlı Otonom Haritalama (Frontier Explorer) modu — varsayılan KAPALI, Space/WASD anında devralır.
 """
 
+import base64
 import json
 import math
 import os
 import socket
+import struct
 import sys
 import threading
 import time
@@ -551,7 +553,10 @@ class UdpSurucu:
         self._ilerleme_iz = deque(maxlen=180)  # (t, x, z) salınım gözlemcisi
         self._son_gonder_aktif = False
         self._son_kalp_t = 0.0
+        self._ws_soket = None
+        self._ws_kilit = threading.Lock()
 
+        threading.Thread(target=self._ws_yonetici, daemon=True).start()
         threading.Thread(target=self._dongu, daemon=True).start()
 
     def manuel_ayarla(self, sol, sag):
@@ -594,10 +599,86 @@ class UdpSurucu:
         if not acik:
             self._udp_yolla(0, 0)
 
+    def _ws_yonetici(self):
+        """TCP WebSocket (/kontrol, port 8080): EDUROAM alt ağlar arası UDP 8081'i kesse bile motorlar kusursuz çalışır!"""
+        while True:
+            s = None
+            try:
+                s = socket.create_connection((ROBOT_HOST, ROBOT_PORT), timeout=4.0)
+                s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                key = base64.b64encode(os.urandom(16)).decode()
+                req = (
+                    f"GET /kontrol HTTP/1.1\r\n"
+                    f"Host: {ROBOT_HOST}:{ROBOT_PORT}\r\n"
+                    f"Upgrade: websocket\r\n"
+                    f"Connection: Upgrade\r\n"
+                    f"Sec-WebSocket-Key: {key}\r\n"
+                    f"Sec-WebSocket-Version: 13\r\n\r\n"
+                ).encode()
+                s.sendall(req)
+                resp = b""
+                while b"\r\n\r\n" not in resp and len(resp) < 4096:
+                    ch = s.recv(512)
+                    if not ch:
+                        raise OSError("ws handshake kapandi")
+                    resp += ch
+                if b"101 " not in resp.split(b"\r\n", 1)[0]:
+                    raise OSError("ws 101 yok")
+                s.settimeout(5.0)
+                with self._ws_kilit:
+                    self._ws_soket = s
+                print(f"Motor kontrol WebSocket bağlı: ws://{ROBOT_HOST}:{ROBOT_PORT}/kontrol", flush=True)
+                # Sunucunun 10 Hz durum mesajlarını boşalt (TCP tamponu dolmasın)
+                while True:
+                    try:
+                        buf = s.recv(4096)
+                        if not buf:
+                            break
+                    except socket.timeout:
+                        continue
+            except Exception:
+                pass
+            finally:
+                with self._ws_kilit:
+                    if self._ws_soket is s:
+                        self._ws_soket = None
+                if s is not None:
+                    try:
+                        s.close()
+                    except OSError:
+                        pass
+            time.sleep(1.5)
+
+    def _ws_metin_yolla(self, metin):
+        veri = metin.encode("utf-8")
+        maske = os.urandom(4)
+        n = len(veri)
+        if n < 126:
+            bas = struct.pack("!BB", 0x81, 0x80 | n)
+        elif n < 65536:
+            bas = struct.pack("!BBH", 0x81, 0x80 | 126, n)
+        else:
+            bas = struct.pack("!BBQ", 0x81, 0x80 | 127, n)
+        govde = bytes(b ^ maske[i & 3] for i, b in enumerate(veri))
+        cerceve = bas + maske + govde
+        with self._ws_kilit:
+            s = self._ws_soket
+            if s is None:
+                return False
+            try:
+                s.sendall(cerceve)
+                return True
+            except OSError:
+                self._ws_soket = None
+                return False
+
     def _udp_yolla(self, sol, sag):
         self.seq += 1
-        z_ms = (time.monotonic() - self.t0) * 1000.0
-        pkt = json.dumps({"t": "d", "n": self.seq, "z": round(z_ms, 1), "sol": int(sol), "sag": int(sag)}).encode()
+        z_ms = round((time.monotonic() - self.t0) * 1000.0, 1)
+        # Öncelik: TCP WebSocket /kontrol (EDUROAM alt ağlar arası %100 çalışır); yedek: UDP 8081
+        if self._ws_metin_yolla(json.dumps({"t": "surus", "sol": int(sol), "sag": int(sag), "z": z_ms})):
+            return
+        pkt = json.dumps({"t": "d", "n": self.seq, "z": z_ms, "sol": int(sol), "sag": int(sag)}).encode()
         try:
             self.soket.sendto(pkt, self.hedef)
         except OSError:
