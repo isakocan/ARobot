@@ -54,13 +54,14 @@ class BulaniklikKapisi:
         r_ref = float(np.median(self.r_hist)) if len(self.r_hist) >= 3 else r_hv
 
         sebep = ""
-        if donuyor:
-            sebep = "donus"
-        elif sad > 6.5:
-            sebep = "hizli_hareket"
-        elif len(self.s_hist) >= 3 and s_t < 0.60 * s_ref:
+        sad_esik = 5.0 if donuyor else 6.5
+        ten_oran = 0.70 if donuyor else 0.60
+        rhv_oran = 0.75 if donuyor else 0.70
+        if sad > sad_esik:
+            sebep = "hizli_donus" if donuyor else "hizli_hareket"
+        elif len(self.s_hist) >= 3 and s_t < ten_oran * s_ref:
             sebep = "tenengrad_dusuk"
-        elif len(self.r_hist) >= 3 and r_hv < 0.70 * r_ref:
+        elif len(self.r_hist) >= 3 and r_hv < rhv_oran * r_ref:
             sebep = "yatay_blur"
 
         bulanik = bool(sebep)
@@ -68,6 +69,7 @@ class BulaniklikKapisi:
         return {
             "bulanik": bulanik,
             "durgun_net": durgun_net,
+            "donuyor": donuyor,
             "sebep": sebep,
             "sad": round(sad, 2),
             "tenengrad": round(s_t, 1),
