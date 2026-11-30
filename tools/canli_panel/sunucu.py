@@ -1,0 +1,845 @@
+"""ARobot — Canlı Harita, Konum, Derinlik, XFeat, 2D Radar & 3B WebGL Mesh Sunucusu (Mac MPS).
+
+Jetson'dan (172.30.16.202:8080) canlı görüntü + sıkıştırılmamış ham ArUco + bulanıklık kapısı alır;
+Mac Apple Silicon MPS üzerinde gerçek zamanlı olarak:
+  - Depth Anything V2 Small (252x252, 4 yüz) + dinamik <50 cm gövde/anten maskesi
+  - 4x256x256 XFeat 360° yönelim (yaw)
+  - H_KAM analitik Kuşbakışı Zemin (BEV) + DAv2 düz-zemin maskeli metrik çeviri
+  - Canlı 2D Log-Odds harita + 360° radar ışınları + Frontier keşif hedefi
+  - Canlı 3B dolu RGB oda mesh'i (WebGL)
+üretir ve http://127.0.0.1:8790 üzerinde sunar. Tek tıkla Jetson 15 FPS ham kayıt başlatıp durdurur.
+"""
+
+import json
+import math
+import os
+import sys
+import threading
+import time
+import urllib.request
+from collections import deque
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from socketserver import ThreadingMixIn
+from urllib.parse import urlsplit
+
+import cv2
+import numpy as np
+import torch
+import torch.nn.functional as F
+from transformers import AutoModelForDepthEstimation
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, os.path.join(REPO_ROOT, "robot", "jetson", "surus_koprusu"))
+import teta_geometri as teta
+
+ROBOT_HOST = os.environ.get("ROBOT_HOST", "172.30.16.202")
+ROBOT_PORT = int(os.environ.get("ROBOT_PORT", "8080"))
+ROBOT_URL = f"http://{ROBOT_HOST}:{ROBOT_PORT}"
+PORT = int(os.environ.get("CANLI_PORT", "8790"))
+
+DEVICE = "mps" if torch.backends.mps.is_available() else "cpu"
+CW, CH, FGORUS, FEGIM = 256, 256, 90.0, -7.0
+VIEWS = (-90, 0, 90, 180)
+LABELS = {-90: "SOL -90", 0: "ON 0", 90: "SAG +90", 180: "ARKA 180"}
+KAMS = {y: teta.SanalKamera(float(y), FGORUS, CW, CH, FEGIM) for y in VIEWS}
+
+BEV_R = 1.15
+BEV_N = 230
+PX_M = BEV_N / (2.0 * BEV_R)
+
+MAP_N, MAP_HC = 200, 0.05
+HALF = MAP_N // 2
+DIRS8 = [(-1, 0), (-1, 1), (0, 1), (1, 1), (1, 0), (1, -1), (0, -1), (-1, -1)]
+
+
+def _view_geom(kam):
+    v, u = np.mgrid[0:CH, 0:CW]
+    a = (u + 0.5 - kam.cx) / kam.f
+    b = (v + 0.5 - kam.cy) / kam.f
+    return (np.stack([a, b, np.ones_like(a)], -1).reshape(-1, 3) @ kam.R.T).reshape(CH, CW, 3).astype(np.float32)
+
+
+ISIN_V = {y: _view_geom(KAMS[y]) for y in VIEWS}
+
+
+def aci_fark_deg(a, b):
+    return (a - b + 180.0) % 360.0 - 180.0
+
+
+def _dondur(x, z, aci):
+    c, s = math.cos(aci), math.sin(aci)
+    return x * c + z * s, -x * s + z * c
+
+
+class Poz2:
+    def __init__(self, x, z, aci):
+        self.x, self.z, self.aci = float(x), float(z), float(aci)
+
+    def uygula(self, lx, lz):
+        dx, dz = _dondur(lx, lz, self.aci)
+        return self.x + dx, self.z + dz
+
+    def ters(self):
+        c, s = math.cos(self.aci), math.sin(self.aci)
+        return Poz2(-(self.x * c - self.z * s), -(self.x * s + self.z * c), -self.aci)
+
+    def sonra(self, b):
+        x, z = self.uygula(b.x, b.z)
+        return Poz2(x, z, self.aci + b.aci)
+
+
+def bev_lut_kur(h_kam=0.180):
+    v, u = np.mgrid[0:BEV_N, 0:BEV_N]
+    x = (u + 0.5) / BEV_N * 2.0 * BEV_R - BEV_R
+    z = BEV_R - (v + 0.5) / BEV_N * 2.0 * BEV_R
+    pts = np.stack([x, -np.full_like(x, h_kam), z], axis=-1).reshape(-1, 3)
+    d = pts / np.maximum(np.linalg.norm(pts, axis=1, keepdims=True), 1e-8)
+    uv = teta.yon_pikseller(d).reshape(BEV_N, BEV_N, 2)
+    m1, m2 = cv2.convertMaps(np.ascontiguousarray(uv[:, :, 0], np.float32),
+                             np.ascontiguousarray(uv[:, :, 1], np.float32), cv2.CV_16SC2)
+    rad = np.hypot(x, z)
+    halka = ((rad >= 0.32) & (rad <= 1.05)).astype(np.uint8) * 255
+    l_vi = np.full(BEV_N * BEV_N, -1, np.int32)
+    l_u = np.zeros_like(l_vi)
+    l_v = np.zeros_like(l_vi)
+    for vi, yv in enumerate(VIEWS):
+        kam = KAMS[yv]
+        cp = pts @ kam.R
+        uu = np.round(kam.cx + kam.f * cp[:, 0] / np.maximum(cp[:, 2], 1e-5)).astype(np.int32)
+        vv = np.round(kam.cy + kam.f * cp[:, 1] / np.maximum(cp[:, 2], 1e-5)).astype(np.int32)
+        ok = (cp[:, 2] > 0.05) & (uu >= 0) & (uu < CW) & (vv >= 0) & (vv < CH) & (l_vi == -1)
+        l_vi[ok] = vi
+        l_u[ok] = uu[ok]
+        l_v[ok] = vv[ok]
+    return m1, m2, halka, l_vi.reshape(BEV_N, BEV_N), l_u.reshape(BEV_N, BEV_N), l_v.reshape(BEV_N, BEV_N)
+
+
+def equirect_lut_kur(gen=640, yuk=280):
+    v, u = np.mgrid[0:yuk, 0:gen]
+    lon = ((u + 0.5) / gen - 0.5) * 2.0 * math.pi
+    lat = math.radians(55.0) - (v + 0.5) / yuk * math.radians(110.0)
+    d = np.stack([np.cos(lat) * np.sin(lon), np.sin(lat), np.cos(lat) * np.cos(lon)], -1).reshape(-1, 3)
+    uv = teta.yon_pikseller(d).reshape(yuk, gen, 2)
+    return cv2.convertMaps(np.ascontiguousarray(uv[:, :, 0], np.float32),
+                           np.ascontiguousarray(uv[:, :, 1], np.float32), cv2.CV_16SC2)
+
+
+PAN_M1, PAN_M2 = equirect_lut_kur()
+
+
+class DinamikDerinlikMaskesi:
+    def __init__(self):
+        self.sifirla()
+
+    def sifirla(self):
+        self.skor = np.zeros((4, CH, CW), dtype=np.float32)
+        self.n_hareket = 0
+        self.maske = np.zeros((4, CH, CW), dtype=bool)
+        self.maske[:, int(CH * 0.88):, :] = True
+
+    def guncelle(self, Z_views, h_kam, hareketli):
+        if not hareketli:
+            return
+        self.n_hareket += 1
+        alpha = 0.24 if self.n_hareket > 5 else (1.0 / self.n_hareket)
+        for vi, yv in enumerate(VIEWS):
+            h_m = h_kam + Z_views[vi] * ISIN_V[yv][..., 1]
+            yakin = ((Z_views[vi] < 0.50) & (h_m > 0.03)) | (Z_views[vi] < 0.29)
+            self.skor[vi] = (1.0 - alpha) * self.skor[vi] + alpha * yakin.astype(np.float32)
+        if self.n_hareket >= 5:
+            raw_m = (self.skor > 0.55).astype(np.uint8)
+            ker = np.ones((5, 5), np.uint8)
+            for vi in range(4):
+                m = cv2.dilate(raw_m[vi], ker, iterations=1) > 0
+                m[int(CH * 0.88):, :] = True
+                self.maske[vi] = m
+
+
+def zemin_kalibre(d_pred, isin, govde, h_kam):
+    uz_yatay = np.hypot(isin[..., 0], isin[..., 2])
+    asagi = -isin[..., 1]
+    z_floor = np.where(asagi > 0.02, h_kam / np.maximum(asagi, 0.02), np.inf)
+    inv_z = np.where(asagi > 0.02, asagi / h_kam, 0.0)
+    sasi = (z_floor * uz_yatay) < 0.22
+    aday = (~govde) & (~sasi) & (z_floor >= 0.25) & (z_floor <= 2.2)
+    ys, xs = np.nonzero(aday)
+    if len(ys) < 60:
+        return np.full((CH, CW), 2.0, np.float32), np.zeros((CH, CW), bool), np.zeros((CH, CW), bool), np.zeros((CH, CW), bool)
+    step = max(1, len(ys) // 450)
+    X = inv_z[ys[::step], xs[::step]]
+    Y = d_pred[ys[::step], xs[::step]]
+    A = np.stack([X, np.ones_like(X)], axis=1)
+    sol, _, _, _ = np.linalg.lstsq(A, Y, rcond=None)
+    a, b = float(sol[0]), float(sol[1])
+    for pct in (75, 65):
+        res = np.abs(Y - (a * X + b))
+        inl = res <= np.percentile(res, pct)
+        if inl.sum() >= 25:
+            sol, _, _, _ = np.linalg.lstsq(A[inl], Y[inl], rcond=None)
+            if sol[0] > 0:
+                a, b = float(sol[0]), float(sol[1])
+    Z = np.clip(a / np.maximum(d_pred - b, a / 6.0), 0.15, 6.0)
+    h_m = h_kam + Z * isin[..., 1]
+    gec = (~govde) & (~sasi)
+    acik = gec & (h_m >= -0.045) & (h_m <= 0.028) & (Z <= 2.8)
+    engel = gec & (h_m > 0.028) & (h_m <= 0.26) & (Z <= 2.6)
+    ust = gec & (h_m > 0.26) & (Z <= 2.4)
+    return Z, acik, engel, ust
+
+
+def sutun_mesafeleri(Z, acik, engel):
+    PW = 64
+    step = CW // PW
+    d = np.full(PW, np.nan, np.float32)
+    sat = np.full(PW, -1, np.int32)
+    for k in range(PW):
+        x0, x1 = k * step, (k + 1) * step
+        ys_e, xs_e = np.nonzero(engel[:, x0:x1])
+        if len(ys_e) >= 3:
+            d[k] = float(np.percentile(Z[ys_e, x0 + xs_e], 15))
+            sat[k] = int(np.percentile(ys_e, 85))
+        else:
+            ys_a = np.nonzero(acik[:, x0:x1])[0]
+            if len(ys_a) >= 6:
+                y_top = int(np.percentile(ys_a, 10))
+                d[k] = float(min(2.8, np.median(Z[y_top, x0:x1])))
+                sat[k] = y_top
+    return d, sat
+
+
+def harita_guncelle(grid, px, pz, yaw_deg, d_arr, offset_deg=0.0):
+    kolon_yon = np.linspace(-45.0, 45.0, len(d_arr))
+    for j in range(0, len(d_arr), 2):
+        dist = float(d_arr[j])
+        if not math.isfinite(dist) or dist < 0.24:
+            continue
+        ang = math.radians(yaw_deg + offset_deg + float(kolon_yon[j]))
+        sx, sz = math.sin(ang), math.cos(ang)
+        bos_son = min(dist - 0.05, 2.2)
+        if bos_son > 0.26:
+            ts = np.arange(0.24, bos_son, MAP_HC)
+            gxs = np.round((px + sx * ts) / MAP_HC).astype(np.int32) + HALF
+            gzs = np.round((pz + sz * ts) / MAP_HC).astype(np.int32) + HALF
+            ok = (gxs >= 0) & (gxs < MAP_N) & (gzs >= 0) & (gzs < MAP_N)
+            grid[gzs[ok], gxs[ok]] = np.maximum(-4.0, grid[gzs[ok], gxs[ok]] - 0.45)
+        if dist < 2.3:
+            gx = int(round((px + sx * dist) / MAP_HC)) + HALF
+            gz = int(round((pz + sz * dist) / MAP_HC)) + HALF
+            if 0 <= gx < MAP_N and 0 <= gz < MAP_N:
+                grid[gz, gx] = min(5.0, grid[gz, gx] + 0.85)
+
+
+def frontier_bul(grid, px, pz, yaw_deg):
+    free = grid < -0.5
+    occ = grid > 0.5
+    unk = (~free) & (~occ)
+    sis = cv2.dilate(occ.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+    trav = free & (~sis)
+    adj = np.zeros_like(trav)
+    adj[1:, :] |= unk[:-1, :]
+    adj[:-1, :] |= unk[1:, :]
+    adj[:, 1:] |= unk[:, :-1]
+    adj[:, :-1] |= unk[:, 1:]
+    fmask = trav & adj
+    ys, xs = np.nonzero(fmask)
+    if len(ys) < 4:
+        return None
+    vis = np.zeros_like(fmask)
+    best = None
+    for y0, x0 in zip(ys, xs):
+        if vis[y0, x0]:
+            continue
+        q = deque([(int(y0), int(x0))])
+        vis[y0, x0] = True
+        cl = []
+        while q:
+            cy, cx = q.popleft()
+            cl.append((cy, cx))
+            for dy, dx in DIRS8:
+                ny, nx = cy + dy, cx + dx
+                if 0 <= ny < MAP_N and 0 <= nx < MAP_N and fmask[ny, nx] and not vis[ny, nx]:
+                    vis[ny, nx] = True
+                    q.append((ny, nx))
+        if len(cl) < 5:
+            continue
+        arr = np.array(cl, np.float32)
+        gz, gx = arr.mean(axis=0)
+        fx, fz = (gx - HALF) * MAP_HC, (gz - HALF) * MAP_HC
+        dist = math.hypot(fx - px, fz - pz)
+        ang = math.degrees(math.atan2(fx - px, fz - pz))
+        score = (len(cl) ** 0.6) / (dist + 0.45 * math.radians(abs(aci_fark_deg(ang, yaw_deg))) + 0.5)
+        if best is None or score > best[0]:
+            best = (score, round(float(fx), 2), round(float(fz), 2), round(float(dist), 2), round(float(aci_fark_deg(ang, yaw_deg)), 1))
+    return dict(x=best[1], z=best[2], dist=best[3], yon=best[4]) if best else None
+
+
+def bev_ceviri(bev_a, bev_b, mask_a, dyaw_deg):
+    pts = cv2.goodFeaturesToTrack(bev_a, 280, 0.008, 5, mask=mask_a)
+    if pts is None or len(pts) < 12:
+        return None
+    q, st, err = cv2.calcOpticalFlowPyrLK(bev_a, bev_b, pts, None, winSize=(21, 21), maxLevel=3)
+    ok = (st.ravel() == 1) & (err.ravel() < 18.0)
+    if ok.sum() < 10:
+        return None
+    p_back, st_b, _ = cv2.calcOpticalFlowPyrLK(bev_b, bev_a, q[ok], None, winSize=(21, 21), maxLevel=3)
+    fb_err = np.linalg.norm(pts[ok].reshape(-1, 2) - p_back.reshape(-1, 2), axis=1)
+    good = (st_b.ravel() == 1) & (fb_err < 1.0)
+    if good.sum() < 10:
+        return None
+    p0 = pts[ok][good].reshape(-1, 2)
+    p1 = q[ok][good].reshape(-1, 2)
+    c_xy = np.array([BEV_N * 0.5 - 0.5, BEV_N * 0.5 - 0.5], dtype=np.float32)
+    u0, v0 = p0[:, 0] - c_xy[0], p0[:, 1] - c_xy[1]
+    th = math.radians(dyaw_deg)
+    ct, st_ = math.cos(th), math.sin(th)
+    du = (p1[:, 0] - c_xy[0]) - (u0 * ct + v0 * st_)
+    dv = (p1[:, 1] - c_xy[1]) - (-u0 * st_ + v0 * ct)
+    if abs(dyaw_deg) > 1.5:
+        non_body = np.hypot(p1[:, 0] - p0[:, 0], p1[:, 1] - p0[:, 1]) > 0.6
+        if non_body.sum() >= 10:
+            du, dv = du[non_body], dv[non_body]
+    med_u, med_v = float(np.median(du)), float(np.median(dv))
+    inl = np.hypot(du - med_u, dv - med_v) < 1.8
+    if inl.sum() < 8:
+        return None
+    return -float(np.median(du[inl])) / PX_M, float(np.median(dv[inl])) / PX_M, int(inl.sum()), p0, p1
+
+
+class CanliMotor:
+    def __init__(self):
+        self.kilit = threading.Lock()
+        self.durum_json = {}
+        self.robot_durum = {}
+        self.kayit_durum = {}
+        self.goruntuler = {}
+        self.mesh_bytes = b""
+        self.mesh_ver = 0
+        self.mesh_tris = []
+        self.mesh_poses = []
+        self.bagli = False
+        self.son_kare_t = 0.0
+        self._sifirla_istek = False
+        self._son_ham_jpeg = None
+        self._son_ham_no = 0
+        self._son_ham_motor = (0, 0)
+        self._kare_kosul = threading.Condition()
+
+        print(f"Modeller yükleniyor ({DEVICE})...", flush=True)
+        self.d_model = AutoModelForDepthEstimation.from_pretrained("depth-anything/Depth-Anything-V2-Small-hf").to(DEVICE).eval()
+        self.im_mean = torch.tensor([0.485, 0.456, 0.406], device=DEVICE).view(1, 3, 1, 1)
+        self.im_std = torch.tensor([0.229, 0.224, 0.225], device=DEVICE).view(1, 3, 1, 1)
+        self.xf_model = torch.hub.load("verlab/accelerated_features", "XFeat", pretrained=True, top_k=240, trust_repo=True, verbose=False)
+        self.xf_model.dev = torch.device(DEVICE)
+        self.xf_model.net = self.xf_model.net.to(DEVICE).eval()
+        print("Modeller hazır!", flush=True)
+
+        self.h_kam = 0.180
+        self.bev_m1, self.bev_m2, self.halka_base, self.l_vi, self.l_u, self.l_v = bev_lut_kur(self.h_kam)
+        self.din_mask = DinamikDerinlikMaskesi()
+        self.harita_sifirla()
+
+        threading.Thread(target=self._durum_poller, daemon=True).start()
+        threading.Thread(target=self._mjpeg_okuyucu, daemon=True).start()
+        threading.Thread(target=self._isleme_dongusu, daemon=True).start()
+
+    def harita_sifirla(self):
+        with self.kilit:
+            self.x, self.z, self.yaw = 0.0, 0.0, 0.0
+            self.iz = []
+            self.grid = np.zeros((MAP_N, MAP_N), np.float32)
+            self.din_mask.sifirla()
+            self.bev_statik = np.zeros((BEV_N, BEV_N), np.float32)
+            self.n_har = 0
+            self.prev_feat = None
+            self.prev_bev = None
+            self.ev_map = {}      # {id: Poz2} ilk görüşte otomatik öğrenilir!
+            self.keyframes_gem = []
+            self.mesh_tris = []
+            self.mesh_poses = []
+            self.mesh_bytes = b""
+            self.mesh_ver += 1
+
+    def _durum_poller(self):
+        while True:
+            try:
+                with urllib.request.urlopen(f"{ROBOT_URL}/api/durum", timeout=1.5) as r:
+                    rd = json.loads(r.read().decode())
+                with urllib.request.urlopen(f"{ROBOT_URL}/api/kayit/durum", timeout=1.5) as r:
+                    kd = json.loads(r.read().decode())
+                with self.kilit:
+                    self.robot_durum = rd
+                    self.kayit_durum = kd
+            except Exception:
+                pass
+            time.sleep(0.35)
+
+    def _mjpeg_okuyucu(self):
+        while True:
+            try:
+                # Kamera fiziksel olarak yoksa gereksiz yere istek yığma
+                kam_d = self.robot_durum.get("kamera")
+                if kam_d == "yok":
+                    self.bagli = False
+                    time.sleep(1.5)
+                    continue
+                req = urllib.request.Request(f"{ROBOT_URL}/goruntu.mjpg?fps=8")
+                with urllib.request.urlopen(req, timeout=6.0) as resp:
+                    buf = b""
+                    while True:
+                        chunk = resp.read(32768)
+                        if not chunk:
+                            break
+                        buf += chunk
+                        while True:
+                            s = buf.find(b"\xff\xd8")
+                            if s == -1:
+                                if len(buf) > 100000:
+                                    buf = b""
+                                break
+                            e = buf.find(b"\xff\xd9", s + 2)
+                            if e == -1:
+                                break
+                            jpg = buf[s:e + 2]
+                            hdr = buf[:s].decode("latin1", "ignore")
+                            buf = buf[e + 2:]
+                            kno = 0
+                            mot = (0, 0)
+                            for line in hdr.splitlines():
+                                if line.startswith("X-Kare:"):
+                                    try:
+                                        kno = int(line.split(":")[1].strip())
+                                    except ValueError:
+                                        pass
+                                elif line.startswith("X-Motor:"):
+                                    try:
+                                        a, b_ = line.split(":")[1].strip().split(",")
+                                        mot = (int(a), int(b_))
+                                    except ValueError:
+                                        pass
+                            self.bagli = True
+                            self.son_kare_t = time.time()
+                            with self._kare_kosul:
+                                self._son_ham_jpeg = jpg
+                                self._son_ham_no = kno
+                                self._son_ham_motor = mot
+                                self._kare_kosul.notify()
+            except Exception:
+                self.bagli = False
+                time.sleep(1.5)
+
+    @torch.no_grad()
+    def _dav2_ve_gem(self, pens):
+        arr = np.stack([cv2.cvtColor(cv2.resize(im, (252, 252), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB) for im in pens], axis=0)
+        x = (torch.from_numpy(arr).to(DEVICE, dtype=torch.float32).permute(0, 3, 1, 2) / 255.0 - self.im_mean) / self.im_std
+        out = self.d_model(pixel_values=x, output_hidden_states=True)
+        dep = F.interpolate(out.predicted_depth.unsqueeze(1), size=(CH, CW), mode="bicubic", align_corners=False).squeeze(1)
+        hs = out.hidden_states[-1][:, 1:, :]
+        gf = F.normalize((F.relu(hs).pow(3).mean(dim=1) + 1e-6).pow(1.0 / 3.0), dim=-1)
+        g360 = F.normalize(gf.mean(dim=0), dim=-1)
+        return dep.cpu().numpy().astype(np.float32), g360.cpu().numpy().astype(np.float32)
+
+    @torch.no_grad()
+    def _xfeat(self, pens, maskeler):
+        arr = np.stack([cv2.cvtColor(im, cv2.COLOR_BGR2RGB) for im in pens], axis=0)
+        t = torch.from_numpy(arr).to(DEVICE, dtype=torch.float32).permute(0, 3, 1, 2) / 255.0
+        outs = self.xf_model.detectAndCompute(t, top_k=220)
+        rays, descs, kps_vis = [], [], []
+        for vi, (yv, o) in enumerate(zip(VIEWS, outs)):
+            xy = o["keypoints"].cpu().numpy()
+            desc = o["descriptors"].cpu().numpy().astype(np.float32)
+            kam = KAMS[yv]
+            gm = maskeler[vi]
+            pts_f = []
+            for ki in range(len(xy)):
+                u, v = float(xy[ki, 0]), float(xy[ki, 1])
+                ui, vpx = int(round(u)), int(round(v))
+                if not (2 <= ui < CW - 2 and 2 <= vpx < CH - 2) or gm[vpx, ui]:
+                    continue
+                a = (u + 0.5 - kam.cx) / kam.f
+                b = (v + 0.5 - kam.cy) / kam.f
+                ray = kam.R @ np.array([a, b, 1.0], np.float64)
+                ray /= np.linalg.norm(ray)
+                if math.degrees(math.asin(max(-1.0, min(1.0, float(ray[1]))))) < -8.0:
+                    continue
+                rays.append(ray.astype(np.float32))
+                descs.append(desc[ki])
+                pts_f.append((ui, vpx))
+            kps_vis.append(pts_f)
+        if not rays:
+            return {"rays": np.zeros((0, 3), np.float32), "desc": np.zeros((0, 64), np.float32), "kps": kps_vis}
+        return {"rays": np.array(rays, np.float32), "desc": np.array(descs, np.float32), "kps": kps_vis}
+
+    def _mesh_ekle(self, Z_views, pens, maskeler, x, z, yaw_deg):
+        c_y, s_y = math.cos(math.radians(yaw_deg)), math.sin(math.radians(yaw_deg))
+        step = 6
+        vs = np.arange(10, CH - 18, step)
+        us = np.arange(6, CW - 6, step)
+        verts = []
+        for vi, yv in enumerate(VIEWS):
+            Zv = Z_views[vi][np.ix_(vs, us)]
+            gm = maskeler[vi][np.ix_(vs, us)]
+            isin = ISIN_V[yv][np.ix_(vs, us)]
+            rgb = pens[vi][np.ix_(vs, us)][..., ::-1].astype(np.float32) / 255.0
+            pr = Zv[..., None] * isin
+            wx = x + pr[..., 0] * c_y + pr[..., 2] * s_y
+            wy = self.h_kam + pr[..., 1]
+            wz = z - pr[..., 0] * s_y + pr[..., 2] * c_y
+            ok = (~gm) & (Zv >= 0.35) & (Zv <= 2.9) & (wy >= -0.05) & (wy <= 1.45)
+            ok_q = ok[:-1, :-1] & ok[:-1, 1:] & ok[1:, :-1] & ok[1:, 1:]
+            z00, z01, z10, z11 = Zv[:-1, :-1], Zv[:-1, 1:], Zv[1:, :-1], Zv[1:, 1:]
+            z_rng = np.maximum(np.maximum(z00, z01), np.maximum(z10, z11)) - np.minimum(np.minimum(z00, z01), np.minimum(z10, z11))
+            ok_q &= (z_rng < 0.35)
+            qy, qx = np.nonzero(ok_q)
+            if len(qy) == 0:
+                continue
+
+            def _v(dy, dx):
+                iy, ix = qy + dy, qx + dx
+                return np.stack([wx[iy, ix], wy[iy, ix], wz[iy, ix], rgb[iy, ix, 0], rgb[iy, ix, 1], rgb[iy, ix, 2]], axis=-1)
+
+            v00, v01, v10, v11 = _v(0, 0), _v(0, 1), _v(1, 0), _v(1, 1)
+            verts.append(np.stack([v00, v10, v01, v01, v10, v11], axis=1).reshape(-1, 6).astype(np.float32))
+        if verts:
+            self.mesh_tris.append(np.vstack(verts))
+            if len(self.mesh_tris) > 16:
+                self.mesh_tris = self.mesh_tris[-16:]
+            self.mesh_poses.append((x, z, yaw_deg))
+            arr = np.vstack(self.mesh_tris).astype(np.float32)
+            with self.kilit:
+                self.mesh_bytes = arr.tobytes()
+                self.mesh_ver += 1
+
+    def _isleme_dongusu(self):
+        fps_say, fps_t, islem_fps = 0, time.time(), 0.0
+        kare_say = 0
+        while True:
+            with self._kare_kosul:
+                while self._son_ham_jpeg is None:
+                    self._kare_kosul.wait(0.5)
+                jpg = self._son_ham_jpeg
+                kno = self._son_ham_no
+                sol, sag = self._son_ham_motor
+                self._son_ham_jpeg = None
+
+            t0 = time.perf_counter()
+            bgr = cv2.imdecode(np.frombuffer(jpg, np.uint8), cv2.IMREAD_COLOR)
+            if bgr is None:
+                continue
+            gri = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+            pens = [cv2.remap(bgr, KAMS[y]._m1, KAMS[y]._m2, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0) for y in VIEWS]
+            cur_bev = cv2.remap(gri, self.bev_m1, self.bev_m2, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+
+            har = (sol != 0 or sag != 0)
+            don = (sol * sag < 0) or (abs(sol - sag) > 40)
+            alg = self.robot_durum.get("algilama") or {}
+            bulanik = bool(alg.get("bulanik", False))
+            durgun_net = bool(alg.get("durgun_net", not har))
+            blur_sebep = alg.get("sebep", "")
+            ar_list = alg.get("aruco") or []
+
+            # 1) DAv2 + DINOv2-GeM
+            dps, gem_vec = self._dav2_ve_gem(pens)
+            Z_views, acik_v, engel_v, ust_v = [], [], [], []
+            for vi, yv in enumerate(VIEWS):
+                Zv, av, ev, uv = zemin_kalibre(dps[vi], ISIN_V[yv], self.din_mask.maske[vi], self.h_kam)
+                Z_views.append(Zv)
+                acik_v.append(av)
+                engel_v.append(ev)
+                ust_v.append(uv)
+            if not bulanik:
+                self.din_mask.guncelle(Z_views, self.h_kam, har)
+
+            # 2) XFeat 360° Yaw
+            feat = self._xfeat(pens, self.din_mask.maske)
+            dy_deg = 0.0
+            eslesme = 0
+            if self.prev_feat is not None and len(self.prev_feat["desc"]) >= 10 and len(feat["desc"]) >= 10:
+                s_m = self.prev_feat["desc"] @ feat["desc"].T
+                i1 = s_m.argmax(axis=1)
+                i2 = s_m.argmax(axis=0)
+                ok = (i2[i1] == np.arange(len(i1))) & (s_m[np.arange(len(i1)), i1] > 0.80)
+                ia = np.nonzero(ok)[0]
+                eslesme = len(ia)
+                if eslesme >= 10:
+                    r0, r1 = self.prev_feat["rays"][ia], feat["rays"][i1[ia]]
+                    okl = (np.abs(r0[:, 1]) < 0.75) & (np.abs(r1[:, 1]) < 0.75)
+                    if okl.sum() >= 8:
+                        d_a = (np.arctan2(r0[okl, 0], r0[okl, 2]) - np.arctan2(r1[okl, 0], r1[okl, 2]) + math.pi) % (2 * math.pi) - math.pi
+                        dy_deg = math.degrees(float(np.median(d_a)))
+                        if abs(dy_deg) < 60.0:
+                            self.yaw = (self.yaw + dy_deg + 180.0) % 360.0 - 180.0
+
+            # 3) BEV + DAv2 Düz-Zemin Maskeli Metrik Çeviri
+            if har and (not don) and abs(sol + sag) > 60 and self.prev_bev is not None:
+                self.n_har += 1
+                al = 0.12 if self.n_har > 8 else (1.0 / self.n_har)
+                self.bev_statik = (1.0 - al) * self.bev_statik + al * (np.abs(cur_bev.astype(np.float32) - self.prev_bev.astype(np.float32)) < 2.5).astype(np.float32)
+            mask_bev = self.halka_base.copy()
+            if self.n_har >= 8:
+                mask_bev[self.bev_statik > 0.75] = 0
+            acik_stack = np.stack(acik_v, axis=0)
+            ok_lut = self.l_vi >= 0
+            fl = np.zeros((BEV_N, BEV_N), bool)
+            fl[ok_lut] = acik_stack[self.l_vi[ok_lut], self.l_v[ok_lut], self.l_u[ok_lut]]
+            if (mask_bev & (fl.astype(np.uint8) * 255)).sum() > 1800 * 255:
+                mask_bev[~fl] = 0
+
+            bev_inl = 0
+            bev_pts = None
+            kaynak = "xfeat+bev"
+            if self.prev_bev is not None:
+                res_b = bev_ceviri(self.prev_bev, cur_bev, mask_bev, dy_deg)
+                if res_b is not None:
+                    dx_l, dz_l, bev_inl, bp0, bp1 = res_b
+                    bev_pts = (bp0, bp1)
+                    if har or math.hypot(dx_l, dz_l) > 0.008:
+                        ym = math.radians(self.yaw - 0.5 * dy_deg)
+                        self.x += dx_l * math.cos(ym) + dz_l * math.sin(ym)
+                        self.z += -dx_l * math.sin(ym) + dz_l * math.cos(ym)
+
+            # 4) Jetson'un ham ArUco tespitleriyle otomatik çapa (haritada yoksa kendisi kaydeder!)
+            gorulen = []
+            for a in ar_list:
+                gorulen.append([a["id"], round(a["mesafe"], 2), round(a["yon"], 1)])
+                if not a.get("belirsiz") and a["mesafe"] <= 1.85 and not bulanik:
+                    iid = int(a["id"])
+                    m_rob = Poz2(a["x"], a["z"], a["aci"])
+                    if iid not in self.ev_map:
+                        self.ev_map[iid] = Poz2(self.x, self.z, math.radians(self.yaw)).sonra(m_rob)
+                    else:
+                        r_ev = self.ev_map[iid].sonra(m_rob.ters())
+                        w_a = 0.45 if a["mesafe"] <= 1.4 else 0.20
+                        self.x = (1.0 - w_a) * self.x + w_a * r_ev.x
+                        self.z = (1.0 - w_a) * self.z + w_a * r_ev.z
+                        y_ev = (math.degrees(r_ev.aci) + 180.0) % 360.0 - 180.0
+                        self.yaw = (self.yaw + w_a * aci_fark_deg(y_ev, self.yaw) + 180.0) % 360.0 - 180.0
+                        kaynak = f"hibrit(M{iid})"
+
+            self.prev_feat = feat
+            self.prev_bev = cur_bev
+
+            # 5) DINOv2-GeM canlı benzerlik
+            dino_sim = 0.0
+            if len(self.keyframes_gem) >= 6:
+                dino_sim = round(max(float(np.dot(gem_vec, g)) for g in self.keyframes_gem[:-5]) * 100.0, 1)
+            if kare_say % 6 == 0 and not bulanik:
+                self.keyframes_gem.append(gem_vec)
+                if len(self.keyframes_gem) > 120:
+                    self.keyframes_gem = self.keyframes_gem[-120:]
+
+            # 6) 360° Radar + 2D Log-Odds Harita + Frontier
+            d_on, sat_on = sutun_mesafeleri(Z_views[1], acik_v[1], engel_v[1])
+            orta_d = d_on[np.abs(np.linspace(-45.0, 45.0, 64)) <= 26.0]
+            orta_d = orta_d[np.isfinite(orta_d)]
+            en_yakin = float(min(3.5, np.percentile(orta_d, 15))) if len(orta_d) >= 4 else 2.5
+
+            radar_360 = []
+            for vi, yv in enumerate(VIEWS):
+                dy_arr, _ = sutun_mesafeleri(Z_views[vi], acik_v[vi], engel_v[vi])
+                if not bulanik:
+                    harita_guncelle(self.grid, self.x, self.z, self.yaw, dy_arr, offset_deg=float(yv))
+                kol_y = np.linspace(-45.0, 45.0, len(dy_arr))
+                for jj in range(0, len(dy_arr), 4):
+                    dist = float(dy_arr[jj])
+                    if math.isfinite(dist) and 0.25 <= dist <= 2.6:
+                        radar_360.append([round(float(yv + kol_y[jj]), 1), round(dist, 2)])
+            front = frontier_bul(self.grid, self.x, self.z, self.yaw)
+
+            # 7) Canlı 3B RGB Mesh (hareket ettikçe yeni anahtar kare ekle)
+            if (not bulanik) and (len(self.mesh_poses) == 0 or all(math.hypot(self.x - mx, self.z - mz) > 0.35 for mx, mz, _ in self.mesh_poses)):
+                self._mesh_ekle(Z_views, pens, self.din_mask.maske, self.x, self.z, self.yaw)
+
+            # 8) 8 Filtre Katmanını JPEG tamponuna çiz
+            f_tiles, d_tiles, xf_tiles = [], [], []
+            floor_big = depth_big = raw_big = None
+            for vi, yv in enumerate(VIEWS):
+                ov = pens[vi].copy()
+                mrgb = np.zeros_like(ov)
+                mrgb[acik_v[vi]] = (70, 210, 90)
+                mrgb[engel_v[vi]] = (45, 70, 245)
+                mrgb[ust_v[vi]] = (200, 120, 40)
+                boy = acik_v[vi] | engel_v[vi] | ust_v[vi]
+                ov[boy] = cv2.addWeighted(ov, 0.58, mrgb, 0.42, 0)[boy]
+                dm = self.din_mask.maske[vi]
+                ov[dm] = (ov[dm].astype(np.float32) * 0.35 + np.array([75, 25, 55], np.float32) * 0.65).astype(np.uint8)
+
+                inv_norm = np.clip((1.0 / np.clip(Z_views[vi], 0.25, 4.5) - 1.0 / 4.5) / (1.0 / 0.25 - 1.0 / 4.5), 0.0, 1.0)
+                dcol = cv2.applyColorMap((np.power(inv_norm, 0.55) * 255.0).astype(np.uint8), cv2.COLORMAP_INFERNO)
+                dcol[dm] = (dcol[dm].astype(np.float32) * 0.25).astype(np.uint8)
+
+                xf_im = pens[vi].copy()
+                for (ui, vpx) in feat["kps"][vi]:
+                    cv2.circle(xf_im, (ui, vpx), 2, (80, 230, 255), -1)
+
+                if vi == 1:
+                    raw_big = cv2.resize(pens[vi], (512, 400), interpolation=cv2.INTER_LINEAR)
+                    floor_big = cv2.resize(ov, (512, 400), interpolation=cv2.INTER_LINEAR)
+                    for k in range(64):
+                        if sat_on[k] >= 0 and math.isfinite(d_on[k]):
+                            rk = (50, 60, 255) if d_on[k] < 0.55 else ((0, 180, 255) if d_on[k] < 0.80 else (255, 220, 70))
+                            cv2.circle(floor_big, (k * 8 + 4, int(sat_on[k] * 400 / CH)), 3, rk, -1)
+                    depth_big = cv2.resize(dcol, (512, 400), interpolation=cv2.INTER_LINEAR)
+
+                for tile, arr_out in ((cv2.resize(ov, (256, 200)), f_tiles),
+                                      (cv2.resize(dcol, (256, 200)), d_tiles),
+                                      (cv2.resize(xf_im, (256, 200)), xf_tiles)):
+                    cv2.line(tile, (0, 0), (0, 200), (40, 50, 65), 1)
+                    cv2.rectangle(tile, (6, 6), (86, 24), (10, 14, 20), -1)
+                    cv2.putText(tile, LABELS[yv], (10, 19), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (255, 225, 100), 1, cv2.LINE_AA)
+                    arr_out.append(tile)
+
+            # BEV görseli
+            bev_bgr = cv2.cvtColor(cur_bev, cv2.COLOR_GRAY2BGR)
+            used = mask_bev > 0
+            bev_bgr[used] = (bev_bgr[used].astype(np.float32) * 0.65 + np.array([65, 210, 115], np.float32) * 0.35).astype(np.uint8)
+            bev_bgr[~used] = (bev_bgr[~used].astype(np.float32) * 0.35).astype(np.uint8)
+            if bev_pts is not None:
+                for (x0p, y0p), (x1p, y1p) in zip(bev_pts[0][::3], bev_pts[1][::3]):
+                    cv2.circle(bev_bgr, (int(x1p), int(y1p)), 2, (80, 235, 255), -1)
+            cpx = BEV_N // 2
+            cv2.circle(bev_bgr, (cpx, cpx), 9, (70, 170, 255), 2)
+            cv2.arrowedLine(bev_bgr, (cpx, cpx), (cpx, cpx - 20), (70, 170, 255), 2, tipLength=0.35)
+            bev_big = cv2.resize(bev_bgr, (512, 400), interpolation=cv2.INTER_LINEAR)
+
+            pan = cv2.remap(bgr, PAN_M1, PAN_M2, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+
+            def enc(im, q=78):
+                ok, j = cv2.imencode(".jpg", im, [int(cv2.IMWRITE_JPEG_QUALITY), q])
+                return j.tobytes() if ok else b""
+
+            imgs_new = {
+                "floor": enc(floor_big, 80),
+                "depth": enc(depth_big, 78),
+                "raw": enc(raw_big, 80),
+                "bev": enc(bev_big, 80),
+                "floor360": enc(np.hstack(f_tiles), 78),
+                "depth360": enc(np.hstack(d_tiles), 76),
+                "xfeat": enc(np.hstack(xf_tiles), 76),
+                "pan": enc(pan, 76),
+            }
+
+            kare_say += 1
+            fps_say += 1
+            if time.time() - fps_t >= 1.5:
+                islem_fps = fps_say / (time.time() - fps_t)
+                fps_say, fps_t = 0, time.time()
+            ms_isle = (time.perf_counter() - t0) * 1000.0
+
+            if not self.iz or math.hypot(self.x - self.iz[-1][0], self.z - self.iz[-1][1]) >= 0.03:
+                self.iz.append([round(self.x, 3), round(self.z, 3)])
+                if len(self.iz) > 1200:
+                    self.iz = self.iz[-1200:]
+
+            acik_c = np.argwhere(self.grid < -0.6)
+            eng_c = np.argwhere(self.grid > 0.7)
+            ev_list = [[iid, round(p.x, 2), round(p.z, 2)] for iid, p in self.ev_map.items()]
+
+            with self.kilit:
+                self.goruntuler = imgs_new
+                self.durum_json = {
+                    "bagli": True,
+                    "kare": kno,
+                    "x": round(self.x, 3),
+                    "z": round(self.z, 3),
+                    "yaw": round(self.yaw, 1),
+                    "en_yakin": round(en_yakin, 2),
+                    "fren": en_yakin < 0.55,
+                    "yavasla": en_yakin < 0.80,
+                    "bulanik": bulanik,
+                    "durgun_net": durgun_net,
+                    "blur_sebep": blur_sebep,
+                    "sad": alg.get("sad", 0.0),
+                    "tenengrad": alg.get("tenengrad", 0.0),
+                    "kaynak": kaynak,
+                    "xf_eslesme": eslesme,
+                    "bev_inl": bev_inl,
+                    "dino_sim": dino_sim,
+                    "gorulen": gorulen,
+                    "frontier": front,
+                    "radar": radar_360,
+                    "acik": (acik_c[:, [1, 0]] - HALF).tolist() if len(acik_c) else [],
+                    "engel": (eng_c[:, [1, 0]] - HALF).tolist() if len(eng_c) else [],
+                    "iz": list(self.iz),
+                    "ev": ev_list,
+                    "hc": MAP_HC,
+                    "mesh_ver": self.mesh_ver,
+                    "mesh_kf": len(self.mesh_poses),
+                    "islem_fps": round(islem_fps, 1),
+                    "islem_ms": round(ms_isle, 0),
+                    "robot": self.robot_durum,
+                    "kayit": self.kayit_durum,
+                }
+
+
+MOTOR = CanliMotor()
+
+
+class Sunucu(ThreadingMixIn, HTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
+class Istek(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def _yanit(self, veri, tur, kod=200):
+        self.send_response(kod)
+        self.send_header("Content-Type", tur)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(veri)))
+        self.end_headers()
+        self.wfile.write(veri)
+
+    def _json(self, veri, kod=200):
+        self._yanit(json.dumps(veri, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8", kod)
+
+    def do_GET(self):
+        yol = urlsplit(self.path).path
+        if yol in ("/", "/index.html"):
+            with open(os.path.join(HERE, "index.html"), "rb") as f:
+                self._yanit(f.read(), "text/html; charset=utf-8")
+        elif yol == "/api/canli":
+            with MOTOR.kilit:
+                d = dict(MOTOR.durum_json) if MOTOR.durum_json else {}
+                d["bagli"] = MOTOR.bagli and (time.time() - MOTOR.son_kare_t < 4.0)
+                d["robot"] = MOTOR.robot_durum
+                d["kayit"] = MOTOR.kayit_durum
+            self._json(d)
+        elif yol.startswith("/img/") and yol.endswith(".jpg"):
+            katman = yol[5:-4]
+            with MOTOR.kilit:
+                veri = MOTOR.goruntuler.get(katman)
+            if veri:
+                self._yanit(veri, "image/jpeg")
+            else:
+                self.send_error(404)
+        elif yol == "/mesh3d.bin":
+            with MOTOR.kilit:
+                veri = MOTOR.mesh_bytes
+            self._yanit(veri, "application/octet-stream")
+        else:
+            self.send_error(404)
+
+    def do_POST(self):
+        yol = urlsplit(self.path).path
+        uz = int(self.headers.get("Content-Length") or 0)
+        govde = self.rfile.read(uz) if uz else b"{}"
+        if yol == "/api/sifirla":
+            MOTOR.harita_sifirla()
+            self._json({"tamam": True})
+        elif yol in ("/api/kayit/baslat", "/api/kayit/durdur"):
+            try:
+                req = urllib.request.Request(f"{ROBOT_URL}{yol}", data=govde, headers={"Content-Type": "application/json"}, method="POST")
+                with urllib.request.urlopen(req, timeout=5.0) as r:
+                    self._yanit(r.read(), "application/json; charset=utf-8", r.status)
+            except Exception as e:
+                self._json({"hata": str(e)}, 502)
+        else:
+            self.send_error(404)
+
+
+if __name__ == "__main__":
+    print(f"Canlı panel hazır: http://127.0.0.1:{PORT}  (Robot: {ROBOT_URL})", flush=True)
+    Sunucu(("127.0.0.1", PORT), Istek).serve_forever()
