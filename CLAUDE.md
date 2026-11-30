@@ -17,6 +17,7 @@
 
 ## Kurallar
 - Robotu hareket ettiren her başlatma için o anki açık onay gerekir.
+- Çalışılan ayrı dalda (`feat/...`) anlamlı değişikliklerden sonra kullanıcı sormadan otomatik `git commit` ve `git push` yap (`main`'e doğrudan push etme).
 - Derin araştırma gerektiğinde (yeni model, algoritma, mimari karar, bilinmeyen hız/uyumluluk) kullanıcıya sormadan doğrudan kopyala-yapıştır **Gemini Deep Research** istemi yaz.
 - UI/UX profesyonel, akıcı ve özgün olmalı; jenerik görünüm istenmiyor.
 - Güncel teknik durum, ölçümler ve adım planı: `docs/yeni-mimari-durum.md`.
