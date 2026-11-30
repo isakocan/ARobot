@@ -154,7 +154,8 @@
     <span id="pBlur" class="pill">—</span>
     <span id="pBrake" class="pill ok">YOL AÇIK</span>
     <span id="pAr" class="pill">ArUco: yok</span>
-    <button class="btn oto" id="btnOto" title="Frontier otonom haritalama (Space anında durdurur)">🤖 Otonom Keşif</button>
+    <button class="btn oto" id="btnOto" title="VFH+ 72-sektör & Çift Katmanlı Otonom Keşif (Space durdurur)">🤖 Otonom Keşif</button>
+    <button class="btn" id="btnMask" style="min-width:128px;text-align:center;color:var(--purple)" title="6 adımlı saf dönüşle şasi+anten maskesini kalibre edip kilitler">🎯 Maske Kalibre</button>
     <button class="btn stop" id="btnStop" title="Acil Dur (Space)">■ DUR</button>
     <button class="btn" id="btnAr" style="color:var(--accent)">✦ AR: AÇIK</button>
     <button class="btn" id="btnReset">↺ Sıfırla</button>
@@ -228,11 +229,12 @@
       </div>
     </div>
     <div class="legend">
-      <span><i style="background:#10b981"></i>Açık zemin (≤1.5m)</span>
-      <span><i style="background:#fb7185"></i>Onaylı duvar/engel</span>
+      <span><i style="background:#10b981"></i>Açık zemin</span>
+      <span><i style="background:#fb7185"></i>Duvar (Katman A)</span>
+      <span><i style="background:#f59e0b"></i>Yer profili (Katman B)</span>
       <span><i style="background:#38bdf8"></i>Robot izi</span>
       <span><i style="background:#e879f9;border-radius:50%"></i>Hafıza (DINOv2)</span>
-      <span><i style="background:#a78bfa"></i>Keşif hedefi</span>
+      <span><i style="background:#a78bfa"></i>Keşif rotası</span>
       <span><i style="background:#fbbf24"></i>ArUco</span>
     </div>
   </section>
@@ -336,6 +338,9 @@ setInterval(() => { if (tus.w || tus.s || tus.a || tus.d) surGonder(); }, 80);
 $('btnStop').onclick = () => { tus.w=tus.s=tus.a=tus.d=false; tusGuncelleUI(); fetch('/api/dur', {method:'POST'}); };
 $('btnOto').onclick = async () => {
   await fetch('/api/otonom', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ acik: !otonomAktif }) });
+};
+$('btnMask').onclick = async () => {
+  await fetch('/api/maske_kalibre', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
 };
 
 // --- WebGL 3B Mesh
@@ -487,6 +492,9 @@ function drawMap(k) {
   for (const [ix, iz] of (k.engel || [])) ctx.fillRect(cx + ix*hc*scale - (cs+2)/2, cy - iz*hc*scale - (cs+2)/2, cs+2, cs+2);
   ctx.fillStyle = 'rgba(251,113,133,0.92)';
   for (const [ix, iz] of (k.engel || [])) ctx.fillRect(cx + ix*hc*scale - cs/2, cy - iz*hc*scale - cs/2, cs, cs);
+  // Katman B: 2-8 cm yer profilleri / kablolar (üst ışınlarla asla silinmez, turuncu/amber)
+  ctx.fillStyle = 'rgba(245,158,11,0.92)';
+  for (const [ix, iz] of (k.engel_b || [])) ctx.fillRect(cx + ix*hc*scale - cs/2, cy - iz*hc*scale - cs/2, cs, cs);
 
   // 3) Sakin radar taraması + 1.5m garanti menzil çemberi
   const rx = cx + kx*scale, ry = cy - kz*scale, radarR = garanti*scale;
@@ -686,7 +694,9 @@ async function poll() {
       otonomAktif = !!STATE.otonom;
       $('btnOto').classList.toggle('aktif', otonomAktif);
       $('btnOto').textContent = otonomAktif ? '🤖 Otonom: AÇIK' : '🤖 Otonom Keşif';
-      $('pOtoState').textContent = otonomAktif ? `Otonom: ${STATE.otonom_durum || 'aktif'}` : 'Mod: Manuel';
+      const mk = !!STATE.maske_kilitli, md = STATE.maske_donus || 0;
+      $('btnMask').textContent = mk ? '🎯 Maske: Kilitli' : `🎯 Maske (${md}/5)`;
+      $('pOtoState').textContent = (STATE.otonom_durum && STATE.otonom_durum !== 'kapali') ? `${STATE.otonom_durum}` : 'Mod: Manuel';
       $('pOtoState').className = 'pill ' + (otonomAktif ? 'ok' : '');
 
       const rb = STATE.robot || {};
