@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ARobot — Kayıt İnceleme (Derinlik + XFeat + 2D Radar + 3B Mesh)</title>
+<style>
+  :root {
+    --bg:#0b0e13; --surface:#121720; --surface2:#18202c; --border:#242e3e;
+    --text:#edf2f7; --muted:#8b98ab; --accent:#38bdf8;
+    --green:#34d399; --amber:#fbbf24; --red:#f87171; --purple:#a78bfa;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font:14px/1.45 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    padding:16px 20px; max-width:1400px; margin-inline:auto;
+  }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
+  .brand { display:flex; align-items:baseline; gap:10px; }
+  .brand h1 { margin:0; font-size:18px; font-weight:650; letter-spacing:-.2px; }
+  .brand span { font-size:12px; color:var(--muted); }
+  .pills { display:flex; gap:8px; flex-wrap:wrap; }
+  .pill {
+    padding:5px 11px; border-radius:999px; font-size:12px; font-weight:600;
+    background:var(--surface2); border:1px solid var(--border); color:var(--text);
+    font-variant-numeric:tabular-nums;
+  }
+  .pill.ok { background:rgba(52,211,153,.13); color:var(--green); border-color:rgba(52,211,153,.35); }
+  .pill.warn { background:rgba(251,191,36,.14); color:var(--amber); border-color:rgba(251,191,36,.35); }
+  .pill.bad { background:rgba(248,113,113,.16); color:var(--red); border-color:rgba(248,113,113,.4); }
+  .pill.lc { background:rgba(167,139,250,.18); color:var(--purple); border-color:rgba(167,139,250,.45); }
+
+  .main { display:grid; grid-template-columns:1.18fr 1fr; gap:16px; }
+  @media (max-width:980px) { .main { grid-template-columns:1fr; } }
+  .panel {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:10px;
+  }
+  .panel-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  .panel-title { font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; }
+
+  .tabs { display:flex; flex-wrap:wrap; gap:4px; background:var(--bg); padding:3px; border-radius:9px; border:1px solid var(--border); }
+  .tab {
+    border:0; background:transparent; color:var(--muted); padding:5px 10px;
+    border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; transition:.15s;
+  }
+  .tab:hover { color:var(--text); }
+  .tab.active { background:var(--surface2); color:var(--accent); box-shadow:inset 0 0 0 1px rgba(56,189,248,.35); }
+
+  .viewer {
+    position:relative; width:100%; aspect-ratio:512/400; background:#05070a;
+    border-radius:10px; overflow:hidden; cursor:grab; user-select:none;
+  }
+  .viewer:active { cursor:grabbing; }
+  .viewer-inner { position:relative; width:100%; height:100%; transform-origin:center center; }
+  .viewer-inner img { width:100%; height:100%; object-fit:contain; display:block; pointer-events:none; }
+  #arCanvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+
+  .zoom-bar { position:absolute; right:8px; bottom:8px; display:flex; gap:4px; z-index:6; }
+  .zbtn {
+    background:rgba(12,16,24,.84); color:var(--text); border:1px solid var(--border);
+    border-radius:7px; padding:3px 8px; font-size:12px; font-weight:700; cursor:pointer;
+  }
+  .zbtn:hover { border-color:var(--accent); color:var(--accent); }
+
+  .map-wrap { position:relative; width:100%; aspect-ratio:1/1; max-height:460px; background:#070a0f; border-radius:10px; overflow:hidden; }
+  #map, #map3dgl, #map3d { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #map3dgl { display:none; }
+  #map3d { display:none; cursor:grab; }
+  #map3d:active { cursor:grabbing; }
+
+  .legend { display:flex; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--muted); padding:2px 2px 0; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+
+  .metrics { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:10px; margin-top:14px; }
+  @media (max-width:1080px) { .metrics { grid-template-columns:repeat(3, 1fr); } }
+  @media (max-width:640px) { .metrics { grid-template-columns:repeat(2, 1fr); } }
+  .mcard { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:11px 13px; }
+  .mcard .k { font-size:11px; color:var(--muted); margin-bottom:4px; }
+  .mcard .v { font-size:16px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .mcard .s { font-size:11px; color:var(--muted); margin-top:2px; }
+
+  .player {
+    margin-top:14px; background:var(--surface); border:1px solid var(--border);
+    border-radius:14px; padding:12px 16px; display:flex; flex-direction:column; gap:10px;
+  }
+  .player-row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .btn-group { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  button.btn {
+    background:var(--surface2); color:var(--text); border:1px solid var(--border);
+    border-radius:9px; padding:7px 13px; font-size:13px; font-weight:600; cursor:pointer;
+  }
+  button.btn:hover { border-color:var(--accent); }
+  button.btn.primary { background:var(--accent); color:#04111a; border-color:var(--accent); }
+  .speeds { display:flex; gap:4px; background:var(--bg); padding:3px; border-radius:9px; border:1px solid var(--border); flex-wrap:wrap; }
+  .spd { border:0; background:transparent; color:var(--muted); padding:5px 10px; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; }
+  .spd.active { background:var(--surface2); color:var(--text); }
+  .timeline { display:flex; align-items:center; gap:12px; }
+  input[type=range] { flex:1; accent-color:var(--accent); cursor:pointer; }
+  .frame-lbl { font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; min-width:115px; text-align:right; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>ARobot · Kayıt İnceleme</h1>
+    <span>85 kare (65 sn) · DAv2 (252×252) + Küp XFeat + 360° Radar + Dolu 3B RGB Mesh</span>
+  </div>
+  <div class="pills">
+    <span id="pBlur" class="pill ok">NET</span>
+    <span id="pBrake" class="pill ok">YOL AÇIK</span>
+    <span id="pSrc" class="pill">Konum: -</span>
+    <span id="pAr" class="pill">ArUco: yok</span>
+  </div>
+</header>
+
+<div class="main">
+  <section class="panel">
+    <div class="panel-head">
+      <span class="panel-title">Robot Gözü (Tekerlek: Zoom · Sürükle: Kaydır)</span>
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-layer="floor">Zemin + Engel</button>
+        <button class="tab" data-layer="floor360">360° Zemin+Engel</button>
+        <button class="tab" data-layer="depth">Derinlik (DAv2)</button>
+        <button class="tab" data-layer="depth360">360° Derinlik</button>
+        <button class="tab" data-layer="pan">360° Renkli</button>
+        <button class="tab" data-layer="xfeat">XFeat 360°</button>
+        <button class="tab" data-layer="raw">Ham Ön</button>
+      </div>
+    </div>
+    <div class="viewer" id="viewerBox">
+      <div class="viewer-inner" id="viewerInner">
+        <img id="img" alt="Yükleniyor...">
+        <canvas id="arCanvas" width="512" height="400"></canvas>
+      </div>
+      <div class="zoom-bar">
+        <button class="zbtn" id="vZoomOut">−</button>
+        <button class="zbtn" id="vZoomRst">1×</button>
+        <button class="zbtn" id="vZoomIn">+</button>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i style="background:#34d399"></i>Açık zemin</span>
+      <span><i style="background:#f87171"></i>2,8–26 cm engel</span>
+      <span><i style="background:#60a5fa"></i>26 cm+ üst</span>
+      <span><i style="background:#5c2449"></i>Dinamik &lt;50 cm gövde/anten maskesi</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div class="tabs" id="mapTabs">
+        <button class="tab active" data-m="2d">2D Radar Harita</button>
+        <button class="tab" data-m="3d">3B Dolu Oda (WebGL)</button>
+      </div>
+      <span class="panel-title" id="lblPose" style="color:var(--text)">x:0.00 z:0.00 · 0°</span>
+    </div>
+    <div class="map-wrap">
+      <canvas id="map" width="540" height="540"></canvas>
+      <canvas id="map3dgl" width="540" height="540"></canvas>
+      <canvas id="map3d" width="540" height="540"></canvas>
+      <div class="zoom-bar">
+        <button class="zbtn" id="mZoomOut">−</button>
+        <button class="zbtn" id="mZoomRst">Sıfırla</button>
+        <button class="zbtn" id="mZoomIn">+</button>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i style="background:#34d399"></i>Açık zemin / 360° Radar</span>
+      <span><i style="background:#f87171"></i>Engel</span>
+      <span><i style="background:#38bdf8"></i>XFeat izi</span>
+      <span><i style="background:#fbbf24"></i>ArUco</span>
+      <span><i style="background:#22d3ee"></i>AR Kutusu (Haritaya tıkla taşı!)</span>
+    </div>
+  </section>
+</div>
+
+<div class="metrics">
+  <div class="mcard"><div class="k">En Yakın Engel</div><div class="v" id="mDist">-</div><div class="s">Fren &lt;55cm · Yavaş &lt;80cm</div></div>
+  <div class="mcard"><div class="k">Bulanıklık Kapısı</div><div class="v" id="mBlur">-</div><div class="s" id="mBlurSub">-</div></div>
+  <div class="mcard"><div class="k">XFeat Konum</div><div class="v" id="mXf">-</div><div class="s" id="mXfSub">-</div></div>
+  <div class="mcard"><div class="k">DINOv2 Hafıza</div><div class="v" id="mDino">-</div><div class="s" id="mDinoSub">Oda benzerliği (bedava)</div></div>
+  <div class="mcard"><div class="k">ArUco Gerçek Hata</div><div class="v" id="mErr">-</div><div class="s">Sadece kıyas (markersız)</div></div>
+  <div class="mcard"><div class="k">Sıradaki Keşif</div><div class="v" id="mFront">-</div><div class="s" id="mFrontSub">Frontier hedefi</div></div>
+</div>
+
+<div class="player">
+  <div class="player-row">
+    <div class="btn-group">
+      <button class="btn primary" id="btnPlay">▶ Oynat</button>
+      <button class="btn" id="btnPrev">◀ Önceki</button>
+      <button class="btn" id="btnNext">Sonraki ▶</button>
+      <button class="btn" id="btnAr" style="border-color:rgba(56,189,248,.5);color:var(--accent)">✦ AR Objesi: AÇIK</button>
+    </div>
+    <div class="speeds" id="speeds">
+      <button class="spd" data-ms="1100">Çok Yavaş</button>
+      <button class="spd active" data-ms="500">Jetson 5W (~2 FPS)</button>
+      <button class="spd" data-ms="150">S21+ (~7 FPS)</button>
+      <button class="spd" data-ms="320">Rahat İzle</button>
+    </div>
+  </div>
+  <div class="timeline">
+    <input type="range" id="scrubber" min="0" max="84" value="0">
+    <span class="frame-lbl" id="lblFrame">Kare 0 / 84 · 0.0s</span>
+  </div>
+</div>
+
+<script>
+let DATA = null, idx = 0, layer = 'floor', mapMode = '2d', playing = false, stepMs = 500, timer = null;
+let arOn = true, arObj = { x: 0.72, z: 0.80 };
+let radarAngle = 0;
+
+let vz = 1.0, vx = 0, vy = 0, vDrag = false, vLx = 0, vLy = 0;
+let mz = 1.0, mox = 0, moy = 0, mDrag = false, mMoved = false, mLx = 0, mLy = 0;
+let camYaw = -0.65, camPitch = 0.55, camDist = 5.6, cDrag = false, cLx = 0, cLy = 0;
+
+const img = document.getElementById('img');
+const vBox = document.getElementById('viewerBox'), vIn = document.getElementById('viewerInner');
+const arCv = document.getElementById('arCanvas'), arCtx = arCv.getContext('2d');
+const cv = document.getElementById('map'), ctx = cv.getContext('2d');
+const cvGl = document.getElementById('map3dgl');
+const cv3 = document.getElementById('map3d'), ctx3 = cv3.getContext('2d');
+const H_KAM = 0.178, PITCH = -7.0 * Math.PI / 180;
+
+// ------------------------------------------------------------------ WebGL Dolu 3B RGB Mesh Motoru
+let gl = null, glProg = null, glBuf = null, glVertCount = 0;
+function initWebGL(floatData) {
+  gl = cvGl.getContext('webgl', { antialias: true });
+  if (!gl) return;
+  const vsSrc = `
+    attribute vec3 aPos;
+    attribute vec3 aCol;
+    uniform vec3 uTarget;
+    uniform float uYaw, uPitch, uDist, uFocal;
+    varying vec3 vCol;
+    void main() {
+      vec3 d = aPos - uTarget;
+      float cy = cos(uYaw), sy = sin(uYaw);
+      float cp = cos(uPitch), sp = sin(uPitch);
+      float x1 = d.x * cy - d.z * sy;
+      float z1 = d.x * sy + d.z * cy;
+      float y2 = d.y * cp - z1 * sp;
+      float z2 = d.y * sp + z1 * cp + uDist;
+      float n = 0.2, f = 30.0;
+      float ndcX = (2.0 * uFocal / 540.0) * x1;
+      float ndcY = (2.0 * uFocal / 540.0) * y2;
+      float ndcZ = ((f + n) / (f - n)) * z2 - (2.0 * f * n) / (f - n);
+      gl_Position = vec4(ndcX, ndcY, ndcZ, z2);
+      vCol = aCol;
+    }
+  `;
+  const fsSrc = `
+    precision mediump float;
+    varying vec3 vCol;
+    void main() { gl_FragColor = vec4(vCol, 1.0); }
+  `;
+  function compile(t, s) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); return sh; }
+  glProg = gl.createProgram();
+  gl.attachShader(glProg, compile(gl.VERTEX_SHADER, vsSrc));
+  gl.attachShader(glProg, compile(gl.FRAGMENT_SHADER, fsSrc));
+  gl.linkProgram(glProg);
+  gl.useProgram(glProg);
+
+  glBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, glBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, floatData, gl.STATIC_DRAW);
+  glVertCount = floatData.length / 6;
+
+  const locP = gl.getAttribLocation(glProg, 'aPos');
+  const locC = gl.getAttribLocation(glProg, 'aCol');
+  gl.enableVertexAttribArray(locP);
+  gl.vertexAttribPointer(locP, 3, gl.FLOAT, false, 24, 0);
+  gl.enableVertexAttribArray(locC);
+  gl.vertexAttribPointer(locC, 3, gl.FLOAT, false, 24, 12);
+  gl.enable(gl.DEPTH_TEST);
+  gl.viewport(0, 0, 540, 540);
+}
+
+function renderWebGL() {
+  if (!gl || !glVertCount) return;
+  gl.clearColor(0.027, 0.039, 0.059, 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(glProg);
+  gl.uniform3f(gl.getUniformLocation(glProg, 'uTarget'), 0.8, 0.25, 0.5);
+  gl.uniform1f(gl.getUniformLocation(glProg, 'uYaw'), camYaw);
+  gl.uniform1f(gl.getUniformLocation(glProg, 'uPitch'), camPitch);
+  gl.uniform1f(gl.getUniformLocation(glProg, 'uDist'), camDist);
+  gl.uniform1f(gl.getUniformLocation(glProg, 'uFocal'), 460.0);
+  gl.drawArrays(gl.TRIANGLES, 0, glVertCount);
+}
+
+// ------------------------------------------------------------------ Zoom / Pan / Orbit
+function applyViewerTransform() {
+  vIn.style.transform = `translate(${vx}px, ${vy}px) scale(${vz})`;
+  document.getElementById('vZoomRst').textContent = `${vz.toFixed(1)}×`;
+}
+vBox.addEventListener('wheel', e => {
+  e.preventDefault();
+  vz = Math.max(1, Math.min(5, vz * (e.deltaY < 0 ? 1.15 : 0.87)));
+  if (vz === 1) { vx = 0; vy = 0; }
+  applyViewerTransform();
+}, { passive: false });
+vBox.addEventListener('mousedown', e => { if (e.target.closest('.zbtn')) return; vDrag = true; vLx = e.clientX; vLy = e.clientY; });
+window.addEventListener('mousemove', e => {
+  if (vDrag) { vx += e.clientX - vLx; vy += e.clientY - vLy; vLx = e.clientX; vLy = e.clientY; applyViewerTransform(); }
+  if (mDrag) {
+    const dx = e.clientX - mLx, dy = e.clientY - mLy;
+    if (Math.hypot(dx, dy) > 3) mMoved = true;
+    mox += dx; moy += dy; mLx = e.clientX; mLy = e.clientY;
+  }
+  if (cDrag) {
+    camYaw += (e.clientX - cLx) * 0.009;
+    camPitch = Math.max(0.08, Math.min(1.48, camPitch + (e.clientY - cLy) * 0.008));
+    cLx = e.clientX; cLy = e.clientY;
+    if (DATA) draw3D(DATA.kareler[idx]);
+  }
+});
+window.addEventListener('mouseup', () => { vDrag = false; mDrag = false; cDrag = false; });
+vBox.ondblclick = () => { vz = 1; vx = 0; vy = 0; applyViewerTransform(); };
+document.getElementById('vZoomIn').onclick = () => { vz = Math.min(5, vz * 1.25); applyViewerTransform(); };
+document.getElementById('vZoomOut').onclick = () => { vz = Math.max(1, vz * 0.8); if (vz === 1) { vx = 0; vy = 0; } applyViewerTransform(); };
+document.getElementById('vZoomRst').onclick = () => { vz = 1; vx = 0; vy = 0; applyViewerTransform(); };
+
+cv.addEventListener('wheel', e => { e.preventDefault(); mz = Math.max(0.4, Math.min(4.5, mz * (e.deltaY < 0 ? 1.15 : 0.87))); }, { passive: false });
+cv.addEventListener('mousedown', e => { mDrag = true; mMoved = false; mLx = e.clientX; mLy = e.clientY; });
+cv.addEventListener('click', e => {
+  if (mMoved || !DATA) return;
+  const k = DATA.kareler[idx], rect = cv.getBoundingClientRect();
+  const px = (e.clientX - rect.left) * (cv.width / rect.width), py = (e.clientY - rect.top) * (cv.height / rect.height);
+  const scale = 72 * mz, cx = cv.width / 2 - k.x * scale + mox, cy = cv.height / 2 + k.z * scale + moy;
+  arObj = { x: (px - cx) / scale, z: (cy - py) / scale };
+  arOn = true; document.getElementById('btnAr').textContent = '✦ AR Objesi: AÇIK'; document.getElementById('btnAr').style.color = 'var(--accent)';
+  render();
+});
+cv.ondblclick = () => { mz = 1; mox = 0; moy = 0; };
+
+cv3.addEventListener('mousedown', e => { cDrag = true; cLx = e.clientX; cLy = e.clientY; });
+cv3.addEventListener('wheel', e => {
+  e.preventDefault();
+  camDist = Math.max(1.5, Math.min(14.0, camDist * (e.deltaY < 0 ? 0.9 : 1.12)));
+  if (DATA) draw3D(DATA.kareler[idx]);
+}, { passive: false });
+
+document.getElementById('mZoomIn').onclick = () => {
+  if (mapMode === '2d') mz = Math.min(4.5, mz * 1.25);
+  else { camDist = Math.max(1.5, camDist * 0.82); if (DATA) draw3D(DATA.kareler[idx]); }
+};
+document.getElementById('mZoomOut').onclick = () => {
+  if (mapMode === '2d') mz = Math.max(0.4, mz * 0.8);
+  else { camDist = Math.min(14.0, camDist * 1.22); if (DATA) draw3D(DATA.kareler[idx]); }
+};
+document.getElementById('mZoomRst').onclick = () => {
+  if (mapMode === '2d') { mz = 1; mox = 0; moy = 0; }
+  else { camYaw = -0.65; camPitch = 0.55; camDist = 5.6; if (DATA) draw3D(DATA.kareler[idx]); }
+};
+
+// ------------------------------------------------------------------ AR Kutusu
+function projToFace(wx, wy, wz, k, faceYawDeg) {
+  const dx = wx - k.x, dy = wy - H_KAM, dz = wz - k.z;
+  const ryaw = (k.yaw + faceYawDeg) * Math.PI / 180;
+  const c = Math.cos(ryaw), s = Math.sin(ryaw);
+  const rx = dx * c - dz * s, rz = dx * s + dz * c;
+  const cp = Math.cos(PITCH), sp = Math.sin(PITCH);
+  const cx = rx, cy = -dy * cp + rz * sp, cz = dy * sp + rz * cp;
+  if (cz <= 0.12) return null;
+  return { u: 0.5 + 0.5 * (cx / cz), v: 0.5 + 0.5 * (cy / cz), z: cz };
+}
+
+function drawArCubeInRect(k, faceYawDeg, rx, ry, rw, rh) {
+  const s = 0.11, h = 0.22, cx = arObj.x, cz = arObj.z;
+  const pts3 = [[cx-s,0,cz-s],[cx+s,0,cz-s],[cx+s,0,cz+s],[cx-s,0,cz+s],[cx-s,h,cz-s],[cx+s,h,cz-s],[cx+s,h,cz+s],[cx-s,h,cz+s]];
+  const ps = pts3.map(p => projToFace(p[0], p[1], p[2], k, faceYawDeg));
+  if (ps.some(p => !p) || ps.every(p => p.u < -0.15 || p.u > 1.15 || p.v < -0.15 || p.v > 1.15)) return;
+  const sc = ps.map(p => [rx + p.u * rw, ry + p.v * rh, p.z]);
+  arCtx.save(); arCtx.beginPath(); arCtx.rect(rx, ry, rw, rh); arCtx.clip();
+  arCtx.fillStyle = 'rgba(0,0,0,0.42)'; arCtx.beginPath();
+  [0,1,2,3].forEach((j,t) => t ? arCtx.lineTo(sc[j][0], sc[j][1]) : arCtx.moveTo(sc[j][0], sc[j][1]));
+  arCtx.closePath(); arCtx.fill();
+  const faces = [
+    { idx:[0,1,2,3], col:'rgba(14,116,144,0.65)' }, { idx:[4,5,6,7], col:'rgba(56,189,248,0.88)' },
+    { idx:[0,1,5,4], col:'rgba(34,211,238,0.78)' }, { idx:[1,2,6,5], col:'rgba(6,182,212,0.72)' },
+    { idx:[2,3,7,6], col:'rgba(8,145,178,0.75)' }, { idx:[3,0,4,7], col:'rgba(14,165,233,0.70)' },
+  ];
+  faces.forEach(f => { f.z = f.idx.reduce((a,j) => a + sc[j][2], 0) / 4; });
+  faces.sort((a,b) => b.z - a.z);
+  for (const f of faces) {
+    arCtx.fillStyle = f.col; arCtx.strokeStyle = 'rgba(224,242,254,0.95)'; arCtx.lineWidth = 1.5;
+    arCtx.beginPath(); f.idx.forEach((j,t) => t ? arCtx.lineTo(sc[j][0], sc[j][1]) : arCtx.moveTo(sc[j][0], sc[j][1]));
+    arCtx.closePath(); arCtx.fill(); arCtx.stroke();
+  }
+  const top = projToFace(cx, h + 0.06, cz, k, faceYawDeg);
+  if (top && top.u > 0.02 && top.u < 0.98 && top.v > 0.05 && top.v < 0.95) {
+    const dist = Math.hypot(cx - k.x, cz - k.z), tx = rx + top.u * rw, ty = ry + top.v * rh;
+    arCtx.font = 'bold 11px sans-serif'; arCtx.textAlign = 'center';
+    arCtx.fillStyle = 'rgba(7,10,15,0.75)'; arCtx.fillRect(tx - 32, ty - 11, 64, 15);
+    arCtx.fillStyle = '#67e8f9'; arCtx.fillText(`AR · ${dist.toFixed(2)}m`, tx, ty);
+  }
+  arCtx.restore();
+}
+
+function drawArOverlay(k) {
+  const W = arCv.width, H = arCv.height;
+  arCtx.clearRect(0, 0, W, H);
+  if (!arOn || layer === 'pan') return;
+  if (layer === 'floor' || layer === 'raw' || layer === 'depth') drawArCubeInRect(k, 0, 0, 0, W, H);
+  else if (layer === 'floor360' || layer === 'depth360' || layer === 'xfeat') {
+    const sh = W * (200 / 1024), sy = (H - sh) / 2, tw = W / 4;
+    [-90, 0, 90, 180].forEach((vy, i) => drawArCubeInRect(k, vy, i * tw, sy, tw, sh));
+  }
+}
+
+// ------------------------------------------------------------------ 2D RADAR HARITA (360° Tarama Efekti!)
+function drawMap(k) {
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = '#060a0f'; ctx.fillRect(0, 0, W, H);
+  const scale = 72 * mz;
+  const cx = W / 2 - k.x * scale + mox, cy = H / 2 + k.z * scale + moy;
+
+  ctx.strokeStyle = '#131b26'; ctx.lineWidth = 1;
+  for (let m = -8; m <= 8; m += 0.5) {
+    const gx = cx + m * scale, gy = cy - m * scale;
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+  }
+  const cs = Math.max(2.2, DATA.hc * scale);
+  ctx.fillStyle = 'rgba(52, 211, 153, 0.30)';
+  for (const [ix, iz] of k.acik) ctx.fillRect(cx + ix * DATA.hc * scale - cs/2, cy - iz * DATA.hc * scale - cs/2, cs, cs);
+  ctx.fillStyle = 'rgba(248, 113, 113, 0.88)';
+  for (const [ix, iz] of k.engel) ctx.fillRect(cx + ix * DATA.hc * scale - cs/2, cy - iz * DATA.hc * scale - cs/2, cs, cs);
+
+  // 360° RADAR HALKALARI + DONEN RADAR HUZMESI + CANLI 360° ISINLAR!
+  const rx = cx + k.x * scale, ry = cy - k.z * scale;
+  const radarR = 2.4 * scale;
+  ctx.save();
+  for (const rm of [0.55, 1.2, 2.0, 2.4]) {
+    ctx.strokeStyle = rm === 0.55 ? (k.fren ? 'rgba(248,113,113,.85)' : 'rgba(251,191,36,.35)') : 'rgba(52,211,153,.16)';
+    ctx.lineWidth = rm === 0.55 ? 1.5 : 1;
+    ctx.beginPath(); ctx.arc(rx, ry, rm * scale, 0, 6.283); ctx.stroke();
+  }
+  // Donen radar tarama konisi (net karede parlak yesil/turkuaz, bulanikta hafif kehribar)
+  const isNet = !k.bulanik;
+  const sweepSpan = 0.85;
+  for (let s = 0; s < 14; s++) {
+    const a0 = radarAngle - (s / 14) * sweepSpan;
+    const a1 = radarAngle - ((s + 1) / 14) * sweepSpan;
+    const alpha = (1 - s / 14) * (isNet ? 0.22 : 0.08);
+    ctx.fillStyle = isNet ? `rgba(34, 211, 238, ${alpha})` : `rgba(251, 191, 36, ${alpha})`;
+    ctx.beginPath(); ctx.moveTo(rx, ry); ctx.arc(rx, ry, radarR, a1, a0); ctx.closePath(); ctx.fill();
+  }
+  // Parlak lider tarama cizgisi
+  ctx.strokeStyle = isNet ? 'rgba(103, 232, 249, 0.85)' : 'rgba(251, 191, 36, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(radarAngle) * radarR, ry + Math.sin(radarAngle) * radarR); ctx.stroke();
+
+  // Canli 360° radar vurus noktalari (huzme uzerinden gecince parlar!)
+  for (const [relDeg, dist] of (k.radar || [])) {
+    const wAng = (k.yaw + relDeg) * Math.PI / 180;
+    const hx = rx + Math.sin(wAng) * dist * scale;
+    const hy = ry - Math.cos(wAng) * dist * scale;
+    // Canvas acisi: atan2(hy-ry, hx-rx)
+    const cAng = Math.atan2(hy - ry, hx - rx);
+    let diff = (radarAngle - cAng) % (Math.PI * 2);
+    if (diff < 0) diff += Math.PI * 2;
+    const glow = Math.max(0, 1.0 - diff / 2.2);
+    if (glow > 0.08) {
+      ctx.strokeStyle = `rgba(34, 211, 238, ${glow * 0.22})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.fillStyle = dist < 0.8 ? `rgba(248,113,113,${0.35 + glow * 0.65})` : `rgba(103,232,249,${0.25 + glow * 0.75})`;
+      ctx.beginPath(); ctx.arc(hx, hy, 2.0 + glow * 2.5, 0, 6.283); ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  for (const [iid, mx, mz2] of DATA.ev) {
+    const px = cx + mx * scale, py = cy - mz2 * scale;
+    ctx.fillStyle = '#fbbf24'; ctx.fillRect(px - 7, py - 7, 14, 14);
+    ctx.fillStyle = '#070a0f'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(iid), px, py + 1);
+  }
+  if (k.frontier) {
+    const fx = cx + k.frontier.x * scale, fy = cy - k.frontier.z * scale;
+    ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(fx, fy); ctx.stroke();
+    ctx.setLineDash([]); ctx.fillStyle = '#a78bfa'; ctx.beginPath(); ctx.arc(fx, fy, 7, 0, 6.28); ctx.fill();
+  }
+  const iz = DATA.iz.slice(0, idx + 1);
+  if (iz.length > 1) {
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.4; ctx.beginPath();
+    iz.forEach(([x, z], j) => { const px = cx + x * scale, py = cy - z * scale; j ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+    ctx.stroke();
+  }
+  if (arOn) {
+    const ax = cx + arObj.x * scale, ay = cy - arObj.z * scale;
+    ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = '#22d3ee'; ctx.fillRect(-6, -6, 12, 12);
+    ctx.strokeStyle = '#ecfeff'; ctx.lineWidth = 1.5; ctx.strokeRect(-6, -6, 12, 12); ctx.restore();
+  }
+  ctx.save(); ctx.translate(rx, ry); ctx.rotate(k.yaw * Math.PI / 180);
+  ctx.fillStyle = '#fb923c';
+  ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(9, 10); ctx.lineTo(0, 5); ctx.lineTo(-9, 10); ctx.closePath();
+  ctx.fill(); ctx.restore();
+}
+
+// ------------------------------------------------------------------ 3B DOLU MESH + 3B ROBOT ARABA
+function draw3D(k) {
+  renderWebGL();
+  const W = cv3.width, H = cv3.height;
+  ctx3.clearRect(0, 0, W, H);
+  const tx = 0.8, ty = 0.25, tz = 0.5;
+  const cy = Math.cos(camYaw), sy = Math.sin(camYaw);
+  const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
+  const focal = 460;
+
+  function proj3(wx, wy, wz) {
+    const dx = wx - tx, dy = wy - ty, dz = wz - tz;
+    const x1 = dx * cy - dz * sy, z1 = dx * sy + dz * cy;
+    const y2 = dy * cp - z1 * sp, z2 = dy * sp + z1 * cp + camDist;
+    if (z2 <= 0.2) return null;
+    return [W / 2 + (x1 / z2) * focal, H / 2 - (y2 / z2) * focal, z2];
+  }
+
+  // Robot izi
+  const iz = DATA.iz.slice(0, idx + 1);
+  ctx3.strokeStyle = '#38bdf8'; ctx3.lineWidth = 2.6; ctx3.beginPath();
+  let started = false;
+  for (const [x, z] of iz) {
+    const p = proj3(x, 0.05, z); if (!p) continue;
+    started ? ctx3.lineTo(p[0], p[1]) : ctx3.moveTo(p[0], p[1]); started = true;
+  }
+  ctx3.stroke();
+
+  // ArUco isaretleri
+  for (const [iid, mx, mz2] of DATA.ev) {
+    const p = proj3(mx, 0.48, mz2); if (!p) continue;
+    ctx3.fillStyle = '#fbbf24'; ctx3.fillRect(p[0] - 6, p[1] - 6, 12, 12);
+    ctx3.fillStyle = '#070a0f'; ctx3.font = 'bold 10px sans-serif'; ctx3.textAlign = 'center';
+    ctx3.fillText(String(iid), p[0], p[1] + 3);
+  }
+  if (arOn) {
+    const p = proj3(arObj.x, 0.11, arObj.z);
+    if (p) { ctx3.fillStyle = '#22d3ee'; ctx3.strokeStyle = '#ecfeff'; ctx3.lineWidth = 1.5; ctx3.beginPath(); ctx3.arc(p[0], p[1], 7, 0, 6.28); ctx3.fill(); ctx3.stroke(); }
+  }
+
+  // 3B Robot Araba (4 teker + turuncu govde + mavi on tampon + 2 sari far + ON oku!)
+  const ang = k.yaw * Math.PI / 180, ca = Math.cos(ang), sa = Math.sin(ang);
+  function rPt(lx, ly, lz) { return proj3(k.x + lx * ca + lz * sa, ly, k.z - lx * sa + lz * ca); }
+  function poly3(list, fill, stroke) {
+    const ps = list.map(q => rPt(q[0], q[1], q[2])); if (ps.some(p => !p)) return;
+    ctx3.fillStyle = fill; ctx3.strokeStyle = stroke; ctx3.lineWidth = 1.3;
+    ctx3.beginPath(); ps.forEach((p, i) => i ? ctx3.lineTo(p[0], p[1]) : ctx3.moveTo(p[0], p[1]));
+    ctx3.closePath(); ctx3.fill(); if (stroke) ctx3.stroke();
+  }
+  for (const [wx, wz] of [[-0.14,0.12],[0.14,0.12],[-0.14,-0.12],[0.14,-0.12]]) {
+    const wp = rPt(wx, 0.04, wz);
+    if (wp) { ctx3.fillStyle = '#1f2937'; ctx3.strokeStyle = '#94a3b8'; ctx3.lineWidth = 1.2; ctx3.beginPath(); ctx3.arc(wp[0], wp[1], Math.max(3, 18 / wp[2]), 0, 6.28); ctx3.fill(); ctx3.stroke(); }
+  }
+  const w = 0.12, h0 = 0.04, h1 = 0.14, zf = 0.18, zb = -0.16;
+  poly3([[-w,h0,zb],[w,h0,zb],[w,h0,zf],[-w,h0,zf]], 'rgba(234,88,12,0.75)', '#fed7aa');
+  poly3([[-w,h0,zb],[-w,h0,zf],[-w,h1,zf],[-w,h1,zb]], 'rgba(249,115,22,0.88)', '#ffedd5');
+  poly3([[w,h0,zb],[w,h0,zf],[w,h1,zf],[w,h1,zb]], 'rgba(234,88,12,0.88)', '#ffedd5');
+  poly3([[-w,h0,zb],[w,h0,zb],[w,h1,zb],[-w,h1,zb]], 'rgba(154,52,18,0.9)', '#fdba74');
+  poly3([[-w,h1,zb],[w,h1,zb],[w,h1,zf],[-w,h1,zf]], 'rgba(251,146,60,0.95)', '#fff7ed');
+  poly3([[-w,h0,zf],[w,h0,zf],[w,h1,zf],[-w,h1,zf]], 'rgba(56,189,248,0.92)', '#e0f2fe');
+  for (const fx of [-0.07, 0.07]) {
+    const fl = rPt(fx, 0.09, zf + 0.01);
+    if (fl) { ctx3.fillStyle = '#fef08a'; ctx3.beginPath(); ctx3.arc(fl[0], fl[1], Math.max(2.5, 13 / fl[2]), 0, 6.28); ctx3.fill(); }
+  }
+  const kTaban = rPt(0, h1, 0), kUst = rPt(0, 0.24, 0);
+  if (kTaban && kUst) {
+    ctx3.strokeStyle = '#cbd5e1'; ctx3.lineWidth = 2; ctx3.beginPath(); ctx3.moveTo(kTaban[0], kTaban[1]); ctx3.lineTo(kUst[0], kUst[1]); ctx3.stroke();
+    ctx3.fillStyle = '#f8fafc'; ctx3.beginPath(); ctx3.arc(kUst[0], kUst[1], 3.5, 0, 6.28); ctx3.fill();
+  }
+  const okBas = rPt(0, 0.09, zf), okUc = rPt(0, 0.09, zf + 0.42);
+  if (okBas && okUc) {
+    ctx3.strokeStyle = '#fef08a'; ctx3.lineWidth = 2.6;
+    ctx3.beginPath(); ctx3.moveTo(okBas[0], okBas[1]); ctx3.lineTo(okUc[0], okUc[1]); ctx3.stroke();
+    ctx3.fillStyle = '#fef08a'; ctx3.font = 'bold 11px sans-serif'; ctx3.textAlign = 'center';
+    ctx3.fillText('ÖN ▶', okUc[0], okUc[1] - 6);
+  }
+  ctx3.fillStyle = 'rgba(237,242,247,.75)'; ctx3.font = '11px sans-serif'; ctx3.textAlign = 'left';
+  ctx3.fillText(`WebGL Dolu 3B Oda (${Math.round(glVertCount/3).toLocaleString('tr')} üçgen) · Sürükle döndür, tekerlek zoom`, 10, 18);
+}
+
+// ------------------------------------------------------------------ Ana Render + 60 FPS Radar Animasyonu
+function render() {
+  if (!DATA) return;
+  const k = DATA.kareler[idx];
+  const pad = String(idx).padStart(4, '0');
+  img.src = `/img/${layer}_${pad}.jpg`;
+
+  document.getElementById('scrubber').value = idx;
+  document.getElementById('lblFrame').textContent = `Kare ${idx} / ${DATA.kareler.length - 1} · ${k.t.toFixed(1)}s`;
+  document.getElementById('lblPose').textContent = `x:${k.x.toFixed(2)}m z:${k.z.toFixed(2)}m · ${k.yaw.toFixed(0)}°`;
+
+  const pb = document.getElementById('pBlur');
+  pb.textContent = k.bulanik ? `BULANIK (${k.blur_sebep})` : (k.durgun_net ? 'NET · DURGUN (360°)' : 'NET · HAREKET');
+  pb.className = 'pill ' + (k.bulanik ? 'warn' : 'ok');
+
+  const pbr = document.getElementById('pBrake');
+  pbr.textContent = k.fren ? `FREN! (${k.en_yakin}m)` : (k.yavasla ? `YAVAŞLA (${k.en_yakin}m)` : `YOL AÇIK (${k.en_yakin}m)`);
+  pbr.className = 'pill ' + (k.fren ? 'bad' : (k.yavasla ? 'warn' : 'ok'));
+
+  const ps = document.getElementById('pSrc');
+  ps.textContent = k.kaynak === 'dinov2_lc_pg' ? '✦ DINOv2 DÖNGÜ KAPATTI!' : `Konum: ${k.kaynak}`;
+  ps.className = 'pill' + (k.kaynak === 'dinov2_lc_pg' ? ' lc' : '');
+
+  const ar = (k.gorulen || []).map(g => `#${g[0]} (${g[1]}m)`).join(', ');
+  document.getElementById('pAr').textContent = 'ArUco: ' + (ar || 'yok');
+
+  document.getElementById('mDist').textContent = `${k.en_yakin.toFixed(2)} m`;
+  document.getElementById('mDist').style.color = k.fren ? 'var(--red)' : (k.yavasla ? 'var(--amber)' : 'var(--green)');
+  document.getElementById('mBlur').textContent = k.bulanik ? 'Atlandı' : 'İşlendi';
+  document.getElementById('mBlur').style.color = k.bulanik ? 'var(--amber)' : 'var(--green)';
+  document.getElementById('mBlurSub').textContent = `SAD:${k.sad} · Tenengrad:${k.tenengrad}`;
+
+  document.getElementById('mXf').textContent = `${k.xf_eslesme} eşleşme`;
+  document.getElementById('mXfSub').textContent = `3B:${k.harita3d} · PnP:${k.pnp_inl}`;
+
+  const md = document.getElementById('mDino');
+  if (k.dino_match >= 0) {
+    md.textContent = `%${k.dino_sim} (Kare #${k.dino_match})`;
+    md.style.color = k.kaynak === 'dinov2_lc_pg' ? 'var(--purple)' : (k.dino_sim >= 84 ? 'var(--green)' : 'var(--text)');
+    document.getElementById('mDinoSub').textContent = k.kaynak === 'dinov2_lc_pg' ? 'Döngü kapatıldı & graf çözüldü!' : 'En benzer eski kare';
+  } else {
+    md.textContent = 'Hafıza doluyor'; md.style.color = 'var(--muted)';
+    document.getElementById('mDinoSub').textContent = 'İlk anahtar kareler birikiyor';
+  }
+
+  document.getElementById('mErr').textContent = k.ar_hata_cm !== null ? `${k.ar_hata_cm} cm · ${k.ar_hata_deg}°` : 'Görünmüyor';
+  document.getElementById('mErr').style.color = k.ar_hata_cm !== null ? (k.ar_hata_cm < 15 ? 'var(--green)' : 'var(--amber)') : 'var(--muted)';
+
+  document.getElementById('mFront').textContent = k.frontier ? `${k.frontier.dist} m (${k.frontier.yon > 0 ? '+' : ''}${k.frontier.yon}°)` : 'Tamam';
+  document.getElementById('mFrontSub').textContent = k.frontier ? `Hedef: (${k.frontier.x}, ${k.frontier.z})` : 'Bilinmeyen yok';
+
+  if (mapMode === '2d') drawMap(k); else draw3D(k);
+  drawArOverlay(k);
+}
+
+function radarLoop() {
+  radarAngle = (radarAngle + 0.045) % (Math.PI * 2);
+  if (DATA && mapMode === '2d') drawMap(DATA.kareler[idx]);
+  requestAnimationFrame(radarLoop);
+}
+requestAnimationFrame(radarLoop);
+
+function tick() { if (!playing) return; idx = (idx + 1) % DATA.kareler.length; render(); timer = setTimeout(tick, stepMs); }
+function togglePlay() {
+  playing = !playing;
+  document.getElementById('btnPlay').textContent = playing ? '⏸ Duraklat' : '▶ Oynat';
+  clearTimeout(timer);
+  if (playing) timer = setTimeout(tick, stepMs);
+}
+
+document.getElementById('btnPlay').onclick = togglePlay;
+document.getElementById('btnAr').onclick = () => {
+  arOn = !arOn; const b = document.getElementById('btnAr');
+  b.textContent = arOn ? '✦ AR Objesi: AÇIK' : '✦ AR Objesi: KAPALI';
+  b.style.color = arOn ? 'var(--accent)' : 'var(--muted)'; render();
+};
+document.getElementById('btnPrev').onclick = () => { if (playing) togglePlay(); idx = (idx - 1 + DATA.kareler.length) % DATA.kareler.length; render(); };
+document.getElementById('btnNext').onclick = () => { if (playing) togglePlay(); idx = (idx + 1) % DATA.kareler.length; render(); };
+document.getElementById('scrubber').oninput = e => { idx = +e.target.value; render(); };
+
+document.querySelectorAll('#tabs .tab').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#tabs .tab').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); layer = b.dataset.layer; render();
+});
+document.querySelectorAll('#mapTabs .tab').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#mapTabs .tab').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); mapMode = b.dataset.m;
+  cv.style.display = mapMode === '2d' ? 'block' : 'none';
+  cvGl.style.display = mapMode === '3d' ? 'block' : 'none';
+  cv3.style.display = mapMode === '3d' ? 'block' : 'none';
+  render();
+});
+document.querySelectorAll('.spd').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.spd').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); stepMs = +b.dataset.ms;
+});
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight') { if (playing) togglePlay(); idx = Math.min(DATA.kareler.length - 1, idx + 1); render(); }
+  else if (e.code === 'ArrowLeft') { if (playing) togglePlay(); idx = Math.max(0, idx - 1); render(); }
+});
+
+Promise.all([
+  fetch('/sonuc.json').then(r => r.json()),
+  fetch('/mesh3d.bin').then(r => r.arrayBuffer()).then(buf => new Float32Array(buf)).catch(() => new Float32Array(0))
+]).then(([d, meshData]) => {
+  DATA = d;
+  if (meshData.length) initWebGL(meshData);
+  document.getElementById('scrubber').max = d.kareler.length - 1;
+  render();
+});
+</script>
+</body>
+</html>
