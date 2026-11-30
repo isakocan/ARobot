@@ -184,6 +184,7 @@
         <button class="tab" data-layer="xfeat">XFeat 360°</button>
         <button class="tab" data-layer="pan">360° Renkli</button>
         <button class="tab" data-layer="raw">Ham Ön</button>
+        <button class="tab" data-layer="realsense">RealSense D435</button>
       </div>
     </div>
     <div class="viewer" id="viewerBox">
@@ -707,7 +708,7 @@ async function poll() {
       } else bRec.lastChild.textContent = '15 FPS Kayıt';
 
       if (bagli) {
-        if (!imgBusy && (STATE.kare !== lastKare || !img.src)) {
+        if (!imgBusy && (layer === 'realsense' || STATE.kare !== lastKare || !img.src)) {
           imgBusy = true;
           lastKare = STATE.kare;
           pendingPose = { bagli: true, x: STATE.x || 0, z: STATE.z || 0, yaw: STATE.yaw || 0, oneri: STATE.oneri };

@@ -15,6 +15,7 @@ import math
 import os
 import socket
 import struct
+import subprocess
 import sys
 import threading
 import time
@@ -778,6 +779,8 @@ class UdpSurucu:
                 with self._ws_kilit:
                     self._ws_soket = s
                 print(f"Motor kontrol WebSocket bağlı: ws://{ROBOT_HOST}:{ROBOT_PORT}/kontrol", flush=True)
+                # Geri vites bip sesini varsayılan olarak sessize al
+                self._ws_metin_yolla(json.dumps({"t": "geri_bip", "acik": False}))
                 # Sunucunun 10 Hz durum mesajlarını boşalt (TCP tamponu dolmasın)
                 while True:
                     try:
@@ -1107,6 +1110,8 @@ class CanliMotor:
         self.bagli = False
         self.son_kare_t = 0.0
         self.son_tarayici_t = 0.0
+        self.son_rs_istek_t = 0.0
+        self.rs_jpeg = b""
         self._son_ham_jpeg = None
         self._son_ham_no = 0
         self._son_ham_motor = (0, 0)
@@ -1148,6 +1153,7 @@ class CanliMotor:
         threading.Thread(target=self._durum_poller, daemon=True).start()
         threading.Thread(target=self._mjpeg_okuyucu, daemon=True).start()
         threading.Thread(target=self._isleme_dongusu, daemon=True).start()
+        threading.Thread(target=self._realsense_poller, daemon=True).start()
 
     def harita_sifirla(self):
         with self.kilit:
@@ -1175,6 +1181,59 @@ class CanliMotor:
             self.mesh_poses = []
             self.mesh_bytes = b""
             self.mesh_ver += 1
+
+    def _realsense_poller(self):
+        """Yalnız RealSense D435 sekmesi açıkken Jetson :8082'den anlık RGB + gerçek mm derinlik çeker (%0 boşta yük)."""
+        while True:
+            if (time.monotonic() - self.son_rs_istek_t) > 4.0:
+                time.sleep(0.30)
+                continue
+            try:
+                raw = None
+                for url in ("http://127.0.0.1:8082/api/rs/paket", f"http://{ROBOT_HOST}:8082/api/rs/paket"):
+                    try:
+                        with urllib.request.urlopen(url, timeout=3.0) as r:
+                            raw = r.read().decode("utf-8")
+                            break
+                    except Exception:
+                        continue
+                if raw is None:
+                    raw = subprocess.check_output(
+                        ["ssh", "-o", "ConnectTimeout=4", "jetson",
+                         "python3 -c 'import urllib.request; print(urllib.request.urlopen(\"http://127.0.0.1:8082/api/rs/paket\", timeout=6).read().decode())'"],
+                        stderr=subprocess.DEVNULL, timeout=10.0
+                    ).decode("utf-8")
+                d = json.loads(raw)
+                dep_mm = cv2.imdecode(np.frombuffer(base64.b64decode(d["depth_png_b64"]), np.uint8), cv2.IMREAD_UNCHANGED)
+                rgb = cv2.imdecode(np.frombuffer(base64.b64decode(d["rgb_jpg_b64"]), np.uint8), cv2.IMREAD_COLOR) if d.get("rgb_jpg_b64") else None
+                if dep_mm is not None:
+                    # D435 robotta 180° ters montajlı — otomatik dikleştir!
+                    dep_mm = cv2.rotate(dep_mm, cv2.ROTATE_180)
+                    h, w = dep_mm.shape
+                    p_mid = dep_mm[h // 2 - 12:h // 2 + 12, w // 2 - 12:w // 2 + 12]
+                    vm = p_mid[(p_mid > 180) & (p_mid < 6000)]
+                    merkez_str = f"{float(np.median(vm))/1000.0:.2f} m" if len(vm) >= 5 else "--"
+                    z_m = np.where(dep_mm > 150, dep_mm.astype(np.float32) / 1000.0, 4.5)
+                    inv = np.clip((1.0 / np.clip(z_m, 0.25, 4.5) - 1.0 / 4.5) / (1.0 / 0.25 - 1.0 / 4.5), 0.0, 1.0)
+                    dcol = cv2.applyColorMap((np.power(inv, 0.55) * 255.0).astype(np.uint8), cv2.COLORMAP_INFERNO)
+                    dcol[dep_mm <= 150] = (18, 22, 28)
+                    dcol = cv2.resize(dcol, (320, 240))
+                    cv2.drawMarker(dcol, (160, 120), (80, 255, 160), cv2.MARKER_CROSS, 16, 1)
+                    if rgb is not None:
+                        rgb_s = cv2.resize(cv2.rotate(rgb, cv2.ROTATE_180), (320, 240))
+                    else:
+                        rgb_s = np.zeros((240, 320, 3), np.uint8)
+                    for im, lbl in ((rgb_s, "RealSense D435 RGB"), (dcol, f"Gercek mm | Merkez: {merkez_str}")):
+                        cv2.rectangle(im, (6, 6), (255, 26), (10, 14, 20), -1)
+                        cv2.putText(im, lbl, (10, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.46, (255, 225, 100), 1, cv2.LINE_AA)
+                    bir = np.hstack([rgb_s, dcol])
+                    ok, enc = cv2.imencode(".jpg", bir, [int(cv2.IMWRITE_JPEG_QUALITY), 82])
+                    if ok:
+                        with self.kilit:
+                            self.rs_jpeg = enc.tobytes()
+            except Exception:
+                pass
+            time.sleep(0.15)
 
     def _durum_poller(self):
         say = 0
@@ -1841,6 +1900,19 @@ class Istek(BaseHTTPRequestHandler):
             self._json(d)
         elif yol.startswith("/img/") and yol.endswith(".jpg"):
             katman = yol[5:-4]
+            if katman == "realsense":
+                MOTOR.son_rs_istek_t = time.monotonic()
+                with MOTOR.kilit:
+                    veri = MOTOR.rs_jpeg
+                if veri:
+                    self._yanit(veri, "image/jpeg")
+                else:
+                    # İlk kare gelene kadar kısa bilgi kartı göster
+                    kart = np.full((240, 640, 3), (18, 23, 32), np.uint8)
+                    cv2.putText(kart, "RealSense D435 baglaniyor...", (165, 125), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (140, 200, 255), 1, cv2.LINE_AA)
+                    _, buf = cv2.imencode(".jpg", kart)
+                    self._yanit(buf.tobytes(), "image/jpeg")
+                return
             with MOTOR.kilit:
                 veri = MOTOR.goruntuler.get(katman)
             if veri:
