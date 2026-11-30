@@ -161,6 +161,7 @@
       <canvas id="map3dgl" width="540" height="540"></canvas>
       <canvas id="map3d" width="540" height="540"></canvas>
       <div class="zoom-bar">
+        <button class="zbtn" id="btnCamMode" style="display:none;color:var(--accent)">👁 FPS 360°</button>
         <button class="zbtn" id="mZoomOut">−</button>
         <button class="zbtn" id="mZoomRst">Sıfırla</button>
         <button class="zbtn" id="mZoomIn">+</button>
@@ -213,6 +214,9 @@ let radarAngle = 0;
 
 let vz = 1.0, vx = 0, vy = 0, vDrag = false, vLx = 0, vLy = 0;
 let mz = 1.0, mox = 0, moy = 0, mDrag = false, mMoved = false, mLx = 0, mLy = 0;
+// 3B kamera: varsayilan FPS 360 (robot gozunden etrafa bak!), istenirse Kusbakisi (orbit)
+let cam3Mode = 'fps'; // 'fps' veya 'orbit'
+let fpsYaw = 0.0, fpsPitch = -0.05; // robot bakisina gore ofset (radyan)
 let camYaw = -0.65, camPitch = 0.55, camDist = 5.6, cDrag = false, cLx = 0, cLy = 0;
 
 const img = document.getElementById('img');
@@ -277,16 +281,27 @@ function initWebGL(floatData) {
   gl.viewport(0, 0, 540, 540);
 }
 
-function renderWebGL() {
+function get3DCam(k) {
+  if (cam3Mode === 'fps') {
+    return {
+      tx: k.x, ty: 0.28, tz: k.z,
+      yaw: (k.yaw * Math.PI / 180) + fpsYaw,
+      pitch: fpsPitch, dist: 0.0, focal: 290.0
+    };
+  }
+  return { tx: 0.8, ty: 0.25, tz: 0.5, yaw: camYaw, pitch: camPitch, dist: camDist, focal: 460.0 };
+}
+
+function renderWebGL(cam) {
   if (!gl || !glVertCount) return;
   gl.clearColor(0.027, 0.039, 0.059, 1.0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.useProgram(glProg);
-  gl.uniform3f(gl.getUniformLocation(glProg, 'uTarget'), 0.8, 0.25, 0.5);
-  gl.uniform1f(gl.getUniformLocation(glProg, 'uYaw'), camYaw);
-  gl.uniform1f(gl.getUniformLocation(glProg, 'uPitch'), camPitch);
-  gl.uniform1f(gl.getUniformLocation(glProg, 'uDist'), camDist);
-  gl.uniform1f(gl.getUniformLocation(glProg, 'uFocal'), 460.0);
+  gl.uniform3f(gl.getUniformLocation(glProg, 'uTarget'), cam.tx, cam.ty, cam.tz);
+  gl.uniform1f(gl.getUniformLocation(glProg, 'uYaw'), cam.yaw);
+  gl.uniform1f(gl.getUniformLocation(glProg, 'uPitch'), cam.pitch);
+  gl.uniform1f(gl.getUniformLocation(glProg, 'uDist'), cam.dist);
+  gl.uniform1f(gl.getUniformLocation(glProg, 'uFocal'), cam.focal);
   gl.drawArrays(gl.TRIANGLES, 0, glVertCount);
 }
 
@@ -308,10 +323,17 @@ window.addEventListener('mousemove', e => {
     const dx = e.clientX - mLx, dy = e.clientY - mLy;
     if (Math.hypot(dx, dy) > 3) mMoved = true;
     mox += dx; moy += dy; mLx = e.clientX; mLy = e.clientY;
+    if (DATA && mapMode === '2d') drawMap(DATA.kareler[idx]);
   }
   if (cDrag) {
-    camYaw += (e.clientX - cLx) * 0.009;
-    camPitch = Math.max(0.08, Math.min(1.48, camPitch + (e.clientY - cLy) * 0.008));
+    const dx = e.clientX - cLx, dy = e.clientY - cLy;
+    if (cam3Mode === 'fps') {
+      fpsYaw -= dx * 0.008;
+      fpsPitch = Math.max(-0.75, Math.min(0.85, fpsPitch - dy * 0.007));
+    } else {
+      camYaw += dx * 0.009;
+      camPitch = Math.max(0.08, Math.min(1.48, camPitch + dy * 0.008));
+    }
     cLx = e.clientX; cLy = e.clientY;
     if (DATA) draw3D(DATA.kareler[idx]);
   }
@@ -322,7 +344,7 @@ document.getElementById('vZoomIn').onclick = () => { vz = Math.min(5, vz * 1.25)
 document.getElementById('vZoomOut').onclick = () => { vz = Math.max(1, vz * 0.8); if (vz === 1) { vx = 0; vy = 0; } applyViewerTransform(); };
 document.getElementById('vZoomRst').onclick = () => { vz = 1; vx = 0; vy = 0; applyViewerTransform(); };
 
-cv.addEventListener('wheel', e => { e.preventDefault(); mz = Math.max(0.4, Math.min(4.5, mz * (e.deltaY < 0 ? 1.15 : 0.87))); }, { passive: false });
+cv.addEventListener('wheel', e => { e.preventDefault(); mz = Math.max(0.4, Math.min(4.5, mz * (e.deltaY < 0 ? 1.15 : 0.87))); if (DATA) drawMap(DATA.kareler[idx]); }, { passive: false });
 cv.addEventListener('mousedown', e => { mDrag = true; mMoved = false; mLx = e.clientX; mLy = e.clientY; });
 cv.addEventListener('click', e => {
   if (mMoved || !DATA) return;
@@ -333,7 +355,7 @@ cv.addEventListener('click', e => {
   arOn = true; document.getElementById('btnAr').textContent = '✦ AR Objesi: AÇIK'; document.getElementById('btnAr').style.color = 'var(--accent)';
   render();
 });
-cv.ondblclick = () => { mz = 1; mox = 0; moy = 0; };
+cv.ondblclick = () => { mz = 1; mox = 0; moy = 0; if (DATA) drawMap(DATA.kareler[idx]); };
 
 cv3.addEventListener('mousedown', e => { cDrag = true; cLx = e.clientX; cLy = e.clientY; });
 cv3.addEventListener('wheel', e => {
@@ -343,16 +365,22 @@ cv3.addEventListener('wheel', e => {
 }, { passive: false });
 
 document.getElementById('mZoomIn').onclick = () => {
-  if (mapMode === '2d') mz = Math.min(4.5, mz * 1.25);
+  if (mapMode === '2d') { mz = Math.min(4.5, mz * 1.25); if (DATA) drawMap(DATA.kareler[idx]); }
   else { camDist = Math.max(1.5, camDist * 0.82); if (DATA) draw3D(DATA.kareler[idx]); }
 };
 document.getElementById('mZoomOut').onclick = () => {
-  if (mapMode === '2d') mz = Math.max(0.4, mz * 0.8);
+  if (mapMode === '2d') { mz = Math.max(0.4, mz * 0.8); if (DATA) drawMap(DATA.kareler[idx]); }
   else { camDist = Math.min(14.0, camDist * 1.22); if (DATA) draw3D(DATA.kareler[idx]); }
 };
 document.getElementById('mZoomRst').onclick = () => {
-  if (mapMode === '2d') { mz = 1; mox = 0; moy = 0; }
+  if (mapMode === '2d') { mz = 1; mox = 0; moy = 0; if (DATA) drawMap(DATA.kareler[idx]); }
+  else if (cam3Mode === 'fps') { fpsYaw = 0; fpsPitch = -0.05; if (DATA) draw3D(DATA.kareler[idx]); }
   else { camYaw = -0.65; camPitch = 0.55; camDist = 5.6; if (DATA) draw3D(DATA.kareler[idx]); }
+};
+document.getElementById('btnCamMode').onclick = () => {
+  cam3Mode = cam3Mode === 'fps' ? 'orbit' : 'fps';
+  document.getElementById('btnCamMode').textContent = cam3Mode === 'fps' ? '👁 FPS 360°' : '🛰 Kuşbakışı';
+  if (DATA) draw3D(DATA.kareler[idx]);
 };
 
 // ------------------------------------------------------------------ AR Kutusu
@@ -503,22 +531,21 @@ function drawMap(k) {
   ctx.fill(); ctx.restore();
 }
 
-// ------------------------------------------------------------------ 3B DOLU MESH + 3B ROBOT ARABA
+// ------------------------------------------------------------------ 3B DOLU MESH + 3B ROBOT ARABA (FPS 360° & Kusbakisi)
 function draw3D(k) {
-  renderWebGL();
+  const cam = get3DCam(k);
+  renderWebGL(cam);
   const W = cv3.width, H = cv3.height;
   ctx3.clearRect(0, 0, W, H);
-  const tx = 0.8, ty = 0.25, tz = 0.5;
-  const cy = Math.cos(camYaw), sy = Math.sin(camYaw);
-  const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
-  const focal = 460;
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
 
   function proj3(wx, wy, wz) {
-    const dx = wx - tx, dy = wy - ty, dz = wz - tz;
+    const dx = wx - cam.tx, dy = wy - cam.ty, dz = wz - cam.tz;
     const x1 = dx * cy - dz * sy, z1 = dx * sy + dz * cy;
-    const y2 = dy * cp - z1 * sp, z2 = dy * sp + z1 * cp + camDist;
-    if (z2 <= 0.2) return null;
-    return [W / 2 + (x1 / z2) * focal, H / 2 - (y2 / z2) * focal, z2];
+    const y2 = dy * cp - z1 * sp, z2 = dy * sp + z1 * cp + cam.dist;
+    if (z2 <= 0.15) return null;
+    return [W / 2 + (x1 / z2) * cam.focal, H / 2 - (y2 / z2) * cam.focal, z2];
   }
 
   // Robot izi
@@ -543,7 +570,8 @@ function draw3D(k) {
     if (p) { ctx3.fillStyle = '#22d3ee'; ctx3.strokeStyle = '#ecfeff'; ctx3.lineWidth = 1.5; ctx3.beginPath(); ctx3.arc(p[0], p[1], 7, 0, 6.28); ctx3.fill(); ctx3.stroke(); }
   }
 
-  // 3B Robot Araba (4 teker + turuncu govde + mavi on tampon + 2 sari far + ON oku!)
+  // 3B Robot Araba (Kusbakisi modda goster; FPS 360 modda zaten robotun gozundeyiz!)
+  if (cam3Mode === 'orbit') {
   const ang = k.yaw * Math.PI / 180, ca = Math.cos(ang), sa = Math.sin(ang);
   function rPt(lx, ly, lz) { return proj3(k.x + lx * ca + lz * sa, ly, k.z - lx * sa + lz * ca); }
   function poly3(list, fill, stroke) {
@@ -579,8 +607,11 @@ function draw3D(k) {
     ctx3.fillStyle = '#fef08a'; ctx3.font = 'bold 11px sans-serif'; ctx3.textAlign = 'center';
     ctx3.fillText('ÖN ▶', okUc[0], okUc[1] - 6);
   }
-  ctx3.fillStyle = 'rgba(237,242,247,.75)'; ctx3.font = '11px sans-serif'; ctx3.textAlign = 'left';
-  ctx3.fillText(`WebGL Dolu 3B Oda (${Math.round(glVertCount/3).toLocaleString('tr')} üçgen) · Sürükle döndür, tekerlek zoom`, 10, 18);
+  }
+  ctx3.fillStyle = 'rgba(237,242,247,.82)'; ctx3.font = '11px sans-serif'; ctx3.textAlign = 'left';
+  ctx3.fillText(cam3Mode === 'fps'
+    ? `FPS 360° Robot Gözü (${Math.round(glVertCount/3).toLocaleString('tr')} üçgen) · Sürükleyip 360° etrafa bak!`
+    : `Kuşbakışı 3B Oda (${Math.round(glVertCount/3).toLocaleString('tr')} üçgen) · Sürükle döndür, tekerlek zoom`, 10, 18);
 }
 
 // ------------------------------------------------------------------ Ana Render + 60 FPS Radar Animasyonu
@@ -639,8 +670,10 @@ function render() {
 }
 
 function radarLoop() {
-  radarAngle = (radarAngle + 0.045) % (Math.PI * 2);
-  if (DATA && mapMode === '2d') drawMap(DATA.kareler[idx]);
+  if (playing) {
+    radarAngle = (radarAngle + 0.015) % (Math.PI * 2);
+    if (DATA && mapMode === '2d') drawMap(DATA.kareler[idx]);
+  }
   requestAnimationFrame(radarLoop);
 }
 requestAnimationFrame(radarLoop);
@@ -673,6 +706,7 @@ document.querySelectorAll('#mapTabs .tab').forEach(b => b.onclick = () => {
   cv.style.display = mapMode === '2d' ? 'block' : 'none';
   cvGl.style.display = mapMode === '3d' ? 'block' : 'none';
   cv3.style.display = mapMode === '3d' ? 'block' : 'none';
+  document.getElementById('btnCamMode').style.display = mapMode === '3d' ? 'inline-block' : 'none';
   render();
 });
 document.querySelectorAll('.spd').forEach(b => b.onclick = () => {

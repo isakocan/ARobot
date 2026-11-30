@@ -54,10 +54,10 @@ class DinamikDerinlikMaskesi:
         self.n_hareket += 1
         alpha = 0.24 if self.n_hareket > 5 else (1.0 / self.n_hareket)
         for vi, yv in enumerate(VIEWS):
-            # Sadece yerden >3 cm yukarida OLUP (<50 cm) hareketli karelerde SUREKLI sabit kalan pikseller!
-            # Duz zemin (h <= 3 cm) ASLA maskelenmez -> acik zemin 22 cm'ye kadar yesil kalir!
+            # 1) Robotun kendi govde/anten yaricapi (<50 cm) icinde yerden >3 cm yukarida surekli kalanlar
+            # 2) Robotun kendi arka/alt sasi plakasini (Z < 0.29 m -> tamamen sasi siniri ici!) surekli kaplayanlar
             h_m = h_kam + Z_views[vi] * ISIN_V[yv][..., 1]
-            yakin_govde = ((Z_views[vi] < 0.50) & (h_m > 0.03)) | (Z_views[vi] < 0.22)
+            yakin_govde = ((Z_views[vi] < 0.50) & (h_m > 0.03)) | (Z_views[vi] < 0.29)
             self.skor[vi] = (1.0 - alpha) * self.skor[vi] + alpha * yakin_govde.astype(np.float32)
         if self.n_hareket >= 5:
             raw_m = (self.skor > 0.55).astype(np.uint8)
@@ -474,7 +474,7 @@ def mesh_yuzey_ekle(Z_views, pens, maskeler, x, z, yaw_deg, h_kam):
         ok_q = ok[:-1, :-1] & ok[:-1, 1:] & ok[1:, :-1] & ok[1:, 1:]
         z00, z01, z10, z11 = Zv[:-1, :-1], Zv[:-1, 1:], Zv[1:, :-1], Zv[1:, 1:]
         z_rng = np.maximum(np.maximum(z00, z01), np.maximum(z10, z11)) - np.minimum(np.minimum(z00, z01), np.minimum(z10, z11))
-        ok_q &= (z_rng < 0.16)
+        ok_q &= (z_rng < 0.35)
 
         qy, qx = np.nonzero(ok_q)
         if len(qy) == 0:
@@ -595,9 +595,9 @@ for idx, r in enumerate(KAYIT_ROWS):
             if len(harita_P) > 3500:
                 harita_P = harita_P[-3500:]; harita_D = harita_D[-3500:]
 
-        # Dolu RGB 3B mesh icin aralikli net 360 anahtar kare sec (maske oturduktan sonra + kare 0!)
-        if len(mesh_poses) == 0 or (din_mask.n_hareket >= 6 and all(math.hypot(x - mx, z - mz) > 0.55 for mx, mz, _ in mesh_poses) and len(mesh_poses) < 12):
-            if din_mask.n_hareket >= 6 or idx == 0:
+        # Dolu RGB 3B mesh icin aralikli 12 net 360 anahtar kare (siyah bosluklar minimuma iner!)
+        if len(mesh_poses) == 0 or (din_mask.n_hareket >= 5 and all(math.hypot(x - mx, z - mz) > 0.35 for mx, mz, _ in mesh_poses) and len(mesh_poses) < 14):
+            if din_mask.n_hareket >= 5 or idx == 0:
                 mesh_yuzey_ekle(Z_views, pens, din_mask.maske, x, z, yaw, H_KAM)
 
         if len(local_P_kf) >= 12 and (len(keyframes) == 0 or math.hypot(x - keyframes[-1]["x"], z - keyframes[-1]["z"]) > 0.15 or abs(aci_fark_deg(yaw, math.degrees(keyframes[-1]["yaw"]))) > 15.0 or idx == len(KAYIT_ROWS) - 1):
