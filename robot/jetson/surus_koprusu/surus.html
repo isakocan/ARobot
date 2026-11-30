@@ -48,6 +48,16 @@
   .rozet.iyi i { background: var(--iyi); }
   .rozet.kotu { color: var(--kotu); border-color: color-mix(in srgb, var(--kotu) 45%, transparent); }
   .rozet.kotu i { background: var(--kotu); }
+  .rozet.uyari { color: var(--sari); border-color: color-mix(in srgb, var(--sari) 45%, transparent); }
+  .rozet.uyari i { background: var(--sari); }
+  .kayit-btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px; background: var(--cam);
+    border: 1px solid var(--cizgi); border-radius: 10px; cursor: pointer; font: 600 12px/1 var(--mono); color: var(--yazi);
+    backdrop-filter: blur(8px); white-space: nowrap; transition: background .15s, border-color .15s; }
+  .kayit-btn:hover { border-color: var(--cizgi-guclu); }
+  .kayit-btn i { width: 8px; height: 8px; border-radius: 50%; background: var(--kotu); flex: none; }
+  .kayit-btn.aktif { background: rgba(239, 116, 102, .22); border-color: var(--kotu); color: #ffd2cc; }
+  .kayit-btn.aktif i { border-radius: 2px; background: var(--kotu); animation: kayit-nabiz 1s infinite; }
+  @keyframes kayit-nabiz { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
   .cubuklar { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
   .cubuklar b { width: 3px; background: rgba(255,255,255,.18); border-radius: 1px; }
   .cubuklar b.dolu { background: currentColor; }
@@ -178,11 +188,13 @@
   <span class="rozet" id="rRobot"><i></i><span>robot</span></span>
   <span class="rozet" id="rSinyal" title="Wi-Fi sinyali ve komutların gidip gelme süresi"><span class="cubuklar"><b style="height:3px"></b><b style="height:5px"></b><b style="height:7px"></b><b style="height:10px"></b></span><span>—</span></span>
   <span class="rozet" id="rKamera"><i></i><span>kamera</span></span>
+  <span class="rozet gizli" id="rAlgilama"><i></i><span>—</span></span>
   <span class="rozet gizli" id="rAkim"></span>
   <span class="rozet kotu gizli" id="rAriza"><i></i><span>sürücü arızası</span></span>
 </div>
 
 <div class="hud ust-sag">
+  <button class="kayit-btn" type="button" id="kayitDugme" title="15 FPS ham oda kaydı başlat / durdur"><i></i><span>Kayıt</span></button>
   <div class="segment">
     <button type="button" id="mod360" class="secili">360°</button>
     <button type="button" id="modHam">Ham</button>
@@ -569,7 +581,54 @@ function durumCiz() {
   $('tVeri').textContent = d && d.veri_kbps != null ? (d.veri_kbps / 1000).toFixed(1) + ' Mbit/s' : '—';
   $('tSinyal').textContent = d && d.sinyal != null ? d.sinyal + ' dBm' : '—';
   $('tAtilan').textContent = d ? d.atilan || 0 : 0;
+  const alg = d && d.algilama;
+  const rAlg = $('rAlgilama');
+  if (alg) {
+    rAlg.classList.remove('gizli');
+    const ar = alg.aruco || [];
+    const arTxt = ar.length ? ' · ' + ar.map((a) => 'M' + a.id + ' ' + a.mesafe.toFixed(2) + 'm' + (a.belirsiz ? '?' : '')).join(' ') : '';
+    const durumTxt = alg.bulanik ? ('BLUR:' + (alg.sebep || '')) : (alg.durgun_net ? 'NET' : 'HAREKET');
+    rAlg.className = 'rozet ' + (alg.bulanik ? 'uyari' : 'iyi');
+    rAlg.lastChild.textContent = durumTxt + arTxt;
+  } else {
+    rAlg.classList.add('gizli');
+  }
 }
+
+// --- 15 FPS ham kayıt düğmesi (/api/kayit/*)
+let kayitAktif = false;
+async function kayitDurumCek() {
+  try {
+    const r = await fetch('/api/kayit/durum', { cache: 'no-store' });
+    if (!r.ok) return;
+    const k = await r.json();
+    kayitAktif = !!k.aktif;
+    const btn = $('kayitDugme');
+    btn.classList.toggle('aktif', kayitAktif);
+    if (kayitAktif) {
+      const sn = Math.floor(k.sure_sn || 0);
+      const dk = Math.floor(sn / 60), s = String(sn % 60).padStart(2, '0');
+      btn.lastChild.textContent = dk + ':' + s + ' · ' + (k.kare || 0) + 'k';
+    } else if (k.kapaniyor) {
+      btn.lastChild.textContent = 'Yazıyor…';
+    } else {
+      btn.lastChild.textContent = 'Kayıt';
+    }
+  } catch (e) {}
+}
+$('kayitDugme').addEventListener('click', async () => {
+  const btn = $('kayitDugme');
+  btn.disabled = true;
+  try {
+    const yol = kayitAktif ? '/api/kayit/durdur' : '/api/kayit/baslat';
+    const govde = kayitAktif ? {} : { ad: 'oda_15fps', sure: 180 };
+    await fetch(yol, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(govde) });
+    await kayitDurumCek();
+  } catch (e) {}
+  btn.disabled = false;
+});
+setInterval(kayitDurumCek, 1000);
+kayitDurumCek();
 
 // Sinyal rozeti: Wi-Fi gücü (çubuk) + gidip gelme süresi
 setInterval(() => {
