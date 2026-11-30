@@ -228,9 +228,10 @@
       </div>
     </div>
     <div class="legend">
-      <span><i style="background:#34d399"></i>Açık zemin / Radar</span>
-      <span><i style="background:#f87171"></i>Engel / Duvar</span>
+      <span><i style="background:#10b981"></i>Açık zemin (≤1.5m)</span>
+      <span><i style="background:#fb7185"></i>Onaylı duvar/engel</span>
       <span><i style="background:#38bdf8"></i>Robot izi</span>
+      <span><i style="background:#e879f9;border-radius:50%"></i>Hafıza (DINOv2)</span>
       <span><i style="background:#a78bfa"></i>Keşif hedefi</span>
       <span><i style="background:#fbbf24"></i>ArUco</span>
     </div>
@@ -256,7 +257,7 @@
     <div class="mcard"><div class="k">En Yakın Engel</div><div class="v" id="mDist">-</div><div class="s">Fren &lt;55cm · Yavaş &lt;80cm</div></div>
     <div class="mcard"><div class="k">Bulanıklık</div><div class="v" id="mBlur">-</div><div class="s" id="mBlurSub">-</div></div>
     <div class="mcard"><div class="k">Konum / Ölçek</div><div class="v" id="mXf">-</div><div class="s" id="mXfSub">-</div></div>
-    <div class="mcard"><div class="k">DINOv2 Hafıza</div><div class="v" id="mDino">-</div><div class="s">360° oda benzerliği</div></div>
+    <div class="mcard"><div class="k">DINOv2 Hafıza</div><div class="v" id="mDino">-</div><div class="s" id="mDinoSub">360° hafıza düğümleri</div></div>
     <div class="mcard"><div class="k">Mac MPS / Jetson</div><div class="v" id="mFps">-</div><div class="s" id="mJetson">-</div></div>
     <div class="mcard"><div class="k">Keşif Hedefi</div><div class="v" id="mFront">-</div><div class="s" id="mFrontSub">Frontier</div></div>
   </div>
@@ -458,81 +459,147 @@ function drawArOverlay(k) {
 
 function drawMap(k) {
   const W = cv.width, H = cv.height;
-  ctx.fillStyle = '#060a0f'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#070b11'; ctx.fillRect(0, 0, W, H);
   if (!k) return;
   const kx = k.x || 0, kz = k.z || 0, kyaw = k.yaw || 0, hc = k.hc || 0.05;
-  const scale = 76 * mz, cx = W/2 - kx*scale + mox, cy = H/2 + kz*scale + moy;
+  const garanti = k.garanti_menzil || 1.5;
+  const scale = 82 * mz, cx = W/2 - kx*scale + mox, cy = H/2 + kz*scale + moy;
 
-  ctx.strokeStyle = '#131b26'; ctx.lineWidth = 1;
+  // 1) Sade mimari ızgara (0.5m ince, 1.0m belirgin)
   for (let m = -8; m <= 8; m += 0.5) {
+    const major = Math.abs(m - Math.round(m)) < 0.01;
+    ctx.strokeStyle = major ? 'rgba(148,163,184,0.11)' : 'rgba(148,163,184,0.045)';
+    ctx.lineWidth = 1;
     const gx = cx + m*scale, gy = cy - m*scale;
     ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
   }
-  const cs = Math.max(2.2, hc*scale);
-  ctx.fillStyle = 'rgba(52,211,153,0.32)';
+
+  // 2) Temizlenmiş açık zemin + onaylı duvarlar (aralıksız, pürüzsüz dolgu)
+  const cs = Math.max(2.6, hc*scale + 0.8);
+  ctx.fillStyle = 'rgba(16,185,129,0.22)';
   for (const [ix, iz] of (k.acik || [])) ctx.fillRect(cx + ix*hc*scale - cs/2, cy - iz*hc*scale - cs/2, cs, cs);
-  ctx.fillStyle = 'rgba(248,113,113,0.88)';
+
+  ctx.fillStyle = 'rgba(251,113,133,0.24)';
+  for (const [ix, iz] of (k.engel || [])) ctx.fillRect(cx + ix*hc*scale - (cs+2)/2, cy - iz*hc*scale - (cs+2)/2, cs+2, cs+2);
+  ctx.fillStyle = 'rgba(251,113,133,0.92)';
   for (const [ix, iz] of (k.engel || [])) ctx.fillRect(cx + ix*hc*scale - cs/2, cy - iz*hc*scale - cs/2, cs, cs);
 
-  const rx = cx + kx*scale, ry = cy - kz*scale, radarR = 2.4*scale;
+  // 3) Sakin radar taraması + 1.5m garanti menzil çemberi
+  const rx = cx + kx*scale, ry = cy - kz*scale, radarR = garanti*scale;
   ctx.save();
-  for (const rm of [0.55, 1.2, 2.0, 2.4]) {
-    ctx.strokeStyle = rm === 0.55 ? (k.fren ? 'rgba(248,113,113,.85)' : 'rgba(251,191,36,.35)') : 'rgba(52,211,153,.16)';
-    ctx.lineWidth = rm === 0.55 ? 1.5 : 1;
-    ctx.beginPath(); ctx.arc(rx, ry, rm*scale, 0, 6.283); ctx.stroke();
-  }
+  // Fren çemberi (0.55m)
+  ctx.strokeStyle = k.fren ? 'rgba(248,113,113,0.85)' : 'rgba(251,191,36,0.28)';
+  ctx.lineWidth = k.fren ? 1.8 : 1;
+  ctx.beginPath(); ctx.arc(rx, ry, 0.55*scale, 0, 6.283); ctx.stroke();
+
+  // Garanti harita çemberi (1.5m)
+  ctx.strokeStyle = 'rgba(56,189,248,0.34)';
+  ctx.lineWidth = 1.2; ctx.setLineDash([5, 5]);
+  ctx.beginPath(); ctx.arc(rx, ry, radarR, 0, 6.283); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(148,163,184,0.55)'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(`${garanti.toFixed(1)}m garanti`, rx, ry - radarR - 5);
+
+  // Dış referans çemberi (2.4m)
+  ctx.strokeStyle = 'rgba(148,163,184,0.10)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(rx, ry, 2.4*scale, 0, 6.283); ctx.stroke();
+
+  // Yumuşak, sakin dönen tarama ışını
   const isNet = !k.bulanik;
-  for (let s = 0; s < 14; s++) {
-    const a0 = radarAngle - (s/14)*0.85, a1 = radarAngle - ((s+1)/14)*0.85;
-    const al = (1 - s/14)*(isNet ? 0.22 : 0.08);
-    ctx.fillStyle = isNet ? `rgba(34,211,238,${al})` : `rgba(251,191,36,${al})`;
+  for (let s = 0; s < 10; s++) {
+    const a0 = radarAngle - (s/10)*0.55, a1 = radarAngle - ((s+1)/10)*0.55;
+    const al = (1 - s/10)*(isNet ? 0.11 : 0.05);
+    ctx.fillStyle = isNet ? `rgba(56,189,248,${al})` : `rgba(251,191,36,${al})`;
     ctx.beginPath(); ctx.moveTo(rx, ry); ctx.arc(rx, ry, radarR, a1, a0); ctx.closePath(); ctx.fill();
   }
-  ctx.strokeStyle = isNet ? 'rgba(103,232,249,0.85)' : 'rgba(251,191,36,0.45)'; ctx.lineWidth = 2;
+  ctx.strokeStyle = isNet ? 'rgba(125,211,252,0.45)' : 'rgba(251,191,36,0.35)'; ctx.lineWidth = 1.3;
   ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(radarAngle)*radarR, ry + Math.sin(radarAngle)*radarR); ctx.stroke();
 
+  // Anlık yakın radar temas noktaları (sadece garanti menzilde belirgin, uzakta çok silik)
   for (const [relDeg, dist] of (k.radar || [])) {
     const wAng = (kyaw + relDeg) * Math.PI / 180;
     const hx = rx + Math.sin(wAng)*dist*scale, hy = ry - Math.cos(wAng)*dist*scale;
-    const cAng = Math.atan2(hy - ry, hx - rx);
-    let diff = (radarAngle - cAng) % (Math.PI*2); if (diff < 0) diff += Math.PI*2;
-    const glow = Math.max(0, 1 - diff/2.2);
-    if (glow > 0.08) {
-      ctx.fillStyle = dist < 0.8 ? `rgba(248,113,113,${0.35+glow*0.65})` : `rgba(103,232,249,${0.25+glow*0.75})`;
-      ctx.beginPath(); ctx.arc(hx, hy, 2 + glow*2.4, 0, 6.283); ctx.fill();
+    if (dist <= garanti) {
+      ctx.fillStyle = dist < 0.7 ? 'rgba(251,113,133,0.75)' : 'rgba(125,211,252,0.55)';
+      ctx.beginPath(); ctx.arc(hx, hy, 2.1, 0, 6.283); ctx.fill();
+    } else {
+      ctx.fillStyle = 'rgba(148,163,184,0.18)';
+      ctx.beginPath(); ctx.arc(hx, hy, 1.4, 0, 6.283); ctx.fill();
     }
   }
   ctx.restore();
 
+  // 4) Robot izi (yumuşak parlak çizgi)
+  const iz = k.iz || [];
+  if (iz.length > 1) {
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(56,189,248,0.22)'; ctx.lineWidth = 5;
+    ctx.beginPath();
+    iz.forEach(([x, z], j) => { const px = cx + x*scale, py = cy - z*scale; j ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+    ctx.stroke();
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 5) DINOv2 görsel hafıza düğümleri (eşleşen varsa parlak halka!)
+  const eslId = k.hafiza_eslesme || -1;
+  for (const [hid, hx, hz] of (k.hafiza || [])) {
+    const px = cx + hx*scale, py = cy - hz*scale;
+    const akt = (hid === eslId);
+    if (akt) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(232,121,249,0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(px, py); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(232,121,249,0.9)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(px, py, 9, 0, 6.283); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = akt ? '#f0abfc' : 'rgba(217,70,239,0.72)';
+    ctx.strokeStyle = '#070b11'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(px, py, akt ? 5.2 : 4.0, 0, 6.283); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(245,208,254,0.85)'; ctx.font = 'bold 9px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillText(`H${hid}`, px, py - 6);
+  }
+
+  // 6) ArUco işaretleri
   for (const [iid, mx, mz2] of (k.ev || [])) {
     const px = cx + mx*scale, py = cy - mz2*scale;
     ctx.fillStyle = '#fbbf24'; ctx.fillRect(px - 7, py - 7, 14, 14);
-    ctx.fillStyle = '#070a0f'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(String(iid), px, py + 1);
+    ctx.strokeStyle = '#070b11'; ctx.lineWidth = 1.5; ctx.strokeRect(px - 7, py - 7, 14, 14);
+    ctx.fillStyle = '#070a0f'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(`M${iid}`, px, py + 0.5);
   }
+
+  // 7) Keşif hedefi (Frontier)
   if (k.frontier) {
     const fx = cx + k.frontier.x*scale, fy = cy - k.frontier.z*scale;
-    ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2; ctx.setLineDash([4,4]);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(167,139,250,0.75)'; ctx.lineWidth = 1.8; ctx.setLineDash([4,4]);
     ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(fx, fy); ctx.stroke();
-    ctx.setLineDash([]); ctx.fillStyle = '#a78bfa'; ctx.beginPath(); ctx.arc(fx, fy, 7, 0, 6.28); ctx.fill();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(167,139,250,0.24)'; ctx.beginPath(); ctx.arc(fx, fy, 11, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#a78bfa'; ctx.beginPath(); ctx.arc(fx, fy, 5.5, 0, 6.283); ctx.fill();
+    ctx.restore();
   }
-  const iz = k.iz || [];
-  if (iz.length > 1) {
-    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.4; ctx.beginPath();
-    iz.forEach(([x, z], j) => { const px = cx + x*scale, py = cy - z*scale; j ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
-    ctx.stroke();
-  }
+
+  // 8) Sanal AR küpü konumu
   if (arOn) {
     const ax = cx + arObj.x*scale, ay = cy - arObj.z*scale;
     ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.PI/4);
-    ctx.fillStyle = '#22d3ee'; ctx.fillRect(-6, -6, 12, 12);
-    ctx.strokeStyle = '#ecfeff'; ctx.lineWidth = 1.5; ctx.strokeRect(-6, -6, 12, 12); ctx.restore();
+    ctx.fillStyle = '#22d3ee'; ctx.fillRect(-5.5, -5.5, 11, 11);
+    ctx.strokeStyle = '#ecfeff'; ctx.lineWidth = 1.4; ctx.strokeRect(-5.5, -5.5, 11, 11); ctx.restore();
   }
+
+  // 9) Robot oku
   ctx.save(); ctx.translate(rx, ry); ctx.rotate(kyaw * Math.PI / 180);
-  ctx.fillStyle = '#fb923c';
+  ctx.fillStyle = '#fb923c'; ctx.strokeStyle = '#070b11'; ctx.lineWidth = 1.8;
   ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(9, 10); ctx.lineTo(0, 5); ctx.lineTo(-9, 10); ctx.closePath();
-  ctx.fill(); ctx.restore();
+  ctx.fill(); ctx.stroke(); ctx.restore();
 }
 
 function applyViewerTransform() { vIn.style.transform = `translate(${vx}px,${vy}px) scale(${vz})`; $('vZoomRst').textContent = vz.toFixed(1)+'×'; }
@@ -649,7 +716,9 @@ async function poll() {
         $('mBlurSub').textContent = `SAD:${STATE.sad} · Ten:${STATE.tenengrad}`;
         $('mXf').textContent = STATE.kaynak || '-';
         $('mXfSub').textContent = `H:${STATE.h_kam_cm||18}cm · XF:${STATE.xf_eslesme} · BEV:${STATE.bev_inl}`;
-        $('mDino').textContent = `${STATE.dino_sim || 0}%`;
+        const hSay = (STATE.hafiza || []).length;
+        $('mDino').textContent = `${hSay} düğüm · ${STATE.dino_sim || 0}%`;
+        $('mDinoSub').textContent = (STATE.hafiza_eslesme > 0) ? `Tanıdı: H${STATE.hafiza_eslesme}` : '360° hafıza düğümleri';
         if (STATE.frontier) { $('mFront').textContent = `${STATE.frontier.dist} m`; $('mFrontSub').textContent = `Yön: ${STATE.frontier.yon}°`; }
         else { $('mFront').textContent = '—'; $('mFrontSub').textContent = 'Uzak yön öneriliyor'; }
 
@@ -668,7 +737,7 @@ async function poll() {
 }
 
 function anim() {
-  radarAngle = (radarAngle + 0.05) % (Math.PI * 2);
+  radarAngle = (radarAngle + 0.012) % (Math.PI * 2);
   if (STATE) {
     drawArOverlay(STATE);
     if (mapMode === '2d') drawMap(STATE);

@@ -238,6 +238,9 @@ def sutun_mesafeleri(Z, acik, engel):
     return d, sat
 
 
+GARANTI_MENZIL = 1.50  # m: 2D haritaya yalnız güvenilir yakın derinlikler işlenir (uzaklar keşif hedefi kalır!)
+
+
 def harita_guncelle(grid, px, pz, yaw_deg, d_arr, offset_deg=0.0):
     kolon_yon = np.linspace(-45.0, 45.0, len(d_arr))
     for j in range(0, len(d_arr), 2):
@@ -246,23 +249,39 @@ def harita_guncelle(grid, px, pz, yaw_deg, d_arr, offset_deg=0.0):
             continue
         ang = math.radians(yaw_deg + offset_deg + float(kolon_yon[j]))
         sx, sz = math.sin(ang), math.cos(ang)
-        bos_son = min(dist - 0.05, 2.2)
+        # Açık zemin yalnız garanti yakın menzile kadar oyulur (uzak alanlar bilinmeyen kalır -> keşif önerilir)
+        bos_son = min(dist - 0.10, GARANTI_MENZIL - 0.12)
         if bos_son > 0.26:
             ts = np.arange(0.24, bos_son, MAP_HC)
             gxs = np.round((px + sx * ts) / MAP_HC).astype(np.int32) + HALF
             gzs = np.round((pz + sz * ts) / MAP_HC).astype(np.int32) + HALF
             ok = (gxs >= 0) & (gxs < MAP_N) & (gzs >= 0) & (gzs < MAP_N)
-            grid[gzs[ok], gxs[ok]] = np.maximum(-4.0, grid[gzs[ok], gxs[ok]] - 0.45)
-        if dist < 2.25:
+            grid[gzs[ok], gxs[ok]] = np.maximum(-4.5, grid[gzs[ok], gxs[ok]] - 0.32)
+        # Duvar / engel yalnız garanti menzilde (<= 1.50 m) işlenir; uzak belirsiz derinlik haritayı kirletmez!
+        if dist <= GARANTI_MENZIL:
             gx = int(round((px + sx * dist) / MAP_HC)) + HALF
             gz = int(round((pz + sz * dist) / MAP_HC)) + HALF
             if 0 <= gx < MAP_N and 0 <= gz < MAP_N:
-                grid[gz, gx] = min(5.0, grid[gz, gx] + 0.85)
+                grid[gz, gx] = min(6.0, grid[gz, gx] + 0.58)
+
+
+def harita_temizle(grid):
+    """Tek karelik gürültü noktalarını siler, açık zemin ve duvarları pürüzsüzleştirir."""
+    ker3 = np.ones((3, 3), np.uint8)
+    # 1) Açık zemin: en az 3 teyit (-0.9) + küçük delikleri kapat
+    free_m = (grid < -0.9).astype(np.uint8)
+    free_m = cv2.morphologyEx(free_m, cv2.MORPH_CLOSE, ker3)
+    # 2) Engel/duvar: çoklu teyit (>1.55), tek başına kalan 1-hücreli gürültüyü temizle, küçük duvar boşluklarını birleştir
+    occ_raw = (grid > 1.55).astype(np.uint8)
+    komsu = cv2.filter2D(occ_raw, -1, np.array([[1, 1, 1], [1, 0, 1], [1, 1, 1]], np.uint8))
+    occ_m = ((occ_raw > 0) & ((komsu >= 1) | (grid > 3.2))).astype(np.uint8)
+    occ_m = cv2.morphologyEx(occ_m, cv2.MORPH_CLOSE, ker3)
+    free_m[occ_m > 0] = 0
+    return free_m > 0, occ_m > 0
 
 
 def frontier_bul(grid, px, pz, yaw_deg):
-    free = grid < -0.5
-    occ = grid > 0.5
+    free, occ = harita_temizle(grid)
     unk = (~free) & (~occ)
     sis = cv2.dilate(occ.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
     trav = free & (~sis)
@@ -361,6 +380,7 @@ class UdpSurucu:
         self._son_durak_yaw = 0.0
         self._kacis_yon = 1  # +1 sağa, -1 sola
         self._son_gonder_aktif = False
+        self._son_kalp_t = 0.0
 
         threading.Thread(target=self._dongu, daemon=True).start()
 
@@ -472,13 +492,20 @@ class UdpSurucu:
                 sol, sag = self._otonom_hesapla()
                 self._udp_yolla(sol, sag)
                 self._son_gonder_aktif = True
+                self._son_kalp_t = simdi
             elif taze and (msol != 0 or msag != 0):
                 self._udp_yolla(msol, msag)
                 self._son_gonder_aktif = True
+                self._son_kalp_t = simdi
             elif self._son_gonder_aktif:
                 # Son söz: kesin dur!
                 self._udp_yolla(0, 0)
                 self._son_gonder_aktif = False
+                self._son_kalp_t = simdi
+            elif (simdi - self.motor.son_tarayici_t) < 3.5 and (simdi - self._son_kalp_t) >= 0.25:
+                # Tarayıcı açıkken 4 Hz canlılık paketi (sol=0, sag=0): Jetson/Arduino "uygulama koptu" sesi ve dörtlü yakmaz!
+                self._udp_yolla(0, 0)
+                self._son_kalp_t = simdi
 
 
 class CanliMotor:
@@ -494,6 +521,7 @@ class CanliMotor:
         self.mesh_poses = []
         self.bagli = False
         self.son_kare_t = 0.0
+        self.son_tarayici_t = 0.0
         self._son_ham_jpeg = None
         self._son_ham_no = 0
         self._son_ham_motor = (0, 0)
@@ -535,7 +563,7 @@ class CanliMotor:
             self.prev_feat = None
             self.prev_bev = None
             self.ev_map = {}
-            self.keyframes_gem = []
+            self.hafiza = []
             self.mesh_tris = []
             self.mesh_poses = []
             self.mesh_bytes = b""
@@ -834,15 +862,34 @@ class CanliMotor:
             self.prev_feat = feat
             self.prev_bev = cur_bev
 
+            # DINOv2-GeM görsel hafıza düğümleri (konumlu: 2D haritada görünür!)
             dino_sim = 0.0
-            if len(self.keyframes_gem) >= 6:
-                dino_sim = round(max(float(np.dot(gem_vec, g)) for g in self.keyframes_gem[:-5]) * 100.0, 1)
-            if kare_say % 6 == 0 and not bulanik:
-                self.keyframes_gem.append(gem_vec)
-                if len(self.keyframes_gem) > 120:
-                    self.keyframes_gem = self.keyframes_gem[-120:]
+            hafiza_eslesme = -1
+            if len(self.hafiza) >= 1:
+                adaylar = self.hafiza[:-2] if len(self.hafiza) >= 5 else self.hafiza
+                en_iyi = max(adaylar, key=lambda n: float(np.dot(gem_vec, n["gem"])))
+                sim_val = float(np.dot(gem_vec, en_iyi["gem"]))
+                dino_sim = round(sim_val * 100.0, 1)
+                if sim_val >= 0.72:
+                    hafiza_eslesme = int(en_iyi["id"])
+            if (not bulanik) and (not don):
+                yeni_ekle = (len(self.hafiza) == 0) or all(
+                    (math.hypot(self.x - n["x"], self.z - n["z"]) >= 0.35) or
+                    (math.hypot(self.x - n["x"], self.z - n["z"]) >= 0.18 and abs(aci_fark_deg(self.yaw, n["yaw"])) >= 45.0)
+                    for n in self.hafiza
+                )
+                if yeni_ekle:
+                    self.hafiza.append({
+                        "id": len(self.hafiza) + 1,
+                        "x": float(self.x),
+                        "z": float(self.z),
+                        "yaw": float(self.yaw),
+                        "gem": gem_vec,
+                    })
+                    if len(self.hafiza) > 160:
+                        self.hafiza = self.hafiza[-160:]
 
-            # 5) 360° Radar + Ön / Sol / Sağ açıklık + Harita + Frontier + Yön Önerisi
+            # 5) 360° Radar + Ön / Sol / Sağ açıklık + Temiz 2D Harita + Frontier + Yön Önerisi
             d_on, sat_on = sutun_mesafeleri(Z_views[1], acik_v[1], engel_v[1])
             orta_d = d_on[np.abs(np.linspace(-45.0, 45.0, 64)) <= 26.0]
             orta_d = orta_d[np.isfinite(orta_d)]
@@ -855,15 +902,16 @@ class CanliMotor:
             sol_acik = float(np.median(s_ok)) if len(s_ok) >= 4 else 1.5
             sag_acik = float(np.median(r_ok)) if len(r_ok) >= 4 else 1.5
 
+            harita_izin = (not bulanik) and (not don) and (abs(dy_deg) < 4.5)
             radar_360 = []
             for vi, yv in enumerate(VIEWS):
                 dy_arr, _ = sutun_mesafeleri(Z_views[vi], acik_v[vi], engel_v[vi])
-                if not bulanik:
+                if harita_izin:
                     harita_guncelle(self.grid, self.x, self.z, self.yaw, dy_arr, offset_deg=float(yv))
                 kol_y = np.linspace(-45.0, 45.0, len(dy_arr))
                 for jj in range(0, len(dy_arr), 4):
                     dist = float(dy_arr[jj])
-                    if math.isfinite(dist) and 0.25 <= dist <= 2.6:
+                    if math.isfinite(dist) and 0.25 <= dist <= 2.4:
                         radar_360.append([round(float(yv + kol_y[jj]), 1), round(dist, 2)])
             front = frontier_bul(self.grid, self.x, self.z, self.yaw)
             oneri = self._oneri_hesapla(front, radar_360, en_yakin, sol_acik, sag_acik)
@@ -955,9 +1003,11 @@ class CanliMotor:
                 if len(self.iz) > 1200:
                     self.iz = self.iz[-1200:]
 
-            acik_c = np.argwhere(self.grid < -0.6)
-            eng_c = np.argwhere(self.grid > 0.7)
+            free_m, occ_m = harita_temizle(self.grid)
+            acik_c = np.argwhere(free_m)
+            eng_c = np.argwhere(occ_m)
             ev_list = [[iid, round(p.x, 2), round(p.z, 2)] for iid, p in self.ev_map.items()]
+            hafiza_list = [[n["id"], round(n["x"], 2), round(n["z"], 2), round(n["yaw"], 0)] for n in self.hafiza]
 
             with self.kilit:
                 self.goruntuler = imgs_new
@@ -980,6 +1030,8 @@ class CanliMotor:
                     "xf_eslesme": eslesme,
                     "bev_inl": bev_inl,
                     "dino_sim": dino_sim,
+                    "hafiza": hafiza_list,
+                    "hafiza_eslesme": hafiza_eslesme,
                     "gorulen": gorulen,
                     "frontier": front,
                     "oneri": oneri,
@@ -991,6 +1043,7 @@ class CanliMotor:
                     "iz": list(self.iz),
                     "ev": ev_list,
                     "hc": MAP_HC,
+                    "garanti_menzil": GARANTI_MENZIL,
                     "mesh_ver": self.mesh_ver,
                     "mesh_kf": len(self.mesh_poses),
                     "islem_fps": round(islem_fps, 1),
@@ -1036,6 +1089,7 @@ class Istek(BaseHTTPRequestHandler):
             with open(os.path.join(HERE, "index.html"), "rb") as f:
                 self._yanit(f.read(), "text/html; charset=utf-8")
         elif yol == "/api/canli":
+            MOTOR.son_tarayici_t = time.monotonic()
             with MOTOR.kilit:
                 d = dict(MOTOR.durum_json) if MOTOR.durum_json else {}
                 d["bagli"] = MOTOR.bagli and (time.time() - MOTOR.son_kare_t < 4.0)
