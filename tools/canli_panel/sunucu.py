@@ -289,50 +289,142 @@ def harita_temizle(grid):
     return free_m > 0, occ_m > 0
 
 
-def frontier_bul(grid, px, pz, yaw_deg):
+def frontier_ve_rota_bul(grid, px, pz, yaw_deg, iz=None, mevcut_hedef=None, yasak_hedefler=None):
+    """2D haritada robot yarıçapına göre şişirilmiş güvenli alanda BFS ile ULAŞILABİLİR keşif hedefi + güvenli rota çıkarır."""
     free, occ = harita_temizle(grid)
     unk = (~free) & (~occ)
-    sis = cv2.dilate(occ.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+    # Robot güvenli gövde payı (~30 cm = 6 hücre yarıçaplı dairesel şişirme)
+    ker = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))
+    sis = cv2.dilate(occ.astype(np.uint8), ker) > 0
     trav = free & (~sis)
+
+    rx = int(round(px / MAP_HC)) + HALF
+    rz = int(round(pz / MAP_HC)) + HALF
+    if not (0 <= rx < MAP_N and 0 <= rz < MAP_N):
+        return None
+    # Robotun tam altındaki küçük daireyi başlangıç için aç (duvara yakınsa bile BFS başlayabilsin)
+    y0_b, y1_b = max(0, rz - 4), min(MAP_N, rz + 5)
+    x0_b, x1_b = max(0, rx - 4), min(MAP_N, rx + 5)
+    trav_bfs = trav.copy()
+    trav_bfs[y0_b:y1_b, x0_b:x1_b] |= (~occ[y0_b:y1_b, x0_b:x1_b])
+
+    # 1) Tek geçiş BFS: robotun gerçekte ulaşabileceği tüm güvenli hücreler + ebeveyn haritası
+    dist_g = np.full((MAP_N, MAP_N), -1, np.int32)
+    par_z = np.full((MAP_N, MAP_N), -1, np.int16)
+    par_x = np.full((MAP_N, MAP_N), -1, np.int16)
+    q = deque([(rz, rx)])
+    dist_g[rz, rx] = 0
+    while q:
+        cy, cx = q.popleft()
+        cd = dist_g[cy, cx] + 1
+        if cd > 110:  # ~5.5 m maks planlama
+            continue
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            ny, nx = cy + dy, cx + dx
+            if 0 <= ny < MAP_N and 0 <= nx < MAP_N and dist_g[ny, nx] == -1 and trav_bfs[ny, nx]:
+                dist_g[ny, nx] = cd
+                par_z[ny, nx] = cy
+                par_x[ny, nx] = cx
+                q.append((ny, nx))
+
+    def yol_cikar(tz, tx):
+        pts = []
+        cy, cx = int(tz), int(tx)
+        say = 0
+        while (cy >= 0 and cx >= 0) and say < 200:
+            pts.append((round((cx - HALF) * MAP_HC, 2), round((cy - HALF) * MAP_HC, 2)))
+            if cy == rz and cx == rx:
+                break
+            py_, px_ = int(par_z[cy, cx]), int(par_x[cy, cx])
+            cy, cx = py_, px_
+            say += 1
+        pts.reverse()
+        return pts
+
+    def hedef_paketi(tz, tx):
+        rota = yol_cikar(tz, tx)
+        if len(rota) < 2:
+            return None
+        # Güvenli yol üstünde ~0.50 m ilerideki ara noktaya yönel (mobilyanın etrafından dolaşır!)
+        wp = rota[-1]
+        for wx, wz in rota:
+            if math.hypot(wx - px, wz - pz) >= 0.48:
+                wp = (wx, wz)
+                break
+        fx, fz = rota[-1]
+        yol_m = round(len(rota) * MAP_HC, 2)
+        ang = math.degrees(math.atan2(wp[0] - px, wp[1] - pz))
+        return {
+            "x": fx, "z": fz,
+            "wp_x": wp[0], "wp_z": wp[1],
+            "dist": yol_m,
+            "yon": round(float(aci_fark_deg(ang, yaw_deg)), 1),
+            "rota": rota[::2] + ([rota[-1]] if len(rota) % 2 == 0 else []),
+        }
+
+    # 2) Ulaşılabilir sınır (frontier) hücreleri
     adj = np.zeros_like(trav)
     adj[1:, :] |= unk[:-1, :]
     adj[:-1, :] |= unk[1:, :]
     adj[:, 1:] |= unk[:, :-1]
     adj[:, :-1] |= unk[:, 1:]
-    fmask = trav & adj
+    fmask = trav & adj & (dist_g >= 8)  # en az 40 cm uzakta ulaşılabilir sınırlar
+
+    # Mevcut kilitli hedef hâlâ ulaşılabilir ve çevresi keşfedilmemişse HEDEF DEĞİŞTİRME!
+    yasak = yasak_hedefler or []
+    if mevcut_hedef is not None:
+        mx, mz_ = mevcut_hedef
+        if not any(math.hypot(mx - yx, mz_ - yz) < 0.60 for yx, yz in yasak):
+            mgx = int(round(mx / MAP_HC)) + HALF
+            mgz = int(round(mz_ / MAP_HC)) + HALF
+            if 2 <= mgx < MAP_N - 2 and 2 <= mgz < MAP_N - 2 and dist_g[mgz, mgx] >= 7:
+                # Hedefin 25 cm çevresinde hâlâ keşfedilmemiş alan var mı?
+                if unk[max(0, mgz - 5):mgz + 6, max(0, mgx - 5):mgx + 6].sum() >= 6:
+                    paket = hedef_paketi(mgz, mgx)
+                    if paket is not None:
+                        return paket
+
     ys, xs = np.nonzero(fmask)
     if len(ys) < 4:
         return None
     vis = np.zeros_like(fmask)
+    iz_ornek = (iz or [])[::4]
     best = None
     for y0, x0 in zip(ys, xs):
         if vis[y0, x0]:
             continue
-        q = deque([(int(y0), int(x0))])
+        cq = deque([(int(y0), int(x0))])
         vis[y0, x0] = True
         cl = []
-        while q:
-            cy, cx = q.popleft()
+        while cq:
+            cy, cx = cq.popleft()
             cl.append((cy, cx))
             for dy, dx in DIRS8:
                 ny, nx = cy + dy, cx + dx
                 if 0 <= ny < MAP_N and 0 <= nx < MAP_N and fmask[ny, nx] and not vis[ny, nx]:
                     vis[ny, nx] = True
-                    q.append((ny, nx))
+                    cq.append((ny, nx))
         if len(cl) < 5:
             continue
+        # Kümenin medyanına en yakın ulaşılabilir hücreyi hedef al
         arr = np.array(cl, np.float32)
-        gz, gx = arr.mean(axis=0)
-        fx, fz = (gx - HALF) * MAP_HC, (gz - HALF) * MAP_HC
-        dist = math.hypot(fx - px, fz - pz)
-        if dist < 0.35:
+        mz_c, mx_c = arr.mean(axis=0)
+        en_yak_i = int(np.argmin((arr[:, 0] - mz_c) ** 2 + (arr[:, 1] - mx_c) ** 2))
+        tz, tx = int(cl[en_yak_i][0]), int(cl[en_yak_i][1])
+        fx, fz = (tx - HALF) * MAP_HC, (tz - HALF) * MAP_HC
+        if any(math.hypot(fx - yx, fz - yz) < 0.65 for yx, yz in yasak):
             continue
+        yol_m = float(dist_g[tz, tx]) * MAP_HC
+        # Daha önce gezilen yerlere yakın hedefleri ağır cezalandır -> YENİ bölgeye git!
+        min_iz = min((math.hypot(fx - ix_, fz - iz_) for ix_, iz_ in iz_ornek), default=2.0)
+        yeni_bonus = min(1.5, 0.35 + min_iz)
         ang = math.degrees(math.atan2(fx - px, fz - pz))
-        # Uzaktaki büyük keşfedilmemiş sınırları (net görülemeyen bölgeler!) tercih et
-        score = (len(cl) ** 0.65) * min(dist, 2.2) / (dist + 0.35 * math.radians(abs(aci_fark_deg(ang, yaw_deg))) + 0.4)
+        score = (len(cl) ** 0.6) * yeni_bonus / (yol_m + 0.45 * math.radians(abs(aci_fark_deg(ang, yaw_deg))) + 0.5)
         if best is None or score > best[0]:
-            best = (score, round(float(fx), 2), round(float(fz), 2), round(float(dist), 2), round(float(aci_fark_deg(ang, yaw_deg)), 1))
-    return dict(x=best[1], z=best[2], dist=best[3], yon=best[4]) if best else None
+            best = (score, tz, tx)
+    if best is None:
+        return None
+    return hedef_paketi(best[1], best[2])
 
 
 def bev_ceviri(bev_a, bev_b, mask_a, dyaw_deg):
@@ -391,6 +483,7 @@ class UdpSurucu:
         self._kacis_hedef_yaw = 0.0
         self._kacis_bitis = 0.0
         self._yasak_yonler = []      # [(dunya_yaw_deg, bitis_t), ...]
+        self._darbe_t0 = 0.0         # sakin adım-dönüş zamanlayıcı
         self._son_gonder_aktif = False
         self._son_kalp_t = 0.0
 
@@ -463,6 +556,13 @@ class UdpSurucu:
                 en_iyi = (puan, merkez)
         return en_iyi[1]
 
+    def _sakin_don(self, sgn, simdi):
+        """Sarsıntısız adım-dönüş: 0.22 sn yumuşak dön -> 0.28 sn durup net bak (aşma ve bulanıklık yok!)."""
+        faz = (simdi - self._darbe_t0) % 0.50
+        if faz < 0.22:
+            return 92 * sgn, -92 * sgn
+        return 0, 0
+
     def _otonom_hesapla(self):
         m = self.motor
         simdi = time.monotonic()
@@ -474,77 +574,76 @@ class UdpSurucu:
         on_d = m.son_en_yakin
         oneri = m.son_oneri
 
-        # 1) Aktif kaçış fazı (masa ayağı/köşe etrafında sonsuz dönmeyi tamamen önler!)
+        # 1) Aktif kaçış fazı (sakin adım-dönüş + açık alana yavaşça çık)
         if self._kacis_faz == "don":
             err = aci_fark_deg(self._kacis_hedef_yaw, m.yaw)
-            if (abs(err) < 20.0 and on_d > 0.85) or simdi > self._kacis_bitis:
-                if on_d > 0.78:
+            if (abs(err) < 22.0 and on_d > 0.88) or simdi > self._kacis_bitis:
+                if on_d > 0.82:
                     self._kacis_faz = "ileri"
-                    self._kacis_bitis = simdi + 1.5
+                    self._kacis_bitis = simdi + 1.4
                 else:
-                    # Hâlâ önü kapalıysa yeni açık yön seç
                     rel = self._en_acik_yon(m.son_radar_360, m.yaw, simdi)
                     self._kacis_hedef_yaw = ((m.yaw + rel + 180.0) % 360.0) - 180.0
-                    self._kacis_bitis = simdi + 3.2
+                    self._kacis_bitis = simdi + 4.5
                 self.otonom_durum = "kacis_hazir"
                 return 0, 0
             sgn = 1 if err > 0 else -1
-            self.otonom_durum = f"kacis_don ({err:+.0f}°)"
-            return 108 * sgn, -108 * sgn
+            self.otonom_durum = f"sakin_kacis ({err:+.0f}°)"
+            return self._sakin_don(sgn, simdi)
 
         if self._kacis_faz == "ileri":
-            if on_d < 0.65:
+            if on_d < 0.68:
                 self._kacis_faz = None
             elif simdi < self._kacis_bitis:
-                self.otonom_durum = "kacis_uzaklas"
-                return 102, 102
+                self.otonom_durum = "acik_alana_cik"
+                return 84, 84
             else:
                 self._kacis_faz = None
                 self._son_durak_x, self._son_durak_z, self._son_durak_yaw = m.x, m.z, m.yaw
-                self._durakla_bitis = simdi + 0.55
+                self._durakla_bitis = simdi + 0.60
                 return 0, 0
 
-        # 2) Güvenlik freni (0.68 m): hemen mevcut yönü 15 sn yasakla + en açık 360° koridora kilitlen!
-        if on_d < 0.68:
-            self._yasak_yonler.append((m.yaw, simdi + 15.0))
+        # 2) Güvenlik freni (0.72 m): mevcut hedefi 60 sn kara listeye al (aynı yere bir daha dönmez!)
+        if on_d < 0.72:
+            self._yasak_yonler.append((m.yaw, simdi + 20.0))
+            if m.kilitli_hedef is not None:
+                m.yasak_hedefler.append((m.kilitli_hedef[0], m.kilitli_hedef[1], simdi + 60.0))
+                m.kilitli_hedef = None
             rel = self._en_acik_yon(m.son_radar_360, m.yaw, simdi)
             self._kacis_hedef_yaw = ((m.yaw + rel + 180.0) % 360.0) - 180.0
             self._kacis_faz = "don"
-            self._kacis_bitis = simdi + 3.2
+            self._kacis_bitis = simdi + 4.5
+            self._darbe_t0 = simdi
             self.otonom_durum = f"engel_kacis ({rel:+.0f}°)"
             return 0, 0
 
-        # 3) Periyodik 0.6 sn netlik duraklaması (3B mesh + harita netliği için!)
+        # 3) Periyodik 0.65 sn netlik duraklaması
         if simdi < self._durakla_bitis:
             self.otonom_durum = "netlik_bekle"
             return 0, 0
-        if math.hypot(m.x - self._son_durak_x, m.z - self._son_durak_z) >= 0.95 or abs(aci_fark_deg(m.yaw, self._son_durak_yaw)) >= 70.0:
+        if math.hypot(m.x - self._son_durak_x, m.z - self._son_durak_z) >= 0.85 or abs(aci_fark_deg(m.yaw, self._son_durak_yaw)) >= 65.0:
             self._son_durak_x, self._son_durak_z, self._son_durak_yaw = m.x, m.z, m.yaw
-            self._durakla_bitis = simdi + 0.60
+            self._durakla_bitis = simdi + 0.65
             self.otonom_durum = "netlik_bekle"
             return 0, 0
 
-        # 4) Keşif hedefi seçimi (yasaklı/tıkalı yöndeyse en açık koridora yönel!)
+        # 4) BFS güvenli rota hedefi yoksa oda taraması tamam!
         if oneri is None or oneri.get("yon") is None:
             self.otonom = False
             self.otonom_durum = "tamamlandi"
             return 0, 0
 
         yon = float(oneri["yon"])
-        hedef_dunya = ((m.yaw + yon + 180.0) % 360.0) - 180.0
-        if any(abs(aci_fark_deg(hedef_dunya, yw)) < 38.0 for yw, _ in self._yasak_yonler):
-            yon = self._en_acik_yon(m.son_radar_360, m.yaw, simdi)
-
-        # 5) Hedefe dön (|yon| > 24°)
-        if abs(yon) > 24.0:
+        # 5) Sakin adım-dönüş (|yon| > 22°)
+        if abs(yon) > 22.0:
             sgn = 1 if yon > 0 else -1
-            self.otonom_durum = f"donuyor ({yon:+.0f}°)"
-            return 104 * sgn, -104 * sgn
+            self.otonom_durum = f"sakin_don ({yon:+.0f}°)"
+            return self._sakin_don(sgn, simdi)
 
-        # 6) Hedefe doğru güvenli hızda ilerle (engel < 1.05 m ise yavaşla)
-        baz = 112 if on_d > 1.05 else 90
-        duzelt = int(max(-26, min(26, yon * 1.0)))
-        self.otonom_durum = f"kesif_ileri ({oneri.get('dist', 0):.1f}m)"
+        # 6) Sakin, akıcı ileri sürüş (PWM 78-88, sarsıntısız!)
+        baz = 88 if on_d > 1.08 else 78
+        duzelt = int(max(-18, min(18, yon * 0.75)))
+        self.otonom_durum = f"rota_ileri ({oneri.get('dist', 0):.1f}m)"
         return baz + duzelt, baz - duzelt
 
     def _dongu(self):
@@ -635,6 +734,9 @@ class CanliMotor:
             self.ev_map = {}
             self.ar_aday = {}
             self.hafiza = []
+            self.kilitli_hedef = None
+            self.hedef_basla_t = 0.0
+            self.yasak_hedefler = []
             self.mesh_tris = []
             self.mesh_poses = []
             self.mesh_bytes = b""
@@ -1027,7 +1129,21 @@ class CanliMotor:
                     dist = float(dy_arr[jj])
                     if math.isfinite(dist) and 0.25 <= dist <= 2.4:
                         radar_360.append([round(float(yv + kol_y[jj]), 1), round(dist, 2)])
-            front = frontier_bul(self.grid, self.x, self.z, self.yaw)
+            simdi_h = time.monotonic()
+            self.yasak_hedefler = [(yx, yz, bt) for yx, yz, bt in self.yasak_hedefler if bt > simdi_h]
+            if self.kilitli_hedef is not None and (simdi_h - self.hedef_basla_t) > 16.0:
+                self.yasak_hedefler.append((self.kilitli_hedef[0], self.kilitli_hedef[1], simdi_h + 60.0))
+                self.kilitli_hedef = None
+            yasak_xy = [(yx, yz) for yx, yz, _ in self.yasak_hedefler]
+            front = frontier_ve_rota_bul(self.grid, self.x, self.z, self.yaw, iz=self.iz,
+                                         mevcut_hedef=self.kilitli_hedef, yasak_hedefler=yasak_xy)
+            if front is not None:
+                yeni_h = (front["x"], front["z"])
+                if self.kilitli_hedef is None or math.hypot(yeni_h[0] - self.kilitli_hedef[0], yeni_h[1] - self.kilitli_hedef[1]) > 0.35:
+                    self.kilitli_hedef = yeni_h
+                    self.hedef_basla_t = simdi_h
+            else:
+                self.kilitli_hedef = None
             oneri = self._oneri_hesapla(front, radar_360, en_yakin, sol_acik, sag_acik)
 
             self.son_en_yakin = en_yakin

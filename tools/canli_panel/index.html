@@ -578,12 +578,23 @@ function drawMap(k) {
     ctx.fillText(`M${iid}`, px, py + 0.5);
   }
 
-  // 7) Keşif hedefi (Frontier)
+  // 7) Planlanan güvenli BFS rotası + Keşif hedefi (Frontier)
   if (k.frontier) {
     const fx = cx + k.frontier.x*scale, fy = cy - k.frontier.z*scale;
     ctx.save();
-    ctx.strokeStyle = 'rgba(167,139,250,0.75)'; ctx.lineWidth = 1.8; ctx.setLineDash([4,4]);
-    ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(fx, fy); ctx.stroke();
+    ctx.strokeStyle = 'rgba(167,139,250,0.85)'; ctx.lineWidth = 2.2; ctx.setLineDash([5, 4]);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    const rota = k.frontier.rota || [];
+    if (rota.length >= 2) {
+      rota.forEach(([px_, pz_], j) => {
+        const sx_ = cx + px_*scale, sy_ = cy - pz_*scale;
+        j ? ctx.lineTo(sx_, sy_) : ctx.moveTo(sx_, sy_);
+      });
+    } else {
+      ctx.moveTo(rx, ry); ctx.lineTo(fx, fy);
+    }
+    ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = 'rgba(167,139,250,0.24)'; ctx.beginPath(); ctx.arc(fx, fy, 11, 0, 6.283); ctx.fill();
     ctx.fillStyle = '#a78bfa'; ctx.beginPath(); ctx.arc(fx, fy, 5.5, 0, 6.283); ctx.fill();
