@@ -900,7 +900,7 @@ class UdpSurucu:
         return pwm * sgn, -pwm * sgn
 
     def _kacis_baslat(self, m, simdi, neden):
-        """DEAD_END_ESCAPE: hedefi kara listele, arka >30 cm açıksa kameradan 22 cm ölçülen geri çıkış, sonra en açık vadiye dön."""
+        """DEAD_END_ESCAPE: sıfır zamanlayıcı — tamamen kamera mesafesi/açısı ve görsel takılmayla biter."""
         self._ilerleme_iz.clear()
         self._yasak_yonler.append((m.yaw, simdi + 30.0))
         if m.kilitli_hedef is not None:
@@ -909,13 +909,12 @@ class UdpSurucu:
         rel = self._en_acik_yon(m.son_radar_360, m.yaw, simdi)
         self._kacis_hedef_yaw = ((m.yaw + rel + 180.0) % 360.0) - 180.0
         self._faz_x0, self._faz_z0 = m.x, m.z
+        m.stall_sayac = 0
         if self._arka_aciklik(m.son_radar_360) > 0.32:
             self._kacis_faz = "geri"
-            self._kacis_bitis = simdi + 2.5  # sadece takılma emniyet tavanı; asıl bitiş kameradan 22 cm!
             self.otonom_durum = f"{neden}_geri"
         else:
             self._kacis_faz = "don"
-            self._kacis_bitis = simdi + 4.0
             self.otonom_durum = f"{neden}_don ({rel:+.0f}°)"
 
     def _otonom_hesapla(self):
@@ -929,53 +928,54 @@ class UdpSurucu:
         on_d = m.son_en_yakin
         oneri = m.son_oneri
 
-        # 0) Görsel takılma tespiti (STALL_DETECTED)
+        # 0) Görsel takılma tespiti (STALL_DETECTED — sıfır zamanlayıcı, yalnız görsel kare sayısı!)
         if m.stall_sayac >= 4 and self._kacis_faz is None:
             m.stall_sayac = 0
             self._kacis_baslat(m, simdi, "takilma")
             return 0, 0
 
-        # Anti-Salınım Gözlemcisi: 5.5 sn boyunca kameradan ölçülen net hareket <25 cm ise tuzağı terk et!
-        if self._kacis_faz is None and simdi >= self._durakla_bitis:
-            self._ilerleme_iz.append((simdi, m.x, m.z))
-            while self._ilerleme_iz and (simdi - self._ilerleme_iz[0][0]) > 6.0:
-                self._ilerleme_iz.popleft()
-            if len(self._ilerleme_iz) >= 90 and (simdi - self._ilerleme_iz[0][0]) >= 5.5:
-                t0_, x0_, z0_ = self._ilerleme_iz[0]
-                if math.hypot(m.x - x0_, m.z - z0_) < 0.25:
-                    self._kacis_baslat(m, simdi, "salinim")
-                    return 0, 0
+        # Anti-Salınım Gözlemcisi: son 30 görsel karede kameradan ölçülen net hareket <25 cm ise tuzağı terk et!
+        if self._kacis_faz is None and (not m.son_bulanik):
+            if (not self._ilerleme_iz) or (self._ilerleme_iz[-1][0] != m.son_kare_no):
+                self._ilerleme_iz.append((m.son_kare_no, m.x, m.z))
+                while len(self._ilerleme_iz) > 30:
+                    self._ilerleme_iz.popleft()
+                if len(self._ilerleme_iz) >= 30:
+                    _, x0_, z0_ = self._ilerleme_iz[0]
+                    if math.hypot(m.x - x0_, m.z - z0_) < 0.25:
+                        self._kacis_baslat(m, simdi, "salinim")
+                        return 0, 0
 
-        # 1) Aktif kaçış fazları — tamamı KAMERA KONUMUYLA ölçülür (zamanlayıcı/PWM tahmini yok!)
+        # 1) Aktif kaçış fazları — SIFIR ZAMANLAYICI, %100 kamera konumu/açısı + görsel takılma!
         if self._kacis_faz == "geri":
             geri_m = math.hypot(m.x - self._faz_x0, m.z - self._faz_z0)
-            if geri_m < 0.22 and simdi < self._kacis_bitis and self._arka_aciklik(m.son_radar_360) > 0.26:
+            if geri_m < 0.22 and m.stall_sayac < 4 and self._arka_aciklik(m.son_radar_360) > 0.26:
                 self.otonom_durum = f"geri ({geri_m*100:.0f}/22cm)"
                 return -124, -124
+            m.stall_sayac = 0
             self._kacis_faz = "don"
-            self._kacis_bitis = simdi + 4.0
             return 0, 0
 
         if self._kacis_faz == "don":
             err = aci_fark_deg(self._kacis_hedef_yaw, m.yaw)
-            if (abs(err) < 20.0 and on_d > 0.85) or simdi > self._kacis_bitis:
+            if (abs(err) < 20.0 and on_d > 0.85) or m.stall_sayac >= 4:
+                m.stall_sayac = 0
                 if on_d > 0.78:
                     self._kacis_faz = "ileri"
                     self._faz_x0, self._faz_z0 = m.x, m.z
-                    self._kacis_bitis = simdi + 4.0  # emniyet tavanı; asıl hedef kameradan 55 cm!
                 else:
                     rel = self._en_acik_yon(m.son_radar_360, m.yaw, simdi)
                     self._kacis_hedef_yaw = ((m.yaw + rel + 180.0) % 360.0) - 180.0
-                    self._kacis_bitis = simdi + 4.0
                 return 0, 0
             self.otonom_durum = f"kacis_don ({err:+.0f}°)"
             return self._oransal_don(err)
 
         if self._kacis_faz == "ileri":
             gidis_m = math.hypot(m.x - self._faz_x0, m.z - self._faz_z0)
-            if on_d < 0.62:
+            if on_d < 0.62 or m.stall_sayac >= 4:
+                m.stall_sayac = 0
                 self._kacis_faz = None
-            elif gidis_m < 0.55 and simdi < self._kacis_bitis:
+            elif gidis_m < 0.55:
                 self.otonom_durum = f"aciga_cik ({gidis_m:.2f}/0.55m)"
                 return 132, 132
             else:
@@ -988,12 +988,8 @@ class UdpSurucu:
             self._kacis_baslat(m, simdi, "engel")
             return 0, 0
 
-        # 3) Yalnız kamera gerçekten bulanıksa kısa (0.22 sn) netleşme bekle — aksi halde DURMADAN hızlı haritala!
-        if simdi < self._durakla_bitis:
-            self.otonom_durum = "netlesiyor"
-            return 0, 0
+        # 3) Yalnız kamera o an gerçekten bulanıksa dur, netleştiği karede anında devam et (zamanlayıcı yok!)
         if m.son_bulanik:
-            self._durakla_bitis = simdi + 0.22
             self.otonom_durum = "netlesiyor"
             return 0, 0
 
@@ -1099,6 +1095,7 @@ class CanliMotor:
         self.son_oneri = None
         self.son_radar_360 = []
         self.son_bulanik = False
+        self.son_kare_no = 0
         self.stall_sayac = 0
         self.drift_yol = 0.0
         self.drift_aci = 0.0
@@ -1456,8 +1453,9 @@ class CanliMotor:
                 self.din_mask.saf_donus_oyla(prev_gri, gri, dy_deg, eslesme, bev_adim)
             prev_gri = gri
 
-            # Görsel takılma dedektörü (STALL_DETECTED): motor komutu gitti ama 3 karede <1.5 cm / <2° görsel hareket!
-            if self.surucu.otonom and self.surucu._son_komut_aktif and self.surucu._kacis_faz is None:
+            # Görsel takılma dedektörü (tüm fazlarda aktif — zamanlayıcı yerine görsel takılma!)
+            self.son_kare_no = kno
+            if self.surucu.otonom and self.surucu._son_komut_aktif:
                 if bev_adim < 0.015 and abs(dy_deg) < 2.0:
                     self.stall_sayac += 1
                 else:
