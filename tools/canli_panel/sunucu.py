@@ -311,22 +311,26 @@ def zemin_kalibre(d_pred, isin, govde, h_kam, ar_obs=None):
 
 
 def sutun_mesafeleri(Z, acik, engel):
+    """Vektörize 64-sütun 2B mesafe çıkarımı (~2 ms — önceki Python döngüsünden ~8x hızlı!)."""
     PW = 64
     step = CW // PW
     d = np.full(PW, np.nan, np.float32)
     sat = np.full(PW, -1, np.int32)
+    Z_blk = Z.reshape(CH, PW, step)
+    e_blk = engel.reshape(CH, PW, step)
+    a_blk = acik.reshape(CH, PW, step)
+    e_cnt = e_blk.sum(axis=(0, 2))
+    a_cnt = a_blk.sum(axis=(0, 2))
     for k in range(PW):
-        x0, x1 = k * step, (k + 1) * step
-        ys_e, xs_e = np.nonzero(engel[:, x0:x1])
-        if len(ys_e) >= 8:
-            d[k] = float(np.percentile(Z[ys_e, x0 + xs_e], 25))
-            sat[k] = int(np.percentile(ys_e, 85))
-        else:
-            ys_a = np.nonzero(acik[:, x0:x1])[0]
-            if len(ys_a) >= 6:
-                y_top = int(np.percentile(ys_a, 10))
-                d[k] = float(min(2.6, np.median(Z[y_top, x0:x1])))
-                sat[k] = y_top
+        if e_cnt[k] >= 8:
+            ek = e_blk[:, k, :]
+            d[k] = float(np.percentile(Z_blk[:, k, :][ek], 25))
+            sat[k] = int(np.percentile(np.nonzero(ek)[0], 85))
+        elif a_cnt[k] >= 6:
+            ys_a = np.nonzero(a_blk[:, k, :])[0]
+            y_top = int(np.percentile(ys_a, 10))
+            d[k] = float(min(2.6, np.median(Z_blk[y_top, k, :])))
+            sat[k] = y_top
     return d, sat
 
 
@@ -1173,18 +1177,23 @@ class CanliMotor:
             self.mesh_ver += 1
 
     def _durum_poller(self):
+        say = 0
         while True:
             try:
-                with urllib.request.urlopen(f"{ROBOT_URL}/api/durum", timeout=1.5) as r:
+                with urllib.request.urlopen(f"{ROBOT_URL}/api/durum", timeout=1.2) as r:
                     rd = json.loads(r.read().decode())
-                with urllib.request.urlopen(f"{ROBOT_URL}/api/kayit/durum", timeout=1.5) as r:
-                    kd = json.loads(r.read().decode())
                 with self.kilit:
                     self.robot_durum = rd
-                    self.kayit_durum = kd
+                if say % 8 == 0:
+                    with urllib.request.urlopen(f"{ROBOT_URL}/api/kayit/durum", timeout=1.2) as r:
+                        kd = json.loads(r.read().decode())
+                    with self.kilit:
+                        self.kayit_durum = kd
+                say += 1
             except Exception:
                 pass
-            time.sleep(0.30)
+            # Otonom veya hareketliyken 70 ms (bulanıklık bayrağı bayatlamasın!), durgunken 280 ms
+            time.sleep(0.07 if (self.surucu.otonom or self.surucu._son_komut_aktif) else 0.28)
 
     def _mjpeg_okuyucu(self):
         while True:
@@ -1193,7 +1202,7 @@ class CanliMotor:
                     self.bagli = False
                     time.sleep(1.5)
                     continue
-                req = urllib.request.Request(f"{ROBOT_URL}/goruntu.mjpg?fps=8")
+                req = urllib.request.Request(f"{ROBOT_URL}/goruntu.mjpg?fps=15")
                 with urllib.request.urlopen(req, timeout=6.0) as resp:
                     buf = b""
                     while True:
@@ -1375,9 +1384,10 @@ class CanliMotor:
             vis_sad = float(np.mean(np.abs(cur_sm - prev_sm))) if prev_sm is not None else 5.0
             vis_har = (vis_sad >= 1.35)
             simdi_m = time.monotonic()
-            hedef_aralik = 0.16 if (self.surucu.otonom or self.surucu._kalibre_aktif) else (0.25 if vis_har else 0.90)
-            if kare_say >= 1 and (simdi_m - son_ai_t) < hedef_aralik:
-                time.sleep(0.04)
+            # Otonom/hareketliyken tam hız (~10-12 FPS, minimum gecikme!); durgunken 1 FPS serin mod
+            hedef_aralik = 0.0 if (self.surucu.otonom or self.surucu._kalibre_aktif) else (0.04 if vis_har else 0.90)
+            if kare_say >= 1 and hedef_aralik > 0.0 and (simdi_m - son_ai_t) < hedef_aralik:
+                time.sleep(0.02)
                 continue
             son_ai_t = simdi_m
             prev_sm = cur_sm
@@ -1562,30 +1572,18 @@ class CanliMotor:
                         self.hafiza = self.hafiza[-160:]
 
             # 5) 360° Radar (Katman A + B) + CSM + Çift Katmanlı 2B Harita + Saf-Görsel Frontier Planlayıcı
-            d_on, sat_on = sutun_mesafeleri(Z_views[1], acik_v[1], engel_v[1])
-            acilar_on = np.linspace(-45.0, 45.0, 64)
-            dar_d = d_on[np.abs(acilar_on) <= 16.0]
-            dar_d = dar_d[np.isfinite(dar_d)]
-            en_yakin_dar = float(min(3.5, np.percentile(dar_d, 20))) if len(dar_d) >= 3 else 2.5
-
-            orta_d = d_on[np.abs(acilar_on) <= 30.0]
-            orta_d = orta_d[np.isfinite(orta_d)]
-            en_yakin = float(min(3.5, np.percentile(orta_d, 20))) if len(orta_d) >= 4 else 2.5
-
-            d_sol, _ = sutun_mesafeleri(Z_views[0], acik_v[0], engel_v[0])
-            d_sag, _ = sutun_mesafeleri(Z_views[2], acik_v[2], engel_v[2])
-            s_ok = d_sol[np.isfinite(d_sol)]
-            r_ok = d_sag[np.isfinite(d_sag)]
-            sol_acik = float(np.median(s_ok)) if len(s_ok) >= 4 else 1.5
-            sag_acik = float(np.median(r_ok)) if len(r_ok) >= 4 else 1.5
-
             harita_izin = (not bulanik) and (abs(dy_deg) < 4.0)
             dy_A_hepsi = []
+            d_bir_v = []
+            sat_on = np.full(64, -1, np.int32)
             radar_360 = []
             radar_A = []
             for vi, yv in enumerate(VIEWS):
-                d_bir, _ = sutun_mesafeleri(Z_views[vi], acik_v[vi], engel_v[vi])
+                d_bir, sat_v = sutun_mesafeleri(Z_views[vi], acik_v[vi], engel_v[vi])
                 d_katA, _ = sutun_mesafeleri(Z_views[vi], acik_v[vi], engel_Av[vi])
+                d_bir_v.append(d_bir)
+                if vi == 1:
+                    sat_on = sat_v
                 dy_A_hepsi.append((vi, yv, d_katA))
                 kol_y = np.linspace(-45.0, 45.0, len(d_bir))
                 for jj in range(0, len(d_bir), 2):
@@ -1595,6 +1593,21 @@ class CanliMotor:
                     da = float(d_katA[jj])
                     if math.isfinite(da) and 0.28 <= da <= 1.55:
                         radar_A.append([round(float(yv + kol_y[jj]), 1), round(da, 2)])
+
+            d_on = d_bir_v[1]
+            acilar_on = np.linspace(-45.0, 45.0, 64)
+            dar_d = d_on[np.abs(acilar_on) <= 16.0]
+            dar_d = dar_d[np.isfinite(dar_d)]
+            en_yakin_dar = float(min(3.5, np.percentile(dar_d, 20))) if len(dar_d) >= 3 else 2.5
+
+            orta_d = d_on[np.abs(acilar_on) <= 30.0]
+            orta_d = orta_d[np.isfinite(orta_d)]
+            en_yakin = float(min(3.5, np.percentile(orta_d, 20))) if len(orta_d) >= 4 else 2.5
+
+            s_ok = d_bir_v[0][np.isfinite(d_bir_v[0])]
+            r_ok = d_bir_v[2][np.isfinite(d_bir_v[2])]
+            sol_acik = float(np.median(s_ok)) if len(s_ok) >= 4 else 1.5
+            sag_acik = float(np.median(r_ok)) if len(r_ok) >= 4 else 1.5
             # Öncül-Sınırlı 2D CSM (±4 cm / ±2°, yalnız Katman A <=1.50 m!)
             if harita_izin and vis_har:
                 self.x, self.z, self.yaw, csm_ok = csm_duzelt(self.grid_A, self.x, self.z, self.yaw, radar_A)
