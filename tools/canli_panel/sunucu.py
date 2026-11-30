@@ -539,7 +539,7 @@ def frontier_ve_rota_bul(grid_A, grid_B, px, pz, yaw_deg, iz=None, mevcut_hedef=
             return None
         wp = rota[-1]
         for wx, wz in rota:
-            if math.hypot(wx - px, wz - pz) >= 0.48:
+            if math.hypot(wx - px, wz - pz) >= 0.65:
                 wp = (wx, wz)
                 break
         fx, fz = rota[-1]
@@ -558,17 +558,19 @@ def frontier_ve_rota_bul(grid_A, grid_B, px, pz, yaw_deg, iz=None, mevcut_hedef=
     adj[:-1, :] |= bilgi_aday[1:, :]
     adj[:, 1:] |= bilgi_aday[:, :-1]
     adj[:, :-1] |= bilgi_aday[:, 1:]
-    fmask = trav & adj & (dist_g >= 8)
+    fmask = trav & adj & (dist_g >= 10)  # en az 50 cm uzakta açılmamış sınırlar
 
-    # Histerezis: aktif kilitli hedef hâlâ ulaşılabilir ve bilgi kazancı varsa koru!
+    # Histerezis: aktif kilitli hedef hâlâ ulaşılabilir, henüz yakınına gidilmemiş ve büyük bilinmeyen alan taşıyorsa koru!
     yasak = yasak_hedefler or []
+    iz_ornek = (iz or [])[::3]
     if mevcut_hedef is not None:
         mx, mz_ = mevcut_hedef
-        if not any(math.hypot(mx - yx, mz_ - yz) < 0.45 for yx, yz in yasak):
+        if (math.hypot(mx - px, mz_ - pz) > 0.55) and (not any(math.hypot(mx - yx, mz_ - yz) < 0.55 for yx, yz in yasak)):
             mgx = int(round(mx / MAP_HC)) + HALF
             mgz = int(round(mz_ / MAP_HC)) + HALF
-            if 2 <= mgx < MAP_N - 2 and 2 <= mgz < MAP_N - 2 and dist_g[mgz, mgx] >= 7:
-                if bilgi_aday[max(0, mgz - 5):mgz + 6, max(0, mgx - 5):mgx + 6].sum() >= 6:
+            if 2 <= mgx < MAP_N - 2 and 2 <= mgz < MAP_N - 2 and dist_g[mgz, mgx] >= 8:
+                yeni_al = int(unk[max(0, mgz - 10):mgz + 11, max(0, mgx - 10):mgx + 11].sum())
+                if yeni_al >= 40:
                     paket = hedef_paketi(mgz, mgx)
                     if paket is not None:
                         return paket
@@ -577,8 +579,8 @@ def frontier_ve_rota_bul(grid_A, grid_B, px, pz, yaw_deg, iz=None, mevcut_hedef=
     if len(ys) < 4:
         return None
     vis = np.zeros_like(fmask)
-    iz_ornek = (iz or [])[::4]
     best = None
+    best_fallback = None
     for y0, x0 in zip(ys, xs):
         if vis[y0, x0]:
             continue
@@ -593,27 +595,34 @@ def frontier_ve_rota_bul(grid_A, grid_B, px, pz, yaw_deg, iz=None, mevcut_hedef=
                 if 0 <= ny < MAP_N and 0 <= nx < MAP_N and fmask[ny, nx] and not vis[ny, nx]:
                     vis[ny, nx] = True
                     cq.append((ny, nx))
-        if len(cl) < 5:
+        if len(cl) < 6:
             continue
-        # Kümenin medyanına en yakın ulaşılabilir hücreyi hedef al
         arr = np.array(cl, np.float32)
         mz_c, mx_c = arr.mean(axis=0)
         en_yak_i = int(np.argmin((arr[:, 0] - mz_c) ** 2 + (arr[:, 1] - mx_c) ** 2))
         tz, tx = int(cl[en_yak_i][0]), int(cl[en_yak_i][1])
         fx, fz = (tx - HALF) * MAP_HC, (tz - HALF) * MAP_HC
-        if any(math.hypot(fx - yx, fz - yz) < 0.65 for yx, yz in yasak):
+        if any(math.hypot(fx - yx, fz - yz) < 0.70 for yx, yz in yasak):
+            continue
+        # 1m x 1m çevresinde gerçek açılmamış (bilinmeyen) alan miktarını ölç!
+        yeni_alan = int(unk[max(0, tz - 10):tz + 11, max(0, tx - 10):tx + 11].sum())
+        if yeni_alan < 35:
             continue
         yol_m = float(dist_g[tz, tx]) * MAP_HC
-        # Daha önce gezilen yerlere yakın hedefleri ağır cezalandır -> YENİ bölgeye git!
-        min_iz = min((math.hypot(fx - ix_, fz - iz_) for ix_, iz_ in iz_ornek), default=2.0)
-        yeni_bonus = min(1.5, 0.35 + min_iz)
+        min_iz = min((math.hypot(fx - ix_, fz - iz_) for ix_, iz_ in iz_ornek), default=3.0)
         ang = math.degrees(math.atan2(fx - px, fz - pz))
-        score = (len(cl) ** 0.6) * yeni_bonus / (yol_m + 0.45 * math.radians(abs(aci_fark_deg(ang, yaw_deg))) + 0.5)
-        if best is None or score > best[0]:
-            best = (score, tz, tx)
-    if best is None:
+        # Gezilen yerlerden uzak, geniş açılmamış bölgeleri güçlü biçimde öne çıkar!
+        score = (yeni_alan ** 1.05) * (0.25 + min(min_iz, 3.0)) / ((yol_m ** 0.45) + 0.30 * math.radians(abs(aci_fark_deg(ang, yaw_deg))) + 0.5)
+        if min_iz >= 0.85:
+            if best is None or score > best[0]:
+                best = (score, tz, tx)
+        else:
+            if best_fallback is None or score > best_fallback[0]:
+                best_fallback = (score, tz, tx)
+    sec = best if best is not None else best_fallback
+    if sec is None:
         return None
-    return hedef_paketi(best[1], best[2])
+    return hedef_paketi(sec[1], sec[2])
 
 
 def bev_ceviri(bev_a, bev_b, mask_a, dyaw_deg):
@@ -671,6 +680,8 @@ class UdpSurucu:
         self._kacis_faz = None       # None | "geri" | "don" | "ileri"
         self._kacis_hedef_yaw = 0.0
         self._kacis_bitis = 0.0
+        self._faz_x0 = 0.0           # Kameradan ölçülen görsel başlangıç konumu (PWM zamanlayıcıya güvenmez!)
+        self._faz_z0 = 0.0
         self._yasak_yonler = []      # [(dunya_yaw_deg, bitis_t), ...]
         self._darbe_t0 = 0.0         # sakin adım-dönüş zamanlayıcı
         self._son_vfh_yon = 0.0      # VFH+ yumuşaklık hafızası (salınımı keser!)
@@ -843,13 +854,6 @@ class UdpSurucu:
                 en_iyi = (puan, merkez)
         return en_iyi[1]
 
-    def _sakin_don(self, sgn, simdi):
-        """Kararlı akıcı adım-dönüş (4WD kızaklı şasi için yeterli tork!): 0.28 sn dön -> 0.16 sn net bak."""
-        faz = (simdi - self._darbe_t0) % 0.44
-        if faz < 0.28:
-            return 122 * sgn, -122 * sgn
-        return 0, 0
-
     def _vfh_sec(self, radar_360, hedef_rel_deg, acik_esik=0.82):
         """72-Sektör VFH+ (5°/sektör, R_inf=0.22 m): robotun sığabileceği açık vadileri bulup en yumuşak yönü seçer."""
         if not radar_360:
@@ -860,9 +864,7 @@ class UdpSurucu:
             idx = int(round(((float(rel_deg) + 180.0) % 360.0) / 5.0)) % N
             if dist < h[idx]:
                 h[idx] = float(dist)
-        # Robot gövde güvenlik şişirmesi (±20° = ±4 sektör komşu minimumu -> min geçiş >=48 cm)
         h_guv = np.array([min(h[(i + k) % N] for k in range(-4, 5)) for i in range(N)], dtype=np.float32)
-
         for esik in (acik_esik, 0.70, 0.58):
             acik = h_guv >= esik
             if acik.sum() < 5:
@@ -874,7 +876,7 @@ class UdpSurucu:
                     ic_guv = acik[(i - 2) % N] and acik[(i + 2) % N]
                     maliyet = (4.5 * abs(aci_fark_deg(aci, hedef_rel_deg))
                                + 1.6 * abs(aci)
-                               + 2.4 * abs(aci_fark_deg(aci, self._son_vfh_yon))
+                               + 2.2 * abs(aci_fark_deg(aci, self._son_vfh_yon))
                                - (20.0 if ic_guv else 0.0)
                                - 12.0 * min(float(h_guv[i]), 2.0))
                     adaylar.append((maliyet, aci))
@@ -890,8 +892,15 @@ class UdpSurucu:
         vals = [float(d) for r, d in (radar_360 or []) if abs(aci_fark_deg(float(r), 180.0)) <= 35.0]
         return float(np.percentile(vals, 15)) if len(vals) >= 2 else 0.0
 
+    def _oransal_don(self, err_deg):
+        """%100 kameradan ölçülen açı hatasına göre kesintisiz hızlı oransal dönüş (gıdım gıdım bekleme yok!)."""
+        sgn = 1 if err_deg > 0 else -1
+        a = abs(err_deg)
+        pwm = 136 if a > 45.0 else (122 if a > 25.0 else 108)
+        return pwm * sgn, -pwm * sgn
+
     def _kacis_baslat(self, m, simdi, neden):
-        """DEAD_END_ESCAPE: hedefi kara listele, arka >30 cm açıksa ~15 cm geri çekil, sonra en açık vadiye dön."""
+        """DEAD_END_ESCAPE: hedefi kara listele, arka >30 cm açıksa kameradan 22 cm ölçülen geri çıkış, sonra en açık vadiye dön."""
         self._ilerleme_iz.clear()
         self._yasak_yonler.append((m.yaw, simdi + 30.0))
         if m.kilitli_hedef is not None:
@@ -899,14 +908,14 @@ class UdpSurucu:
             m.kilitli_hedef = None
         rel = self._en_acik_yon(m.son_radar_360, m.yaw, simdi)
         self._kacis_hedef_yaw = ((m.yaw + rel + 180.0) % 360.0) - 180.0
-        self._darbe_t0 = simdi
+        self._faz_x0, self._faz_z0 = m.x, m.z
         if self._arka_aciklik(m.son_radar_360) > 0.32:
             self._kacis_faz = "geri"
-            self._kacis_bitis = simdi + 0.38
+            self._kacis_bitis = simdi + 2.5  # sadece takılma emniyet tavanı; asıl bitiş kameradan 22 cm!
             self.otonom_durum = f"{neden}_geri"
         else:
             self._kacis_faz = "don"
-            self._kacis_bitis = simdi + 4.5
+            self._kacis_bitis = simdi + 4.0
             self.otonom_durum = f"{neden}_don ({rel:+.0f}°)"
 
     def _otonom_hesapla(self):
@@ -920,112 +929,96 @@ class UdpSurucu:
         on_d = m.son_en_yakin
         oneri = m.son_oneri
 
-        # 0) Görsel takılma tespiti (STALL_DETECTED: PWM gitti ama 3 ardışık AI karesinde <1.5 cm hareket!)
-        if m.stall_sayac >= 3 and self._kacis_faz is None:
+        # 0) Görsel takılma tespiti (STALL_DETECTED)
+        if m.stall_sayac >= 4 and self._kacis_faz is None:
             m.stall_sayac = 0
             self._kacis_baslat(m, simdi, "takilma")
             return 0, 0
 
-        # Anti-Salınım Gözlemcisi: 7.5 sn boyunca <22 cm net ilerleme olduysa tuzağı kara listele ve geniş vadiye çık!
+        # Anti-Salınım Gözlemcisi: 5.5 sn boyunca kameradan ölçülen net hareket <25 cm ise tuzağı terk et!
         if self._kacis_faz is None and simdi >= self._durakla_bitis:
             self._ilerleme_iz.append((simdi, m.x, m.z))
-            while self._ilerleme_iz and (simdi - self._ilerleme_iz[0][0]) > 8.0:
+            while self._ilerleme_iz and (simdi - self._ilerleme_iz[0][0]) > 6.0:
                 self._ilerleme_iz.popleft()
-            if len(self._ilerleme_iz) >= 120 and (simdi - self._ilerleme_iz[0][0]) >= 7.5:
+            if len(self._ilerleme_iz) >= 90 and (simdi - self._ilerleme_iz[0][0]) >= 5.5:
                 t0_, x0_, z0_ = self._ilerleme_iz[0]
-                if math.hypot(m.x - x0_, m.z - z0_) < 0.22:
+                if math.hypot(m.x - x0_, m.z - z0_) < 0.25:
                     self._kacis_baslat(m, simdi, "salinim")
                     return 0, 0
 
-        # 1) Aktif kaçış fazları (geri çekil -> sakin adım-dönüş -> açık alana çık)
+        # 1) Aktif kaçış fazları — tamamı KAMERA KONUMUYLA ölçülür (zamanlayıcı/PWM tahmini yok!)
         if self._kacis_faz == "geri":
-            if simdi < self._kacis_bitis and self._arka_aciklik(m.son_radar_360) > 0.26:
-                self.otonom_durum = "geri_cekil"
-                return -112, -112
+            geri_m = math.hypot(m.x - self._faz_x0, m.z - self._faz_z0)
+            if geri_m < 0.22 and simdi < self._kacis_bitis and self._arka_aciklik(m.son_radar_360) > 0.26:
+                self.otonom_durum = f"geri ({geri_m*100:.0f}/22cm)"
+                return -124, -124
             self._kacis_faz = "don"
-            self._kacis_bitis = simdi + 3.8
-            self._darbe_t0 = simdi
+            self._kacis_bitis = simdi + 4.0
             return 0, 0
 
         if self._kacis_faz == "don":
             err = aci_fark_deg(self._kacis_hedef_yaw, m.yaw)
-            if (abs(err) < 22.0 and on_d > 0.85) or simdi > self._kacis_bitis:
+            if (abs(err) < 20.0 and on_d > 0.85) or simdi > self._kacis_bitis:
                 if on_d > 0.78:
                     self._kacis_faz = "ileri"
-                    self._kacis_bitis = simdi + 1.2
+                    self._faz_x0, self._faz_z0 = m.x, m.z
+                    self._kacis_bitis = simdi + 4.0  # emniyet tavanı; asıl hedef kameradan 55 cm!
                 else:
                     rel = self._en_acik_yon(m.son_radar_360, m.yaw, simdi)
                     self._kacis_hedef_yaw = ((m.yaw + rel + 180.0) % 360.0) - 180.0
-                    self._kacis_bitis = simdi + 3.8
-                self.otonom_durum = "kacis_hazir"
+                    self._kacis_bitis = simdi + 4.0
                 return 0, 0
-            sgn = 1 if err > 0 else -1
             self.otonom_durum = f"kacis_don ({err:+.0f}°)"
-            return self._sakin_don(sgn, simdi)
+            return self._oransal_don(err)
 
         if self._kacis_faz == "ileri":
-            if on_d < 0.65:
+            gidis_m = math.hypot(m.x - self._faz_x0, m.z - self._faz_z0)
+            if on_d < 0.62:
                 self._kacis_faz = None
-            elif simdi < self._kacis_bitis:
-                self.otonom_durum = "acik_alana_cik"
-                return 116, 116
+            elif gidis_m < 0.55 and simdi < self._kacis_bitis:
+                self.otonom_durum = f"aciga_cik ({gidis_m:.2f}/0.55m)"
+                return 132, 132
             else:
                 self._kacis_faz = None
                 self._ilerleme_iz.clear()
-                self._son_durak_x, self._son_durak_z, self._son_durak_yaw = m.x, m.z, m.yaw
-                self._durakla_bitis = simdi + 0.35
                 return 0, 0
 
-        # 2) Acil güvenlik freni (0.65 m)
-        if on_d < 0.65:
+        # 2) Acil güvenlik freni (0.62 m)
+        if on_d < 0.62:
             self._kacis_baslat(m, simdi, "engel")
             return 0, 0
 
-        # 3) Periyodik 0.40 sn netlik duraklaması (yalnız her 1.5 m'de bir — akışı kesmez!)
+        # 3) Yalnız kamera gerçekten bulanıksa kısa (0.22 sn) netleşme bekle — aksi halde DURMADAN hızlı haritala!
         if simdi < self._durakla_bitis:
-            self.otonom_durum = "netlik_bekle"
+            self.otonom_durum = "netlesiyor"
             return 0, 0
-        if math.hypot(m.x - self._son_durak_x, m.z - self._son_durak_z) >= 1.50:
-            self._son_durak_x, self._son_durak_z, self._son_durak_yaw = m.x, m.z, m.yaw
-            self._durakla_bitis = simdi + 0.40
-            self.otonom_durum = "netlik_bekle"
+        if m.son_bulanik:
+            self._durakla_bitis = simdi + 0.22
+            self.otonom_durum = "netlesiyor"
             return 0, 0
 
-        # 4) Aktif SLAM kayma tetiği (D_drift > 8.0 m veya Θ_drift > 450°)
-        hedef_yon = None
-        durum_onek = "vfh"
-        if (m.drift_yol > 8.0 or m.drift_aci > 450.0) and (len(m.hafiza) >= 5 or len(m.ev_map) >= 1):
-            capalar = [(p.x, p.z) for p in m.ev_map.values()] + [(n["x"], n["z"]) for n in m.hafiza[:-3]]
-            if capalar:
-                ax, az = min(capalar, key=lambda p: math.hypot(p[0] - m.x, p[1] - m.z))
-                if math.hypot(ax - m.x, az - m.z) > 0.65:
-                    ang = math.degrees(math.atan2(ax - m.x, az - m.z))
-                    hedef_yon = aci_fark_deg(ang, m.yaw)
-                    durum_onek = "aktif_lc"
+        # 4) Keşif hedefi: her zaman açılmamış bölgeye!
+        if oneri is None or oneri.get("yon") is None:
+            self.otonom = False
+            self.otonom_durum = "tamamlandi"
+            return 0, 0
+        hedef_yon = float(oneri["yon"])
 
-        if hedef_yon is None:
-            if oneri is None or oneri.get("yon") is None:
-                self.otonom = False
-                self.otonom_durum = "tamamlandi"
-                return 0, 0
-            hedef_yon = float(oneri["yon"])
-
-        # 5) 72-Sektör VFH+ yerel direksiyon: dar engelden sıyrılan açık vadiyi seç!
+        # 5) 72-Sektör VFH+ yerel direksiyon
         vfh_yon = self._vfh_sec(m.son_radar_360, hedef_yon)
         if vfh_yon is None:
             self._kacis_baslat(m, simdi, "dar_cikmaz")
             return 0, 0
 
-        # Keskin yön değişimi gerekiyorsa (|vfh_yon| > 26°) kararlı adım-dönüş
+        # Keskin yön değişimi gerekiyorsa (|vfh_yon| > 26°) kameradan ölçülen açıyla hızlı kesintisiz dön
         if abs(vfh_yon) > 26.0:
-            sgn = 1 if vfh_yon > 0 else -1
-            self.otonom_durum = f"{durum_onek}_don ({vfh_yon:+.0f}°)"
-            return self._sakin_don(sgn, simdi)
+            self.otonom_durum = f"hizli_don ({vfh_yon:+.0f}°)"
+            return self._oransal_don(vfh_yon)
 
-        # 6) Akıcı, kararlı ileri sürüş (4WD şasi için PWM 106–124, yay çizerek gider!)
-        baz = 124 if on_d > 1.05 else 106
-        duzelt = int(max(-28, min(28, vfh_yon * 1.0)))
-        self.otonom_durum = f"{durum_onek}_ileri ({vfh_yon:+.0f}°)"
+        # 6) Hızlı, akıcı ileri sürüş (PWM 122–146, yay çizerek açılmamış alana gider!)
+        baz = 144 if on_d > 1.15 else 124
+        duzelt = int(max(-34, min(34, vfh_yon * 1.15)))
+        self.otonom_durum = f"hizli_kesif ({oneri.get('dist', 0):.1f}m)"
         return baz + duzelt, baz - duzelt
 
     def _kalibre_hesapla(self):
@@ -1105,6 +1098,7 @@ class CanliMotor:
         self.son_sag_acik = 2.0
         self.son_oneri = None
         self.son_radar_360 = []
+        self.son_bulanik = False
         self.stall_sayac = 0
         self.drift_yol = 0.0
         self.drift_aci = 0.0
@@ -1358,7 +1352,7 @@ class CanliMotor:
             vis_sad = float(np.mean(np.abs(cur_sm - prev_sm))) if prev_sm is not None else 5.0
             vis_har = (vis_sad >= 1.35)
             simdi_m = time.monotonic()
-            hedef_aralik = 0.25 if (vis_har or self.surucu.otonom or self.surucu._kalibre_aktif) else 0.90
+            hedef_aralik = 0.16 if (self.surucu.otonom or self.surucu._kalibre_aktif) else (0.25 if vis_har else 0.90)
             if kare_say >= 1 and (simdi_m - son_ai_t) < hedef_aralik:
                 time.sleep(0.04)
                 continue
@@ -1371,6 +1365,7 @@ class CanliMotor:
 
             alg = self.robot_durum.get("algilama") or {}
             bulanik = bool(alg.get("bulanik", False))
+            self.son_bulanik = bulanik
             durgun_net = (not vis_har) and (not bulanik)
             blur_sebep = alg.get("sebep", "")
             ar_list = alg.get("aruco") or []
