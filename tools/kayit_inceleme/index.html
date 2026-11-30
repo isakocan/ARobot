@@ -216,8 +216,8 @@ let vz = 1.0, vx = 0, vy = 0, vDrag = false, vLx = 0, vLy = 0;
 let mz = 1.0, mox = 0, moy = 0, mDrag = false, mMoved = false, mLx = 0, mLy = 0;
 // 3B kamera: varsayilan FPS 360 (robot gozunden etrafa bak!), istenirse Kusbakisi (orbit)
 let cam3Mode = 'fps'; // 'fps' veya 'orbit'
-let fpsYaw = 0.0, fpsPitch = -0.05; // robot bakisina gore ofset (radyan)
-let camYaw = -0.65, camPitch = 0.55, camDist = 5.6, cDrag = false, cLx = 0, cLy = 0;
+let fpsYaw = 0.0, fpsPitch = 0.06; // robot bakisina gore ofset (radyan; + = hafif asagi bak)
+let camYaw = -0.65, camPitch = 0.65, camDist = 5.6, cDrag = false, cLx = 0, cLy = 0;
 
 const img = document.getElementById('img');
 const vBox = document.getElementById('viewerBox'), vIn = document.getElementById('viewerInner');
@@ -244,8 +244,8 @@ function initWebGL(floatData) {
       float cp = cos(uPitch), sp = sin(uPitch);
       float x1 = d.x * cy - d.z * sy;
       float z1 = d.x * sy + d.z * cy;
-      float y2 = d.y * cp - z1 * sp;
-      float z2 = d.y * sp + z1 * cp + uDist;
+      float y2 = d.y * cp + z1 * sp;
+      float z2 = -d.y * sp + z1 * cp + uDist;
       float n = 0.2, f = 30.0;
       float ndcX = (2.0 * uFocal / 540.0) * x1;
       float ndcY = (2.0 * uFocal / 540.0) * y2;
@@ -329,7 +329,7 @@ window.addEventListener('mousemove', e => {
     const dx = e.clientX - cLx, dy = e.clientY - cLy;
     if (cam3Mode === 'fps') {
       fpsYaw -= dx * 0.008;
-      fpsPitch = Math.max(-0.75, Math.min(0.85, fpsPitch - dy * 0.007));
+      fpsPitch = Math.max(-0.75, Math.min(0.85, fpsPitch + dy * 0.007));
     } else {
       camYaw += dx * 0.009;
       camPitch = Math.max(0.08, Math.min(1.48, camPitch + dy * 0.008));
@@ -543,7 +543,7 @@ function draw3D(k) {
   function proj3(wx, wy, wz) {
     const dx = wx - cam.tx, dy = wy - cam.ty, dz = wz - cam.tz;
     const x1 = dx * cy - dz * sy, z1 = dx * sy + dz * cy;
-    const y2 = dy * cp - z1 * sp, z2 = dy * sp + z1 * cp + cam.dist;
+    const y2 = dy * cp + z1 * sp, z2 = -dy * sp + z1 * cp + cam.dist;
     if (z2 <= 0.15) return null;
     return [W / 2 + (x1 / z2) * cam.focal, H / 2 - (y2 / z2) * cam.focal, z2];
   }
