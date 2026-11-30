@@ -18,6 +18,6 @@
 ## Kurallar
 - Robotu hareket ettiren her başlatma için o anki açık onay gerekir.
 - Çalışılan ayrı dalda (`feat/...`) anlamlı değişikliklerden sonra kullanıcı sormadan otomatik `git commit` ve `git push` yap (`main`'e doğrudan push etme).
-- **Sürekli Derin Araştırma (Gemini Deep Research):** Tahmin yürütmek yerine belirsiz kalan her kritik konuda (yeni model, algoritma, mobil/GPU hızlandırma, mimari karar, bilinmeyen performans/uyumluluk) kullanıcıyı proaktif olarak **Gemini Deep Research** kullanmaya yönlendir ve sormadan doğrudan kopyala-yapıştır derin araştırma istemi hazırla.
+- **Sürekli Derin Araştırma (Gemini Deep Research):** Tahmin yürütmek yerine belirsiz kalan her kritik konuda (yeni model, algoritma, oyun tasarımı, UI/UX, mobil/GPU hızlandırma, mimari karar, bilinmeyen performans/uyumluluk) kullanıcıyı proaktif olarak **Gemini Deep Research** kullanmaya yönlendir ve sormadan doğrudan kopyala-yapıştır derin araştırma istemi hazırla. Kullanıcı temel proje bağlamını içeren `docs/arastirma-baglami.md` dosyasını her araştırmaya ek olarak yükleyeceği için istemlerde donanım/mimari özetini tekrar etme; ekli dosyaya atıf yapıp doğrudan araştırma konusuna odaklan. (Mimari veya temel yetenekler değişirse `docs/arastirma-baglami.md` dosyasını da güncel tut.)
 - UI/UX profesyonel, akıcı ve özgün olmalı; jenerik görünüm istenmiyor.
 - Doğrulanmış teknik özet ve ölçüm sonuçları: `docs/yeni-mimari-durum.md`.
