@@ -1,5 +1,7 @@
 # ARaki — Bitirme Projesi
 
+> **Önce `docs/guncel-durum.md` oku.** Projenin güncel bilgisi tek kaynak olarak orada. Bu dosyanın aşağıdaki kısımları (oyun, IMU, mesafe sensörü, tema) eskide kalmış olabilir, çelişirse `guncel-durum.md` geçerlidir. Önemli bir karar, ölçüm ya da yön değişikliği olunca `guncel-durum.md` aynı gün güncellenir, yeni ayrı durum belgesi açılmaz.
+
 Fiziksel robot araç + Android uygulaması ile oynanan AR oyun. Oyuncu robotu telefondan, robotun 360° kamerasını izleyerek sürer. Unity kamera görüntüsünün üstüne düşman/efekt/arayüz bindirir. Ev = keşif dünyası; oyuncu 3D baskı objeleri yerleştirip görev alanını kurar, kamera objeyi tanıyınca oyunda role dönüşür (kule, yakıt, düşman ini...). Ana üste dönüp robot geliştirilir; yükseltmeler gerçek davranışa yansır (ör. PWM limiti). Gerçek batarya = yakıt. Tema (uzay / savaş sonrası) henüz belirsiz → tema katmanı değiştirilebilir tutulur.
 
 2 kişilik ekip. Unity'ye yeni. Kullanıcı Türkçe konuşuyor; Türkçe yanıtla.
