@@ -756,7 +756,30 @@ Derinlik karşılaştırması & 7 durak & -- & Theta S ve RealSense D435 eş zam
 \end{table}
 
 \paragraph{Ön işleme.}
-Kameranın iki balık gözü görüntüsü her biri 90° görüş açılı dört sanal iğne deliği kameraya, yani küp yüzlerine yeniden örneklenir \cite{wang2019cubemapslam}. Bunun için her merceğin merkezi ve ölçeği ölçülmüş, ışının mercek ekseniyle yaptığı açı $\theta$ ile görüntü merkezine uzaklığı $r$ arasında $r = f\,\theta$ ilişkisini kuran eşit açılı balık gözü modeli kullanılmıştır. İki merceğin birbirine göre dönmesi ve kameranın robot üzerindeki eğimi de bu modele eklenmiştir. Böylece düz kameralı görüntülerle eğitilmiş modeller bozulmadan kullanılabilir. Görüntünün alt kısmında robotun kendi gövdesi ve antenleri görünür. Bu bölge robot olduğu yerde dönerken yerinden kıpırdamayan pikseller bulunarak kendiliğinden maskelenir. Derinlik modeli maskesiz görüntüde çalıştırılır ve maske derinlikten sonra uygulanır, çünkü maskelenen bölgeyi siyaha boyamak modelin sahte kenarlar görmesine yol açmaktadır. Hızlı dönüşlerde bulanıklaşan kareler bulanıklık kapısıyla elenir.
+Kameranın iki balık gözü görüntüsü her biri 90° görüş açılı dört sanal iğne deliği kameraya, yani küp yüzlerine yeniden örneklenir \cite{wang2019cubemapslam}. Bunun için her merceğin merkezi ve ölçeği ölçülmüş, ışının mercek ekseniyle yaptığı açı $\theta$ ile görüntü merkezine uzaklığı $r$ arasında $r = f\,\theta$ ilişkisini kuran eşit açılı balık gözü modeli kullanılmıştır. İki merceğin birbirine göre dönmesi ve kameranın robot üzerindeki eğimi de bu modele eklenmiştir. Böylece düz kameralı görüntülerle eğitilmiş modeller bozulmadan kullanılabilir. Görüntünün alt kısmında robotun kendi gövdesi ve antenleri görünür. Bu bölge robot olduğu yerde dönerken yerinden kıpırdamayan pikseller bulunarak kendiliğinden maskelenir. Derinlik modeli maskesiz görüntüde çalıştırılır ve maske derinlikten sonra uygulanır, çünkü maskelenen bölgeyi siyaha boyamak modelin sahte kenarlar görmesine yol açmaktadır. Hızlı dönüşlerde bulanıklaşan kareler bulanıklık kapısıyla elenir. Ana kayıttan bir karenin ham hali ve ön işlemeden sonraki görünümleri Şekil~\ref{fig:ornek_kare}'de verilmiştir.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.62\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{assets/ornek_ham.jpg}
+  \caption{Ham çift balık gözü kare ve bulunan işaretler.}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.35\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{assets/ornek_bev.jpg}
+  \caption{Zemin kuşbakışı (2,3$\times$2,3~m).}
+\end{subfigure}
+
+\vspace{6pt}
+\begin{subfigure}[b]{\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{assets/ornek_kup.jpg}
+  \caption{Dört küp yüzü (soldan sağa: sol, ön, sağ, arka).}
+\end{subfigure}
+\caption{Ana kayıttan bir kare ve ön işlemeden sonraki görünümleri. Görüntüdeki kişiler bulanıklaştırılmıştır.}
+\label{fig:ornek_kare}
+\end{figure}
 
 \subsection{Kullanılan Yöntemler / Methods Used}
 \label{subsec:kullanilan_yontemler}
