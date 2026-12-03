@@ -446,7 +446,7 @@ Kullanılan yazılımlar Tablo~\ref{tab:yazilim_araclari}'te verilmiştir. Hepsi
 \toprule
 \textbf{Amaç} & \textbf{Araç} & \textbf{Gerekçe} \\
 \midrule
-Oyun ve AR & Unity 6.3 (URP) & Tek kod tabanından Android ve iOS derlemesi, robotlu AR uygulamalarında yaygın kullanım \cite{coronado2023integrating} \\
+Oyun ve AR & Unity 6.3 & Tek kod tabanından Android ve iOS derlemesi, robotlu AR uygulamalarında yaygın kullanım \cite{coronado2023integrating} \\
 İşaret tespiti & OpenCV ArUco \cite{garridojurado2014aruco} & Robot bilgisayarında az işlemciyle gerçek zamanlı çalışır \\
 Konum belirleme & XFeat \cite{potje2024xfeat}, DINOv2 \cite{oquab2024dinov2}, PyTorch & Hafif öznitelik eşleme ve eğitim gerektirmeyen yer tanıma \\
 Derinlik ve engel & Depth Anything V2 Small \cite{yang2024depthanythingv2} & Tek kameradan derinlik, yaklaşık 24,8 milyon parametreli ve ticari kullanıma açık \\
@@ -478,7 +478,7 @@ Motor sürüşü & Pololu Dual VNH5019 & Doğru akım motorlarının yönünü v
 Tahrik & Hsiang Neng HN-GH12-2217Y motor (12~V, 50:1), 4 adet & Dört tekerlekli kızaklı sürüş sağlar, robot olduğu yerde dönebilir \\
 Enerji & 4S lityum polimer (lithium polymer, LiPo) batarya (14,8~V, 5200~mAh) & Robotun enerji kaynağıdır \\
 Gövde ve çıkışlar & Şasi, tekerlekler, röle, buzzer, LED, kablolama & Mekanik yapıyı ve ışık-ses çıkışlarını oluşturur \\
-İşaretler & 3B yazıcıda mat PLA ile basılan kuleler & Robotun konumu için sabit referans, oyunda istasyon \\
+İşaretler & 3B yazıcıda mat polilaktik asit (polylactic acid, PLA) ile basılan kuleler & Robotun konumu için sabit referans, oyunda istasyon \\
 Oyun & Android veya iOS telefon (geliştirmede Samsung Galaxy S21+) & Oyun uygulamasını ve ağır modelleri çalıştırır \\
 Doğrulama & Intel RealSense D435 & Yalnızca deneylerde derinlik kestirimini ölçmek için \\
 \bottomrule
@@ -487,6 +487,7 @@ Doğrulama & Intel RealSense D435 & Yalnızca deneylerde derinlik kestirimini ö
 
 Motorlar, motor sürücüsü, mikrodenetleyici, robot bilgisayarı, 360° kamera, LED ve buzzer arasındaki bağlantılar kurulmuş, sürüş, ışık, ses ve görüntü aktarımı çalışır durumda test edilmiştir. Bu nedenle projeyi donanım açısından da yapılabilir buluyoruz.
 
+\newpage
 \subsubsection{Zaman Fizibilitesi (Gantt) / Time Feasibility (Gantt)}
 \label{subsubsec:zaman_fizibilitesi}
 Proje 28 Eylül 2026 ile 28 Aralık 2026 arasında yaklaşık 13 haftalık bir dönemde yürütülüyor. İş paketleri Tablo~\ref{tab:gantt}'de gösterilmiştir. Koyu hücreler 10. haftaya (30 Kasım -- 6 Aralık 2026) kadar gerçekleşen, açık hücreler planlanan çalışmalardır.
@@ -495,7 +496,7 @@ Proje 28 Eylül 2026 ile 28 Aralık 2026 arasında yaklaşık 13 haftalık bir d
 \newcommand{\ganttP}[1][\linewidth]{\textcolor{black!25}{\rule[-0.4ex]{#1}{1.8ex}}}
 \newcolumntype{G}{>{\centering\arraybackslash}p{0.45cm}}
 
-\begin{table}[!ht]
+\begin{table}[H]
 \centering
 \caption{Proje zaman planı (Gantt diyagramı).}
 \label{tab:gantt}
@@ -587,12 +588,12 @@ Bu bölümde önce sistemin genel yapısı ve önerilen konum belirleme yöntemi
 
 \subsection{Sistemin Genel Görünümü ve Önerilen Metot / Overview of the System and Proposed Method}
 \label{subsec:onerilen_metot}
-Önerilen sistem üç katmandan oluşur (Şekil~\ref{fig:genel_mimari}). Robot katmanında Jetson Nano, kameranın görüntüsünden bulanık kareleri eler, sıkıştırılmamış karede işaretleri bulur ve görüntüyü donanımsal H.264 kodlayıcıyla telefona gönderir \cite{wiegand2003h264}. İşleme katmanında 360° görüntü küp yüzlerine ayrılır. Bu yüzlerden yön değişimi, zemin görüntüsünden ilerleme, tek kameradan derinlik ve yer tanıma için öznitelikler çıkarılır. Bu ölçümler işaretlerden gelen mutlak konumlarla bir poz grafında birleştirilir. Oyun katmanında ise bulunan konum ve derinlik haritası kullanılarak sanal nesneler görüntünün üstüne çizilir ve oyuncunun komutları robota gönderilir.
+Önerilen sistem üç katmandan oluşur (Şekil~\ref{fig:genel_mimari}). Robot katmanında Jetson Nano, kameranın görüntüsünden bulanık kareleri eler, sıkıştırılmamış karede işaretleri bulur ve görüntüyü donanımsal H.264 kodlayıcıyla telefona gönderir \cite{wiegand2003h264}. İşleme katmanında 360° görüntü küp yüzlerine ayrılır. Bu yüzlerden yön değişimi, zemin görüntüsünden ilerleme, Depth Anything V2 (DAv2) ile tek kameradan derinlik ve yer tanıma için öznitelikler çıkarılır. Bu ölçümler işaretlerden gelen mutlak konumlarla bir poz grafında birleştirilir. Oyun katmanında ise bulunan konum ve derinlik haritası kullanılarak sanal nesneler görüntünün üstüne çizilir ve oyuncunun komutları robota gönderilir.
 
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[
-  box/.style={draw, rounded corners=2pt, fill=white, minimum height=0.95cm, text width=2.25cm, align=center, font=\scriptsize},
+  box/.style={draw, rounded corners=2pt, fill=white, minimum height=0.95cm, text width=2.45cm, align=center, font=\scriptsize},
   grp/.style={draw, dashed, rounded corners=3pt, inner sep=5pt},
   etk/.style={font=\scriptsize\itshape, anchor=south west, inner sep=1pt},
   ok/.style={font=\tiny, fill=white, inner sep=1pt},
@@ -608,9 +609,9 @@ Bu bölümde önce sistemin genel yapısı ve önerilen konum belirleme yöntemi
 \node[box] (xf) at (3.6,-3.5) {\textbf{XFeat eşleme}\\yön değişimi};
 \node[box] (bev) at (3.6,-4.6) {\textbf{Zemin kuşbakışı}\\ilerleme};
 \node[box] (dino) at (3.6,-5.7) {\textbf{DINOv2-GeM}\\yer tanıma};
-\node[box] (dav) at (3.6,-6.8) {\textbf{Depth Anything V2}\\252$\times$252 derinlik};
+\node[box] (dav) at (3.6,-6.8) {\textbf{Derinlik}\\Depth Anything\\V2, 252$\times$252};
 \node[box] (poz) at (7.4,-4.05) {\textbf{SE(2) poz grafı}\\robot konumu};
-\node[box] (har) at (7.4,-6.8) {\textbf{Metrik derinlik ve}\\\textbf{2B engel haritası}};
+\node[box] (har) at (7.4,-6.8) {\textbf{Engel haritası}\\metrik derinlik, 2B ızgara};
 % Oyun katmanı
 \node[box] (ar) at (11.9,-4.05) {\textbf{AR çizimi}\\örtme ile};
 \node[box] (kok) at (11.9,-6.8) {\textbf{Kokpit ve}\\\textbf{oyun mantığı}};
@@ -622,7 +623,7 @@ Bu bölümde önce sistemin genel yapısı ve önerilen konum belirleme yöntemi
 \end{scope}
 \node[etk] at ([yshift=1pt]gR.north west) {Robot katmanı (Jetson Nano, 5~W)};
 \node[etk, anchor=north west] at ([yshift=-1pt]gI.south west) {İşleme katmanı (telefon, şu an geliştirme bilgisayarı)};
-\node[etk] at ([yshift=1pt]gO.north west) {Oyun katmanı (Unity 6.3)};
+\node[etk, anchor=north west] at ([yshift=-1pt]gO.south west) {Oyun katmanı (Unity 6.3)};
 % Oklar
 \draw[->] (cam) -- (bul);
 \draw[->] (bul) -- (enc);
@@ -638,7 +639,7 @@ Bu bölümde önce sistemin genel yapısı ve önerilen konum belirleme yöntemi
 \draw[->] (poz) -- node[ok, above]{konum} (ar);
 \draw[->] (har) -- node[ok, above]{harita} (kok);
 \draw[->] (har.north east) -- node[ok, sloped, above]{derinlik} (ar.south west);
-\draw[->] (kok.east) -- ++(0.35,0) |- node[ok, pos=0.25, rotate=90]{sürüş komutu (UDP)} (ard.east);
+\draw[->] (kok.east) -- ++(0.35,0) |- node[ok, pos=0.12, rotate=90]{sürüş komutu (UDP)} (ard.east);
 \end{tikzpicture}
 \caption{Önerilen sistemin katmanları ve veri akışı.}
 \label{fig:genel_mimari}
@@ -671,10 +672,10 @@ Konum belirleme hattının ayrıntısı Şekil~\ref{fig:konum_hatti}'de gösteri
 \draw[->] (b1) -- node[boyut]{230$\times$230, 1~cm/piksel} (b2);
 \draw[->] (c1) -- node[boyut]{4 köşe} (c2);
 \draw[->] (d1) -- node[boyut]{384 boyut} (d2);
-\draw[->] (a2.south) -- ++(0,-0.45) node[boyut, below right]{$\Delta\psi$} -| ([xshift=-2.2cm]graf.north);
-\draw[->] (b2.south) -- ++(0,-0.45) node[boyut, below right]{$\Delta x, \Delta z$} -| ([xshift=-0.8cm]graf.north);
-\draw[->] (c2.south) -- ++(0,-0.45) node[boyut, below right]{mutlak poz} -| ([xshift=0.8cm]graf.north);
-\draw[->] (d2.south) -- ++(0,-0.45) node[boyut, below right]{döngü adayı} -| ([xshift=2.2cm]graf.north);
+\draw[->] (a2.south) -- node[boyut]{$\Delta\psi$} ++(0,-0.5) -| ([xshift=-2.2cm]graf.north);
+\draw[->] (b2.south) -- node[boyut]{$\Delta x, \Delta z$} ++(0,-0.5) -| ([xshift=-0.8cm]graf.north);
+\draw[->] (c2.south) -- node[boyut]{mutlak poz} ++(0,-0.5) -| ([xshift=0.8cm]graf.north);
+\draw[->] (d2.south) -- node[boyut]{döngü adayı} ++(0,-0.5) -| ([xshift=2.2cm]graf.north);
 \draw[->] (graf) -- (cikis);
 \end{tikzpicture}
 \caption{Konum belirleme hattının ayrıntısı ve her adımdaki veri boyutları.}
@@ -758,7 +759,7 @@ Derinlik karşılaştırması & 7 durak & -- & Theta S ve RealSense D435 eş zam
 \paragraph{Ön işleme.}
 Kameranın iki balık gözü görüntüsü her biri 90° görüş açılı dört sanal iğne deliği kameraya, yani küp yüzlerine yeniden örneklenir \cite{wang2019cubemapslam}. Bunun için her merceğin merkezi ve ölçeği ölçülmüş, ışının mercek ekseniyle yaptığı açı $\theta$ ile görüntü merkezine uzaklığı $r$ arasında $r = f\,\theta$ ilişkisini kuran eşit açılı balık gözü modeli kullanılmıştır. İki merceğin birbirine göre dönmesi ve kameranın robot üzerindeki eğimi de bu modele eklenmiştir. Böylece düz kameralı görüntülerle eğitilmiş modeller bozulmadan kullanılabilir. Görüntünün alt kısmında robotun kendi gövdesi ve antenleri görünür. Bu bölge robot olduğu yerde dönerken yerinden kıpırdamayan pikseller bulunarak kendiliğinden maskelenir. Derinlik modeli maskesiz görüntüde çalıştırılır ve maske derinlikten sonra uygulanır, çünkü maskelenen bölgeyi siyaha boyamak modelin sahte kenarlar görmesine yol açmaktadır. Hızlı dönüşlerde bulanıklaşan kareler bulanıklık kapısıyla elenir. Ana kayıttan bir karenin ham hali ve ön işlemeden sonraki görünümleri Şekil~\ref{fig:ornek_kare}'de verilmiştir.
 
-\begin{figure}[H]
+\begin{figure}[tb]
 \centering
 \begin{subfigure}[b]{0.62\linewidth}
   \centering
@@ -794,7 +795,7 @@ T = \sum_{(u,v)} \left( G_x(u,v)^2 + G_y(u,v)^2 \right), \qquad G_x^2 + G_y^2 > 
 burada $G_x$ ve $G_y$ yatay ve dikey Sobel türevleri, $\tau_T$ gürültüyü dışarıda bırakan eşiktir. Ölçüt Jetson'da küçültülmüş görüntüde hesaplanır. Ardışık kareler arasındaki mutlak fark ve motor komutundan sonraki kısa oturma süresiyle birlikte kullanılarak bulanık kareler işaret tespitine ve konum hattına alınmaz.
 
 \paragraph{İşaret tespiti ve işaret pozu.}
-İşaretler Jetson'da, H.264 sıkıştırmasına uğramamış ham görüntüde ArUco yöntemiyle aranır \cite{garridojurado2014aruco}. Görüntü yerel uyarlamalı eşikle ikili hale getirilir, dörtgen adayların iç bitleri okunarak sözlükteki işaret numarası bulunur. Bulunan dört köşeden işaretin kameraya göre pozu, düzlemsel kare işaretler için geliştirilmiş IPPE yöntemiyle hesaplanır \cite{collins2014ippe}. İşaretin haritadaki yeri $T_{h,i}$ biliniyorsa robotun pozu
+İşaretler Jetson'da, H.264 sıkıştırmasına uğramamış ham görüntüde ArUco yöntemiyle aranır \cite{garridojurado2014aruco}. Görüntü yerel uyarlamalı eşikle ikili hale getirilir, dörtgen adayların iç bitleri okunarak sözlükteki işaret numarası bulunur. Bulunan dört köşeden işaretin kameraya göre pozu, düzlemsel kare işaretler için geliştirilmiş sonsuz küçük düzlem tabanlı poz kestirimi (infinitesimal plane-based pose estimation, IPPE) yöntemiyle hesaplanır \cite{collins2014ippe}. İşaretin haritadaki yeri $T_{h,i}$ biliniyorsa robotun pozu
 \begin{equation}
 T_{h,r} = T_{h,i} \, T_{k,i}^{-1} \, T_{k,r}
 \label{eq:isaret_poz}
@@ -807,7 +808,7 @@ Ardışık iki karenin küp yüzleri arasında XFeat ile noktalar bulunup eşle�
 \Delta\psi_i = \operatorname{atan2}\!\left(r'_{i,x}, r'_{i,z}\right) - \operatorname{atan2}\!\left(r_{i,x}, r_{i,z}\right).
 \label{eq:yaw}
 \end{equation}
-Yanlış eşleşmelerin etkisini azaltmak için tek eşleşmeden aday açı üreten bir boyutlu RANSAC kullanılır \cite{fischler1981ransac}. En çok eşleşmenin uyduğu aday seçildikten sonra uyumlu eşleşmelerin dairesel ortancası yön değişimi $\Delta\psi$ olarak alınır. 360° görüntüde noktalar robotun her yanından geldiği için robot yerinde hızlı döndüğünde bile yeterli eşleşme bulunur.
+Yanlış eşleşmelerin etkisini azaltmak için tek eşleşmeden aday açı üreten bir boyutlu rastgele örnek uzlaşısı (random sample consensus, RANSAC) kullanılır \cite{fischler1981ransac}. En çok eşleşmenin uyduğu aday seçildikten sonra uyumlu eşleşmelerin dairesel ortancası yön değişimi $\Delta\psi$ olarak alınır. 360° görüntüde noktalar robotun her yanından geldiği için robot yerinde hızlı döndüğünde bile yeterli eşleşme bulunur.
 
 \paragraph{Zemin görüntüsünden ilerleme.}
 Robotta tekerlek sayacı olmadığından gidilen yol zemin görüntüsünden ölçülür \cite{lee2022palettevo,scaramuzza2008appearance}. Kamera yüksekliği $h$ ve zeminin birim normali $\mathbf{n}$ bilindiğinde, zemine düşen bir ışın $\mathbf{r}$ için zemin noktası
@@ -834,7 +835,7 @@ Robotun pozları bir grafın düğümleri, ölçümler ise kenarlarıdır \cite{
 problemi çözülerek bulunur. Burada $\mathbf{e}_{ij}$ iki poz arasındaki ölçülen ve kestirilen göreli hareketin farkı, $\boldsymbol{\Omega}_{ij}$ ölçümün güvenini gösteren bilgi matrisi, $\rho$ ise aykırı ölçümlerin etkisini sınırlayan Huber kaybıdır. Hatalı döngü kenarlarına karşı daha güçlü sağlam çekirdekler \cite{agarwal2013dcs,yang2020gnc} de değerlendirilmektedir. Oyun sırasında konumun ekranda sıçramaması için düzeltmeler AR katmanına yumuşatılarak aktarılır.
 
 \paragraph{Derinlik ve engel haritası.}
-Depth Anything V2 her küp yüzü için göreli bir derinlik haritası üretir \cite{yang2024depthanythingv2}. Bu çıktı ölçeksizdir. Zemin piksellerinin gerçek uzaklığı Denklem~\eqref{eq:zemin}'den bilindiği için derinlik bu piksellerle metre ölçeğine getirilir. Metrik derinlikten elde edilen engel noktaları, hücresi 5~cm olan 2B bir ızgaraya işlenir. Her hücrede dolu ve boş gözlemler birikimli bir puanla tutulur \cite{elfes1989occupancy,thrun2005probabilistic}. Böylece tek bir karedeki hatalı derinlik kalıcı bir engel bırakmaz. Harita iki yükseklik katmanından oluşur. Birinci katman duvar ve eşya gibi yüksek engelleri, ikinci katman ise yerdeki kablo ve ince profiller gibi alçak engelleri tutar. Robotun yakın çevresindeki engeller 72 açısal dilimli bir kutupsal histograma aktarılır ve VFH+ yöntemiyle güvenli sürüş yönü seçilir \cite{ulrich1998vfhplus}. Otonom keşifte robot, bilinen boş alan ile henüz görülmemiş alan arasındaki sınıra yönlendirilir \cite{yamauchi1997frontier}.
+Depth Anything V2 her küp yüzü için göreli bir derinlik haritası üretir \cite{yang2024depthanythingv2}. Bu çıktı ölçeksizdir. Zemin piksellerinin gerçek uzaklığı Denklem~\eqref{eq:zemin}'den bilindiği için derinlik bu piksellerle metre ölçeğine getirilir. Metrik derinlikten elde edilen engel noktaları, hücresi 5~cm olan 2B bir ızgaraya işlenir. Her hücrede dolu ve boş gözlemler birikimli bir puanla tutulur \cite{elfes1989occupancy,thrun2005probabilistic}. Böylece tek bir karedeki hatalı derinlik kalıcı bir engel bırakmaz. Harita iki yükseklik katmanından oluşur. Birinci katman duvar ve eşya gibi yüksek engelleri, ikinci katman ise yerdeki kablo ve ince profiller gibi alçak engelleri tutar. Robotun yakın çevresindeki engeller 72 açısal dilimli bir kutupsal histograma aktarılır ve vektör alan histogramı (vector field histogram, VFH+) yöntemiyle güvenli sürüş yönü seçilir \cite{ulrich1998vfhplus}. Otonom keşifte robot, bilinen boş alan ile henüz görülmemiş alan arasındaki sınıra yönlendirilir \cite{yamauchi1997frontier}.
 
 \paragraph{AR çizimi.}
 AR nesnelerinin görüntüde kaymasının asıl nedeni, ekrandaki görüntü karesi ile o kare için kullanılan robot pozunun farklı zamanlara ait olmasıdır. Bu yüzden robot her H.264 karesine bir kare numarası ekler ve uygulama ekrana çizdiği karenin numarasıyla aynı karenin pozunu kullanır. Sanal nesneler yalnızca açık ve üstü boş zemine yerleştirilir. Bir sanal nesnenin pikseli, aynı pikseldeki gerçek derinlikten daha uzaktaysa çizilmez ve nesne gerçek eşyanın arkasında kalmış gibi görünür \cite{du2020depthlab}. Düşük çözünürlüklü derinlik haritası, kenarları görüntüdeki gerçek kenarlarla örtüşecek şekilde renk görüntüsü rehberliğinde büyütülür \cite{kopf2007jbu}.
