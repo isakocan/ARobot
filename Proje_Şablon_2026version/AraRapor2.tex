@@ -202,6 +202,13 @@
 % =====================================================================
 %   BELGE BAŞLANGICI
 % =====================================================================
+
+% Başlıklar sayfa sonunda yalnız kalmasın: yeterli yer yoksa yeni sayfada başlasın
+\usepackage{needspace}
+\pretocmd{\subsection}{\Needspace{12\baselineskip}}{}{}
+\pretocmd{\subsubsection}{\Needspace{16\baselineskip}}{}{}
+\pretocmd{\paragraph}{\Needspace{6\baselineskip}}{}{}
+
 \begin{document}
 
 \pagenumbering{gobble}
@@ -590,7 +597,7 @@ Enerji & LiPo batarya ve şarj cihazı & 123 \\
 \end{tabularx}
 \end{table}
 
-İki kişinin üç ay yarı zamanlı çalışması yeni mezun mühendis maaşlarıyla yaklaşık 2.400--3.500~USD iş gücüne karşılık gelir. Maliyetin büyük kısmı geliştirme kartı ve 360° kameradan gelir. Ürünleşirse bunların yerine özel bir kart ve tümleşik bir kamera kullanılarak maliyet, yaklaşık 100~USD'ye satılan Mario Kart Live'a \cite{mariokartlive2020} yaklaştırılabilir.
+Maliyetin büyük kısmı geliştirme kartı ve 360° kameradan gelir. Ürünleşirse bunların yerine özel bir kart ve tümleşik bir kamera kullanılarak maliyet, yaklaşık 100~USD'ye satılan Mario Kart Live'a \cite{mariokartlive2020} yaklaştırılabilir.
 
 % =====================================================================
 %   BÖLÜM-3: SİSTEM TASARIMI
@@ -604,7 +611,7 @@ Bu bölümde önce sistemin genel yapısı anlatılmış, ardından kullanılan 
 \label{subsec:onerilen_metot}
 Sistem iki parçadan oluşur (Şekil~\ref{fig:genel_mimari}). Robot, 360° görüntüyü telefona gönderir ve görüntüdeki işaretleri bulur. Telefon bu görüntüden robotun konumunu ve odanın derinliğini çıkarır, sanal nesneleri görüntünün üstüne çizer ve oyuncunun komutlarını robota yollar.
 
-Konum iki tür ölçümün birleşimiyle bulunur. Robot bir işareti gördüğünde işaretin bilinen yerinden mutlak konum elde edilir. İşaretler arasında ise ardışık karelerden yön ve ilerleme ölçülerek konum güncellenir. Bu göreli ölçümler zamanla küçük hatalar biriktirir, ancak robot bir sonraki işareti gördüğünde hata sıfırlanır. Tek kameradan kestirilen derinlik ise engelleri bulmak ve sanal nesnelerin gerçek eşyaların arkasında kalmasını sağlamak için kullanılır.
+Konum iki tür ölçümün birleşimiyle bulunur. Robot bir işareti gördüğünde işaretin bilinen yerinden mutlak konum elde edilir. İşaretler arasında ise ardışık karelerden yön ve ilerleme ölçülerek konum güncellenir. İşaret yakında ve net görüldüğünde konum doğrudan işaretten alınır. Görsel odometri ise işaretin uzak kaldığı, bir eşyanın arkasında kaldığı ya da karenin bulanık olduğu anlarda konumu sürdürür. Bu göreli ölçümler zamanla küçük hatalar biriktirir, ancak robot bir sonraki işareti gördüğünde hata sıfırlanır. Tek kameradan kestirilen derinlik ise engelleri bulmak ve sanal nesnelerin gerçek eşyaların arkasında kalmasını sağlamak için kullanılır.
 
 \begin{figure}[H]
 \centering
@@ -659,7 +666,7 @@ DINOv2 \cite{oquab2024dinov2} & Yer tanıma & 252$\times$252 & 142 milyon görü
 \end{table}
 
 \paragraph{Robot kayıtları.}
-Yöntemleri denemek için robotla gerçek bir odada kayıtlar toplanmıştır. Her kayıtta kameranın ham görüntüsü, zaman damgaları, motor komutları ve bulunan işaretler birlikte saklanır. Ana kayıt (72~sn, 1075 kare) aralarında 3,26~m bulunan iki işaret ve hızlı 360° dönüşler içerir. İşaretlerin yeri bilindiği için robotun işareti gördüğü karelerdeki konumu gerçek değer olarak kullanılır. İkinci kayıt (118~sn, 1761 kare) robotun odayı kendi kendine gezdiği bir sürüştür. Kayıtlar açık depoda paylaşılmıştır (Ek~\ref{sec:ekler}).
+Yöntemleri denemek için robotla gerçek bir odada kayıtlar toplanmıştır. Her kayıtta kameranın ham görüntüsü, zaman damgaları, motor komutları ve bulunan işaretler birlikte saklanır. Ana kayıt (72~sn, 1075 kare) aralarında 3,26~m bulunan iki işaret ve hızlı 360° dönüşler içerir. İşaretlerin yeri bilindiği için robotun işareti gördüğü karelerdeki konumu gerçek değer olarak kullanılır. İkinci kayıt (118~sn, 1761 kare) robotun odayı kendi kendine gezdiği bir sürüştür. Şekillerdeki örnekler bu kayıtlardan ve aynı robotla başka bir odada çekilen bir kayıttan alınmıştır. Kayıtlar açık depoda paylaşılmıştır (Ek~\ref{sec:ekler}).
 
 \paragraph{Ön işleme.}
 İki balık gözü görüntü, eşit açılı balık gözü modeliyle ($r = f\,\theta$) her biri 90° görüş açılı dört küp yüzüne çevrilir (Şekil~\ref{fig:ornek_kare}) \cite{wang2019cubemapslam}. Böylece düz kameralı görüntülerle eğitilmiş modeller bozulmadan kullanılabilir. Görüntünün alt kısmındaki robot gövdesi, robot yerinde dönerken kıpırdamayan pikseller bulunarak kendiliğinden maskelenir. Hızlı dönüşlerde bulanıklaşan kareler Jetson'da bir keskinlik ölçütüyle elenir.
@@ -669,7 +676,7 @@ Yöntemleri denemek için robotla gerçek bir odada kayıtlar toplanmıştır. H
 \begin{subfigure}[b]{\linewidth}
   \centering
   \includegraphics[width=0.78\linewidth]{assets/ornek_ham.jpg}
-  \caption{Ham çift balık gözü kare ve bulunan iki işaret.}
+  \caption{Ham çift balık gözü kare ve bulunan işaret.}
 \end{subfigure}
 
 \vspace{6pt}
@@ -678,7 +685,7 @@ Yöntemleri denemek için robotla gerçek bir odada kayıtlar toplanmıştır. H
   \includegraphics[width=\linewidth]{assets/ornek_kup.jpg}
   \caption{Dört küp yüzü (soldan sağa: sol, ön, sağ, arka).}
 \end{subfigure}
-\caption{Ana kayıttan bir kare ve küp yüzleri. Görüntüdeki kişiler bulanıklaştırılmıştır.}
+\caption{Robot kaydından bir kare ve küp yüzleri.}
 \label{fig:ornek_kare}
 \end{figure}
 
@@ -715,7 +722,14 @@ Robotta tekerlek sayacı olmadığından gidilen yol zemin görüntüsünden öl
 \mathbf{p} = \frac{h}{-r_y} \, \mathbf{r}
 \label{eq:zemin}
 \end{equation}
-olarak bulunur. Robotun çevresindeki zemin bu şekilde her pikseli 1~cm olan bir kuşbakışı görüntüye çevrilir. Dönüş etkisi $\Delta\psi$ ile çıkarıldıktan sonra iki kuşbakışı görüntü arasındaki kayma Lucas-Kanade optik akışıyla ölçülür \cite{lucas1981iterative}. Ölçek doğrudan kamera yüksekliğinden geldiği için metre cinsinden ilerleme elde edilir.
+olarak bulunur. Robotun çevresindeki zemin bu şekilde her pikseli 1~cm olan bir kuşbakışı görüntüye çevrilir. Dönüş etkisi $\Delta\psi$ ile çıkarıldıktan sonra iki kuşbakışı görüntü arasındaki kayma Lucas-Kanade optik akışıyla ölçülür \cite{lucas1981iterative} (Şekil~\ref{fig:bev}). Ölçek doğrudan kamera yüksekliğinden geldiği için metre cinsinden ilerleme elde edilir.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{assets/ornek_bev_akis.jpg}
+\caption{Robot ileri giderken art arda iki karenin kuşbakışı zemin görüntüsü (2,3$\times$2,3~m). Sağdaki oklar zemin noktalarının kaymasını gösterir (yeşil uyumlu, kırmızı aykırı). Ortanca kayma 3,0~cm'dir, oklar 2,5 kat büyütülmüştür.}
+\label{fig:bev}
+\end{figure}
 
 \paragraph{Konumların birleştirilmesi.}
 Görsel odometriden gelen göreli ölçümler ve işaretlerden gelen mutlak ölçümler bir poz grafında birleştirilir \cite{grisetti2010tutorial}:
@@ -726,21 +740,28 @@ Görsel odometriden gelen göreli ölçümler ve işaretlerden gelen mutlak öl�
 burada $\mathbf{e}_{ij}$ ölçülen ve kestirilen hareket arasındaki fark, $\boldsymbol{\Omega}_{ij}$ ölçümün güveni, $\rho$ ise aykırı ölçümlerin etkisini sınırlayan Huber kaybıdır. Robot daha önce geçtiği bir yere geldiğinde bu, DINOv2 özniteliklerinden \cite{oquab2024dinov2} genelleştirilmiş ortalama (generalized mean, GeM) havuzlamayla \cite{radenovic2019gem} çıkarılan 360° parmak izleriyle tanınır ve grafa ek bir kısıt olarak eklenir.
 
 \paragraph{Derinlik ve engel haritası.}
-Depth Anything V2 her küp yüzü için göreli bir derinlik haritası üretir (Şekil~\ref{fig:derinlik}a). Zemin piksellerinin gerçek uzaklığı Denklem~\eqref{eq:zemin}'den bilindiği için bu çıktı metreye çevrilir. Yerden yüksekteki noktalar engel olarak, zemin noktaları boş alan olarak 5~cm'lik bir ızgaraya işlenir \cite{elfes1989occupancy}. Tek bir 360° kareden elde edilen yerel harita Şekil~\ref{fig:derinlik}b'de görülmektedir. Robotun yakın çevresindeki engellere göre güvenli sürüş yönü vektör alan histogramı (vector field histogram, VFH+) yöntemiyle seçilir \cite{ulrich1998vfhplus}.
+Depth Anything V2 her küp yüzü için göreli bir derinlik haritası üretir (Şekil~\ref{fig:derinlik}a). Zemin piksellerinin gerçek uzaklığı Denklem~\eqref{eq:zemin}'den bilindiği için bu çıktı metreye çevrilir. Böylece her pikselin yerden yüksekliği bulunur ve pikseller zemin, alçak engel ve engel olarak ayrılır (Şekil~\ref{fig:derinlik}b). Engeller ve boş zemin 5~cm'lik bir ızgaraya işlenir \cite{elfes1989occupancy}. Tek bir 360° kareden elde edilen yerel harita Şekil~\ref{fig:derinlik}c'de görülmektedir. Robotun yakın çevresindeki engellere göre güvenli sürüş yönü vektör alan histogramı (vector field histogram, VFH+) yöntemiyle seçilir \cite{ulrich1998vfhplus}.
 
 \begin{figure}[H]
 \centering
-\begin{subfigure}[b]{0.62\linewidth}
+\begin{subfigure}[b]{\linewidth}
   \centering
-  \includegraphics[height=4.6cm]{assets/ornek_derinlik.jpg}
+  \includegraphics[height=4.4cm]{assets/ornek_derinlik.jpg}
   \caption{Ön yüz ve kestirilen derinlik (açık renk yakın).}
-\end{subfigure}\hfill
-\begin{subfigure}[b]{0.36\linewidth}
+\end{subfigure}
+
+\vspace{6pt}
+\begin{subfigure}[b]{0.49\linewidth}
   \centering
-  \includegraphics[height=4.6cm]{assets/ornek_harita.png}
+  \includegraphics[height=5.2cm]{assets/ornek_noktalar.jpg}
+  \caption{Zemin (yeşil), alçak engel (turuncu), engel (kırmızı).}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.49\linewidth}
+  \centering
+  \includegraphics[height=5.2cm]{assets/ornek_harita.png}
   \caption{Yerel engel haritası (siyah engel, beyaz boş).}
 \end{subfigure}
-\caption{Tek bir 360° kareden derinlik ve yerel engel haritası. Mavi daire robotu, kırmızı kareler aynı karede bulunan işaretleri gösterir.}
+\caption{Tek bir 360° kareden derinlik, zemin ve engel ayrımı ve yerel engel haritası. Haritada mavi daire robotu, kırmızı kare aynı karede bulunan işareti gösterir.}
 \label{fig:derinlik}
 \end{figure}
 
