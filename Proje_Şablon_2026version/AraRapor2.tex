@@ -504,7 +504,7 @@ Motor, ışık ve ses & Arduino Uno Rev3, Pololu Dual VNH5019 & Motorları, LED'
 360° görüntü & Ricoh Theta S & Tek kamerayla robotun çevresinin tamamını görüntüler \\
 Tahrik & 4 adet 12~V, 50:1 redüktörlü DC motor & Kızaklı sürüş, robot olduğu yerde dönebilir \\
 Enerji & 4S lityum polimer (lithium polymer, LiPo) batarya, 5200~mAh & Robotun enerji kaynağı \\
-İşaretler & 3B yazıcıda basılan kuleler & Konum için sabit referans, oyunda istasyon \\
+İşaretler & Üç boyutlu (3B) yazıcıda basılan kuleler & Konum için sabit referans, oyunda istasyon \\
 Oyun & Android veya iOS telefon & Oyun uygulamasını ve ağır modelleri çalıştırır \\
 \bottomrule
 \end{tabularx}
@@ -550,7 +550,7 @@ Hafta 1: 28 Eylül -- 4 Ekim 2026}
 
 \subsubsection{Yasal Fizibilite / Legal Feasibility}
 \label{subsubsec:yasal_fizibilite}
-Kullanılan yazılım ve modellerin lisansları Tablo~\ref{tab:lisanslar}'de verilmiştir. Depth Anything V2 ailesinde yalnızca küçük model ticari kullanıma açıktır, bu da küçük modeli seçme gerekçelerimizden biridir.
+Kullanılan yazılım ve modellerin lisansları Tablo~\ref{tab:lisanslar}'da verilmiştir. Depth Anything V2 ailesinde yalnızca küçük model ticari kullanıma açıktır, bu da küçük modeli seçme gerekçelerimizden biridir.
 
 \begin{table}[H]
 \centering
@@ -570,11 +570,11 @@ PyTorch / GStreamer & BSD / LGPL-2.1 & Serbest \\
 \end{tabularx}
 \end{table}
 
-Wi-Fi bağlantısı 2,4 ve 5~GHz bantlarında çalışır ve Bilgi Teknolojileri ve İletişim Kurumu'nun (BTK) Kısa Mesafe Erişimli Telsiz Cihazları Yönetmeliği'ne göre lisans gerektirmez. Kamera görüntüsü 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) gereği yalnızca yerel ağda işlenir, buluta gönderilmez. Kullanıcı denemelerinde katılımcıların açık rızası alınacaktır. Kameralı uzaktan kumandalı araçla AR oyunu konusunda bir Avrupa patenti (EP2105179B1) bulunduğundan ürün ticarileşirse ayrıntılı bir patent araştırması yapılmalıdır. Akademik çalışma için yasal bir engel bulunmamaktadır.
+Robot ile telefon arasındaki Wi-Fi bağlantısı lisans gerektirmeyen 2,4 ve 5~GHz bantlarında çalışır. Kamera görüntüsü Kişisel Verilerin Korunması Kanunu (KVKK) gereği yalnızca yerel ağda işlenir, kullanıcı denemelerinde de katılımcıların açık rızası alınacaktır. Kameralı uzaktan kumandalı araçla AR oyunu konusunda bir Avrupa patenti (EP2105179B1) bulunduğundan ürün ticarileşirse patent araştırması yapılmalıdır.
 
 \subsubsection{Ekonomik Fizibilite / Economic Feasibility}
 \label{subsubsec:ekonomik_fizibilite}
-Robot prototipinin tahmini donanım maliyeti Tablo~\ref{tab:maliyet}'te verilmiştir. Fiyatlar Aralık 2026 piyasa fiyatlarıdır, bulunamayan kalemler için benzer ürünlerden aralık verilmiştir. Telefon oyuncunun kendisine ait olduğundan maliyete katılmamıştır.
+Robot prototipinin tahmini donanım maliyeti Tablo~\ref{tab:maliyet}'de verilmiştir. Fiyatlar Aralık 2026 piyasa fiyatlarıdır, bulunamayan kalemler için benzer ürünlerden aralık verilmiştir. Telefon oyuncunun kendisine ait olduğundan maliyete katılmamıştır.
 
 \begin{table}[H]
 \centering
@@ -644,7 +644,7 @@ Konum iki tür ölçümün birleşimiyle bulunur. Robot bir işareti gördüğü
 Bu bölümde kullanılan kamera ve işaretler, hazır modeller ve robottan toplanan kayıtlar tanıtılmıştır.
 
 \paragraph{Kamera ve işaretler.}
-Ricoh Theta S, USB üzerinden 1280$\times$720 çözünürlükte ve 15 kare/sn hızında iki balık gözü görüntüyü yan yana verir. Kameranın merceği yerden yaklaşık 18~cm yüksektedir. Şu an 18$\times$18~cm boyutunda ArUco işaretleri kullanılmaktadır. Bu işaretlerin numarası 2,5~m'ye kadar okunabilmekte, hassas konum ise yaklaşık 1,8~m'ye kadar alınabilmektedir. Oyunda bunların yerine her yüzünde bir işaret bulunan dört yüzlü, 3B baskı küçük kuleler kullanılacaktır. Böylece robot kuleyi hangi yönden görürse görsün en az bir yüzü okuyabilir.
+Ricoh Theta S, USB üzerinden 1280$\times$720 çözünürlükte ve 15 kare/sn hızında iki balık gözü görüntüyü yan yana verir. Kameranın merceği yerden yaklaşık 18~cm yüksektedir. Kamera yüksekliği ve eğimi, boyutu bilinen bir işaret görüldüğünde kendiliğinden ayarlanır. Zemin görüntüsünden ilerlemenin ve derinliğin metre cinsinden bulunması bu iki değere dayanır. Şu an 18$\times$18~cm boyutunda ArUco işaretleri kullanılmaktadır. Bu işaretlerin numarası 2,5~m'ye kadar okunabilmekte, hassas konum ise yaklaşık 1,8~m'ye kadar alınabilmektedir. Oyunda bunların yerine her yüzünde bir işaret bulunan dört yüzlü, 3B baskı küçük kuleler kullanılacaktır. Böylece robot kuleyi hangi yönden görürse görsün en az bir yüzü okuyabilir.
 
 \paragraph{Hazır modeller.}
 Kullanılan öğrenme tabanlı modeller yeniden eğitilmemiş, yayımlanan ağırlıklarıyla kullanılmıştır (Tablo~\ref{tab:modeller}). Geniş verilerle eğitildikleri için ev içinde ek veri toplamadan çalışabilmektedirler.
@@ -669,7 +669,7 @@ DINOv2 \cite{oquab2024dinov2} & Yer tanıma & 252$\times$252 & 142 milyon görü
 Yöntemleri denemek için robotla gerçek bir odada kayıtlar toplanmıştır. Her kayıtta kameranın ham görüntüsü, zaman damgaları, motor komutları ve bulunan işaretler birlikte saklanır. Ana kayıt (72~sn, 1075 kare) aralarında 3,26~m bulunan iki işaret ve hızlı 360° dönüşler içerir. İşaretlerin yeri bilindiği için robotun işareti gördüğü karelerdeki konumu gerçek değer olarak kullanılır. İkinci kayıt (118~sn, 1761 kare) robotun odayı kendi kendine gezdiği bir sürüştür. Şekillerdeki örnekler bu kayıtlardan ve aynı robotla başka bir odada çekilen bir kayıttan alınmıştır. Kayıtlar açık depoda paylaşılmıştır (Ek~\ref{sec:ekler}).
 
 \paragraph{Ön işleme.}
-İki balık gözü görüntü, eşit açılı balık gözü modeliyle ($r = f\,\theta$) her biri 90° görüş açılı dört küp yüzüne çevrilir (Şekil~\ref{fig:ornek_kare}) \cite{wang2019cubemapslam}. Böylece düz kameralı görüntülerle eğitilmiş modeller bozulmadan kullanılabilir. Görüntünün alt kısmındaki robot gövdesi, robot yerinde dönerken kıpırdamayan pikseller bulunarak kendiliğinden maskelenir. Hızlı dönüşlerde bulanıklaşan kareler Jetson'da bir keskinlik ölçütüyle elenir.
+İki balık gözü görüntü, eşit açılı balık gözü modeliyle ($r = f\,\theta$) her biri 90° görüş açılı dört küp yüzüne çevrilir (Şekil~\ref{fig:ornek_kare}) \cite{wang2019cubemapslam}. Böylece düz kameralı görüntülerle eğitilmiş modeller bozulmadan kullanılabilir. Görüntünün alt kısmındaki robot gövdesi, robot yerinde dönerken kıpırdamayan pikseller bulunarak kendiliğinden maskelenir (Şekil~\ref{fig:ornek_kare}b). Hızlı dönüşlerde bulanıklaşan kareler Jetson'da bir keskinlik ölçütüyle elenir.
 
 \begin{figure}[H]
 \centering
@@ -683,7 +683,7 @@ Yöntemleri denemek için robotla gerçek bir odada kayıtlar toplanmıştır. H
 \begin{subfigure}[b]{\linewidth}
   \centering
   \includegraphics[width=\linewidth]{assets/ornek_kup.jpg}
-  \caption{Dört küp yüzü (soldan sağa: sol, ön, sağ, arka).}
+  \caption{Dört küp yüzü (soldan sağa: sol, ön, sağ, arka). Kırmızı alan gövde maskesi, ön yüzde işaret ve kameraya uzaklığı.}
 \end{subfigure}
 \caption{Robot kaydından bir kare ve küp yüzleri.}
 \label{fig:ornek_kare}
@@ -691,7 +691,7 @@ Yöntemleri denemek için robotla gerçek bir odada kayıtlar toplanmıştır. H
 
 \subsection{Kullanılan Yöntemler / Methods Used}
 \label{subsec:kullanilan_yontemler}
-Bu bölümde konum, derinlik ve AR çizimi için kullanılan yöntemler açıklanmıştır. Başlıca parametreler Tablo~\ref{tab:parametreler}'de verilmiştir.
+Bu bölümde konum, derinlik ve AR çizimi için kullanılan yöntemler, gerçek kayıtlardan örneklerle açıklanmıştır.
 
 \paragraph{İşaret pozu.}
 İşaretler Jetson'da, sıkıştırılmamış ham görüntüde ArUco ile bulunur \cite{garridojurado2014aruco}. Dört köşeden işaretin kameraya göre pozu, kare işaretler için geliştirilmiş sonsuz küçük düzlem tabanlı poz kestirimi (infinitesimal plane-based pose estimation, IPPE) ile hesaplanır \cite{collins2014ippe}. İşaretin odadaki yeri $T_{o,i}$ bilindiği için robotun pozu
@@ -699,10 +699,10 @@ Bu bölümde konum, derinlik ve AR çizimi için kullanılan yöntemler açıkla
 T_{o,r} = T_{o,i} \, T_{k,i}^{-1} \, T_{k,r}
 \label{eq:isaret_poz}
 \end{equation}
-ile bulunur. Burada $T_{k,i}$ işaretin kameraya göre pozu, $T_{k,r}$ kameranın robot üzerindeki sabit yeridir. Robotun pozu yerde iki konum ve bir yön açısıyla $(x, z, \psi)$ tutulur.
+ile bulunur. Burada $T_{k,i}$ işaretin kameraya göre pozu, $T_{k,r}$ kameranın robot üzerindeki sabit yeridir. Robotun pozu yerde iki konum ve bir yön açısıyla $(x, z, \psi)$ tutulur. Şekil~\ref{fig:ornek_kare}b'deki işaret bu yolla 0,87~m uzaklıkta bulunmuştur.
 
 \paragraph{Yön değişimi.}
-Ardışık iki karenin küp yüzlerinde XFeat ile noktalar bulunup eşleştirilir \cite{potje2024xfeat} (Şekil~\ref{fig:xfeat}). Robot yerde döndüğü için her eşleşmenin yatay açısındaki fark yön değişimini verir:
+Ardışık iki karenin küp yüzlerinde XFeat \cite{potje2024xfeat} ile noktalar bulunup eşleştirilir (Şekil~\ref{fig:xfeat}). Robot yerde döndüğü için her eşleşmenin yatay açısındaki fark yön değişimini verir:
 \begin{equation}
 \Delta\psi_i = \operatorname{atan2}\!\left(r'_{i,x}, r'_{i,z}\right) - \operatorname{atan2}\!\left(r_{i,x}, r_{i,z}\right),
 \label{eq:yaw}
@@ -722,7 +722,7 @@ Robotta tekerlek sayacı olmadığından gidilen yol zemin görüntüsünden öl
 \mathbf{p} = \frac{h}{-r_y} \, \mathbf{r}
 \label{eq:zemin}
 \end{equation}
-olarak bulunur. Robotun çevresindeki zemin bu şekilde her pikseli 1~cm olan bir kuşbakışı görüntüye çevrilir. Dönüş etkisi $\Delta\psi$ ile çıkarıldıktan sonra iki kuşbakışı görüntü arasındaki kayma Lucas-Kanade optik akışıyla ölçülür \cite{lucas1981iterative} (Şekil~\ref{fig:bev}). Ölçek doğrudan kamera yüksekliğinden geldiği için metre cinsinden ilerleme elde edilir.
+olarak bulunur. Robotun çevresindeki zemin bu şekilde her pikseli 1~cm olan bir kuşbakışı görüntüye çevrilir. Bu görüntüde belirgin köşe noktaları seçilir. Dönüş etkisi $\Delta\psi$ ile çıkarıldıktan sonra bu noktaların iki kare arasındaki kayması Lucas-Kanade optik akışı \cite{lucas1981iterative} ile ölçülür (Şekil~\ref{fig:bev}). Ölçek doğrudan kamera yüksekliğinden geldiği için metre cinsinden ilerleme elde edilir.
 
 \begin{figure}[H]
 \centering
@@ -740,7 +740,7 @@ Görsel odometriden gelen göreli ölçümler ve işaretlerden gelen mutlak öl�
 burada $\mathbf{e}_{ij}$ ölçülen ve kestirilen hareket arasındaki fark, $\boldsymbol{\Omega}_{ij}$ ölçümün güveni, $\rho$ ise aykırı ölçümlerin etkisini sınırlayan Huber kaybıdır. Robot daha önce geçtiği bir yere geldiğinde bu, DINOv2 özniteliklerinden \cite{oquab2024dinov2} genelleştirilmiş ortalama (generalized mean, GeM) havuzlamayla \cite{radenovic2019gem} çıkarılan 360° parmak izleriyle tanınır ve grafa ek bir kısıt olarak eklenir.
 
 \paragraph{Derinlik ve engel haritası.}
-Depth Anything V2 her küp yüzü için göreli bir derinlik haritası üretir (Şekil~\ref{fig:derinlik}a). Zemin piksellerinin gerçek uzaklığı Denklem~\eqref{eq:zemin}'den bilindiği için bu çıktı metreye çevrilir. Böylece her pikselin yerden yüksekliği bulunur ve pikseller zemin, alçak engel ve engel olarak ayrılır (Şekil~\ref{fig:derinlik}b). Engeller ve boş zemin 5~cm'lik bir ızgaraya işlenir \cite{elfes1989occupancy}. Tek bir 360° kareden elde edilen yerel harita Şekil~\ref{fig:derinlik}c'de görülmektedir. Robotun yakın çevresindeki engellere göre güvenli sürüş yönü vektör alan histogramı (vector field histogram, VFH+) yöntemiyle seçilir \cite{ulrich1998vfhplus}.
+Depth Anything V2 her küp yüzü için göreli bir derinlik haritası üretir (Şekil~\ref{fig:derinlik}a). Zemin piksellerinin gerçek uzaklığı Denklem~\eqref{eq:zemin}'ten bilindiği için bu çıktı metreye çevrilir. Böylece her pikselin yerden yüksekliği bulunur ve pikseller zemin, alçak engel ve engel olarak ayrılır (Şekil~\ref{fig:derinlik}b). Engeller ve boş zemin 5~cm'lik bir ızgaraya işlenir \cite{elfes1989occupancy}. Tek bir 360° kareden elde edilen yerel harita Şekil~\ref{fig:derinlik}c'de görülmektedir. Robotun yakın çevresindeki engellere göre güvenli sürüş yönü vektör alan histogramı (vector field histogram, VFH+) yöntemiyle seçilir \cite{ulrich1998vfhplus}.
 
 \begin{figure}[H]
 \centering
@@ -761,7 +761,7 @@ Depth Anything V2 her küp yüzü için göreli bir derinlik haritası üretir (
   \includegraphics[height=5.2cm]{assets/ornek_harita.png}
   \caption{Yerel engel haritası (siyah engel, beyaz boş).}
 \end{subfigure}
-\caption{Tek bir 360° kareden derinlik, zemin ve engel ayrımı ve yerel engel haritası. Haritada mavi daire robotu, kırmızı kare aynı karede bulunan işareti gösterir.}
+\caption{Tek bir 360° kareden derinlik, zemin ve engel ayrımı ve yerel engel haritası. Haritada mavi daire robotu, kırmızı kare işareti, yeşil kesikli çizgi işarete olan uzaklığı gösterir. İşaretin durduğu dolabın önü haritada aynı uzaklıkta çıkmaktadır.}
 \label{fig:derinlik}
 \end{figure}
 
@@ -770,6 +770,8 @@ AR nesnelerinin kaymaması için robot her görüntü karesine bir numara ekler 
 
 \paragraph{Oyun tasarımı.}
 Oyun hayaletli bir ev temasında tasarlanmaktadır. Gerçek oda aydınlık kalır, karanlık ve fener ışığı telefonda yazılımla oluşturulur. Böylece kamera en iyi koşullarda çalışırken oyuncu karanlık bir evde dolaşıyormuş gibi hisseder. Tasarımda oyunun kuralları, oynanışta doğurduğu durumlar ve oyuncuda uyandırdığı duygular birlikte ele alınmakta \cite{hunicke2004mda}, oyuncunun boş beklememesi ve eylemlerine hemen geri bildirim alması hedeflenmektedir \cite{sweetser2005gameflow}.
+
+Yöntemlerde kullanılan başlıca parametreler Tablo~\ref{tab:parametreler}'da toplanmıştır.
 
 \begin{table}[H]
 \centering
