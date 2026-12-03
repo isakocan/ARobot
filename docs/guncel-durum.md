@@ -101,7 +101,7 @@ Enkoder, IMU, LiDAR ve mesafe sensörü yok, büyük ihtimalle olmayacak (hoca I
   - "its position" yerine "the robot's position" yazılmalı.
   - Diğer işaretler onay. Giriş, literatür, karşılaştırma tablosu, şemalar ve fizibilite övüldü.
 - Ara Rapor 2: Bölüm 3 Sistem Tasarımı (genel görünüm ve önerilen metot, materyal ve veri kümesi, yöntemlerin kısa açıklaması). Teslim 4 Aralık 2026 Cuma.
-- Ara Rapor 2 Türkçe taslağı: `Proje_Şablon_2026version/AraRapor2.tex` (3 Ara). Hocanın düzeltmeleri yapıldı, Bölüm 1-2 işaret tabanlı yaklaşıma göre güncellendi, 2.2.4 Yasal ve 2.2.5 Ekonomik Fizibilite (gruplu USD tablosu) eklendi, Bölüm 3 yazıldı. Şekiller `assets/ornek_*.jpg`. Kaynakça `kaynaklar.bib` + `kaynaklar_ara2_aday.bib`. Bu bilgisayarda LaTeX yok, Overleaf'te derlenecek. Sonra İngilizceye çevrilecek (çeviride "its position" → "the robot's position").
+- Ara Rapor 2 bitti (3 Ara): Türkçe `AraRapor2.tex` / `AraRapor2_TR.pdf`, İngilizce `AraRapor2_EN.tex` / `AraRapor2_EN.pdf` (21 sayfa, 26 kaynak). Masaüstünde "Ara Rapor 2.pdf" ve "Ara Rapor 2 ENG.pdf". Şekiller 30 Kas kaydından (robotik odası), kişiler bulanık. MiKTeX ile yerelde derlendi.
 - Gemini Deep Research raporu geldi (3 Ara, masaüstünde "AR Robot Bitirme Projesi Araştırması.pdf", 77 sayfa). Süzülmüş sonuçlar aşağıda.
 
 **Kaynaklar:** 45 künye Crossref ve arXiv'den tek tek doğrulandı, `Proje_Şablon_2026version/kaynaklar_ara2_aday.bib` içinde. Gemini klasik makalelerin çoğunu "doğrulanamadı" bırakmıştı, onlar da tamamlandı. Ara Rapor 1'deki PICCOLO sayfaları yanlıştı, 3293-3303 olarak düzeltildi. Gemini'nin "Coronado başlığı eksik" demesi yanlış, bizde tam. Gemini'nin "Look Both Ways" makalesi için verdiği konu yanlış, kullanılmayacak.
