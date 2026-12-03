@@ -666,7 +666,7 @@ DINOv2 \cite{oquab2024dinov2} & Yer tanıma & 252$\times$252 & 142 milyon görü
 \end{table}
 
 \paragraph{Robot kayıtları.}
-Yöntemleri denemek için robotla gerçek bir odada kayıtlar toplanmıştır. Her kayıtta kameranın ham görüntüsü, zaman damgaları, motor komutları ve bulunan işaretler birlikte saklanır. Ana kayıt (72~sn, 1075 kare) aralarında 3,26~m bulunan iki işaret ve hızlı 360° dönüşler içerir. İşaretlerin yeri bilindiği için robotun işareti gördüğü karelerdeki konumu gerçek değer olarak kullanılır. İkinci kayıt (118~sn, 1761 kare) robotun odayı kendi kendine gezdiği bir sürüştür. Şekillerdeki örnekler bu kayıtlardan ve aynı robotla başka bir odada çekilen bir kayıttan alınmıştır. Kayıtlar açık depoda paylaşılmıştır (Ek~\ref{sec:ekler}).
+Yöntemleri denemek için robotla gerçek bir odada kayıtlar toplanmıştır. Her kayıtta kameranın ham görüntüsü, zaman damgaları, motor komutları ve bulunan işaretler birlikte saklanır. Ana kayıt (72~sn, 1075 kare) aralarında 3,26~m bulunan iki işaret ve hızlı 360° dönüşler içerir. İşaretlerin yeri bilindiği için robotun işareti gördüğü karelerdeki konumu gerçek değer olarak kullanılır. İkinci kayıt (118~sn, 1761 kare) robotun odayı kendi kendine gezdiği bir sürüştür. Şekillerdeki örnekler ana kayıttan alınmış, görüntüdeki kişiler bulanıklaştırılmıştır. Kayıtlar açık depoda paylaşılmıştır (Ek~\ref{sec:ekler}).
 
 \paragraph{Ön işleme.}
 İki balık gözü görüntü, eşit açılı balık gözü modeliyle ($r = f\,\theta$) her biri 90° görüş açılı dört küp yüzüne çevrilir (Şekil~\ref{fig:ornek_kare}) \cite{wang2019cubemapslam}. Böylece düz kameralı görüntülerle eğitilmiş modeller bozulmadan kullanılabilir. Görüntünün alt kısmındaki robot gövdesi, robot yerinde dönerken kıpırdamayan pikseller bulunarak kendiliğinden maskelenir (Şekil~\ref{fig:ornek_kare}b). Hızlı dönüşlerde bulanıklaşan kareler Jetson'da bir keskinlik ölçütüyle elenir.
@@ -699,7 +699,7 @@ Bu bölümde konum, derinlik ve AR çizimi için kullanılan yöntemler, gerçek
 T_{o,r} = T_{o,i} \, T_{k,i}^{-1} \, T_{k,r}
 \label{eq:isaret_poz}
 \end{equation}
-ile bulunur. Burada $T_{k,i}$ işaretin kameraya göre pozu, $T_{k,r}$ kameranın robot üzerindeki sabit yeridir. Robotun pozu yerde iki konum ve bir yön açısıyla $(x, z, \psi)$ tutulur. Şekil~\ref{fig:ornek_kare}b'deki işaret bu yolla 0,87~m uzaklıkta bulunmuştur.
+ile bulunur. Burada $T_{k,i}$ işaretin kameraya göre pozu, $T_{k,r}$ kameranın robot üzerindeki sabit yeridir. Robotun pozu yerde iki konum ve bir yön açısıyla $(x, z, \psi)$ tutulur. Şekil~\ref{fig:ornek_kare}b'deki işaret bu yolla 1,12~m uzaklıkta bulunmuştur.
 
 \paragraph{Yön değişimi.}
 Ardışık iki karenin küp yüzlerinde XFeat \cite{potje2024xfeat} ile noktalar bulunup eşleştirilir (Şekil~\ref{fig:xfeat}). Robot yerde döndüğü için her eşleşmenin yatay açısındaki fark yön değişimini verir:
@@ -761,7 +761,7 @@ Depth Anything V2 her küp yüzü için göreli bir derinlik haritası üretir (
   \includegraphics[height=5.2cm]{assets/ornek_harita.png}
   \caption{Yerel engel haritası (siyah engel, beyaz boş).}
 \end{subfigure}
-\caption{Tek bir 360° kareden derinlik, zemin ve engel ayrımı ve yerel engel haritası. Haritada mavi daire robotu, kırmızı kare işareti, yeşil kesikli çizgi işarete olan uzaklığı gösterir. İşaretin durduğu dolabın önü haritada aynı uzaklıkta çıkmaktadır.}
+\caption{Tek bir 360° kareden derinlik, zemin ve engel ayrımı ve yerel engel haritası. Haritada mavi daire robotu, kırmızı kare işareti, yeşil kesikli çizgi işarete olan uzaklığı gösterir. İşaretin asılı olduğu duvar haritada aynı uzaklıkta çıkmaktadır.}
 \label{fig:derinlik}
 \end{figure}
 
