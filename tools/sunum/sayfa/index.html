@@ -1,0 +1,218 @@
+<title>ARobot Kayıt Turu</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Düzen: tek sütun anlatım. Her bölüm = başlık + iki cümle + kanıt (video/resim) + "neye bakın" satırı. */
+:root {
+  --bg: #f4f6f8;
+  --yuzey: #ffffff;
+  --fg: #182029;
+  --ikincil: #56616d;
+  --cizgi: #dfe4ea;
+  --mavi: #2f6fde;
+  --kirmizi: #d64f50;
+  --yesil: #2f9a57;
+  --turuncu: #e08a2c;
+  --font-govde: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --font-veri: "IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161b; --yuzey: #1a2027; --fg: #e8edf2; --ikincil: #9aa6b2; --cizgi: #2a323b;
+    --mavi: #6d9cf0; --kirmizi: #f07a7a; --yesil: #5cc485; --turuncu: #f0a75a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161b; --yuzey: #1a2027; --fg: #e8edf2; --ikincil: #9aa6b2; --cizgi: #2a323b;
+  --mavi: #6d9cf0; --kirmizi: #f07a7a; --yesil: #5cc485; --turuncu: #f0a75a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-govde);
+  font-size: 17px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 4rem;
+}
+.sayfa { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 4.5rem; }
+header { padding-top: 3.5rem; display: flex; flex-direction: column; gap: 1rem; max-width: 46rem; }
+.ust { font-family: var(--font-veri); font-size: 0.8rem; letter-spacing: 0.06em; color: var(--ikincil); text-transform: uppercase; }
+h1 { font-size: clamp(2rem, 4.6vw, 3.1rem); line-height: 1.1; margin: 0; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+h2 { font-size: clamp(1.4rem, 2.6vw, 1.85rem); line-height: 1.2; margin: 0; font-weight: 650; letter-spacing: -0.01em; text-wrap: balance; }
+h3 { font-size: 1.05rem; margin: 0; font-weight: 600; }
+p { margin: 0; max-width: 42rem; }
+.giris { font-size: 1.15rem; color: var(--ikincil); }
+.giris b { color: var(--fg); font-weight: 600; }
+nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font-size: 0.92rem; }
+nav a { color: var(--ikincil); text-decoration: none; border-bottom: 1px solid var(--cizgi); }
+nav a:hover, nav a:focus-visible { color: var(--mavi); border-color: var(--mavi); outline: none; }
+
+section { display: flex; flex-direction: column; gap: 1.1rem; scroll-margin-top: 1.5rem; }
+.baslik { display: flex; gap: 0.9rem; align-items: baseline; }
+.no { font-family: var(--font-veri); font-size: 0.85rem; color: var(--mavi); min-width: 1.6rem; }
+.metin { display: flex; flex-direction: column; gap: 0.6rem; padding-left: 2.5rem; }
+.metin p { color: var(--ikincil); }
+.metin p b { color: var(--fg); font-weight: 600; }
+figure { margin: 0; display: flex; flex-direction: column; gap: 0.55rem; min-width: 0; }
+figure video, figure img { width: 100%; max-width: 100%; display: block; border-radius: 8px; background: #0d1014; }
+figcaption { font-size: 0.88rem; color: var(--ikincil); padding-left: 0.1rem; }
+.bak { font-size: 0.92rem; color: var(--fg); background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 8px; padding: 0.7rem 1rem; display: flex; gap: 0.6rem; }
+.bak::before { content: "Neye bakın"; font-family: var(--font-veri); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mavi); padding-top: 0.2rem; white-space: nowrap; }
+.ikili { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1rem; }
+.ikili > * { min-width: 0; }
+.renk { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 2px; vertical-align: -0.05em; margin-right: 0.25em; }
+.veri { font-family: var(--font-veri); font-variant-numeric: tabular-nums; }
+.tablo { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 0.92rem; min-width: 30rem; }
+th, td { text-align: left; padding: 0.45rem 1.2rem 0.45rem 0; border-bottom: 1px solid var(--cizgi); }
+th { font-weight: 600; color: var(--ikincil); font-size: 0.82rem; }
+td.veri { text-align: right; padding-right: 1.6rem; }
+.liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0.8rem 2rem; padding: 0; margin: 0; list-style: none; }
+.liste li { border-top: 1px solid var(--cizgi); padding-top: 0.7rem; color: var(--ikincil); font-size: 0.95rem; }
+.liste li b { color: var(--fg); display: block; font-weight: 600; }
+footer { color: var(--ikincil); font-size: 0.85rem; border-top: 1px solid var(--cizgi); padding-top: 1.2rem; }
+@media (max-width: 640px) { .metin { padding-left: 0; } body { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+html { scroll-behavior: smooth; }
+</style>
+
+<div class="sayfa">
+<header>
+  <div class="ust">ARobot · danışman toplantısı · Aralık 2026</div>
+  <h1>Tek bir 360° kamerayla robotun yerini, çevresini ve oyunu nasıl çıkarıyoruz</h1>
+  <p class="giris">Robotta <b>enkoder, IMU, lidar yok</b>. Yalnız Ricoh Theta S var. Bu sayfadaki her görüntü <b>30 Kasım'da robotik odasında</b> çekilen <b>72 saniyelik</b> kayıttan, robotun kendi işleme hattıyla kare kare üretildi. Kayıttaki kişiler bulanıklaştırıldı.</p>
+  <nav aria-label="Bölümler">
+    <a href="#goruntu">Görüntü</a><a href="#derinlik">Derinlik</a><a href="#dino">Yer tanıma</a><a href="#yon">Yön</a><a href="#ilerleme">İlerleme</a><a href="#konum">Konum ve harita</a><a href="#hayalet">AR hayalet</a><a href="#hazir">Hazır olanlar</a>
+  </nav>
+</header>
+
+<section id="goruntu">
+  <div class="baslik"><span class="no">1</span><h2>Robotun gördüğü</h2></div>
+  <div class="metin">
+    <p>Kamera iki balık gözü mercekle her yönü aynı anda görüyor. Ölçtüğümüz mercek modeliyle bu kareyi 360° açılıma çeviriyoruz. Ortası robotun önü.</p>
+  </div>
+  <figure>
+    <img src="img/ham.jpg" alt="Theta S ham karesi: yan yana iki balık gözü görüntü" loading="lazy">
+    <figcaption>Ham kare (1280×720, 15 kare/sn). Solda ön mercek, sağda arka mercek.</figcaption>
+  </figure>
+  <figure>
+    <video src="video/gezi_360.mp4" controls muted loop playsinline preload="metadata"></video>
+    <figcaption>Kaydın tamamı, 360° açılım. Sarı çerçeve: robotun o karede okuduğu işaret ve uzaklığı.</figcaption>
+  </figure>
+  <div class="bak">İşaretler 18×18 cm kâğıt ArUco. Robot döndükçe hangi işaretin hangi yönde kaldığı değişiyor, uzaklık her karede yeniden ölçülüyor.</div>
+</section>
+
+<section id="derinlik">
+  <div class="baslik"><span class="no">2</span><h2>Tek kameradan derinlik</h2></div>
+  <div class="metin">
+    <p>360° görüntüyü dört düz kameraya bölüyoruz (sol, ön, sağ, arka), çünkü modeller düz görüntü bekliyor. Her yüze <b>Depth Anything V2 Small</b> uygulanıyor. Modelin verdiği göreli derinliği zemin düzlemiyle metreye çeviriyoruz, kamera yüksekliği bilindiği için.</p>
+    <p><span class="renk" style="background:var(--yesil)"></span>boş zemin <span class="renk" style="background:var(--kirmizi)"></span>duvar ve eşya (8-35 cm) <span class="renk" style="background:var(--turuncu)"></span>yerdeki alçak engel (3-8 cm). Mor alan robotun kendi gövdesi ve antenleri, robot ilk dönüşlerde bunu kendisi öğreniyor.</p>
+  </div>
+  <figure>
+    <video src="video/derinlik.mp4" controls muted loop playsinline preload="metadata"></video>
+    <figcaption>Üst: dört yüz. Orta: zemin ve engel. Alt: derinlik (sarı yakın, mor uzak).</figcaption>
+  </figure>
+  <div class="bak">İlk saniyelerde alt bant düz bir maske. Robot birkaç kez döndükten sonra gövde ve anten maskesi şasinin gerçek şekline oturuyor.</div>
+</section>
+
+<section id="dino">
+  <div class="baslik"><span class="no">3</span><h2>Modelin gözünden oda ve yer tanıma</h2></div>
+  <div class="metin">
+    <p>Derinlik modelinin içindeki <b>DINOv2</b> katmanı her bölge için bir öznitelik çıkarıyor. Aşağıdaki renkler bu özniteliklerin üç ana bileşeni. Aynı türden yüzeyler aynı renge boyanıyor, model zemini, dolabı, masayı ayırt ediyor.</p>
+  </div>
+  <figure>
+    <img src="img/kup.jpg" alt="Dört düz kamera görüntüsü" loading="lazy">
+    <img src="img/dino.jpg" alt="DINOv2 özniteliklerinin renkli gösterimi" loading="lazy">
+    <figcaption>Üst: dört yüz. Alt: aynı karede DINOv2 öznitelikleri (ek hesap yok, derinlik modelinden geliyor).</figcaption>
+  </figure>
+  <div class="metin">
+    <p>Bu öznitelikleri birleştirince her konum için 384 sayılık bir <b>parmak izi</b> çıkıyor. Robot bir yere tekrar geldiğinde, işaret görmeden ve önceki konumunu bilmeden, en benzeyen eski kareyi buluyor.</p>
+  </div>
+  <div class="ikili" id="yer-ornekler">
+    <!--YER_ORNEKLER-->
+  </div>
+  <div class="bak" id="yer-ozet"><!--YER_OZET--></div>
+</section>
+
+<section id="yon">
+  <div class="baslik"><span class="no">4</span><h2>Yön: XFeat nokta eşleme</h2></div>
+  <div class="metin">
+    <p>Her yüzde <b>XFeat</b> ile ayırt edici noktalar bulunuyor ve bir önceki kareyle eşleniyor. Robot dönünce bütün noktalar yatayda aynı açıyla kayıyor. Bu kaymaların ortancası o karedeki dönüş açısı. Zemindeki noktalar kullanılmıyor, çünkü onlar ilerlerken de kayıyor.</p>
+  </div>
+  <figure>
+    <img src="img/xfeat_eslesme.jpg" alt="İki kare arasında eşleşen noktalar" loading="lazy">
+    <figcaption id="xfeat-alt"><!--XFEAT_ALT--></figcaption>
+  </figure>
+  <figure>
+    <video src="video/yon_xfeat.mp4" controls muted loop playsinline preload="metadata"></video>
+    <figcaption>Her karede eşleşen noktalar ve bir önceki kareye göre kayma çizgileri. Alttaki gösterge birikmiş yön.</figcaption>
+  </figure>
+  <div class="bak">Robot yerinde dönerken çizgiler hep aynı yöne, aynı boyda. Düz giderken çizgiler kısalıyor, dönüş sıfıra yakın kalıyor.</div>
+</section>
+
+<section id="ilerleme">
+  <div class="baslik"><span class="no">5</span><h2>İlerleme: zemine kuşbakışı bakış</h2></div>
+  <div class="metin">
+    <p>Kamera yerden ~18 cm yüksekte ve zemin düz. Bu yüzden zemini kuşbakışı bir resme çevirebiliyoruz, <b>bir piksel bir santimetre</b>. Ardışık iki karede zemindeki doku noktalarının kayması robotun gerçek ilerlemesi. Dönüş payı XFeat'in açısıyla önceden çıkarılıyor.</p>
+  </div>
+  <figure>
+    <video src="video/kusbakisi.mp4" controls muted loop playsinline preload="metadata"></video>
+    <figcaption>Sağda yeşil alan ölçüme giren düz zemin (derinlik modeli eşyayı dışarıda bırakıyor). Oklar noktaların kayması, görünsün diye 4 kat uzatıldı.</figcaption>
+  </figure>
+  <div class="bak">Robot ileri gidince oklar aşağı doğru akıyor, dönerken merkez etrafında dönüyor. Gövdenin altında kalan siyah alan ölçüme girmiyor.</div>
+</section>
+
+<section id="konum">
+  <div class="baslik"><span class="no">6</span><h2>Konum ve 2B harita</h2></div>
+  <div class="metin">
+    <p>Yön ve ilerleme her karede toplanıyor. Bu, kısa yolda iyi ama hata birikiyor. Robot bir işaret gördüğünde konumunu işaretten yeniden hesaplıyor ve biriken hatayı siliyor. Aynı sırada çevresindeki duvar ve engelleri 5 cm'lik ızgaraya işliyor.</p>
+    <p><span class="renk" style="background:var(--mavi)"></span><b>asıl konum</b> (kamera + işaret) <span class="renk" style="background:var(--kirmizi)"></span><b>hiç işaret kullanmasaydı</b> (yalnız kamera)</p>
+  </div>
+  <figure>
+    <video src="video/konum_harita.mp4" controls muted loop playsinline preload="metadata"></video>
+    <figcaption>Solda o anki 360° görüntü ve durum, sağda harita. Yeşil halka: işaretsiz bir süreden sonra işaret görüldü, konum düzeltiliyor.</figcaption>
+  </figure>
+  <div class="bak" id="konum-bak"><!--KONUM_BAK--></div>
+  <div class="tablo" id="duzeltme-tablo"><!--DUZELTME_TABLO--></div>
+  <figure>
+    <img src="img/harita_son.png" alt="Kaydın sonundaki 2B harita" loading="lazy" style="max-width:640px">
+    <figcaption>Kaydın sonunda harita. Koyu: duvar ve eşya, turuncu: alçak engel, beyaz: boş zemin, gri: görülmemiş.</figcaption>
+  </figure>
+</section>
+
+<section id="hayalet">
+  <div class="baslik"><span class="no">7</span><h2>AR: işaretin yanında duran hayalet</h2></div>
+  <div class="metin">
+    <p>Hayalet yalnız bir işaret görülürken çiziliyor. Yeri o karedeki işaret pozundan, işaretin 35 cm önünde, yerde. İki ölçüm arasında kamera odometrisiyle taşınıyor. İşaret 0,3 saniye görülmezse sönüyor. Görüntü robotun önüne değil hayalete bakan sanal bir kameradan.</p>
+  </div>
+  <figure>
+    <video src="video/hayalet.mp4" controls muted loop playsinline preload="metadata"></video>
+    <figcaption>Kayıttan işlendi, robot canlı çalışmıyordu. Aynı hesap canlıda da yapılabiliyor.</figcaption>
+  </figure>
+  <div class="bak" id="hayalet-bak"><!--HAYALET_BAK--></div>
+</section>
+
+<section id="hazir">
+  <div class="baslik"><span class="no">8</span><h2>Robot tarafında hazır olanlar</h2></div>
+  <ul class="liste">
+    <li><b>Telefondan sürüş</b>Unity uygulaması, kokpit, robotu ağda kendiliğinden bulma, robotsuz deneme modu, foto ve video.</li>
+    <li><b>Görüntü aktarımı</b>Jetson'da donanımsal H.264, 15 kare/sn, ~4 Mbit/sn. Ağ zayıflayınca kalite düşüyor, akış kesilmiyor.</li>
+    <li><b>Güvenlik</b>Bağlantı koparsa üç katmanda durma: uygulama, köprü, Arduino. Motorlarda güce göre ölçeklenen akım koruması.</li>
+    <li><b>Kayıt</b>Her sürüşte görüntü, komut ve motor durumu kaydediliyor. Bu sayfadaki her şey böyle bir kayıttan.</li>
+  </ul>
+</section>
+
+<section>
+  <div class="baslik"><span class="no">9</span><h2>Sıradaki işler</h2></div>
+  <ul class="liste">
+    <li><b>3D baskı işaret kulesi</b>Dört yüzünde işaret olan kule, her yönden görülsün. Evde 4-6 tane, her an en az biri görünecek şekilde.</li>
+    <li><b>Hattı telefona taşıma</b>Şu an bilgisayarda çalışıyor. Hedef telefon (Samsung S21+). Jetson ile bölüşme de seçenek.</li>
+    <li><b>Canlı AR</b>Hayaleti telefondaki sürüş görüntüsünün üstüne, kare numarasıyla eşleyerek çizmek.</li>
+    <li><b>Ölçümler</b>Uçtan uca görüntü gecikmesi, pil ömrü, Wi-Fi menzili.</li>
+  </ul>
+</section>
+
+<footer>Kaynak: 30 Kasım 2026 oda kaydı (1075 kare, 72,3 sn, datasets-v1). İşleme: tools/sunum (isle.py, ciz.py), canlı paneldeki hattın aynısı.</footer>
+</div>

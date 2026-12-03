@@ -30,3 +30,6 @@ __pycache__/
 *.pyc
 /build/
 /kayitlar/
+
+# Sunum çıktıları (videolar, ara veriler)
+/tools/sunum/cikti/
