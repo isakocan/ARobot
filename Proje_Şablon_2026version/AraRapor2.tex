@@ -292,19 +292,19 @@ This section will be completed later.
 % =====================================================================
 \section{Giriş / Introduction}
 \label{sec:giris}
-Bu bölümde önce projenin çıkış noktası, amacı, hedefleri ve kapsamı anlatılmıştır. Ardından AR ve robotlu oyunlar, tek kameradan derinlik, işaretlerle ve kamerayla konum belirleme ile 360° kameralı uzaktan sürüş başlıklarında ilgili çalışmalar incelenmiş ve projenin bu çalışmalar arasındaki yeri bir karşılaştırma tablosuyla gösterilmiştir.
+Bu bölümde önce projenin amacı, hedefleri ve kapsamı anlatılmıştır. Ardından ilgili çalışmalar dört başlıkta incelenmiş ve projenin bu çalışmalar arasındaki yeri bir karşılaştırma tablosuyla gösterilmiştir.
 
 \subsection{Amaç ve Kapsam / Aim and Scope}
 \label{subsec:amac_kapsam}
 Artırılmış gerçeklik (augmented reality, AR) oyunlarında sanal içerik gerçek ortamın üzerine yerleştirilir, ancak gerçek ortamda hareket eden tek şey genellikle oyuncunun kendisidir. Oyuna fiziksel bir robot katılırsa deneyim zenginleşir, fakat sanal nesneleri doğru yere koymak için robotun ortamdaki yerini bilmek gerekir. Düşük maliyetli robotlarda ise konum sensörleri çoğunlukla bulunmaz.
 
-Bu projede, telefondan sürülen 360° kameralı bir robotla ev içinde oynanan bir AR oyunu geliştiriyoruz. Çıkış noktamız, uzaktan kumandalı araçların kamera görüntüsüne sanal öğeler ekleyen Mario Kart Live \cite{mariokartlive2020} oldu. Biz oyunu yarış yerine Pokémon GO \cite{paavilainen2017pokemon} gibi keşfe dayalı kurguluyoruz. Pokémon GO sanal nesneleri küresel konumlama sistemi (global positioning system, GPS) ile gerçek konumlara bağlar. Ev içinde GPS olmadığı için bizde bunun karşılığı, eve yerleştirilen birkaç fiziksel işaret ve robotun bu işaretlere göre konumudur. Robotta bunun için ayrı bir sensör kullanmıyor, konumu yalnızca 360° kamera görüntüsünden buluyoruz. İşaretler oyunda istasyon görevi de gören, 3B yazıcıyla basılmış küçük kulelerdir. Robot her an en az bir işareti görecek şekilde yerleştirilirler. İşaretler arasındaki kısa yolu kamera görüntüsünden yapılan görsel odometri köprüler, robot bir işareti gördüğünde biriken hata sıfırlanır. Tek kameradan kestirilen derinlik ise engelleri algılamak ve sanal nesnelerin gerçek eşyaların arkasında kalmasını sağlamak için kullanılır. İlk aşamada odanın telefonla taranması düşünülmüştü, denemelerden sonra kurulumu daha kolay olan bu işaret tabanlı yaklaşım seçilmiştir.
+Bu projede, telefondan sürülen 360° kameralı bir robotla ev içinde oynanan bir AR oyunu geliştiriyoruz. Çıkış noktamız, uzaktan kumandalı araçların kamera görüntüsüne sanal öğeler ekleyen Mario Kart Live \cite{mariokartlive2020} oldu. Biz oyunu yarış yerine Pokémon GO \cite{paavilainen2017pokemon} gibi keşfe dayalı kurguluyoruz. Pokémon GO sanal nesneleri küresel konumlama sistemi (global positioning system, GPS) ile gerçek konumlara bağlar. Ev içinde GPS olmadığı için bizde bunun karşılığı, eve yerleştirilen birkaç fiziksel işaret ve robotun bu işaretlere göre konumudur. Robotta ek sensör kullanmıyor, konumu yalnızca 360° kamera görüntüsünden buluyoruz. Robot her an en az bir işareti görür, işaretler arasındaki kısa yolu ise kameradan yapılan görsel odometri köprüler. İlk aşamada odanın telefonla taranması düşünülmüş, denemelerden sonra kurulumu daha kolay olan bu yaklaşım seçilmiştir.
 
 Projenin hedefleri şunlardır:
 \begin{enumerate}[label=H\arabic*.]
   \item Telefondan kablosuz sürülebilen, düşük gecikmeli 360° görüntü aktaran ve bağlantı koptuğunda duran bir robot yapmak.
   \item Eve yerleştirilen birkaç işaret ve 360° kamerayla robotun konumunu ek sensör olmadan takip etmek.
-  \item Tek kameradan derinlik kestirerek engelleri algılamak ve sanal nesneleri gerçek ortama doğru biçimde yerleştirmek.
+  \item Tek kameradan derinlik kestirerek engelleri algılamak ve sanal nesneleri gerçek ortama doğru yerleştirmek.
   \item Konuma bağlı, oynanabilir bir AR oyunu geliştirmek.
 \end{enumerate}
 Kapsamımız ev gibi kapalı alanlar ve tek oyunculu kullanımdır. Uygulama Unity ile geliştiriliyor ve Android ile iOS'ta çalışacaktır.
@@ -314,19 +314,19 @@ Kapsamımız ev gibi kapalı alanlar ve tek oyunculu kullanımdır. Uygulama Uni
 İlgili çalışmalar dört başlıkta incelenmiş ve projenin bunlara göre yeri belirtilmiştir.
 
 \paragraph{AR ve robotlu oyunlar.}
-Azuma \cite{azuma1997survey}, AR'ı gerçek ve sanal içeriği birleştiren, gerçek zamanlı etkileşimli ve sanal nesneleri gerçek dünyayla hizalayan sistemler olarak tanımlamış, hizalama hatalarını temel sorun olarak göstermiştir. Pokémon GO üzerine yapılan bir çalışma, oyuncuların gerçek dünyayı keşfetmeyi oyunun iyi yanlarından biri olarak gördüğünü göstermiştir \cite{paavilainen2017pokemon}. Pratticò ve Lamberti \cite{prattico2021mixed}, robotu dijital öğelerle birleştiren karma gerçeklik oyunlarının tüketici robotlarının sınırlı oyun seçeneklerini aşabileceğini savunmuştur. Rato ve arkadaşları \cite{rato2023robots} robotların oyunlardaki rollerini derlemiş, zemin yansıtmalı ve karma gerçeklikli robot oyunlarını ayrı bir grup olarak ele almıştır. Ticari örnek Mario Kart Live'da \cite{mariokartlive2020} oyun alanı odaya konan fiziksel kapı işaretleriyle tanımlanır. Bu ürün bir basın bülteniyle tanıtıldığı için akademik kaynak değildir.
+Azuma \cite{azuma1997survey}, AR'ı gerçek ve sanal içeriği birleştiren, gerçek zamanlı etkileşimli ve sanal nesneleri gerçek dünyayla hizalayan sistemler olarak tanımlamış, hizalama hatalarını temel sorun olarak göstermiştir. Pokémon GO üzerine yapılan bir çalışma, oyuncuların gerçek dünyayı keşfetmeyi oyunun iyi yanlarından biri olarak gördüğünü göstermiştir \cite{paavilainen2017pokemon}. Pratticò ve Lamberti \cite{prattico2021mixed}, robotu dijital öğelerle birleştiren karma gerçeklik oyunlarının tüketici robotlarının sınırlı oyun seçeneklerini aşabileceğini savunmuştur. Ticari örnek Mario Kart Live'da \cite{mariokartlive2020} oyun alanı odaya konan fiziksel kapı işaretleriyle tanımlanır.
 
-\paragraph{Oda taraması ve tek kameradan derinlik.}
-Luetzenburg ve arkadaşları \cite{luetzenburg2021iphone}, iPhone 12 Pro ve iPad Pro LiDAR sensörlerinin küçük nesnelerde yaklaşık $\pm$1~cm, 130~m uzunluğa kadar büyük alanlarda yaklaşık $\pm$10~cm doğrulukla model üretebildiğini göstermiştir. Ancak LiDAR yalnızca bazı cihazlarda bulunur ve önceden çıkarılan harita, eşyalar yer değiştirdikçe eskir. Depth Anything \cite{yang2024depthanything}, 62 milyon etiketsiz görüntüyle eğitilerek tek bir kameradan güçlü bir genelleme yeteneğiyle derinlik kestirmiş, Depth Anything V2 \cite{yang2024depthanythingv2} ise sentetik verilerle eğitilen bir öğretmen modeli küçük öğrenci modellere aktararak daha keskin ayrıntılar elde etmiştir. Bu modellerin küçük robotlarda engel algılama için kullanılabildiği güncel çalışmalarla da gösterilmiştir \cite{mizlish2026seeing}.
+\paragraph{İşaretlerle konum belirleme.}
+ArUco \cite{garridojurado2014aruco}, kare işaretleri kısmi örtme altında bile güvenilir biçimde bulur. UcoSLAM \cite{munozsalinas2020ucoslam}, bu işaretleri doğal görüntü noktalarıyla birleştirerek tek kameradan metrik ölçekli konum elde etmiş ve işaretin görünmediği yerlerde de takibi sürdürmüştür.
 
-\paragraph{İşaretlerle ve kamerayla konum belirleme.}
-ArUco \cite{garridojurado2014aruco}, işaretler arası farkı en büyük tutacak biçimde üretilen kare işaretleri kısmi örtme altında bile güvenilir biçimde bulur. SPM-SLAM \cite{munozsalinas2019spmslam} yalnızca kare işaretlerle tek kameradan metrik ölçekli harita ve konum elde etmiş, UcoSLAM \cite{munozsalinas2020ucoslam} ise işaretleri doğal görüntü noktalarıyla birleştirerek işaretin görünmediği yerlerde de takibi sürdürmüştür. Huang ve arkadaşları \cite{huang2023markerplacement}, işaretlerin nereye konacağını otomatik seçerek görsel konum belirlemenin başarısını \%20'ye kadar artırmıştır. Panoramik ve balık gözü görüntülerde ArUco tespiti ise ArUcOmni çalışmasında incelenmiştir \cite{hajjami2020arucomni}. İşaretsiz yöntemlerde PICCOLO, tek bir 360° panoramanın renkli bir nokta bulutu içindeki yerini eğitim gerektirmeden bulur \cite{kim2021piccolo}, CPO ise harita çıkarıldıktan sonra sahne değişse bile çalışır \cite{kim2022cpo}. Yere bakan tek kamerayla yaklaşık 17~m yolda \%0,21 konum hatası elde eden bir görsel odometri çalışması \cite{patruno2020visual} ve balık gözü kameranın zemin görüntüsünden düşük gövdeli bir robotun ilerlemesini ölçen bir çalışma \cite{lee2022palettevo}, yalnızca kameradan konum bulmanın mümkün olduğunu gösterir.
+\paragraph{Kamerayla konum ve derinlik.}
+PICCOLO, tek bir 360° panoramanın önceden taranmış bir nokta bulutu içindeki yerini bulur \cite{kim2021piccolo}. Yere bakan tek kamerayla yaklaşık 17~m yolda \%0,21 konum hatası elde eden bir görsel odometri çalışması \cite{patruno2020visual}, yalnızca kameradan konum bulmanın mümkün olduğunu gösterir. Önceden harita çıkarmak için telefonların ışık algılama ve mesafe ölçme (light detection and ranging, LiDAR) sensörü kullanılabilir \cite{luetzenburg2021iphone}, ancak bu sensör yalnızca bazı cihazlarda vardır. Depth Anything V2 \cite{yang2024depthanythingv2} ise tek bir kameradan, ek sensör olmadan derinlik kestirebilmektedir.
 
 \paragraph{360° kameralı uzaktan sürüş.}
-Düşük gecikmeli video akışını inceleyen güncel bir derleme, uzaktan sürüşü düşük gecikme gerektiren uygulamalar arasında sayar \cite{tang2026lowlatency}. Telepresence robotunda 360° kamera daha güçlü bir içindelik hissi vermiş, ancak çevre farkındalığı eksik kalmıştır \cite{heshmat2018geocaching}. Bu bulgular, robotun 360° görüntüsünü düşük gecikmeyle telefona aktarmanın oyun deneyimi için kritik olduğunu gösteriyor.
+Düşük gecikmeli video akışını inceleyen güncel bir derleme, uzaktan sürüşü düşük gecikme gerektiren uygulamalar arasında sayar \cite{tang2026lowlatency}. Telepresence robotunda 360° kamera daha güçlü bir içindelik hissi vermiş, ancak çevre farkındalığı eksik kalmıştır \cite{heshmat2018geocaching}.
 
 \paragraph{Projenin literatürdeki konumu.}
-İncelenen çalışmalar Tablo~\ref{tab:literatur_karsilastirma}'de özetlenmiştir. Konum tabanlı AR oyunları oyuncunun kendi hareketine, robotlu oyunlar ise dış işaretlere dayanır. İşaretle konum bulan yöntemler genellikle oyun dışında ve dar açılı kameralarla, panoramayla konum bulan yöntemler ise önceden taranmış bir haritayla denenmiştir. Projemiz evdeki birkaç işareti, 360° kameradan görsel odometriyi ve tek kameradan derinliği düşük maliyetli bir robotta birleştirip bunu bir oyunda kullanır.
+İncelenen çalışmalar Tablo~\ref{tab:literatur_karsilastirma}'de özetlenmiştir. Konum tabanlı AR oyunları oyuncunun kendi hareketine, robotlu oyunlar ise dış işaretlere dayanır. İşaretle ya da panoramayla konum bulan yöntemler ise oyun bağlamında ve düşük maliyetli bir robotta denenmemiştir. Projemiz evdeki birkaç işareti, 360° kameradan görsel odometriyi ve tek kameradan derinliği bir oyunda birleştirir.
 
 \begin{table}[H]
 \centering
@@ -340,15 +340,15 @@ Düşük gecikmeli video akışını inceleyen güncel bir derleme, uzaktan sür
 Pokémon GO \cite{paavilainen2017pokemon} & -- & -- & \checkmark & Telefonun konumu & \checkmark \\
 Mario Kart Live \cite{mariokartlive2020} & \checkmark & -- & \checkmark & Fiziksel kapı işaretleri & \checkmark \\
 Heshmat vd. \cite{heshmat2018geocaching} & \checkmark & \checkmark & -- & -- & -- \\
-SPM-SLAM / UcoSLAM \cite{munozsalinas2019spmslam,munozsalinas2020ucoslam} & -- & -- & -- & Kare işaretler ve görüntü noktaları & -- \\
+UcoSLAM \cite{munozsalinas2020ucoslam} & -- & -- & -- & Kare işaretler ve görüntü noktaları & -- \\
 Patruno vd. \cite{patruno2020visual} & \checkmark & -- & -- & Yere bakan kamerayla göreli konum & -- \\
-PICCOLO / CPO \cite{kim2021piccolo,kim2022cpo} & -- & \checkmark & -- & Önceden taranmış nokta bulutu & -- \\
+PICCOLO \cite{kim2021piccolo} & -- & \checkmark & -- & Önceden taranmış nokta bulutu & -- \\
 Bu proje & \checkmark & \checkmark & \checkmark & Evdeki işaretler ve 360° görsel odometri & \checkmark \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Raporun geri kalanı şöyle ilerler. Bölüm~\ref{sec:analiz_fizibilite}'de sistemin analizi ve fizibilitesi, Bölüm~\ref{sec:tasarim}'te sistem tasarımı, kullanılan veri ve yöntemler sunulmuştur. Deneysel sonuçlar ile sonuç ve tartışma bölümleri final raporunda yer alacaktır.
+Raporun geri kalanında Bölüm~\ref{sec:analiz_fizibilite}'de sistemin analizi ve fizibilitesi, Bölüm~\ref{sec:tasarim}'te sistem tasarımı sunulmuştur. Deneysel sonuçlar ile sonuç ve tartışma final raporunda yer alacaktır.
 
 % =====================================================================
 %   BÖLÜM-2: SİSTEM ANALİZİ VE FİZİBİLİTE
@@ -360,7 +360,7 @@ Bu bölümde sistemin bileşenleri, gereksinimleri ve kısıtları çıkarılmı
 
 \subsection{Sistem Analizi / System Analysis}
 \label{subsec:sistem_analizi}
-Sistem, telefonda çalışan Unity oyun uygulaması ile ondan kablosuz sürülen 360° kameralı robottan oluşur (Şekil~\ref{fig:sistem_bilesenleri}). Robot bilgisayarı (NVIDIA Jetson Nano), evrensel seri veri yolu (universal serial bus, USB) ile bağlı 360° kameranın (Ricoh Theta S) görüntüsünü telefona aktarır, görüntüdeki işaretleri bulur ve sürüş komutlarını mikrodenetleyiciye (Arduino Uno) iletir. Mikrodenetleyici doğru akım (direct current, DC) motorlarını, ışık yayan diyotu (light emitting diode, LED) ve buzzer'ı denetler. Oyuncu evine birkaç işaret yerleştirir. Robotu sürerken uygulama robotun konumunu işaretlerden ve görüntüden bulur ve sanal nesneleri buna göre yerleştirir (Şekil~\ref{fig:konum_akisi}).
+Sistem, telefonda çalışan Unity oyun uygulaması ile ondan kablosuz sürülen 360° kameralı robottan oluşur (Şekil~\ref{fig:sistem_bilesenleri}). Robot bilgisayarı (NVIDIA Jetson Nano), evrensel seri veri yolu (universal serial bus, USB) ile bağlı 360° kameranın (Ricoh Theta S) görüntüsünü telefona aktarır, görüntüdeki işaretleri bulur ve sürüş komutlarını mikrodenetleyiciye (Arduino Uno) iletir. Mikrodenetleyici doğru akım (direct current, DC) motorlarını, ışık yayan diyotu (light emitting diode, LED) ve buzzer'ı denetler.
 
 \begin{figure}[H]
 \centering
@@ -370,7 +370,7 @@ Sistem, telefonda çalışan Unity oyun uygulaması ile ondan kablosuz sürülen
 \node[box] (tel) {Telefon\\Unity oyun uygulaması};
 \node[box, right=1.8cm of tel] (jet) {Jetson Nano\\görüntü ve komut iletimi};
 \node[box, right=1.8cm of jet] (ard) {Arduino Uno\\motor, LED, buzzer};
-\node[box, below=0.6cm of tel] (isaret) {Evdeki işaretler\\(3B baskı kuleler)};
+\node[box, below=0.6cm of tel] (isaret) {Evdeki işaretler};
 \node[box, below=0.6cm of jet] (cam) {Ricoh Theta S\\360° kamera};
 \node[box, below=0.6cm of ard] (mot) {Motor sürücü\\4 DC motor};
 \draw[<->] (tel) -- node[above, font=\scriptsize]{Wi-Fi} (jet);
@@ -383,31 +383,53 @@ Sistem, telefonda çalışan Unity oyun uygulaması ile ondan kablosuz sürülen
 \label{fig:sistem_bilesenleri}
 \end{figure}
 
+Oyuncu evine birkaç işaret yerleştirir. Robot dolaşırken 360° kamerası sayesinde her an en az bir işareti görür ve konumu bu işaretlere göre bulunur. Sanal nesneler odanın boş zeminine yerleştirilir ve robotun kamera görüntüsünde gerçek ortamın bir parçası gibi görünür (Şekil~\ref{fig:oda}).
+
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[
-  box/.style={draw, rounded corners=2pt, minimum height=0.9cm, text width=2.6cm, align=center, font=\small},
-  >={Stealth[length=2mm]}]
-\node[box] (kare) {360° kare\\(robot kamerası)};
-\node[box, right=0.6cm of kare, yshift=0.75cm] (isaret) {İşaret tespiti\\(mutlak konum)};
-\node[box, right=0.6cm of kare, yshift=-0.75cm] (odo) {Görsel odometri\\(göreli hareket)};
-\node[box, right=0.6cm of odo, yshift=0.75cm] (konum) {Robotun konumu ve yönü};
-\node[box, right=0.6cm of konum] (ar) {AR nesnelerinin yerleştirilmesi};
-\draw[->] (kare.east) -- ++(0.3,0) |- (isaret.west);
-\draw[->] (kare.east) -- ++(0.3,0) |- (odo.west);
-\draw[->] (isaret.east) -- ++(0.3,0) |- (konum.west);
-\draw[->] (odo.east) -- ++(0.3,0) |- (konum.west);
-\draw[->] (konum) -- (ar);
+\begin{tikzpicture}[scale=0.85, font=\small, >={Stealth[length=2mm]}]
+% Oda ve eşyalar
+\draw[line width=1.2pt] (0,0) rectangle (10,6);
+\fill[black!15] (0.2,4.2) rectangle (3.2,5.8);  \node at (1.7,5) {Kanepe};
+\fill[black!15] (7.4,0.2) rectangle (9.8,1.6);  \node at (8.6,0.9) {Masa};
+\fill[black!15] (8.3,4.0) rectangle (9.8,5.8);  \node at (9.05,4.9) {Dolap};
+% İşaret kuleleri
+\foreach \p/\n in {(4.6,5.6)/1,(0.45,1.2)/2,(9.5,2.9)/3,(5.6,0.4)/4} {
+  \fill[black] \p ++(-0.17,-0.17) rectangle ++(0.34,0.34);
+  \node[above right=-1pt and -1pt, font=\scriptsize] at \p {İ\n};
+}
+% Robotun yolu
+\draw[dashed, black!50, line width=0.8pt] (1.8,2.3) .. controls (3.2,1.4) and (4.2,3.8) .. (5.2,3.0) .. controls (6.2,2.2) and (7.2,2.8) .. (7.9,3.6);
+% Robot ve görüş alanı
+\draw[black!40, dashed] (5.2,3.0) circle (2.3);
+\draw[->, red!70!black, thick] (5.2,3.0) -- (4.65,5.4);
+\draw[->, red!70!black, thick] (5.2,3.0) -- (5.55,0.6);
+\fill[blue!60!black] (5.2,3.0) circle (0.25);
+\draw[white, thick, ->] (5.2,3.0) -- (5.55,3.25);
+\node[below=6pt, font=\scriptsize] at (5.2,3.0) {Robot};
+% AR nesneleri
+\foreach \p in {(2.6,2.9),(7.0,1.9),(6.6,4.6)} {
+  \fill[violet!55] \p circle (0.22);
+  \fill[white] \p ++(-0.07,0.04) circle (0.04);
+  \fill[white] \p ++(0.07,0.04) circle (0.04);
+}
+% Açıklama
+\begin{scope}[shift={(0,-0.75)}, font=\scriptsize]
+\fill[black] (0.6,0) ++(-0.12,-0.12) rectangle ++(0.24,0.24); \node[right] at (0.8,0) {İşaret kulesi};
+\fill[blue!60!black] (3.4,0) circle (0.13); \node[right] at (3.6,0) {Robot};
+\fill[violet!55] (5.2,0) circle (0.13); \node[right] at (5.4,0) {AR nesnesi};
+\draw[->, red!70!black, thick] (7.4,0) -- (8.0,0); \node[right] at (8.05,0) {Görülen işaret};
+\end{scope}
 \end{tikzpicture}
-\caption{Önerilen konum belirleme akışı.}
-\label{fig:konum_akisi}
+\caption{Oyun alanının üstten görünüşü. Robot kesikli çizgiyle gösterilen okuma menzili içinde her an en az bir işareti görür, sanal nesneler boş zemine yerleştirilir.}
+\label{fig:oda}
 \end{figure}
 
 \paragraph{Gereksinimler ve kısıtlar.}
-Fonksiyonel (FG) ve fonksiyonel olmayan (FOG) gereksinimler Tablo~\ref{tab:gereksinimler}'de verilmiştir. Robotta konum sensörü yoktur ve kızaklı sürüşte tekerlekler kaydığı için robotun konumu kameradan bulunmalıdır. Kamera yerden yaklaşık 18~cm yüksekte olduğundan işaretler bu yükseklikten okunacak boyutta ve konumda olmalıdır. Robot bilgisayarı düşük güç modunda çalıştığı için ağır görüntü işleme telefonda yapılmalıdır.
+Fonksiyonel (FG) ve fonksiyonel olmayan (FOG) gereksinimler Tablo~\ref{tab:gereksinimler}'de verilmiştir. Robotta konum sensörü yoktur ve kızaklı sürüşte tekerlekler kaydığı için robotun konumu kameradan bulunmalıdır. Kamera yerden yaklaşık 18~cm yüksekte olduğundan işaretler bu yükseklikten okunabilmelidir. Robot bilgisayarı düşük güçte çalıştığı için ağır görüntü işleme telefonda yapılmalıdır.
 
 \paragraph{Girdi, çıktı ve ölçütler.}
-Girdiler sürüş komutları ve 360° görüntü, çıktılar ise robotun konumu, engel haritası, AR görüntüsü ve robota giden komutlardır. Başarım konum hatası (cm), görüntü gecikmesi (ms), bağlantı kopma sayısı ve tam bataryayla oyun süresi (dakika) ile ölçülecek, ayrıca oyun deneyimi, katılımcılara oyun oynatılarak ve kendilerinden 10 üzerinden puan alınarak değerlendirilecektir.
+Girdiler sürüş komutları ve 360° görüntü, çıktılar ise robotun konumu, engel haritası, AR görüntüsü ve robota giden komutlardır. Başarım konum hatası (cm), görüntü gecikmesi (ms), bağlantı kopma sayısı ve tam bataryayla oyun süresi (dakika) ile ölçülecek, oyun deneyimi ise katılımcılardan 10 üzerinden puan alınarak değerlendirilecektir.
 
 \begin{table}[H]
 \centering
@@ -447,17 +469,16 @@ Kullanılan yazılımlar Tablo~\ref{tab:yazilim_araclari}'te verilmiştir. Hepsi
 \textbf{Amaç} & \textbf{Araç} & \textbf{Gerekçe} \\
 \midrule
 Oyun ve AR & Unity 6.3 & Tek kod tabanından Android ve iOS derlemesi, robotlu AR uygulamalarında yaygın kullanım \cite{coronado2023integrating} \\
-İşaret tespiti & OpenCV ArUco \cite{garridojurado2014aruco} & Robot bilgisayarında az işlemciyle gerçek zamanlı çalışır \\
-Konum belirleme & XFeat \cite{potje2024xfeat}, DINOv2 \cite{oquab2024dinov2}, PyTorch & Hafif öznitelik eşleme ve eğitim gerektirmeyen yer tanıma \\
-Derinlik ve engel & Depth Anything V2 Small \cite{yang2024depthanythingv2} & Tek kameradan derinlik, yaklaşık 24,8 milyon parametreli ve ticari kullanıma açık \\
-Robot ve derleme & JetPack 4.6, GStreamer, Python 3, Arduino IDE, Xcode & Görüntü aktarımı, robot denetimi ve iOS derlemesi \\
+İşaret tespiti & OpenCV ArUco & Robot bilgisayarında az işlemciyle gerçek zamanlı çalışır \\
+Konum belirleme & XFeat, DINOv2, PyTorch & Hafif öznitelik eşleme ve eğitim gerektirmeyen yer tanıma \\
+Derinlik & Depth Anything V2 Small & Tek kameradan derinlik, ticari kullanıma açık \\
+Robot ve derleme & JetPack 4.6, GStreamer, Python 3, Arduino IDE & Görüntü aktarımı ve robot denetimi \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Robot bilgisayarı yalnızca hafif işleri (görüntü kodlama, bulanık kare eleme, işaret tespiti ve motor denetimi) yapar. Ağır modeller telefonda çalışacaktır. Bu modeller şu an geliştirme bilgisayarında çalıştırılmakta, telefona taşınmaları için çok platformlu çıkarım motorları (LiteRT, ONNX Runtime) değerlendirilmektedir. Robot bilgisayarı 15 kare/sn görüntü aktarıp işaret ararken işlemcisinin yaklaşık \%72'si boş kalmaktadır. Sürüş, görüntü aktarımı, işaret tespiti ve konum hattı çalıştığı için projeyi yazılım açısından yapılabilir buluyoruz.
+Robot bilgisayarı yalnızca hafif işleri yapar, ağır modeller telefonda çalışacaktır. Bu modeller şu an geliştirme bilgisayarında çalışmaktadır. Robot bilgisayarı 15 kare/sn görüntü aktarıp işaret ararken işlemcisinin yaklaşık \%72'si boş kalmaktadır. Sürüş, görüntü aktarımı, işaret tespiti ve konum hattı çalıştığı için projeyi yazılım açısından yapılabilir buluyoruz.
 
-\newpage
 \subsubsection{Donanım Fizibilitesi / Hardware Feasibility}
 \label{subsubsec:donanim_fizibilitesi}
 Robotun parçaları Tablo~\ref{tab:donanim}'te verilmiştir.
@@ -471,26 +492,22 @@ Robotun parçaları Tablo~\ref{tab:donanim}'te verilmiştir.
 \toprule
 \textbf{Amaç} & \textbf{Bileşen} & \textbf{Gerekçe} \\
 \midrule
-Robot bilgisayarı & NVIDIA Jetson Nano (4~GB) & Görüntü aktarımı ve hafif işlemler için robot üzerinde çalışan küçük bilgisayar \\
-Motor, ışık ve ses denetimi & Arduino Uno Rev3 & Motor sürücüyü, LED'i ve buzzer'ı robot bilgisayarından gelen komutlarla denetler \\
-Motor sürüşü & Pololu Dual VNH5019 & Doğru akım motorlarının yönünü ve hızını ayarlar \\
+Robot bilgisayarı & NVIDIA Jetson Nano (4~GB) & Görüntü aktarımı ve hafif işlemler \\
+Motor, ışık ve ses & Arduino Uno Rev3, Pololu Dual VNH5019 & Motorları, LED'i ve buzzer'ı denetler \\
 360° görüntü & Ricoh Theta S & Tek kamerayla robotun çevresinin tamamını görüntüler \\
-Tahrik & Hsiang Neng HN-GH12-2217Y motor (12~V, 50:1), 4 adet & Dört tekerlekli kızaklı sürüş sağlar, robot olduğu yerde dönebilir \\
-Enerji & 4S lityum polimer (lithium polymer, LiPo) batarya (14,8~V, 5200~mAh) & Robotun enerji kaynağıdır \\
-Gövde ve çıkışlar & Şasi, tekerlekler, röle, buzzer, LED, kablolama & Mekanik yapıyı ve ışık-ses çıkışlarını oluşturur \\
-İşaretler & 3B yazıcıda mat polilaktik asit (polylactic acid, PLA) ile basılan kuleler & Robotun konumu için sabit referans, oyunda istasyon \\
-Oyun & Android veya iOS telefon (geliştirmede Samsung Galaxy S21+) & Oyun uygulamasını ve ağır modelleri çalıştırır \\
-Doğrulama & Intel RealSense D435 & Yalnızca deneylerde derinlik kestirimini ölçmek için \\
+Tahrik & 4 adet 12~V, 50:1 redüktörlü DC motor & Kızaklı sürüş, robot olduğu yerde dönebilir \\
+Enerji & 4S lityum polimer (lithium polymer, LiPo) batarya, 5200~mAh & Robotun enerji kaynağı \\
+İşaretler & 3B yazıcıda basılan kuleler & Konum için sabit referans, oyunda istasyon \\
+Oyun & Android veya iOS telefon & Oyun uygulamasını ve ağır modelleri çalıştırır \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Motorlar, motor sürücüsü, mikrodenetleyici, robot bilgisayarı, 360° kamera, LED ve buzzer arasındaki bağlantılar kurulmuş, sürüş, ışık, ses ve görüntü aktarımı çalışır durumda test edilmiştir. Bu nedenle projeyi donanım açısından da yapılabilir buluyoruz.
+Robotun bütün bağlantıları kurulmuş, sürüş, ışık, ses ve görüntü aktarımı çalışır durumda test edilmiştir. Bu nedenle projeyi donanım açısından da yapılabilir buluyoruz.
 
-\newpage
 \subsubsection{Zaman Fizibilitesi (Gantt) / Time Feasibility (Gantt)}
 \label{subsubsec:zaman_fizibilitesi}
-Proje 28 Eylül 2026 ile 28 Aralık 2026 arasında yaklaşık 13 haftalık bir dönemde yürütülüyor. İş paketleri Tablo~\ref{tab:gantt}'de gösterilmiştir. Koyu hücreler 10. haftaya (30 Kasım -- 6 Aralık 2026) kadar gerçekleşen, açık hücreler planlanan çalışmalardır.
+Proje 28 Eylül -- 28 Aralık 2026 arasında 13 hafta sürmektedir (Tablo~\ref{tab:gantt}). Koyu hücreler 10. haftaya kadar gerçekleşen, açık hücreler planlanan çalışmalardır.
 
 \newcommand{\ganttG}[1][\linewidth]{\textcolor{black!75}{\rule[-0.4ex]{#1}{1.8ex}}}
 \newcommand{\ganttP}[1][\linewidth]{\textcolor{black!25}{\rule[-0.4ex]{#1}{1.8ex}}}
@@ -509,11 +526,11 @@ Proje 28 Eylül 2026 ile 28 Aralık 2026 arasında yaklaşık 13 haftalık bir d
 \cmidrule(lr){2-6} \cmidrule(lr){7-10} \cmidrule(lr){11-14}
 \textbf{İş paketi} & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 \\
 \midrule
-Planlama, tasarım ve literatür taraması & \ganttG & \ganttG & \ganttG & \ganttG & \ganttG & \ganttG & \ganttG & \ganttG &  &  &  &  &  \\
+Planlama ve literatür taraması & \ganttG & \ganttG & \ganttG & \ganttG & \ganttG & \ganttG & \ganttG & \ganttG &  &  &  &  &  \\
 Oyun prototipi (simülasyon) &  & \ganttG & \ganttG & \ganttG & \ganttG &  &  &  &  &  &  &  &  \\
-Robot donanımı, sürüş ve görüntü aktarımı &  &  &  & \ganttG & \ganttG & \ganttG & \ganttG &  &  &  &  &  &  \\
+Robot, sürüş ve görüntü aktarımı &  &  &  & \ganttG & \ganttG & \ganttG & \ganttG &  &  &  &  &  &  \\
 Konum belirleme ve haritalama &  &  &  &  &  &  & \ganttG & \ganttG & \ganttG & \ganttG & \ganttP &  &  \\
-Oyun tasarımı, işaretler ve AR öğeleri &  &  &  &  &  &  &  &  &  & \ganttG & \ganttP & \ganttP &  \\
+Oyun tasarımı ve AR öğeleri &  &  &  &  &  &  &  &  &  & \ganttG & \ganttP & \ganttP &  \\
 Testler ve ölçümler &  &  &  &  &  &  &  &  & \ganttG & \ganttG & \ganttP & \ganttP &  \\
 Final raporu ve sunum &  &  &  &  &  &  &  &  &  &  &  & \ganttP & \ganttP \\
 \bottomrule
@@ -521,37 +538,36 @@ Final raporu ve sunum &  &  &  &  &  &  &  &  &  &  &  & \ganttP & \ganttP \\
 
 \vspace{2pt}
 {\footnotesize \ganttG[0.45cm]~Gerçekleşen \qquad \ganttP[0.45cm]~Planlanan \qquad
-Hafta 1: 28 Eylül -- 4 Ekim 2026, Hafta 13: 21 -- 28 Aralık 2026}
+Hafta 1: 28 Eylül -- 4 Ekim 2026}
 \end{table}
 
 \subsubsection{Yasal Fizibilite / Legal Feasibility}
 \label{subsubsec:yasal_fizibilite}
-Projenin yasal açıdan değerlendirmesi yazılım lisansları, kablosuz iletişim, kişisel veriler ve patentler başlıklarında yapılmıştır. Kullanılan yazılım ve modellerin lisansları Tablo~\ref{tab:lisanslar}'de verilmiştir. Depth Anything V2 ailesinde yalnızca küçük model ticari kullanıma açıktır, büyük modeller ticari olmayan bir lisans taşır. Küçük modelin seçilmesinin gerekçelerinden biri de budur.
+Kullanılan yazılım ve modellerin lisansları Tablo~\ref{tab:lisanslar}'de verilmiştir. Depth Anything V2 ailesinde yalnızca küçük model ticari kullanıma açıktır, bu da küçük modeli seçme gerekçelerimizden biridir.
 
 \begin{table}[H]
 \centering
 \caption{Kullanılan yazılım ve içeriklerin lisansları.}
 \label{tab:lisanslar}
 \small
-\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{5cm} >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}X}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{5cm} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}X}
 \toprule
 \textbf{Yazılım / içerik} & \textbf{Lisans} & \textbf{Ticari kullanım} \\
 \midrule
 Unity 6.3 (Personal) & Unity hizmet koşulları & Yıllık gelir 200 bin USD altındaysa ücretsiz \\
-Depth Anything V2 Small & Apache-2.0 & Serbest (Base ve Large modeller CC BY-NC 4.0, ticari kullanıma kapalı) \\
-XFeat, DINOv2 & Apache-2.0 & Serbest \\
-OpenCV, PyTorch & Apache-2.0, BSD & Serbest \\
-GStreamer & LGPL-2.1 & Dinamik bağlantıyla serbest \\
-3B modeller (Poly Haven, Kenney, Quaternius) & CC0 & Serbest, atıf gerekmez \\
+Depth Anything V2 Small & Apache-2.0 & Serbest (büyük modeller ticari kullanıma kapalı) \\
+XFeat, DINOv2, OpenCV & Apache-2.0 & Serbest \\
+PyTorch / GStreamer & BSD / LGPL-2.1 & Serbest \\
+3B modeller (Poly Haven, Kenney) & CC0 & Serbest \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Robot ile telefon arasındaki bağlantı 2,4 ve 5~GHz Wi-Fi bantlarında çalışır. Bu bantlardaki standart cihazlar Bilgi Teknolojileri ve İletişim Kurumu'nun (BTK) Kısa Mesafe Erişimli Telsiz Cihazları Yönetmeliği kapsamında lisans gerektirmez. Robotun kamerası ev içini görüntülediği için 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) dikkate alınmıştır. Görüntüler yalnızca yerel ağda işlenir, buluta gönderilmez. Kullanıcı denemelerinde katılımcılar bilgilendirilecek ve açık rızaları alınacaktır. Kameralı uzaktan kumandalı bir araçla optik akıştan konum bulup AR oyunu oluşturan bir Avrupa patenti (EP2105179B1, 2008) bulunmaktadır. Ticari olmayan akademik çalışma patent ihlali oluşturmaz, ancak ürün ticarileşirse ayrıntılı bir patent araştırması yapılmalıdır. Bu değerlendirmelere göre projeyi yasal açıdan yapılabilir buluyoruz.
+Wi-Fi bağlantısı 2,4 ve 5~GHz bantlarında çalışır ve Bilgi Teknolojileri ve İletişim Kurumu'nun (BTK) Kısa Mesafe Erişimli Telsiz Cihazları Yönetmeliği'ne göre lisans gerektirmez. Kamera görüntüsü 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) gereği yalnızca yerel ağda işlenir, buluta gönderilmez. Kullanıcı denemelerinde katılımcıların açık rızası alınacaktır. Kameralı uzaktan kumandalı araçla AR oyunu konusunda bir Avrupa patenti (EP2105179B1) bulunduğundan ürün ticarileşirse ayrıntılı bir patent araştırması yapılmalıdır. Akademik çalışma için yasal bir engel bulunmamaktadır.
 
 \subsubsection{Ekonomik Fizibilite / Economic Feasibility}
 \label{subsubsec:ekonomik_fizibilite}
-Projenin maliyeti donanım ve iş gücü olarak iki kalemde değerlendirilmiştir. Robot parçaları danışmanımız tarafından sağlanmıştır, bu nedenle Tablo~\ref{tab:maliyet}'teki tutarlar ödenen değil piyasa değeridir. Fiyatlar 3 Aralık 2026'da Türkiye ve yurt dışındaki satıcılardan alınmış ve 1~USD $=$ 50,89~TL kuruyla dolara çevrilmiştir. Fiyatı bulunamayan şasi gibi kalemler için benzer ürünlerden tahmini aralık verilmiştir.
+Robot prototipinin tahmini donanım maliyeti Tablo~\ref{tab:maliyet}'te verilmiştir. Fiyatlar Aralık 2026 piyasa fiyatlarıdır, bulunamayan kalemler için benzer ürünlerden aralık verilmiştir. Telefon oyuncunun kendisine ait olduğundan maliyete katılmamıştır.
 
 \begin{table}[H]
 \centering
@@ -562,21 +578,19 @@ Projenin maliyeti donanım ve iş gücü olarak iki kalemde değerlendirilmişti
 \toprule
 \textbf{Grup} & \textbf{İçerik} & \textbf{Tutar (USD)} \\
 \midrule
-İşlem birimi & Jetson Nano 4~GB, Wi-Fi kartı, bellek kartı, güç adaptörü & 335 -- 470 \\
-360° kamera & Ricoh Theta S (üretimden kalktı, ikinci el) & 97 -- 120 \\
-Denetim ve sürücü & Arduino Uno, Pololu VNH5019, röle, buzzer, LED, kablolar & 88 -- 103 \\
+İşlem birimi & Jetson Nano, Wi-Fi kartı, bellek kartı, adaptör & 335 -- 470 \\
+360° kamera & Ricoh Theta S & 97 -- 120 \\
+Denetim ve sürücü & Arduino Uno, motor sürücü, röle, LED, buzzer & 88 -- 103 \\
 Tahrik ve gövde & 4 motor, şasi, tekerlekler & 155 -- 255 \\
-Enerji & 4S LiPo batarya, şarj cihazı & 123 \\
-İşaretler & 1--2~kg mat PLA (4--6 kule) & 12 -- 25 \\
+Enerji & LiPo batarya ve şarj cihazı & 123 \\
+İşaretler & 3B baskı malzemesi & 12 -- 25 \\
 \midrule
 \textbf{Toplam} & & \textbf{810 -- 1.096} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Telefon oyuncunun kendisine ait olduğundan maliyete katılmamıştır. Doğrulama için kullanılan derinlik kamerası (yaklaşık 490~USD) da ürünün parçası değildir. Derinliğin yazılımla kestirilmesi bu tür bir sensörün maliyetini ortadan kaldırmaktadır. İş gücü için iki kişinin üç ay boyunca yarı zamanlı çalıştığı varsayılmış ve yeni mezun yazılım mühendislerinin aylık net maaşı (yaklaşık 790--1.180~USD) esas alınmıştır. Buna göre iş gücü maliyeti yaklaşık 2.400--3.500~USD'dir.
-
-Prototipin maliyetinin büyük kısmı genel amaçlı geliştirme kartlarından ve 360° kameradan gelmektedir. Ürünleşme durumunda bu parçalar özel bir kart ve tümleşik bir kamera modülüyle değiştirilerek maliyet önemli ölçüde düşürülebilir. Benzer bir ticari ürün olan Mario Kart Live yaklaşık 100~USD'ye satılmaktadır \cite{mariokartlive2020}. Proje bu aşamada bir gelir hedeflemese de bu karşılaştırma, düşük maliyetli bir sürümün pazarda yer bulabileceğini göstermektedir.
+İki kişinin üç ay yarı zamanlı çalışması yeni mezun mühendis maaşlarıyla yaklaşık 2.400--3.500~USD iş gücüne karşılık gelir. Maliyetin büyük kısmı geliştirme kartı ve 360° kameradan gelir. Ürünleşirse bunların yerine özel bir kart ve tümleşik bir kamera kullanılarak maliyet, yaklaşık 100~USD'ye satılan Mario Kart Live'a \cite{mariokartlive2020} yaklaştırılabilir.
 
 % =====================================================================
 %   BÖLÜM-3: SİSTEM TASARIMI
@@ -584,192 +598,78 @@ Prototipin maliyetinin büyük kısmı genel amaçlı geliştirme kartlarından 
 \newpage
 \section{Sistem Tasarımı / System Design}
 \label{sec:tasarim}
-Bu bölümde önce sistemin genel yapısı ve önerilen konum belirleme yöntemi blok şemalarla anlatılmıştır. Ardından kullanılan donanım, işaretler ve robottan toplanan kayıtlar tanıtılmış, en sonda sistemdeki her adımda kullanılan yöntemler açıklanmıştır.
+Bu bölümde önce sistemin genel yapısı anlatılmış, ardından kullanılan veri ve modeller tanıtılmış, en sonda her adımda kullanılan yöntemler gerçek kayıtlardan örneklerle açıklanmıştır.
 
 \subsection{Sistemin Genel Görünümü ve Önerilen Metot / Overview of the System and Proposed Method}
 \label{subsec:onerilen_metot}
-Önerilen sistem üç katmandan oluşur (Şekil~\ref{fig:genel_mimari}). Robot katmanında Jetson Nano, kameranın görüntüsünden bulanık kareleri eler, sıkıştırılmamış karede işaretleri bulur ve görüntüyü donanımsal H.264 kodlayıcıyla telefona gönderir \cite{wiegand2003h264}. İşleme katmanında 360° görüntü küp yüzlerine ayrılır. Bu yüzlerden yön değişimi, zemin görüntüsünden ilerleme, Depth Anything V2 (DAv2) ile tek kameradan derinlik ve yer tanıma için öznitelikler çıkarılır. Bu ölçümler işaretlerden gelen mutlak konumlarla bir poz grafında birleştirilir. Oyun katmanında ise bulunan konum ve derinlik haritası kullanılarak sanal nesneler görüntünün üstüne çizilir ve oyuncunun komutları robota gönderilir.
+Sistem iki parçadan oluşur (Şekil~\ref{fig:genel_mimari}). Robot, 360° görüntüyü telefona gönderir ve görüntüdeki işaretleri bulur. Telefon bu görüntüden robotun konumunu ve odanın derinliğini çıkarır, sanal nesneleri görüntünün üstüne çizer ve oyuncunun komutlarını robota yollar.
+
+Konum iki tür ölçümün birleşimiyle bulunur. Robot bir işareti gördüğünde işaretin bilinen yerinden mutlak konum elde edilir. İşaretler arasında ise ardışık karelerden yön ve ilerleme ölçülerek konum güncellenir. Bu göreli ölçümler zamanla küçük hatalar biriktirir, ancak robot bir sonraki işareti gördüğünde hata sıfırlanır. Tek kameradan kestirilen derinlik ise engelleri bulmak ve sanal nesnelerin gerçek eşyaların arkasında kalmasını sağlamak için kullanılır.
 
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[
-  box/.style={draw, rounded corners=2pt, fill=white, minimum height=0.95cm, text width=2.45cm, align=center, font=\scriptsize},
-  grp/.style={draw, dashed, rounded corners=3pt, inner sep=5pt},
-  etk/.style={font=\scriptsize\itshape, anchor=south west, inner sep=1pt},
-  ok/.style={font=\tiny, fill=white, inner sep=1pt},
-  >={Stealth[length=1.8mm]}]
-% Robot katmanı
-\node[box] (cam) at (0,0) {\textbf{Ricoh Theta S}\\1280$\times$720\\15 kare/sn};
-\node[box] (bul) at (3.1,0) {\textbf{Bulanıklık kapısı}\\Tenengrad};
-\node[box] (enc) at (6.2,0) {\textbf{H.264 kodlayıcı}\\$\approx$4~Mbit/sn};
-\node[box] (aru) at (3.1,-1.4) {\textbf{ArUco tespiti}\\ham kare, IPPE};
-\node[box] (ard) at (11.9,0) {\textbf{Arduino Uno}\\motor, LED, buzzer};
-% İşleme katmanı
-\node[box] (kup) at (0,-4.9) {\textbf{Küp izdüşümü}\\4 yüz, 256$\times$256};
-\node[box] (xf) at (3.6,-3.5) {\textbf{XFeat eşleme}\\yön değişimi};
-\node[box] (bev) at (3.6,-4.6) {\textbf{Zemin kuşbakışı}\\ilerleme};
-\node[box] (dino) at (3.6,-5.7) {\textbf{DINOv2-GeM}\\yer tanıma};
-\node[box] (dav) at (3.6,-6.8) {\textbf{Derinlik}\\Depth Anything\\V2, 252$\times$252};
-\node[box] (poz) at (7.4,-4.05) {\textbf{SE(2) poz grafı}\\robot konumu};
-\node[box] (har) at (7.4,-6.8) {\textbf{Engel haritası}\\metrik derinlik, 2B ızgara};
-% Oyun katmanı
-\node[box] (ar) at (11.9,-4.05) {\textbf{AR çizimi}\\örtme ile};
-\node[box] (kok) at (11.9,-6.8) {\textbf{Kokpit ve}\\\textbf{oyun mantığı}};
-% Gruplar
+  box/.style={draw, rounded corners=3pt, fill=white, minimum height=1.25cm, text width=3.4cm, align=center, font=\small},
+  grp/.style={draw, dashed, rounded corners=4pt, inner sep=7pt},
+  >={Stealth[length=2mm]}]
+\node[box] (cam) at (0,0) {\textbf{360° kamera}\\1280$\times$720, 15 kare/sn};
+\node[box] (rob) at (0,-2) {\textbf{Robot bilgisayarı}\\işaret tespiti, görüntü kodlama};
+\node[box] (kon) at (5.6,0) {\textbf{Konum}\\işaret ve görsel odometri};
+\node[box] (der) at (5.6,-2) {\textbf{Derinlik}\\engel haritası};
+\node[box] (ar) at (10.8,-1) {\textbf{AR görüntüsü}\\oyuncunun ekranı};
 \begin{scope}[on background layer]
-\node[grp, fit=(cam)(enc)(aru)(ard)] (gR) {};
-\node[grp, fit=(kup)(xf)(dav)(poz)(har)] (gI) {};
-\node[grp, fit=(ar)(kok)] (gO) {};
+\node[grp, fit=(cam)(rob), label={[font=\scriptsize\itshape]above:Robot}] {};
+\node[grp, fit=(kon)(der), label={[font=\scriptsize\itshape]above:Telefon}] {};
 \end{scope}
-\node[etk] at ([yshift=1pt]gR.north west) {Robot katmanı (Jetson Nano, 5~W)};
-\node[etk, anchor=north west] at ([yshift=-1pt]gI.south west) {İşleme katmanı (telefon, şu an geliştirme bilgisayarı)};
-\node[etk, anchor=north west] at ([yshift=-1pt]gO.south west) {Oyun katmanı (Unity 6.3)};
-% Oklar
-\draw[->] (cam) -- (bul);
-\draw[->] (bul) -- (enc);
-\draw[->] (bul) -- (aru);
-\draw[->] (enc.south) -- ++(0,-2.1) -| node[ok, pos=0.25]{Wi-Fi, H.264} (kup.north);
-\foreach \h in {xf,bev,dino,dav} \draw[->] (kup.east) -- ++(0.3,0) |- (\h.west);
-\draw[->] (xf.east) -- ++(0.4,0) |- ([yshift=0.2cm]poz.west);
-\draw[->] (bev.east) -- ++(0.4,0) |- ([yshift=-0.2cm]poz.west);
-\draw[->] (dino.east) -- ++(0.65,0) |- ([yshift=-0.35cm]poz.west);
-\draw[->] (dav) -- (har);
-\draw[->] (aru.east) -| node[ok, pos=0.25]{işaret pozları} (poz.north);
-\draw[->] (poz) -- (har);
-\draw[->] (poz) -- node[ok, above]{konum} (ar);
-\draw[->] (har) -- node[ok, above]{harita} (kok);
-\draw[->] (har.north east) -- node[ok, sloped, above]{derinlik} (ar.south west);
-\draw[->] (kok.east) -- ++(0.35,0) |- node[ok, pos=0.12, rotate=90]{sürüş komutu (UDP)} (ard.east);
+\draw[->] (cam) -- (rob);
+\draw[->] (rob.east) -- node[above, font=\scriptsize]{Wi-Fi} ++(1.3,0) |- (kon.west);
+\draw[->] (rob.east) -- ++(1.3,0) |- (der.west);
+\draw[->] (kon.east) -- ++(0.6,0) |- (ar.west);
+\draw[->] (der.east) -- ++(0.6,0) |- (ar.west);
+\draw[->] (ar.south) -- ++(0,-1.3) -| node[below, pos=0.25, font=\scriptsize]{sürüş komutları} (rob.south);
 \end{tikzpicture}
-\caption{Önerilen sistemin katmanları ve veri akışı.}
+\caption{Sistemin genel yapısı.}
 \label{fig:genel_mimari}
-\end{figure}
-
-Konum belirleme hattının ayrıntısı Şekil~\ref{fig:konum_hatti}'de gösterilmiştir. Robotun konumu yerdeki düzlemde $(x, z, \psi)$ olarak, yani iki konum ve bir yön açısıyla tutulur. Kamera görüntüsünden gelen yön ve ilerleme ölçümleri robotun bir önceki kareye göre hareketini verir. Bu göreli ölçümler zamanla küçük hatalar biriktirir. Robot bir işareti gördüğünde işaretin bilinen yerinden mutlak bir konum elde edilir ve biriken hata düzeltilir. Robot daha önce geçtiği bir yeri tanıdığında ise yer tanıma ölçümü ek bir düzeltme sağlar. İşaretler her an en az biri görünecek şekilde yerleştirildiği için göreli ölçümlerin hata biriktirdiği süre kısa kalır. Odanın 2B engel haritası bu konum ve derinlik kestirimi kullanılarak bir yan ürün olarak çıkar.
-
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[
-  box/.style={draw, rounded corners=2pt, fill=black!4, minimum height=0.9cm, text width=3.05cm, align=center, font=\scriptsize},
-  boyut/.style={font=\tiny, right, inner sep=2pt},
-  >={Stealth[length=1.8mm]}]
-\node[box, fill=white, text width=6cm] (kare) at (5.25,0) {360° kare (çift balık gözü, 1280$\times$720)};
-\node[box, text width=6cm] (kup) at (5.25,-1.4) {Küp izdüşümü (kalibre balık gözü modeli, 90° görüş)};
-% Dallar
-\node[box] (a1) at (0,-3) {XFeat ile ardışık kare eşleme};
-\node[box] (a2) at (0,-4.3) {1B RANSAC ve dairesel ortanca};
-\node[box] (b1) at (3.5,-3) {Düz zemin maskesi (DAv2) ve zemin homografisi};
-\node[box] (b2) at (3.5,-4.3) {Kuşbakışı zeminde Lucas-Kanade akışı};
-\node[box] (c1) at (7,-3) {ArUco tespiti (robot katmanında, ham kare)};
-\node[box] (c2) at (7,-4.3) {IPPE ile işaret pozu};
-\node[box] (d1) at (10.5,-3) {DINOv2 öznitelikleri ve GeM havuzlama};
-\node[box] (d2) at (10.5,-4.3) {Anahtar karelerle benzerlik ve doğrulama};
-\node[box, fill=white, text width=6cm] (graf) at (5.25,-6.1) {SE(2) poz grafı (Huber kaybı)};
-\node[box, fill=white, text width=6cm] (cikis) at (5.25,-7.5) {Robot pozu $(x, z, \psi)$ $\rightarrow$ AR çizimi ve 2B harita};
-\draw[->] (kare) -- node[boyut]{1280$\times$720$\times$3} (kup);
-\foreach \d in {a1,b1,d1} \draw[->] (kup.south) -- ++(0,-0.3) -| (\d.north);
-\draw[->] (a1) -- node[boyut]{eşleşmeler} (a2);
-\draw[->] (b1) -- node[boyut]{230$\times$230, 1~cm/piksel} (b2);
-\draw[->] (c1) -- node[boyut]{4 köşe} (c2);
-\draw[->] (d1) -- node[boyut]{384 boyut} (d2);
-\draw[->] (a2.south) -- node[boyut]{$\Delta\psi$} ++(0,-0.5) -| ([xshift=-2.2cm]graf.north);
-\draw[->] (b2.south) -- node[boyut]{$\Delta x, \Delta z$} ++(0,-0.5) -| ([xshift=-0.8cm]graf.north);
-\draw[->] (c2.south) -- node[boyut]{mutlak poz} ++(0,-0.5) -| ([xshift=0.8cm]graf.north);
-\draw[->] (d2.south) -- node[boyut]{döngü adayı} ++(0,-0.5) -| ([xshift=2.2cm]graf.north);
-\draw[->] (graf) -- (cikis);
-\end{tikzpicture}
-\caption{Konum belirleme hattının ayrıntısı ve her adımdaki veri boyutları.}
-\label{fig:konum_hatti}
 \end{figure}
 
 \subsection{Materyal ve Veri Kümesi / Material and Dataset}
 \label{subsec:materyal_veri}
-Bu bölümde kullanılan donanım ve işaretler, hazır modeller ve robottan toplanan kayıtlar tanıtılmıştır.
+Bu bölümde kullanılan kamera ve işaretler, hazır modeller ve robottan toplanan kayıtlar tanıtılmıştır.
 
-\paragraph{Donanım ve işaretler.}
-Robotun parçaları Tablo~\ref{tab:donanim}'te verilmiştir. Ricoh Theta S, USB üzerinden 1280$\times$720 çözünürlükte ve 15 kare/sn hızında iki balık gözü görüntüyü yan yana verir. Kameranın merceği yerden yaklaşık 18~cm yüksektedir. Bu değer ilk net işaret gözleminden kendiliğinden ayarlanır. Şu an işaret olarak 18$\times$18~cm boyutunda, ArUco 4$\times$4 sözlüğünden düz kâğıt işaretler kullanılmaktadır. Bu işaretlerin numarası 2,5--2,8~m'ye kadar okunabilmekte, hassas konum ise yaklaşık 1,8~m'ye kadar alınabilmektedir. Oyunda kullanılacak işaretler ise Şekil~\ref{fig:isaret_kulesi}'deki gibi dört yüzlü, mat PLA ile basılan küçük kulelerdir. Kulenin her yüzünde bir işaret bulunduğu için robot kuleyi hangi yönden görürse görsün en az bir yüzü okuyabilir.
-
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[>={Stealth[length=1.6mm]}, font=\scriptsize]
-% Önden görünüş
-\draw[thick] (0,0) -- (2.4,0) -- (2.1,3.6) -- (0.3,3.6) -- cycle;
-\draw (0.15,3.6) rectangle (2.25,3.78);
-\fill[black] (0.55,1.2) rectangle (1.85,2.5);
-\fill[white] (0.75,1.4) rectangle (1.05,1.7);
-\fill[white] (1.35,1.4) rectangle (1.65,1.7);
-\fill[white] (1.05,1.95) rectangle (1.35,2.25);
-\fill[white] (0.75,2.0) rectangle (0.95,2.25);
-\draw[<->] (0,-0.3) -- node[below]{12~cm} (2.4,-0.3);
-\draw[<->] (2.8,0) -- node[right]{18~cm} (2.8,3.6);
-\draw[<->] (-0.35,1.2) -- node[left, align=right]{okuma\\bandı} (-0.35,2.5);
-\node[below] at (1.2,-0.8) {Önden görünüş};
-% Üstten görünüş
-\begin{scope}[xshift=5.2cm, yshift=0.9cm]
-\draw[thick] (0,0) rectangle (2,2);
-\draw (0.25,0.25) rectangle (1.75,1.75);
-\foreach \a/\l in {0/1,90/2,180/3,270/4} {
-  \node at ($(1,1)+(\a:1.25)$) {\l};
-}
-\node[below] at (1,-0.7) {Üstten görünüş (dört yüz)};
-\end{scope}
-\end{tikzpicture}
-\caption{Oyunda kullanılacak işaret kulesinin önerilen tasarımı.}
-\label{fig:isaret_kulesi}
-\end{figure}
+\paragraph{Kamera ve işaretler.}
+Ricoh Theta S, USB üzerinden 1280$\times$720 çözünürlükte ve 15 kare/sn hızında iki balık gözü görüntüyü yan yana verir. Kameranın merceği yerden yaklaşık 18~cm yüksektedir. Şu an 18$\times$18~cm boyutunda ArUco işaretleri kullanılmaktadır. Bu işaretlerin numarası 2,5~m'ye kadar okunabilmekte, hassas konum ise yaklaşık 1,8~m'ye kadar alınabilmektedir. Oyunda bunların yerine her yüzünde bir işaret bulunan dört yüzlü, 3B baskı küçük kuleler kullanılacaktır. Böylece robot kuleyi hangi yönden görürse görsün en az bir yüzü okuyabilir.
 
 \paragraph{Hazır modeller.}
-Projede kullanılan öğrenme tabanlı modeller yeniden eğitilmemiş, yayımlanan ağırlıklarıyla kullanılmıştır (Tablo~\ref{tab:modeller}). Bu modellerin geniş ve çeşitli verilerle eğitilmiş olması, ev içinde ek veri toplamadan çalışmalarını sağlamaktadır.
+Kullanılan öğrenme tabanlı modeller yeniden eğitilmemiş, yayımlanan ağırlıklarıyla kullanılmıştır (Tablo~\ref{tab:modeller}). Geniş verilerle eğitildikleri için ev içinde ek veri toplamadan çalışabilmektedirler.
 
 \begin{table}[H]
 \centering
-\caption{Kullanılan hazır modeller ve eğitildikleri veriler.}
+\caption{Kullanılan hazır modeller.}
 \label{tab:modeller}
 \small
-\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}X}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{3cm} >{\raggedright\arraybackslash}p{1.8cm} >{\raggedright\arraybackslash}X}
 \toprule
 \textbf{Model} & \textbf{Görev} & \textbf{Girdi} & \textbf{Eğitim verisi} \\
 \midrule
-Depth Anything V2 Small \cite{yang2024depthanythingv2} & Göreli derinlik & 252$\times$252 & Sentetik veriyle eğitilen öğretmen modelin etiketlediği 62 milyon gerçek görüntü \\
-XFeat \cite{potje2024xfeat} & Nokta tespiti ve eşleme & 256$\times$256 & MegaDepth ve yapay olarak bükülmüş COCO görüntüleri \\
-DINOv2 kodlayıcısı (ViT-S/14) \cite{oquab2024dinov2} & Yer tanıma için öznitelik & 252$\times$252 & 142 milyon görüntülü LVD-142M ile ön eğitim, derinlik modeliyle ortak \\
+Depth Anything V2 Small \cite{yang2024depthanythingv2} & Derinlik kestirimi & 252$\times$252 & 62 milyon gerçek görüntü \\
+XFeat \cite{potje2024xfeat} & Nokta eşleme & 256$\times$256 & MegaDepth ve COCO \\
+DINOv2 \cite{oquab2024dinov2} & Yer tanıma & 252$\times$252 & 142 milyon görüntü \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \paragraph{Robot kayıtları.}
-Yöntemleri denemek ve ölçmek için robotla gerçek bir odada kayıtlar toplanmıştır (Tablo~\ref{tab:kayitlar}). Her kayıtta kameranın ham görüntüsü, her karenin zaman damgası, motor komutları, robotun durum bilgisi ve Jetson'da bulunan işaretler birlikte saklanır. Ana kayıtta odada aralarındaki uzaklık 3,26~m olan iki işaret bulunur. İşaretlerin yerleri bilindiği için robotun işareti gördüğü karelerdeki konumu gerçek değer olarak kullanılabilir. Yöntem işaretsiz denenirken ilk birkaç saniyeden sonra işaretler gizlenir ve kestirilen konum bu gerçek değerle karşılaştırılır. Derinlik kayıtlarında ise aynı sahne Theta S ve RealSense D435 ile eş zamanlı çekilmiştir. Kayıtlar açık depoda paylaşılmıştır (Ek~\ref{sec:ekler}).
-
-\begin{table}[H]
-\centering
-\caption{Robottan toplanan kayıtlar.}
-\label{tab:kayitlar}
-\small
-\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.3cm} r r >{\raggedright\arraybackslash}X}
-\toprule
-\textbf{Kayıt} & \textbf{Süre} & \textbf{Kare} & \textbf{İçerik ve kullanım} \\
-\midrule
-Oda, gerçek değerli & 72,3~sn & 1075 & İki işaret, hızlı 360° dönüş dahil serbest sürüş. Konum doğruluğunun ölçümü \\
-Oda, otonom keşif & 118,2~sn & 1761 & Robotun kendi kendine odayı gezdiği sürüş. Harita ve engelden kaçınma \\
-Derinlik karşılaştırması & 7 durak & -- & Theta S ve RealSense D435 eş zamanlı kareleri. Derinlik doğruluğunun ölçümü \\
-\bottomrule
-\end{tabularx}
-\end{table}
+Yöntemleri denemek için robotla gerçek bir odada kayıtlar toplanmıştır. Her kayıtta kameranın ham görüntüsü, zaman damgaları, motor komutları ve bulunan işaretler birlikte saklanır. Ana kayıt (72~sn, 1075 kare) aralarında 3,26~m bulunan iki işaret ve hızlı 360° dönüşler içerir. İşaretlerin yeri bilindiği için robotun işareti gördüğü karelerdeki konumu gerçek değer olarak kullanılır. İkinci kayıt (118~sn, 1761 kare) robotun odayı kendi kendine gezdiği bir sürüştür. Kayıtlar açık depoda paylaşılmıştır (Ek~\ref{sec:ekler}).
 
 \paragraph{Ön işleme.}
-Kameranın iki balık gözü görüntüsü her biri 90° görüş açılı dört sanal iğne deliği kameraya, yani küp yüzlerine yeniden örneklenir \cite{wang2019cubemapslam}. Bunun için her merceğin merkezi ve ölçeği ölçülmüş, ışının mercek ekseniyle yaptığı açı $\theta$ ile görüntü merkezine uzaklığı $r$ arasında $r = f\,\theta$ ilişkisini kuran eşit açılı balık gözü modeli kullanılmıştır. İki merceğin birbirine göre dönmesi ve kameranın robot üzerindeki eğimi de bu modele eklenmiştir. Böylece düz kameralı görüntülerle eğitilmiş modeller bozulmadan kullanılabilir. Görüntünün alt kısmında robotun kendi gövdesi ve antenleri görünür. Bu bölge robot olduğu yerde dönerken yerinden kıpırdamayan pikseller bulunarak kendiliğinden maskelenir. Derinlik modeli maskesiz görüntüde çalıştırılır ve maske derinlikten sonra uygulanır, çünkü maskelenen bölgeyi siyaha boyamak modelin sahte kenarlar görmesine yol açmaktadır. Hızlı dönüşlerde bulanıklaşan kareler bulanıklık kapısıyla elenir. Ana kayıttan bir karenin ham hali ve ön işlemeden sonraki görünümleri Şekil~\ref{fig:ornek_kare}'de verilmiştir.
+İki balık gözü görüntü, eşit açılı balık gözü modeliyle ($r = f\,\theta$) her biri 90° görüş açılı dört küp yüzüne çevrilir (Şekil~\ref{fig:ornek_kare}) \cite{wang2019cubemapslam}. Böylece düz kameralı görüntülerle eğitilmiş modeller bozulmadan kullanılabilir. Görüntünün alt kısmındaki robot gövdesi, robot yerinde dönerken kıpırdamayan pikseller bulunarak kendiliğinden maskelenir. Hızlı dönüşlerde bulanıklaşan kareler Jetson'da bir keskinlik ölçütüyle elenir.
 
-\begin{figure}[tb]
+\begin{figure}[H]
 \centering
-\begin{subfigure}[b]{0.62\linewidth}
+\begin{subfigure}[b]{\linewidth}
   \centering
-  \includegraphics[width=\linewidth]{assets/ornek_ham.jpg}
-  \caption{Ham çift balık gözü kare ve bulunan işaretler.}
-\end{subfigure}\hfill
-\begin{subfigure}[b]{0.35\linewidth}
-  \centering
-  \includegraphics[width=\linewidth]{assets/ornek_bev.jpg}
-  \caption{Zemin kuşbakışı (2,3$\times$2,3~m).}
+  \includegraphics[width=0.78\linewidth]{assets/ornek_ham.jpg}
+  \caption{Ham çift balık gözü kare ve bulunan iki işaret.}
 \end{subfigure}
 
 \vspace{6pt}
@@ -778,96 +678,100 @@ Kameranın iki balık gözü görüntüsü her biri 90° görüş açılı dört
   \includegraphics[width=\linewidth]{assets/ornek_kup.jpg}
   \caption{Dört küp yüzü (soldan sağa: sol, ön, sağ, arka).}
 \end{subfigure}
-\caption{Ana kayıttan bir kare ve ön işlemeden sonraki görünümleri. Görüntüdeki kişiler bulanıklaştırılmıştır.}
+\caption{Ana kayıttan bir kare ve küp yüzleri. Görüntüdeki kişiler bulanıklaştırılmıştır.}
 \label{fig:ornek_kare}
 \end{figure}
 
 \subsection{Kullanılan Yöntemler / Methods Used}
 \label{subsec:kullanilan_yontemler}
-Bu bölümde Şekil~\ref{fig:konum_hatti}'deki her adımda kullanılan yöntem, kullanılan parametrelerle birlikte açıklanmıştır. Parametreler Tablo~\ref{tab:parametreler}'de toplu olarak verilmiştir.
+Bu bölümde konum, derinlik ve AR çizimi için kullanılan yöntemler açıklanmıştır. Başlıca parametreler Tablo~\ref{tab:parametreler}'de verilmiştir.
 
-\paragraph{Bulanıklık kapısı.}
-Kızaklı şasi dönerken titreşir ve kamera kareleri bulanıklaşabilir. Bulanık karelerde işaret köşeleri ve görüntü noktaları yanlış bulunur. Bu yüzden her kare için Sobel türevlerinden Tenengrad keskinlik ölçütü hesaplanır \cite{pertuz2013focus}:
+\paragraph{İşaret pozu.}
+İşaretler Jetson'da, sıkıştırılmamış ham görüntüde ArUco ile bulunur \cite{garridojurado2014aruco}. Dört köşeden işaretin kameraya göre pozu, kare işaretler için geliştirilmiş sonsuz küçük düzlem tabanlı poz kestirimi (infinitesimal plane-based pose estimation, IPPE) ile hesaplanır \cite{collins2014ippe}. İşaretin odadaki yeri $T_{o,i}$ bilindiği için robotun pozu
 \begin{equation}
-T = \sum_{(u,v)} \left( G_x(u,v)^2 + G_y(u,v)^2 \right), \qquad G_x^2 + G_y^2 > \tau_T ,
-\label{eq:tenengrad}
-\end{equation}
-burada $G_x$ ve $G_y$ yatay ve dikey Sobel türevleri, $\tau_T$ gürültüyü dışarıda bırakan eşiktir. Ölçüt Jetson'da küçültülmüş görüntüde hesaplanır. Ardışık kareler arasındaki mutlak fark ve motor komutundan sonraki kısa oturma süresiyle birlikte kullanılarak bulanık kareler işaret tespitine ve konum hattına alınmaz.
-
-\paragraph{İşaret tespiti ve işaret pozu.}
-İşaretler Jetson'da, H.264 sıkıştırmasına uğramamış ham görüntüde ArUco yöntemiyle aranır \cite{garridojurado2014aruco}. Görüntü yerel uyarlamalı eşikle ikili hale getirilir, dörtgen adayların iç bitleri okunarak sözlükteki işaret numarası bulunur. Bulunan dört köşeden işaretin kameraya göre pozu, düzlemsel kare işaretler için geliştirilmiş sonsuz küçük düzlem tabanlı poz kestirimi (infinitesimal plane-based pose estimation, IPPE) yöntemiyle hesaplanır \cite{collins2014ippe}. İşaretin haritadaki yeri $T_{h,i}$ biliniyorsa robotun pozu
-\begin{equation}
-T_{h,r} = T_{h,i} \, T_{k,i}^{-1} \, T_{k,r}
+T_{o,r} = T_{o,i} \, T_{k,i}^{-1} \, T_{k,r}
 \label{eq:isaret_poz}
 \end{equation}
-ile bulunur. Burada $T_{k,i}$ işaretin kameraya göre pozu, $T_{k,r}$ ise kameranın robot üzerindeki sabit yeridir. Elde edilen poz yer düzlemine izdüşürülerek $(x, z, \psi)$ biçiminde poz grafına mutlak ölçüm olarak eklenir. Düz bir işarete tam karşıdan bakıldığında poz iki çözüm arasında kararsız kalabilir. Dört yüzlü kulede birden fazla yüz aynı anda göründüğünde bu yüzlerin hepsi tek bir çözümde birleştirilerek bu kararsızlık giderilecektir \cite{terzakis2020sqpnp}.
+ile bulunur. Burada $T_{k,i}$ işaretin kameraya göre pozu, $T_{k,r}$ kameranın robot üzerindeki sabit yeridir. Robotun pozu yerde iki konum ve bir yön açısıyla $(x, z, \psi)$ tutulur.
 
-\paragraph{Yön kestirimi.}
-Ardışık iki karenin küp yüzleri arasında XFeat ile noktalar bulunup eşleştirilir \cite{potje2024xfeat}. Her eşleşme $i$, iki karedeki birim ışın vektörleri $\mathbf{r}_i$ ve $\mathbf{r}'_i$ ile temsil edilir. Robot yerde döndüğü için uzaktaki noktaların yatay açısındaki fark doğrudan yön değişimini verir:
+\paragraph{Yön değişimi.}
+Ardışık iki karenin küp yüzlerinde XFeat ile noktalar bulunup eşleştirilir \cite{potje2024xfeat} (Şekil~\ref{fig:xfeat}). Robot yerde döndüğü için her eşleşmenin yatay açısındaki fark yön değişimini verir:
 \begin{equation}
-\Delta\psi_i = \operatorname{atan2}\!\left(r'_{i,x}, r'_{i,z}\right) - \operatorname{atan2}\!\left(r_{i,x}, r_{i,z}\right).
+\Delta\psi_i = \operatorname{atan2}\!\left(r'_{i,x}, r'_{i,z}\right) - \operatorname{atan2}\!\left(r_{i,x}, r_{i,z}\right),
 \label{eq:yaw}
 \end{equation}
-Yanlış eşleşmelerin etkisini azaltmak için tek eşleşmeden aday açı üreten bir boyutlu rastgele örnek uzlaşısı (random sample consensus, RANSAC) kullanılır \cite{fischler1981ransac}. En çok eşleşmenin uyduğu aday seçildikten sonra uyumlu eşleşmelerin dairesel ortancası yön değişimi $\Delta\psi$ olarak alınır. 360° görüntüde noktalar robotun her yanından geldiği için robot yerinde hızlı döndüğünde bile yeterli eşleşme bulunur.
+burada $\mathbf{r}_i$ ve $\mathbf{r}'_i$ eşleşen noktanın iki karedeki birim ışınlarıdır. Yanlış eşleşmeler elendikten sonra kalan açıların ortancası $\Delta\psi$ olarak alınır. 360° görüntüde noktalar robotun her yanından geldiği için robot yerinde hızlı dönerken bile yeterli eşleşme bulunur.
 
-\paragraph{Zemin görüntüsünden ilerleme.}
-Robotta tekerlek sayacı olmadığından gidilen yol zemin görüntüsünden ölçülür \cite{lee2022palettevo,scaramuzza2008appearance}. Kamera yüksekliği $h$ ve zeminin birim normali $\mathbf{n}$ bilindiğinde, zemine düşen bir ışın $\mathbf{r}$ için zemin noktası
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\linewidth]{assets/ornek_xfeat.jpg}
+\caption{Robot dönerken art arda iki karenin ön yüzlerinde XFeat eşleşmeleri (915 eşleşmenin 679'u uyumlu, 70'i gösterilmiştir).}
+\label{fig:xfeat}
+\end{figure}
+
+\paragraph{İlerleme.}
+Robotta tekerlek sayacı olmadığından gidilen yol zemin görüntüsünden ölçülür \cite{lee2022palettevo}. Kamera yüksekliği $h$ bilindiğinde zemine düşen bir $\mathbf{r}$ ışınının zemindeki noktası
 \begin{equation}
-\mathbf{p} = \frac{h}{-\,\mathbf{n}^{\top}\mathbf{r}} \, \mathbf{r}
+\mathbf{p} = \frac{h}{-r_y} \, \mathbf{r}
 \label{eq:zemin}
 \end{equation}
-olarak bulunur. Bu ters perspektif izdüşümle \cite{mallot1991ipm} robotun çevresindeki zemin, her pikseli 1~cm olan 230$\times$230 boyutlu bir kuşbakışı görüntüye dönüştürülür. Hangi piksellerin düz zemin olduğu derinlik modelinden alınan maskeyle belirlenir, böylece eşyalar ilerleme ölçümünü bozmaz. İki kare arasındaki dönüş, yön kestiriminden gelen $\Delta\psi$ ile kuşbakışı görüntüden çıkarılır. Kalan kayma piramidal Lucas-Kanade optik akışıyla ölçülür \cite{lucas1981iterative} ve akış vektörlerinin ortancası metre cinsinden ilerlemeyi $(\Delta x, \Delta z)$ verir. Ölçek doğrudan kamera yüksekliğinden geldiği için tek kameralı yöntemlerde görülen ölçek kayması oluşmaz.
+olarak bulunur. Robotun çevresindeki zemin bu şekilde her pikseli 1~cm olan bir kuşbakışı görüntüye çevrilir. Dönüş etkisi $\Delta\psi$ ile çıkarıldıktan sonra iki kuşbakışı görüntü arasındaki kayma Lucas-Kanade optik akışıyla ölçülür \cite{lucas1981iterative}. Ölçek doğrudan kamera yüksekliğinden geldiği için metre cinsinden ilerleme elde edilir.
 
-\paragraph{Yer tanıma.}
-Robot daha önce geçtiği bir yere geldiğinde bunu fark etmek için her anahtar kareden kompakt bir parmak izi çıkarılır. Derinlik modelinin içindeki DINOv2 kodlayıcısının yama öznitelikleri \cite{oquab2024dinov2}, genelleştirilmiş ortalama (generalized mean, GeM) havuzlamayla tek bir vektöre indirgenir \cite{radenovic2019gem}:
+\paragraph{Konumların birleştirilmesi.}
+Görsel odometriden gelen göreli ölçümler ve işaretlerden gelen mutlak ölçümler bir poz grafında birleştirilir \cite{grisetti2010tutorial}:
 \begin{equation}
-f_c = \left( \frac{1}{|\Omega|} \sum_{j \in \Omega} \max(x_{j,c}, 0)^{p} \right)^{1/p}, \qquad p = 3 ,
-\label{eq:gem}
-\end{equation}
-burada $x_{j,c}$, $j$. yamanın $c$. öznitelik kanalıdır. Dört yüzün vektörlerinin ortalaması alınıp birim uzunluğa getirilerek 384 boyutlu bir 360° parmak izi elde edilir. Bu yaklaşım, yeniden eğitim gerektirmeyen DINOv2 tabanlı yer tanıma çalışmalarıyla uyumludur \cite{keetha2024anyloc}. Parmak izi derinlik modeliyle aynı geçişte çıktığından ek bir hesap gerektirmez. Kosinüs benzerliği yüksek olan eski anahtar kareler aday olarak alınır ve XFeat eşleşmeleriyle doğrulanmadan poz grafına eklenmez.
-
-\paragraph{Poz grafı.}
-Robotun pozları bir grafın düğümleri, ölçümler ise kenarlarıdır \cite{grisetti2010tutorial}. Ardışık kareler arasındaki yön ve ilerleme ölçümleri göreli kenar, işaret ölçümleri mutlak (tekli) kenar, yer tanıma eşleşmeleri ise döngü kenarı olarak eklenir. En iyi pozlar
-\begin{equation}
-\mathbf{X}^{*} = \arg\min_{\mathbf{X}} \sum_{(i,j)} \rho\!\left( \mathbf{e}_{ij}^{\top} \, \boldsymbol{\Omega}_{ij} \, \mathbf{e}_{ij} \right)
+\mathbf{X}^{*} = \arg\min_{\mathbf{X}} \sum_{(i,j)} \rho\!\left( \mathbf{e}_{ij}^{\top} \, \boldsymbol{\Omega}_{ij} \, \mathbf{e}_{ij} \right),
 \label{eq:pozgrafi}
 \end{equation}
-problemi çözülerek bulunur. Burada $\mathbf{e}_{ij}$ iki poz arasındaki ölçülen ve kestirilen göreli hareketin farkı, $\boldsymbol{\Omega}_{ij}$ ölçümün güvenini gösteren bilgi matrisi, $\rho$ ise aykırı ölçümlerin etkisini sınırlayan Huber kaybıdır. Hatalı döngü kenarlarına karşı daha güçlü sağlam çekirdekler \cite{agarwal2013dcs,yang2020gnc} de değerlendirilmektedir. Oyun sırasında konumun ekranda sıçramaması için düzeltmeler AR katmanına yumuşatılarak aktarılır.
+burada $\mathbf{e}_{ij}$ ölçülen ve kestirilen hareket arasındaki fark, $\boldsymbol{\Omega}_{ij}$ ölçümün güveni, $\rho$ ise aykırı ölçümlerin etkisini sınırlayan Huber kaybıdır. Robot daha önce geçtiği bir yere geldiğinde bu, DINOv2 özniteliklerinden \cite{oquab2024dinov2} genelleştirilmiş ortalama (generalized mean, GeM) havuzlamayla \cite{radenovic2019gem} çıkarılan 360° parmak izleriyle tanınır ve grafa ek bir kısıt olarak eklenir.
 
 \paragraph{Derinlik ve engel haritası.}
-Depth Anything V2 her küp yüzü için göreli bir derinlik haritası üretir \cite{yang2024depthanythingv2}. Bu çıktı ölçeksizdir. Zemin piksellerinin gerçek uzaklığı Denklem~\eqref{eq:zemin}'den bilindiği için derinlik bu piksellerle metre ölçeğine getirilir. Metrik derinlikten elde edilen engel noktaları, hücresi 5~cm olan 2B bir ızgaraya işlenir. Her hücrede dolu ve boş gözlemler birikimli bir puanla tutulur \cite{elfes1989occupancy,thrun2005probabilistic}. Böylece tek bir karedeki hatalı derinlik kalıcı bir engel bırakmaz. Harita iki yükseklik katmanından oluşur. Birinci katman duvar ve eşya gibi yüksek engelleri, ikinci katman ise yerdeki kablo ve ince profiller gibi alçak engelleri tutar. Robotun yakın çevresindeki engeller 72 açısal dilimli bir kutupsal histograma aktarılır ve vektör alan histogramı (vector field histogram, VFH+) yöntemiyle güvenli sürüş yönü seçilir \cite{ulrich1998vfhplus}. Otonom keşifte robot, bilinen boş alan ile henüz görülmemiş alan arasındaki sınıra yönlendirilir \cite{yamauchi1997frontier}.
+Depth Anything V2 her küp yüzü için göreli bir derinlik haritası üretir (Şekil~\ref{fig:derinlik}a). Zemin piksellerinin gerçek uzaklığı Denklem~\eqref{eq:zemin}'den bilindiği için bu çıktı metreye çevrilir. Yerden yüksekteki noktalar engel olarak, zemin noktaları boş alan olarak 5~cm'lik bir ızgaraya işlenir \cite{elfes1989occupancy}. Tek bir 360° kareden elde edilen yerel harita Şekil~\ref{fig:derinlik}b'de görülmektedir. Robotun yakın çevresindeki engellere göre güvenli sürüş yönü vektör alan histogramı (vector field histogram, VFH+) yöntemiyle seçilir \cite{ulrich1998vfhplus}.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.62\linewidth}
+  \centering
+  \includegraphics[height=4.6cm]{assets/ornek_derinlik.jpg}
+  \caption{Ön yüz ve kestirilen derinlik (açık renk yakın).}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.36\linewidth}
+  \centering
+  \includegraphics[height=4.6cm]{assets/ornek_harita.png}
+  \caption{Yerel engel haritası (siyah engel, beyaz boş).}
+\end{subfigure}
+\caption{Tek bir 360° kareden derinlik ve yerel engel haritası. Mavi daire robotu, kırmızı kareler aynı karede bulunan işaretleri gösterir.}
+\label{fig:derinlik}
+\end{figure}
 
 \paragraph{AR çizimi.}
-AR nesnelerinin görüntüde kaymasının asıl nedeni, ekrandaki görüntü karesi ile o kare için kullanılan robot pozunun farklı zamanlara ait olmasıdır. Bu yüzden robot her H.264 karesine bir kare numarası ekler ve uygulama ekrana çizdiği karenin numarasıyla aynı karenin pozunu kullanır. Sanal nesneler yalnızca açık ve üstü boş zemine yerleştirilir. Bir sanal nesnenin pikseli, aynı pikseldeki gerçek derinlikten daha uzaktaysa çizilmez ve nesne gerçek eşyanın arkasında kalmış gibi görünür \cite{du2020depthlab}. Düşük çözünürlüklü derinlik haritası, kenarları görüntüdeki gerçek kenarlarla örtüşecek şekilde renk görüntüsü rehberliğinde büyütülür \cite{kopf2007jbu}.
+AR nesnelerinin kaymaması için robot her görüntü karesine bir numara ekler ve telefon ekrana çizdiği karenin numarasıyla aynı karenin pozunu kullanır. Sanal nesneler yalnızca boş zemine konur. Bir sanal nesnenin pikseli aynı pikseldeki gerçek derinlikten uzaktaysa çizilmez, böylece nesne gerçek eşyanın arkasında kalmış gibi görünür \cite{du2020depthlab}.
 
-\paragraph{Oyun tasarımı ilkeleri.}
-Oyun, hayaletli bir ev temasında tasarlanmaktadır. Gerçek oda aydınlık kalır, karanlık ve fener ışığı telefonda yazılımla oluşturulur. Böylece kamera ve işaret tespiti en iyi koşullarda çalışırken oyuncu karanlık bir evde dolaşıyormuş gibi hisseder. Tasarımda oyunun kuralları, bu kuralların oynanış sırasında doğurduğu durumlar ve oyuncuda uyandırdığı duygular ayrı ayrı ele alınmaktadır \cite{hunicke2004mda}. Oyuncunun boş beklememesi, eylemlerine hemen geri bildirim alması ve zorluğun becerisiyle dengede olması hedeflenmektedir \cite{sweetser2005gameflow}. Odayı serbestçe gezme özgürlüğü ve görevleri başarma duygusu oyuncunun içsel motivasyonunu destekleyecek şekilde kurgulanmıştır \cite{ryan2006motivational}. Oyunun değerlendirmesinde kullanılabilirlik için System Usability Scale (SUS) \cite{brooke1996sus}, oyun deneyimi için Game Experience Questionnaire (GEQ) \cite{ijsselsteijn2013geq} anketlerinin kısa sürümleri kullanılacaktır.
+\paragraph{Oyun tasarımı.}
+Oyun hayaletli bir ev temasında tasarlanmaktadır. Gerçek oda aydınlık kalır, karanlık ve fener ışığı telefonda yazılımla oluşturulur. Böylece kamera en iyi koşullarda çalışırken oyuncu karanlık bir evde dolaşıyormuş gibi hisseder. Tasarımda oyunun kuralları, oynanışta doğurduğu durumlar ve oyuncuda uyandırdığı duygular birlikte ele alınmakta \cite{hunicke2004mda}, oyuncunun boş beklememesi ve eylemlerine hemen geri bildirim alması hedeflenmektedir \cite{sweetser2005gameflow}.
 
 \begin{table}[H]
 \centering
-\caption{Sistemde kullanılan başlıca parametreler.}
+\caption{Başlıca parametreler.}
 \label{tab:parametreler}
 \small
-\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X l}
+\begin{tabular}{l l}
 \toprule
 \textbf{Parametre} & \textbf{Değer} \\
 \midrule
 Kamera çözünürlüğü / kare hızı & 1280$\times$720 / 15 kare/sn \\
 Görüntü aktarımı & H.264, yaklaşık 4~Mbit/sn \\
-Kamera yüksekliği & yaklaşık 18~cm (işaretle kendiliğinden ayarlanır) \\
-Küp yüzü sayısı / boyutu / görüş açısı & 4 / 256$\times$256 / 90° \\
+Kamera yüksekliği & yaklaşık 18~cm \\
+Küp yüzleri & 4 yüz, 256$\times$256, 90° \\
 Derinlik modeli girdisi & 252$\times$252 \\
-Derinlik hızı (ön yüz / dört yüz) & 10--15 / 3--4 kare/sn \\
-Kuşbakışı zemin görüntüsü & 230$\times$230 piksel, 1~cm/piksel \\
-İşaret boyutu / sözlük & 18$\times$18~cm / ArUco 4$\times$4 \\
-Yer tanıma vektörü & 384 boyut, GeM ($p = 3$) \\
+Kuşbakışı zemin & 230$\times$230 piksel, 1~cm/piksel \\
+İşaret & 18$\times$18~cm, ArUco 4$\times$4 \\
 Engel haritası hücresi & 5~cm \\
-VFH+ açısal dilim & 72 dilim (5°) \\
 \bottomrule
-\end{tabularx}
+\end{tabular}
 \end{table}
 
-Bu yöntemlerin gerçek kayıtlar üzerindeki doğruluğu, işaretli ve işaretsiz durumların karşılaştırması ve derinlik modelinin RealSense ile karşılaştırması final raporunun Deneysel Sonuçlar bölümünde sunulacaktır.
+Bu yöntemlerin gerçek kayıtlar üzerindeki doğruluğu final raporunun Deneysel Sonuçlar bölümünde sunulacaktır.
 
 % =====================================================================
 %   KAYNAKÇA
