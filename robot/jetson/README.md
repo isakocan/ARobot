@@ -29,7 +29,7 @@ Arayüzü uygulamada (menü › ROBOT); robot tarafında yalnızca JSON API (`/a
 
 Asıl sürüş uygulaması Unity'de (`unity/Assets/_Project/Scenes/RealRobot.unity`): köprünün **UDP 8081** kanalıyla konuşur (50 ms'de bir "istenen durum" paketi, robotu kendisi bulur: `{"t":"bul"}` yayınına köprü cevap verir). Görüntü şimdilik `/goruntu.mjpg`'den.
 
-Yedek olarak tarayıcıda `http://<robot>:8080`: canlı 360° görüntü, vitesli sürüş, kokpit, yan aynalar, ışık/selektör/dörtlü, korna, motor sesi, melodiler. Kısayollar sayfada `?` düğmesinde. Nasıl çalıştığı ve sayıların gerekçesi: `docs/robot-teknik-notlar.md`; sıradaki işler: `docs/robot-yapilacaklar.md`.
+Yedek olarak tarayıcıda `http://<robot>:8080`: canlı 360° görüntü, vitesli sürüş, kokpit, yan aynalar, ışık/selektör/dörtlü, korna, motor sesi, melodiler. Kısayollar sayfada `?` düğmesinde. Nasıl çalıştığı ve sayıların gerekçesi: `docs/robot-teknik-notlar.md`; güncel durum ve sıradaki işler: `docs/guncel-durum.md`.
 
 - `surus_koprusu.py`: Arduino (seri), kamera (GStreamer: JPEG + donanım H.264), web sunucusu.
 - `websoket.py`: küçük WebSocket sunucusu. `/kontrol` sürüş komutları ve durum, `/goruntu-h264` görüntü.

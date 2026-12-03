@@ -1,6 +1,6 @@
 # Robot nasıl çalışıyor: adım adım, örneklerle
 
-Bu belge robotun yazılımını baştan sona, örneklerle anlatır. Kısa özet ve sayı tablosu için: `robot-teknik-notlar.md`. Sıradaki işler: `robot-yapilacaklar.md`.
+Bu belge robotun yazılımını baştan sona, örneklerle anlatır. Kısa özet ve sayı tablosu için: `robot-teknik-notlar.md`. Güncel durum ve sıradaki işler: `guncel-durum.md`.
 
 İçindekiler:
 1. Büyük resim: W'ye bastığında ne oluyor?

@@ -1,0 +1,815 @@
+\documentclass[11pt,a4paper]{article}
+\PassOptionsToPackage{hyphens}{url}
+
+% =====================================================================
+%   PAKETLER (Önce paketler yüklenmelidir)
+% =====================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,left=2.7cm,right=2.7cm,top=2.8cm,bottom=2.8cm,headsep=12pt,headheight=14pt]{geometry}
+\IfFileExists{lmodern.sty}{\usepackage{lmodern}}{}
+\IfFileExists{lmodern.sty}{\usepackage{microtype}}{\usepackage[expansion=false]{microtype}}
+
+\usepackage{etoolbox}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{titling}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{amsmath,amssymb}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise]{cleveref}
+\usepackage{csquotes}
+\usepackage{setspace}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
+\usepackage[numbers,sort&compress]{natbib}
+\setlength{\emergencystretch}{2em}
+
+\usepackage[shorthands=off,turkish,english]{babel}
+
+% =====================================================================
+%   KONTROL BAYRAĞI / CONTROL FLAG
+% =====================================================================
+%   DİL VE DERS BAYRAĞI:
+%     1 = Türkçe kapak / üst bilgi / başlıklar ve BLM3010 -- Bilgisayar Projesi
+%     0 = İngilizce kapak / üst bilgi / başlıklar ve BLM9000 -- Bitirme Çalışması
+%    Aşağıdaki DILBAYRAGI{1} kısmını dersinize göre 0 ya da 1 olarak derse göre seçiniz
+% -------------------------------------------------------------
+\def\DILBAYRAGI{0}
+
+\newtoggle{TURKCE}
+\newtoggle{BLMUC}
+
+\ifnum\DILBAYRAGI=1
+  \toggletrue{TURKCE}
+  \togglefalse{BLMUC}
+  \selectlanguage{turkish}
+\else
+  \togglefalse{TURKCE}
+  \togglefalse{BLMUC}
+  \selectlanguage{english}
+\fi
+
+% --- Dil bayrağına göre İçindekiler / Şekil / Tablo başlıkları ---
+\iftoggle{TURKCE}{
+  \renewcommand{\contentsname}{İçindekiler}
+  \renewcommand{\listfigurename}{Şekiller}
+  \renewcommand{\listtablename}{Tablolar}
+  \renewcommand{\figurename}{Şekil}
+  \renewcommand{\tablename}{Tablo}
+}{
+  \renewcommand{\contentsname}{Contents}
+  \renewcommand{\listfigurename}{List of Figures}
+  \renewcommand{\listtablename}{List of Tables}
+  \renewcommand{\figurename}{Figure}
+  \renewcommand{\tablename}{Table}
+}
+
+% =====================================================================
+%   RENK PALETİ
+% =====================================================================
+\definecolor{anacolor}{RGB}{0,0,0}
+\definecolor{vurgucolor}{RGB}{0,0,0}
+\definecolor{acikgri}{RGB}{245,245,245}
+\definecolor{kodgri}{RGB}{250,250,250}
+\definecolor{cizgi}{RGB}{0,0,0}
+
+% =====================================================================
+%   BAŞLIK BİÇİMLERİ
+% =====================================================================
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{anacolor}}
+  {\thesection}{0.6em}{}
+  [\vspace{-2pt}{\color{cizgi}\titlerule[1.1pt]}]
+
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{anacolor!85!black}}
+  {\thesubsection}{0.6em}{}
+
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\color{vurgucolor}}
+  {\thesubsubsection}{0.6em}{}
+
+\titlespacing*{\section}{0pt}{22pt}{12pt}
+\titlespacing*{\subsection}{0pt}{14pt}{8pt}
+\titlespacing*{\subsubsection}{0pt}{10pt}{6pt}
+
+% =====================================================================
+%   ÜST / ALT BİLGİ (HEADER / FOOTER)
+% =====================================================================
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.6pt}
+\renewcommand{\footrulewidth}{0.3pt}
+\fancyhead[L]{\small\color{gray}\projebasligikisa}
+\fancyhead[R]{\small\color{gray}\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\color{gray}\thepage}
+
+\fancypagestyle{ilksayfa}{
+  \fancyhf{}
+  \fancyfoot[C]{\small\color{gray}\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0.3pt}
+}
+
+% =====================================================================
+%   KOD BLOKLARI (listings)
+% =====================================================================
+\lstdefinestyle{kodstil}{
+  backgroundcolor=\color{kodgri},
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{anacolor}\bfseries,
+  commentstyle=\color{gray}\itshape,
+  stringstyle=\color{vurgucolor},
+  numberstyle=\tiny\color{gray},
+  numbers=left,
+  numbersep=8pt,
+  frame=single,
+  rulecolor=\color{cizgi},
+  framesep=6pt,
+  breaklines=true,
+  showstringspaces=false,
+  tabsize=2,
+  captionpos=b
+}
+\lstset{style=kodstil}
+
+% =====================================================================
+%   BİLGİ KUTUSU
+% =====================================================================
+\newtcolorbox{bilgikutu}[1][]{
+  colback=acikgri, colframe=anacolor,
+  boxrule=0.6pt, arc=2pt, left=8pt, right=8pt, top=6pt, bottom=6pt,
+  fonttitle=\bfseries\color{white}, colbacktitle=anacolor,
+  #1
+}
+
+% =====================================================================
+%   KAPAK SAYFASI METİNLERİ / COVER PAGE TEXT
+% =====================================================================
+\newcommand{\txtUniversite}{\iftoggle{TURKCE}{YILDIZ TEKNİK ÜNİVERSİTESİ}{YILDIZ TECHNICAL UNIVERSITY}}
+\newcommand{\txtFakulte}{\iftoggle{TURKCE}{ELEKTRİK-ELEKTRONİK FAKÜLTESİ}{Faculty of Electrical and Electronics}}
+\newcommand{\txtBolum}{\iftoggle{TURKCE}{Bilgisayar Mühendisliği Bölümü}{Department of Computer Engineering}}
+
+\newcommand{\txtRaporTuru}{%
+  \iftoggle{BLMUC}{%
+    \iftoggle{TURKCE}{BLM3010 -- Bilgisayar Projesi}{BLM3010 -- Computer Project}%
+  }{%
+    \iftoggle{TURKCE}{BLM9000 -- Bitirme Çalışması}{BLM9000 -- Graduation Thesis}%
+  }%
+}
+
+\newcommand{\txtOgrenciNo}{\iftoggle{TURKCE}{Öğrenci No}{Student ID}}
+\newcommand{\txtDanismanEt}{\iftoggle{TURKCE}{Danışman}{Advisor}}
+\newcommand{\txtAyYil}{\iftoggle{TURKCE}{Aralık 2026}{December 2026}}
+
+% =====================================================================
+%   BAŞLIK / YAZAR BİLGİLERİ
+% =====================================================================
+\newcommand{\projebasligikisa}{\txtRaporTuru}
+
+\title{\vspace{-1.2cm}
+  {\color{anacolor}\rule{\linewidth}{1.3pt}}\\[10pt]
+  {\Huge\bfseries\color{anacolor} AUGMENTED REALITY-SUPPORTED\\[4pt] MOBILE ROBOT GAME}\\[6pt]
+  {\color{anacolor}\rule{\linewidth}{1.3pt}}\\[4pt]
+  {\normalsize \txtBolum\ -- \txtRaporTuru}
+}
+
+\author{
+  \large \textbf{İsa Koçan} \\[2pt]
+  \small \txtOgrenciNo: 22011056\\[6pt]
+  \large \textbf{Bilal Efe Uysal} \\[2pt]
+  \small \txtOgrenciNo: 22011031\\[10pt]
+  \large \textbf{\txtDanismanEt:} Dr. Öğr. Üyesi Furkan Çakmak \\[14pt]
+  \normalsize \txtUniversite \\
+  \normalsize \txtFakulte\ -- \txtBolum
+}
+
+\date{\normalsize \txtAyYil}
+
+% =====================================================================
+%   BELGE BAŞLANGICI
+% =====================================================================
+
+% Başlıklar sayfa sonunda yalnız kalmasın: yeterli yer yoksa yeni sayfada başlasın
+\usepackage{needspace}
+\pretocmd{\subsection}{\Needspace{12\baselineskip}}{}{}
+\pretocmd{\subsubsection}{\Needspace{16\baselineskip}}{}{}
+\pretocmd{\paragraph}{\Needspace{6\baselineskip}}{}{}
+
+\begin{document}
+
+\pagenumbering{gobble}
+
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+\vspace*{0cm}
+
+\includegraphics[width=3.5cm]{assets/logo.png}\\[0.8cm]
+
+{\large \txtUniversite}\\[2pt]
+{\large \txtFakulte}\\[2pt]
+{\large \txtBolum}\\[1.2cm]
+
+{\color{anacolor}\rule{0.85\linewidth}{1.4pt}}\\[14pt]
+{\LARGE\bfseries\color{anacolor} AUGMENTED REALITY-SUPPORTED\\[4pt] MOBILE ROBOT GAME}\\[14pt]
+{\color{anacolor}\rule{0.85\linewidth}{1.4pt}}\\[1.1cm]
+
+{\Large \txtRaporTuru}\\[1.2cm]
+
+\begin{tabular}{c}
+\large \textbf{Bilal Efe Uysal} \\
+\small \txtOgrenciNo: 22011031 \\[6pt]
+\large \textbf{İsa Koçan} \\
+\small \txtOgrenciNo: 22011056
+\end{tabular}\\[1cm]
+
+\begin{tabular}{c}
+\large \textbf{\txtDanismanEt} \\
+Asst. Prof. Dr. Furkan Çakmak
+\end{tabular}
+
+\vfill
+
+{\normalsize \txtAyYil}\\[0.4cm]
+
+\end{center}
+\end{titlepage}
+
+\pagenumbering{roman}
+\setcounter{page}{2}
+
+% ---------------- ÖNSÖZ ----------------
+\section*{Preface}
+\addcontentsline{toc}{section}{Preface}
+Fields such as artificial intelligence, image processing and augmented reality are entering our daily lives rapidly, and systems that combine the physical and digital worlds attract great interest both scientifically and as entertainment. This work grew out of the idea of a game in which a physical robot is driven from a phone and the environment it sees is enriched with virtual objects. Our aim was to build a system from end to end, from hardware to software and from video streaming to finding the robot's position, and to turn it into an experience that anyone can play easily. The work brings together very different areas such as artificial intelligence and image processing, embedded systems, communication and game development in a single system.
+
+We learned new things in many areas during the work. While working on the mechanical and electronic structure of the robot, we met the limits of hardware in the real world. We gained experience in low-latency video streaming, wireless communication and safe driving. The studies we read on artificial intelligence and image processing, localization and game development gave us new perspectives. Beyond that, as a team we learned to divide the work, to combine different ideas and to move toward a common goal.
+
+We sincerely thank our advisor, Asst. Prof. Dr. Furkan Çakmak, who guided us throughout this process. Our advisor's contribution was decisive in building the robot. He provided all the parts, guided us with his knowledge and experience during assembly and supported us with his suggestions whenever we ran into problems. We are deeply grateful to him for sharing his knowledge and experience with us without hesitation and for the support he gave to our work.
+
+We would like to express our sincere thanks to our families, who have always supported us, believed in us and been patient with us throughout our education and this work. We also thank our friends, who took the time to help with our experiments and stood by us with their ideas and support. We could not have brought this work to this point without them.
+
+While preparing this work, we remember with respect, gratitude and longing Gazi Mustafa Kemal Atatürk, the founder of our Republic, who regarded reason and science as the true guide. The value he gave to education and science, with the aim of raising our country above the level of contemporary civilization, is a guide for young engineering candidates like us. If we can study at a university and carry out scientific work today, we owe it to the Republic he founded and to everyone who has worked toward this goal. We consider it our duty to keep working, producing and being useful to our country in line with the goals he showed us.
+
+\vspace{1.2cm}
+\noindent\hfill Bilal Efe Uysal, İsa Koçan\\
+\hspace*{\fill}December 2026
+
+\newpage
+
+% ---------------- ÖZET VE ABSTRACT ----------------
+\section*{Özet}
+\addcontentsline{toc}{section}{Özet}
+Bu bölüm daha sonra doldurulacaktır.
+
+\vspace{1cm}
+
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+This section will be completed later.
+
+\newpage
+% ---------------- İÇİNDEKİLER ----------------
+\selectlanguage{english}
+\tableofcontents
+\newpage
+\listoffigures
+\listoftables
+\newpage
+
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% =====================================================================
+%   SECTION 1: INTRODUCTION
+% =====================================================================
+\section{Introduction}
+\label{sec:giris}
+This section first describes the aim, goals and scope of the project. Related work is then reviewed under four headings, and the position of the project among these studies is shown with a comparison table.
+
+\subsection{Aim and Scope}
+\label{subsec:amac_kapsam}
+In augmented reality (AR) games, virtual content is placed over the real environment, but the only thing that moves in the real environment is usually the player. Adding a physical robot to the game enriches the experience, but placing virtual objects in the right spot requires knowing where the robot is in its environment. Low-cost robots, however, usually have no position sensors.
+
+In this project, we are developing an AR game played at home with a robot that carries a 360° camera and is driven from a phone. Our starting point was Mario Kart Live \cite{mariokartlive2020}, which adds virtual elements to the camera view of remote-controlled cars. Instead of racing, we design the game around exploration, like Pokémon GO \cite{paavilainen2017pokemon}. Pokémon GO ties virtual objects to real locations using the global positioning system (GPS). Since GPS is not available indoors, our equivalent is a few physical markers placed in the home and the position of the robot relative to them. We use no extra sensor on the robot and find its position from the 360° camera image alone. The robot sees at least one marker at all times, and visual odometry from the camera bridges the short path between markers. Scanning the room with a phone was considered first, and after early tests this approach was chosen because it is easier to set up.
+
+The goals of the project are as follows:
+\begin{enumerate}[label=G\arabic*.]
+  \item Build a robot that can be driven wirelessly from a phone, streams 360° video with low latency and stops when the connection is lost.
+  \item Track the robot's position without extra sensors using a few markers in the home and the 360° camera.
+  \item Detect obstacles by estimating depth from a single camera and place virtual objects correctly in the real environment.
+  \item Develop a playable AR game that depends on the robot's position.
+\end{enumerate}
+Our scope is indoor spaces such as a home and single-player use. The application is being developed with Unity and will run on Android and iOS.
+
+\subsection{Literature Review}
+\label{subsec:literatur}
+Related work is reviewed under four headings, and the position of the project among these studies is stated.
+
+\paragraph{AR and robot games.}
+Azuma \cite{azuma1997survey} defined AR as systems that combine real and virtual content, allow real-time interaction and align virtual objects with the real world, and identified registration errors as a core problem. A study on Pokémon GO showed that players see exploring the real world as one of the good sides of the game \cite{paavilainen2017pokemon}. Pratticò and Lamberti \cite{prattico2021mixed} argued that mixed reality games that combine robots with digital elements can overcome the limited game options of consumer robots. In the commercial example Mario Kart Live \cite{mariokartlive2020}, the play area is defined by physical gate markers placed in the room.
+
+\paragraph{Localization with markers.}
+ArUco \cite{garridojurado2014aruco} detects square markers reliably even under partial occlusion. UcoSLAM \cite{munozsalinas2020ucoslam} combined such markers with natural image keypoints to obtain metric localization from a single camera, and kept tracking in places where no marker was visible.
+
+\paragraph{Localization and depth from a camera.}
+PICCOLO finds the position of a single 360° panorama inside a pre-scanned point cloud \cite{kim2021piccolo}. A visual odometry study that achieved a position error of 0.21\% over about 17~m with a single downward-looking camera \cite{patruno2020visual} shows that finding position from a camera alone is possible. The light detection and ranging (LiDAR) sensor of phones can be used to build a map in advance \cite{luetzenburg2021iphone}, but it exists only on some devices. Depth Anything V2 \cite{yang2024depthanythingv2}, on the other hand, can estimate depth from a single camera without any extra sensor.
+
+\paragraph{Remote driving with a 360° camera.}
+A recent survey on low-latency video streaming lists remote driving among the applications that need low latency \cite{tang2026lowlatency}. In a telepresence robot, a 360° camera gave a stronger sense of presence but left environmental awareness lacking \cite{heshmat2018geocaching}.
+
+\paragraph{Position of the project in the literature.}
+The reviewed studies are summarized in Table~\ref{tab:literatur_karsilastirma}. Location-based AR games rely on the player's own movement, and robot games rely on external markers. Methods that localize with markers or panoramas have not been tried in a game context or on a low-cost robot. Our project combines a few markers in the home, visual odometry from a 360° camera and single-camera depth in a game.
+
+\begin{table}[H]
+\centering
+\caption{Comparison of the reviewed studies.}
+\label{tab:literatur_karsilastirma}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c >{\raggedright\arraybackslash}X c}
+\toprule
+\textbf{Study} & \textbf{Robot} & \textbf{360° camera} & \textbf{AR} & \textbf{Link to the real space} & \textbf{Game} \\
+\midrule
+Pokémon GO \cite{paavilainen2017pokemon} & -- & -- & \checkmark & Phone location & \checkmark \\
+Mario Kart Live \cite{mariokartlive2020} & \checkmark & -- & \checkmark & Physical gate markers & \checkmark \\
+Heshmat et al. \cite{heshmat2018geocaching} & \checkmark & \checkmark & -- & -- & -- \\
+UcoSLAM \cite{munozsalinas2020ucoslam} & -- & -- & -- & Square markers and image keypoints & -- \\
+Patruno et al. \cite{patruno2020visual} & \checkmark & -- & -- & Relative position from a downward-looking camera & -- \\
+PICCOLO \cite{kim2021piccolo} & -- & \checkmark & -- & Pre-scanned point cloud & -- \\
+This project & \checkmark & \checkmark & \checkmark & Markers in the home and 360° visual odometry & \checkmark \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+In the rest of the report, Section~\ref{sec:analiz_fizibilite} presents the system analysis and feasibility, and Section~\ref{sec:tasarim} presents the system design. Experimental results and the conclusion and discussion will be given in the final report.
+
+% =====================================================================
+%   SECTION 2: SYSTEM ANALYSIS AND FEASIBILITY
+% =====================================================================
+\newpage
+\section{System Analysis and Feasibility}
+\label{sec:analiz_fizibilite}
+This section identifies the components, requirements and constraints of the system and then evaluates the feasibility of the project in terms of software, hardware, time, legal and economic aspects.
+
+\subsection{System Analysis}
+\label{subsec:sistem_analizi}
+The system consists of a Unity game application running on the phone and a 360° camera robot driven wirelessly from it (Figure~\ref{fig:sistem_bilesenleri}). The robot computer (NVIDIA Jetson Nano) forwards the video of the 360° camera (Ricoh Theta S), which is connected with a universal serial bus (USB) cable, to the phone, finds the markers in the image and passes driving commands to the microcontroller (Arduino Uno). The microcontroller controls the direct current (DC) motors, the light emitting diode (LED) and the buzzer.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, minimum height=1cm, text width=3cm, align=center, font=\small},
+  >={Stealth[length=2mm]}]
+\node[box] (tel) {Phone\\Unity game application};
+\node[box, right=1.8cm of tel] (jet) {Jetson Nano\\video and command forwarding};
+\node[box, right=1.8cm of jet] (ard) {Arduino Uno\\motors, LED, buzzer};
+\node[box, below=0.6cm of tel] (isaret) {Markers in the home};
+\node[box, below=0.6cm of jet] (cam) {Ricoh Theta S\\360° camera};
+\node[box, below=0.6cm of ard] (mot) {Motor driver\\4 DC motors};
+\draw[<->] (tel) -- node[above, font=\scriptsize]{Wi-Fi} (jet);
+\draw[<->] (jet) -- node[above, font=\scriptsize]{USB} (ard);
+\draw[->] (cam) -- node[right, font=\scriptsize]{USB} (jet);
+\draw[->] (ard) -- (mot);
+\draw[->, dashed] (isaret) -- node[below, font=\scriptsize]{seen by} (cam);
+\end{tikzpicture}
+\caption{Components of the system and the connections between them.}
+\label{fig:sistem_bilesenleri}
+\end{figure}
+
+The player places a few markers in the home. As the robot moves around, its 360° camera sees at least one marker at any moment, and its position is found relative to these markers. Virtual objects are placed on the open floor of the room and appear as part of the real environment in the robot's camera view (Figure~\ref{fig:oda}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.85, font=\small, >={Stealth[length=2mm]}]
+\draw[line width=1.2pt] (0,0) rectangle (10,6);
+\fill[black!15] (0.2,4.2) rectangle (3.2,5.8);  \node at (1.7,5) {Sofa};
+\fill[black!15] (7.4,0.2) rectangle (9.8,1.6);  \node at (8.6,0.9) {Table};
+\fill[black!15] (8.3,4.0) rectangle (9.8,5.8);  \node at (9.05,4.9) {Cabinet};
+\foreach \p/\n in {(4.6,5.6)/1,(0.45,1.2)/2,(9.5,2.9)/3,(5.6,0.4)/4} {
+  \fill[black] \p ++(-0.17,-0.17) rectangle ++(0.34,0.34);
+  \node[above right=-1pt and -1pt, font=\scriptsize] at \p {M\n};
+}
+\draw[dashed, black!50, line width=0.8pt] (1.8,2.3) .. controls (3.2,1.4) and (4.2,3.8) .. (5.2,3.0) .. controls (6.2,2.2) and (7.2,2.8) .. (7.9,3.6);
+\draw[black!40, dashed] (5.2,3.0) circle (2.3);
+\draw[->, red!70!black, thick] (5.2,3.0) -- (4.65,5.4);
+\draw[->, red!70!black, thick] (5.2,3.0) -- (5.55,0.6);
+\fill[blue!60!black] (5.2,3.0) circle (0.25);
+\draw[white, thick, ->] (5.2,3.0) -- (5.55,3.25);
+\node[below=6pt, font=\scriptsize] at (5.2,3.0) {Robot};
+\foreach \p in {(2.6,2.9),(7.0,1.9),(6.6,4.6)} {
+  \fill[violet!55] \p circle (0.22);
+  \fill[white] \p ++(-0.07,0.04) circle (0.04);
+  \fill[white] \p ++(0.07,0.04) circle (0.04);
+}
+\begin{scope}[shift={(0,-0.75)}, font=\scriptsize]
+\fill[black] (0.6,0) ++(-0.12,-0.12) rectangle ++(0.24,0.24); \node[right] at (0.8,0) {Marker tower};
+\fill[blue!60!black] (3.4,0) circle (0.13); \node[right] at (3.6,0) {Robot};
+\fill[violet!55] (5.2,0) circle (0.13); \node[right] at (5.4,0) {AR object};
+\draw[->, red!70!black, thick] (7.4,0) -- (8.0,0); \node[right] at (8.05,0) {Visible marker};
+\end{scope}
+\end{tikzpicture}
+\caption{Top view of the play area. The robot sees at least one marker at any moment within the reading range shown with the dashed circle, and virtual objects are placed on the open floor.}
+\label{fig:oda}
+\end{figure}
+
+\paragraph{Requirements and constraints.}
+The functional (FR) and non-functional (NFR) requirements are given in Table~\ref{tab:gereksinimler}. The robot has no position sensor, and because the wheels slip in skid-steer driving, the robot's position must be found from the camera. Since the camera is about 18~cm above the floor, the markers must be readable from this height. Since the robot computer runs at low power, heavy image processing must be done on the phone.
+
+\paragraph{Inputs, outputs and metrics.}
+The inputs are driving commands and the 360° video, and the outputs are the robot's position, the obstacle map, the AR view and the commands sent to the robot. Performance will be measured by the position error (cm), the video latency (ms), the number of connection drops and the play time on a full battery (minutes), and the game experience will be evaluated by collecting ratings from participants on a scale of 10.
+
+\begin{table}[H]
+\centering
+\caption{Requirements of the system.}
+\label{tab:gereksinimler}
+\small
+\begin{tabularx}{\linewidth}{l >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Code} & \textbf{Requirement} \\
+\midrule
+FR-1 & The application must find the robot on the network and connect to it automatically, and the player must be able to drive it and look around in the 360° view. \\
+FR-2 & The robot's position must be found from the markers in the home and the 360° image without extra sensors. \\
+FR-3 & Obstacles must be detected with a single camera, and virtual objects must sit on the floor and be able to stay behind real objects. \\
+FR-4 & The light (LED) and sound (buzzer) outputs must be used to improve the driving experience, and the player's progress must be saved. \\
+NFR-1 & The robot must stop by itself within a short time when the connection is lost. \\
+NFR-2 & The video latency must be low enough not to disturb driving \cite{tang2026lowlatency}. \\
+NFR-3 & The application must not require technical knowledge and must run on Android and iOS. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Feasibility}
+\label{subsec:fizibilite}
+The feasibility of the project has been evaluated in terms of software, hardware, time, legal and economic aspects.
+
+\subsubsection{Software Feasibility}
+\label{subsubsec:yazilim_fizibilitesi}
+The software used is given in Table~\ref{tab:yazilim_araclari}. All of it is free and most of it is open source.
+
+\begin{table}[H]
+\centering
+\caption{Software used in the project.}
+\label{tab:yazilim_araclari}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{5cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Purpose} & \textbf{Tool} & \textbf{Rationale} \\
+\midrule
+Game and AR & Unity 6.3 & Builds for Android and iOS from a single code base, widely used in robot-based AR applications \cite{coronado2023integrating} \\
+Marker detection & OpenCV ArUco & Runs in real time on the robot computer with little processing \\
+Localization & XFeat, DINOv2, PyTorch & Lightweight feature matching and place recognition without training \\
+Depth & Depth Anything V2 Small & Single-camera depth, open to commercial use \\
+Robot and build & JetPack 4.6, GStreamer, Python 3, Arduino IDE & Video streaming and robot control \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The robot computer only does light work, and the heavy models will run on the phone. These models currently run on the development computer. While streaming video at 15 frames per second and searching for markers, about 72\% of the robot computer's processor stays idle. Because driving, video streaming, marker detection and the localization pipeline already work, we find the project feasible in terms of software.
+
+\subsubsection{Hardware Feasibility}
+\label{subsubsec:donanim_fizibilitesi}
+The parts of the robot are given in Table~\ref{tab:donanim}.
+
+\begin{table}[H]
+\centering
+\caption{Robot and game hardware.}
+\label{tab:donanim}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Purpose} & \textbf{Component} & \textbf{Rationale} \\
+\midrule
+Robot computer & NVIDIA Jetson Nano (4~GB) & Video streaming and light processing \\
+Motors, light and sound & Arduino Uno Rev3, Pololu Dual VNH5019 & Controls the motors, the LED and the buzzer \\
+360° video & Ricoh Theta S & Captures the entire surroundings of the robot with a single camera \\
+Drive & 4 DC motors, 12~V, 50:1 gear ratio & Skid-steer driving, the robot can turn on the spot \\
+Energy & 4S lithium polymer (LiPo) battery, 5200~mAh & Energy source of the robot \\
+Markers & Towers printed on a three-dimensional (3D) printer & Fixed reference for localization, stations in the game \\
+Game & Android or iOS phone & Runs the game application and the heavy models \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+All connections of the robot have been made, and driving, light, sound and video streaming have been tested and work. We therefore find the project feasible in terms of hardware as well.
+
+\subsubsection{Time Feasibility (Gantt)}
+\label{subsubsec:zaman_fizibilitesi}
+The project runs for 13 weeks between September 28 and December 28, 2026 (Table~\ref{tab:gantt}). Dark cells are the work completed up to week 10, and light cells are the planned work.
+
+\newcommand{\ganttG}[1][\linewidth]{\textcolor{black!75}{\rule[-0.4ex]{#1}{1.8ex}}}
+\newcommand{\ganttP}[1][\linewidth]{\textcolor{black!25}{\rule[-0.4ex]{#1}{1.8ex}}}
+\newcolumntype{G}{>{\centering\arraybackslash}p{0.45cm}}
+
+\begin{table}[H]
+\centering
+\caption{Project schedule (Gantt chart).}
+\label{tab:gantt}
+\small
+\setlength{\tabcolsep}{1pt}
+\renewcommand{\arraystretch}{1.0}
+\begin{tabular}{>{\raggedright\arraybackslash}p{5.8cm} *{13}{G}}
+\toprule
+ & \multicolumn{5}{c}{\textbf{October}} & \multicolumn{4}{c}{\textbf{November}} & \multicolumn{4}{c}{\textbf{December}} \\
+\cmidrule(lr){2-6} \cmidrule(lr){7-10} \cmidrule(lr){11-14}
+\textbf{Work package} & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 \\
+\midrule
+Planning and literature review & \ganttG & \ganttG & \ganttG & \ganttG & \ganttG & \ganttG & \ganttG & \ganttG &  &  &  &  &  \\
+Game prototype (simulation) &  & \ganttG & \ganttG & \ganttG & \ganttG &  &  &  &  &  &  &  &  \\
+Robot, driving and video streaming &  &  &  & \ganttG & \ganttG & \ganttG & \ganttG &  &  &  &  &  &  \\
+Localization and mapping &  &  &  &  &  &  & \ganttG & \ganttG & \ganttG & \ganttG & \ganttP &  &  \\
+Game design and AR elements &  &  &  &  &  &  &  &  &  & \ganttG & \ganttP & \ganttP &  \\
+Tests and measurements &  &  &  &  &  &  &  &  & \ganttG & \ganttG & \ganttP & \ganttP &  \\
+Final report and presentation &  &  &  &  &  &  &  &  &  &  &  & \ganttP & \ganttP \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize \ganttG[0.45cm]~Completed \qquad \ganttP[0.45cm]~Planned \qquad
+Week 1: September 28 -- October 4, 2026}
+\end{table}
+
+\subsubsection{Legal Feasibility}
+\label{subsubsec:yasal_fizibilite}
+The licenses of the software and models used are given in Table~\ref{tab:lisanslar}. In the Depth Anything V2 family only the small model is open to commercial use, which is one of the reasons for choosing it.
+
+\begin{table}[H]
+\centering
+\caption{Licenses of the software and content used.}
+\label{tab:lisanslar}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{5cm} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Software / content} & \textbf{License} & \textbf{Commercial use} \\
+\midrule
+Unity 6.3 (Personal) & Unity terms of service & Free if annual revenue is below 200 thousand USD \\
+Depth Anything V2 Small & Apache-2.0 & Allowed (larger models are non-commercial) \\
+XFeat, DINOv2, OpenCV & Apache-2.0 & Allowed \\
+PyTorch / GStreamer & BSD / LGPL-2.1 & Allowed \\
+3D models (Poly Haven, Kenney) & CC0 & Allowed \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The Wi-Fi connection between the robot and the phone uses the license-free 2.4 and 5~GHz bands. Under the Turkish Personal Data Protection Law (KVKK), the camera image is processed only on the local network, and explicit consent will be obtained from participants in user tests. Since there is a European patent on AR games with a camera-equipped remote-controlled car (EP2105179B1), a patent search should be carried out if the product is commercialized.
+
+\subsubsection{Economic Feasibility}
+\label{subsubsec:ekonomik_fizibilite}
+The estimated hardware cost of the robot prototype is given in Table~\ref{tab:maliyet}. Prices are December 2026 market prices, and for items whose price could not be found, a range from similar products is given. The phone belongs to the player and is not included in the cost.
+
+\begin{table}[H]
+\centering
+\caption{Estimated hardware cost of the robot prototype.}
+\label{tab:maliyet}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}X r}
+\toprule
+\textbf{Group} & \textbf{Content} & \textbf{Amount (USD)} \\
+\midrule
+Processing unit & Jetson Nano, Wi-Fi card, memory card, adapter & 335 -- 470 \\
+360° camera & Ricoh Theta S & 97 -- 120 \\
+Control and driver & Arduino Uno, motor driver, relay, LED, buzzer & 88 -- 103 \\
+Drive and body & 4 motors, chassis, wheels & 155 -- 255 \\
+Energy & LiPo battery and charger & 123 \\
+Markers & 3D printing material & 12 -- 25 \\
+\midrule
+\textbf{Total} & & \textbf{810 -- 1,096} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Most of the cost comes from the development board and the 360° camera. If the system becomes a product, these can be replaced by a custom board and an integrated camera, bringing the cost closer to Mario Kart Live \cite{mariokartlive2020}, which sells for about 100~USD.
+
+% =====================================================================
+%   SECTION 3: SYSTEM DESIGN
+% =====================================================================
+\newpage
+\section{System Design}
+\label{sec:tasarim}
+This section first describes the overall structure of the system, then introduces the data and models used, and finally explains the methods used in each step with examples from real recordings.
+
+\subsection{Overview of the System and Proposed Method}
+\label{subsec:onerilen_metot}
+The system consists of two parts (Figure~\ref{fig:genel_mimari}). The robot sends the 360° video to the phone and finds the markers in the image. The phone extracts the robot's position and the depth of the room from this video, draws the virtual objects over the image and sends the player's commands to the robot.
+
+The position is found by combining two kinds of measurements. When the robot sees a marker, an absolute position is obtained from the known location of the marker. Between markers, the position is updated by measuring rotation and forward motion from consecutive frames. When a marker is close and clearly visible, the position is taken directly from the marker. Visual odometry keeps track of the position when the marker is far away, hidden behind an object or the frame is blurred. These relative measurements accumulate small errors over time, but the error is reset when the robot sees the next marker. Depth estimated from a single camera is used to find obstacles and to keep virtual objects behind real objects.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=3pt, fill=white, minimum height=1.25cm, text width=3.4cm, align=center, font=\small},
+  grp/.style={draw, dashed, rounded corners=4pt, inner sep=7pt},
+  >={Stealth[length=2mm]}]
+\node[box] (cam) at (0,0) {\textbf{360° camera}\\1280$\times$720, 15 fps};
+\node[box] (rob) at (0,-2) {\textbf{Robot computer}\\marker detection, video encoding};
+\node[box] (kon) at (5.6,0) {\textbf{Position}\\markers and visual odometry};
+\node[box] (der) at (5.6,-2) {\textbf{Depth}\\obstacle map};
+\node[box] (ar) at (10.8,-1) {\textbf{AR view}\\player's screen};
+\begin{scope}[on background layer]
+\node[grp, fit=(cam)(rob), label={[font=\scriptsize\itshape]above:Robot}] {};
+\node[grp, fit=(kon)(der), label={[font=\scriptsize\itshape]above:Phone}] {};
+\end{scope}
+\draw[->] (cam) -- (rob);
+\draw[->] (rob.east) -- node[above, font=\scriptsize]{Wi-Fi} ++(1.3,0) |- (kon.west);
+\draw[->] (rob.east) -- ++(1.3,0) |- (der.west);
+\draw[->] (kon.east) -- ++(0.6,0) |- (ar.west);
+\draw[->] (der.east) -- ++(0.6,0) |- (ar.west);
+\draw[->] (ar.south) -- ++(0,-1.3) -| node[below, pos=0.25, font=\scriptsize]{driving commands} (rob.south);
+\end{tikzpicture}
+\caption{Overall structure of the system.}
+\label{fig:genel_mimari}
+\end{figure}
+
+\subsection{Material and Dataset}
+\label{subsec:materyal_veri}
+This section introduces the camera and markers, the pretrained models and the recordings collected with the robot.
+
+\paragraph{Camera and markers.}
+The Ricoh Theta S provides two fisheye images side by side over USB at a resolution of 1280$\times$720 and 15 frames per second. The camera lens is about 18~cm above the floor. The camera height and tilt are adjusted automatically when a marker of known size is seen. Measuring forward motion from the floor image and depth in meters both rely on these two values. Currently, 18$\times$18~cm ArUco markers are used. Their IDs can be read up to 2.5~m, and an accurate position can be obtained up to about 1.8~m. In the game, these will be replaced by small four-sided 3D-printed towers with a marker on each side, so that the robot can read at least one side from any direction.
+
+\paragraph{Pretrained models.}
+The learning-based models are not retrained and are used with their published weights (Table~\ref{tab:modeller}). Because they were trained on large data, they work at home without collecting extra data.
+
+\begin{table}[H]
+\centering
+\caption{Pretrained models used.}
+\label{tab:modeller}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{3cm} >{\raggedright\arraybackslash}p{1.8cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Model} & \textbf{Task} & \textbf{Input} & \textbf{Training data} \\
+\midrule
+Depth Anything V2 Small \cite{yang2024depthanythingv2} & Depth estimation & 252$\times$252 & 62 million real images \\
+XFeat \cite{potje2024xfeat} & Keypoint matching & 256$\times$256 & MegaDepth and COCO \\
+DINOv2 \cite{oquab2024dinov2} & Place recognition & 252$\times$252 & 142 million images \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Robot recordings.}
+Recordings were collected with the robot in a real room to test the methods. Each recording stores the raw camera video, timestamps, motor commands and detected markers together. The main recording (72~s, 1075 frames) contains two markers 3.26~m apart and fast 360° turns. Since the marker locations are known, the robot's position in the frames where it sees a marker is used as ground truth. The second recording (118~s, 1761 frames) is a drive in which the robot explores the room on its own. The examples in the figures are taken from the main recording, and the people in the images are blurred. The recordings are shared in an open repository (Appendix~\ref{sec:ekler}).
+
+\paragraph{Preprocessing.}
+The two fisheye images are converted into four cube faces with a 90° field of view each, using an equidistant fisheye model ($r = f\,\theta$) (Figure~\ref{fig:ornek_kare}) \cite{wang2019cubemapslam}. In this way, models trained on ordinary camera images can be used without distortion. The robot body at the bottom of the image is masked automatically by finding the pixels that do not move while the robot turns on the spot (Figure~\ref{fig:ornek_kare}b). Frames blurred during fast turns are discarded on the Jetson with a sharpness measure.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{\linewidth}
+  \centering
+  \includegraphics[width=0.78\linewidth]{assets/ornek_ham.jpg}
+  \caption{Raw dual-fisheye frame and the detected marker.}
+\end{subfigure}
+
+\vspace{6pt}
+\begin{subfigure}[b]{\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{assets/ornek_kup_en.jpg}
+  \caption{Four cube faces (left to right: left, front, right, back). The red area is the body mask, and the front face shows the marker and its distance to the camera.}
+\end{subfigure}
+\caption{A frame from the robot recording and its cube faces.}
+\label{fig:ornek_kare}
+\end{figure}
+
+\subsection{Methods Used}
+\label{subsec:kullanilan_yontemler}
+This section explains the methods used for localization, depth and AR rendering with examples from real recordings.
+
+\paragraph{Marker pose.}
+Markers are detected on the Jetson with ArUco in the uncompressed raw image \cite{garridojurado2014aruco}. From the four corners, the pose of the marker relative to the camera is computed with infinitesimal plane-based pose estimation (IPPE), which was developed for square markers \cite{collins2014ippe}. Since the location of the marker in the room $T_{o,i}$ is known, the pose of the robot is found as
+\begin{equation}
+T_{o,r} = T_{o,i} \, T_{k,i}^{-1} \, T_{k,r} ,
+\label{eq:isaret_poz}
+\end{equation}
+where $T_{k,i}$ is the pose of the marker relative to the camera and $T_{k,r}$ is the fixed mounting of the camera on the robot. The pose of the robot is kept on the floor as two coordinates and a heading angle $(x, z, \psi)$. The marker in Figure~\ref{fig:ornek_kare}b was found this way at a distance of 1.12~m.
+
+\paragraph{Rotation.}
+Keypoints are detected and matched with XFeat \cite{potje2024xfeat} on the cube faces of two consecutive frames (Figure~\ref{fig:xfeat}). Since the robot rotates on the floor, the difference in the horizontal angle of each match gives the change in heading:
+\begin{equation}
+\Delta\psi_i = \operatorname{atan2}\!\left(r'_{i,x}, r'_{i,z}\right) - \operatorname{atan2}\!\left(r_{i,x}, r_{i,z}\right),
+\label{eq:yaw}
+\end{equation}
+where $\mathbf{r}_i$ and $\mathbf{r}'_i$ are the unit rays of the matched point in the two frames. After wrong matches are removed, the median of the remaining angles is taken as $\Delta\psi$. Because the 360° image provides points from all around the robot, enough matches are found even when the robot turns quickly on the spot.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\linewidth]{assets/ornek_xfeat.jpg}
+\caption{XFeat matches on the front faces of two consecutive frames while the robot turns (679 of 915 matches are consistent, 70 are shown).}
+\label{fig:xfeat}
+\end{figure}
+
+\paragraph{Forward motion.}
+Since the robot has no wheel encoder, the distance traveled is measured from the floor image \cite{lee2022palettevo}. When the camera height $h$ is known, the floor point of a ray $\mathbf{r}$ that hits the floor is
+\begin{equation}
+\mathbf{p} = \frac{h}{-r_y} \, \mathbf{r} .
+\label{eq:zemin}
+\end{equation}
+In this way, the floor around the robot is converted into a bird's-eye image in which each pixel is 1~cm. Distinct corner points are selected in this image. After the rotation is removed using $\Delta\psi$, the shift of these points between two frames is measured with Lucas-Kanade optical flow \cite{lucas1981iterative} (Figure~\ref{fig:bev}). Since the scale comes directly from the camera height, forward motion is obtained in meters.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{assets/ornek_bev_akis.jpg}
+\caption{Bird's-eye floor images of two consecutive frames while the robot moves forward (2.3$\times$2.3~m). The arrows on the right show the shift of floor points (green consistent, red outlier). The median shift is 3.0~cm, and the arrows are enlarged 2.5 times.}
+\label{fig:bev}
+\end{figure}
+
+\paragraph{Combining the positions.}
+Relative measurements from visual odometry and absolute measurements from the markers are combined in a pose graph \cite{grisetti2010tutorial}:
+\begin{equation}
+\mathbf{X}^{*} = \arg\min_{\mathbf{X}} \sum_{(i,j)} \rho\!\left( \mathbf{e}_{ij}^{\top} \, \boldsymbol{\Omega}_{ij} \, \mathbf{e}_{ij} \right),
+\label{eq:pozgrafi}
+\end{equation}
+where $\mathbf{e}_{ij}$ is the difference between the measured and estimated motion, $\boldsymbol{\Omega}_{ij}$ is the confidence of the measurement and $\rho$ is the Huber loss that limits the effect of outliers. When the robot returns to a place it has visited before, this is recognized with 360° fingerprints obtained from DINOv2 features \cite{oquab2024dinov2} with generalized mean (GeM) pooling \cite{radenovic2019gem}, and added to the graph as an extra constraint.
+
+\paragraph{Depth and obstacle map.}
+Depth Anything V2 produces a relative depth map for each cube face (Figure~\ref{fig:derinlik}a). Since the true distance of the floor pixels is known from Equation~\eqref{eq:zemin}, this output is converted into meters. The height of each pixel above the floor is then found, and pixels are separated into floor, low obstacle and obstacle (Figure~\ref{fig:derinlik}b). Obstacles and free floor are written into a grid with 5~cm cells \cite{elfes1989occupancy}. The local map obtained from a single 360° frame is shown in Figure~\ref{fig:derinlik}c. A safe driving direction around nearby obstacles is chosen with the vector field histogram (VFH+) method \cite{ulrich1998vfhplus}.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{\linewidth}
+  \centering
+  \includegraphics[height=4.4cm]{assets/ornek_derinlik.jpg}
+  \caption{Front face and estimated depth (lighter is closer).}
+\end{subfigure}
+
+\vspace{6pt}
+\begin{subfigure}[b]{0.49\linewidth}
+  \centering
+  \includegraphics[height=5.2cm]{assets/ornek_noktalar.jpg}
+  \caption{Floor (green), low obstacle (orange), obstacle (red).}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.49\linewidth}
+  \centering
+  \includegraphics[height=5.2cm]{assets/ornek_harita_en.png}
+  \caption{Local obstacle map (black obstacle, white free).}
+\end{subfigure}
+\caption{Depth, floor and obstacle separation and a local obstacle map from a single 360° frame. On the map, the blue circle is the robot, the red square is the marker and the green dashed line is the distance to the marker. The wall on which the marker hangs appears at the same distance on the map.}
+\label{fig:derinlik}
+\end{figure}
+
+\paragraph{AR rendering.}
+To keep AR objects from drifting, the robot adds a number to each video frame, and the phone uses the pose of the frame with the same number as the frame it draws on the screen. Virtual objects are placed only on free floor. A pixel of a virtual object is not drawn if it is farther than the real depth at the same pixel, so the object appears to be behind the real object \cite{du2020depthlab}.
+
+\paragraph{Game design.}
+The game is being designed with a haunted house theme. The real room stays lit, while darkness and the flashlight are created in software on the phone. In this way, the camera works in the best conditions while the player feels as if moving through a dark house. The design considers the rules of the game, the situations they create during play and the emotions they evoke in the player together \cite{hunicke2004mda}, and aims for the player never to wait idly and to get immediate feedback on every action \cite{sweetser2005gameflow}.
+
+The main parameters used in the methods are summarized in Table~\ref{tab:parametreler}.
+
+\begin{table}[H]
+\centering
+\caption{Main parameters.}
+\label{tab:parametreler}
+\small
+\begin{tabular}{l l}
+\toprule
+\textbf{Parameter} & \textbf{Value} \\
+\midrule
+Camera resolution / frame rate & 1280$\times$720 / 15 fps \\
+Video streaming & H.264, about 4~Mbit/s \\
+Camera height & about 18~cm \\
+Cube faces & 4 faces, 256$\times$256, 90° \\
+Depth model input & 252$\times$252 \\
+Bird's-eye floor image & 230$\times$230 pixels, 1~cm/pixel \\
+Marker & 18$\times$18~cm, ArUco 4$\times$4 \\
+Obstacle map cell & 5~cm \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The accuracy of these methods on real recordings will be presented in the Experimental Results section of the final report.
+
+% =====================================================================
+%   REFERENCES
+% =====================================================================
+\newpage
+\addcontentsline{toc}{section}{References}
+\renewcommand{\bibname}{References}
+\bibliographystyle{unsrtnat}
+\bibliography{kaynaklar_en,kaynaklar_ara2_aday}
+
+% =====================================================================
+%   APPENDICES
+% =====================================================================
+\newpage
+\appendix
+\section{Appendices}
+\label{sec:ekler}
+GitHub repository of the work: \url{https://github.com/isakocan/ARobot}
+
+Robot recordings: \url{https://github.com/isakocan/ARobot/releases/tag/datasets-v1}
+
+Video link and QR code: to be added in a later stage.
+
+\end{document}
