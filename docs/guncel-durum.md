@@ -20,7 +20,7 @@ Etiketler: **kesin** = karar verildi, **deneniyor** = çalışıyor ama değişe
 |---|---|
 | Robot bilgisayarı | NVIDIA Jetson Nano 4 GB (Maxwell), JetPack 4.6, Ubuntu 18.04, Python 3.6, TensorRT 8.2, 5 W modunda çalışıyor |
 | Kamera | Ricoh Theta S, USB, çift balık gözü, 1280×720, 15 kare/sn. Mercek yerden ~17 cm (elle ölçüldü), yeni hat ArUco ile 18-20,7 cm arası kendini ayarlıyor |
-| Mikrodenetleyici | Arduino Uno + Pololu Dual VNH5019. Sol M1 (yön 2/4, PWM 9), sağ M2 (yön 7/8, PWM 10). Pin 3 röle → LED (LOW = açık), pin 11 buzzer, pin 5 boş röle |
+| Mikrodenetleyici | Arduino Uno + Pololu Dual VNH5019. Sol M1 (yön 2/4, PWM 9), sağ M2 (yön 7/8, PWM 10). Pin 3 röle → LED (LOW = açık), pin 11 buzzer, pin 5 boş röle. RGB LED takılmadı, takılacak (yalnız süs ve ambiyans için) |
 | Şasi | 4 tekerlekli kızaklı (skid-steer) sumo şasi, HN-GH12-2217Y motorlar (12 V, 50:1, 120 dev/dk). En çok ~0,45 m/sn, PWM 130'da ~0,47 m/sn ölçüldü |
 | Pil | 4S LiPo 14,8 V 5200 mAh. 15 V altına inilmez |
 | Telefon | Samsung S21+ (Exynos 2100, Mali-G78). iOS derlemesi Mac'te yapılabilir |
@@ -88,7 +88,7 @@ Enkoder, IMU, LiDAR ve mesafe sensörü yok, büyük ihtimalle olmayacak (hoca I
 
 ## 7. Oyun
 
-- **Taslak (deneniyor):** hayaletli ev. Gerçek oda aydınlık kalır, telefonda yapay karanlık ve 3D fener. Robotun LED'i ve buzzer'ı eş zamanlı tepki verir. Evdeki 3D baskı işaretler oyunda istasyon olur (üs, sığınak, şarj). Ayrıntı: `docs/oyun-tasarimi-taslak.md` (feat dalı).
+- **Taslak (deneniyor):** hayaletli ev. Gerçek oda aydınlık kalır, telefonda yapay karanlık ve 3D fener. Fener ve UV ışığı tamamen yazılımsal, ekranda çizilir (3 Ara kararı). Robottaki RGB LED oyun mekaniği değil, süs ve ambiyans içindir (renkle ruh hâli, uyarı rengi gibi). Buzzer tepki sesleri verir. Evdeki 3D baskı işaretler oyunda istasyon olur (üs, sığınak, şarj). Ayrıntı: `docs/oyun-tasarimi-taslak.md` (feat dalı).
 - **Tasarım ilkeleri:** oyuncu hiç boş beklemez, tepki 1-2 sn içinde gelir. Yakalamalar kısa (6-10 sn), gerilim ve rahatlama sırayla gelir. Yük taşıyınca robot gerçekten yavaşlar.
 - Unity'deki eski oyun (Ev teması, bulgular, Gölge, TENHA adı) geçersiz sayılıyor, kodda duruyor.
 
@@ -154,8 +154,6 @@ Enkoder, IMU, LiDAR ve mesafe sensörü yok, büyük ihtimalle olmayacak (hoca I
 | `docs/arastirma-baglami.md` (feat dalı) | Gemini'ye verilen kısa bağlam, "seyrek ArUco" ifadesi eski |
 | `docs/son-durum.md` (stella dalı) | 29 Kas durumu, telefonla tarama yolu için |
 | `docs/robot-nasil-calisir.md`, `docs/robot-teknik-notlar.md`, `docs/olasi-sorunlar.md` | robot donanımı ve sürüş için hâlâ büyük ölçüde doğru |
-| `docs/proje-durumu.md` | eski (5-14 Kas), telefonla tarama ve PICCOLO planı |
-| `docs/robot-yapilacaklar.md` | eski yapılacaklar listesi |
-| `docs/architecture.md`, `docs/roadmap.md` | çok eski (Ekim), ROS ve IMU varsayımları |
-| `docs/oyun-kurgusu.md` | eski oyun (Ev, bulgular, Faz B-E), geçersiz |
-| `docs/ar-konum-yol-haritasi.md`, `docs/konum-harita-*.md` (robot-mapping dalı) | simde konum ve ders planı, arşiv |
+| `docs/son-durum.md` (stella dalı), `docs/ar-konum-yol-haritasi.md`, `docs/konum-harita-*.md` (robot-mapping dalı) | arşiv, yalnız kendi dallarında |
+
+3 Ara 2026'da silindi, git geçmişinde duruyor: `proje-durumu.md` (5-14 Kas durumu, telefonla tarama ve PICCOLO planı), `robot-yapilacaklar.md` (eski yapılacaklar), `architecture.md` ve `roadmap.md` (Ekim, ROS ve IMU varsayımları), `oyun-kurgusu.md` (eski oyun). Geri getirmek için: `git show 58eac6a:docs/<ad>`.

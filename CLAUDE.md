@@ -37,7 +37,7 @@ Not: motor sürücüler Arduino uyumlu; hocada tek noktalı lidar ve yakınlık 
 
 ## Kurallar
 - UI/UX profesyonel ve özgün olmalı; "AI slop" jenerik görünüm istenmiyor.
-- Detay: `docs/architecture.md`, yol haritası: `docs/roadmap.md`.
+- Detay ve yapılacaklar: `docs/guncel-durum.md`.
 
 ## Ana riskler
 Düşük gecikmeli video · AR kayması · değişen ışıkta obje tanıma · Theta S Linux uyumu · Nano işlem yükü
@@ -48,5 +48,5 @@ Düşük gecikmeli video · AR kayması · değişen ışıkta obje tanıma · T
 - 360° kamera özellikleri: Tab = tehdide dön, B = arkaya bak (tekrar: öne), Z = dürbün, Q/E ve sağ tık = serbest bakış.
 - Gölge: LED'i üzerine tutarsan (40° koni, 3,4 m) donar, 2,5 sn sonra erir (+2 öz). Ürkek bulgu önce tedirgin olur (0,9 sn), 5 kaçışta gider.
 - Robot sürüşü artık Unity'de (Scenes/RealRobot, Scripts/Drive): UDP kanal (köprü :8081, istenen durum paketi), robotu otomatik bulma, kokpit, robotsuz demo (kayıtlı görüntü + buzzer kopyası), foto/video. Tarayıcı sürüş sayfası yalnızca yedek; geliştirilmiyor. Tarayıcıda yalnızca robot paneli (Wi-Fi, güç) kalıyor.
-- Üs (Ocak): katı lamba kulesi (hologram değil), kule platformun batı kenarında. Tasarım planı: docs/oyun-kurgusu.md (Faz B-E sırada: Pazar/Atölye, yeni gölge türleri, bina yerleri, Soğuk Dalga).
+- Üs (Ocak): katı lamba kulesi (hologram değil), kule platformun batı kenarında. Eski oyun planı (docs/oyun-kurgusu.md) silindi, git geçmişinde.
 
