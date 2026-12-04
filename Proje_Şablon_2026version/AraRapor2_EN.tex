@@ -188,11 +188,11 @@
 }
 
 \author{
-  \large \textbf{İsa Koçan} \\[2pt]
+  \large \textbf{İsa KOÇAN} \\[2pt]
   \small \txtOgrenciNo: 22011056\\[6pt]
-  \large \textbf{Bilal Efe Uysal} \\[2pt]
+  \large \textbf{Bilal Efe UYSAL} \\[2pt]
   \small \txtOgrenciNo: 22011031\\[10pt]
-  \large \textbf{\txtDanismanEt:} Dr. Öğr. Üyesi Furkan Çakmak \\[14pt]
+  \large \textbf{\txtDanismanEt:} Dr. Öğr. Üyesi Furkan ÇAKMAK \\[14pt]
   \normalsize \txtUniversite \\
   \normalsize \txtFakulte\ -- \txtBolum
 }
@@ -231,15 +231,15 @@
 {\Large \txtRaporTuru}\\[1.2cm]
 
 \begin{tabular}{c}
-\large \textbf{Bilal Efe Uysal} \\
+\large \textbf{Bilal Efe UYSAL} \\
 \small \txtOgrenciNo: 22011031 \\[6pt]
-\large \textbf{İsa Koçan} \\
+\large \textbf{İsa KOÇAN} \\
 \small \txtOgrenciNo: 22011056
 \end{tabular}\\[1cm]
 
 \begin{tabular}{c}
 \large \textbf{\txtDanismanEt} \\
-Asst. Prof. Dr. Furkan Çakmak
+Asst. Prof. Dr. Furkan ÇAKMAK
 \end{tabular}
 
 \vfill
@@ -259,14 +259,14 @@ Fields such as artificial intelligence, image processing and augmented reality a
 
 We learned new things in many areas during the work. While working on the mechanical and electronic structure of the robot, we met the limits of hardware in the real world. We gained experience in low-latency video streaming, wireless communication and safe driving. The studies we read on artificial intelligence and image processing, localization and game development gave us new perspectives. Beyond that, as a team we learned to divide the work, to combine different ideas and to move toward a common goal.
 
-We sincerely thank our advisor, Asst. Prof. Dr. Furkan Çakmak, who guided us throughout this process. Our advisor's contribution was decisive in building the robot. He provided all the parts, guided us with his knowledge and experience during assembly and supported us with his suggestions whenever we ran into problems. We are deeply grateful to him for sharing his knowledge and experience with us without hesitation and for the support he gave to our work.
+We sincerely thank our advisor, Asst. Prof. Dr. Furkan ÇAKMAK, who guided us throughout this process. Our advisor's contribution was decisive in building the robot. He provided all the parts, guided us with his knowledge and experience during assembly and supported us with his suggestions whenever we ran into problems. We are deeply grateful to him for sharing his knowledge and experience with us without hesitation and for the support he gave to our work.
 
 We would like to express our sincere thanks to our families, who have always supported us, believed in us and been patient with us throughout our education and this work. We also thank our friends, who took the time to help with our experiments and stood by us with their ideas and support. We could not have brought this work to this point without them.
 
 While preparing this work, we remember with respect, gratitude and longing Gazi Mustafa Kemal Atatürk, the founder of our Republic, who regarded reason and science as the true guide. The value he gave to education and science, with the aim of raising our country above the level of contemporary civilization, is a guide for young engineering candidates like us. If we can study at a university and carry out scientific work today, we owe it to the Republic he founded and to everyone who has worked toward this goal. We consider it our duty to keep working, producing and being useful to our country in line with the goals he showed us.
 
 \vspace{1.2cm}
-\noindent\hfill Bilal Efe Uysal, İsa Koçan\\
+\noindent\hfill Bilal Efe UYSAL, İsa KOÇAN\\
 \hspace*{\fill}December 2026
 
 \newpage
@@ -288,6 +288,7 @@ This section will be completed later.
 \tableofcontents
 \newpage
 \listoffigures
+\newpage
 \listoftables
 \newpage
 
@@ -380,11 +381,11 @@ The system consists of a Unity game application running on the phone and a 360°
 \node[box, below=0.6cm of tel] (isaret) {Markers in the home};
 \node[box, below=0.6cm of jet] (cam) {Ricoh Theta S\\360° camera};
 \node[box, below=0.6cm of ard] (mot) {Motor driver\\4 DC motors};
-\draw[<->] (tel) -- node[above, font=\scriptsize]{Wi-Fi} (jet);
-\draw[<->] (jet) -- node[above, font=\scriptsize]{USB} (ard);
-\draw[->] (cam) -- node[right, font=\scriptsize]{USB} (jet);
+\draw[<->] (tel) -- node[above, font=\small]{Wi-Fi} (jet);
+\draw[<->] (jet) -- node[above, font=\small]{USB} (ard);
+\draw[->] (cam) -- node[right, font=\small]{USB} (jet);
 \draw[->] (ard) -- (mot);
-\draw[->, dashed] (isaret) -- node[below, font=\scriptsize]{seen by} (cam);
+\draw[->, dashed] (isaret) -- node[below, font=\small]{seen by} (cam);
 \end{tikzpicture}
 \caption{Components of the system and the connections between them.}
 \label{fig:sistem_bilesenleri}
@@ -394,14 +395,14 @@ The player places a few markers in the home. As the robot moves around, its 360�
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[scale=0.85, font=\small, >={Stealth[length=2mm]}]
+\begin{tikzpicture}[scale=1.0, font=\small, >={Stealth[length=2mm]}]
 \draw[line width=1.2pt] (0,0) rectangle (10,6);
 \fill[black!15] (0.2,4.2) rectangle (3.2,5.8);  \node at (1.7,5) {Sofa};
 \fill[black!15] (7.4,0.2) rectangle (9.8,1.6);  \node at (8.6,0.9) {Table};
 \fill[black!15] (8.3,4.0) rectangle (9.8,5.8);  \node at (9.05,4.9) {Cabinet};
-\foreach \p/\n in {(4.6,5.6)/1,(0.45,1.2)/2,(9.5,2.9)/3,(5.6,0.4)/4} {
+\foreach \p/\n/\y in {(4.6,5.6)/1/left,(0.45,1.2)/2/right,(9.5,2.9)/3/left,(5.6,0.4)/4/right} {
   \fill[black] \p ++(-0.17,-0.17) rectangle ++(0.34,0.34);
-  \node[above right=-1pt and -1pt, font=\scriptsize] at \p {M\n};
+  \node[\y=5pt, font=\small, fill=white, inner sep=1pt] at \p {M\n};
 }
 \draw[dashed, black!50, line width=0.8pt] (1.8,2.3) .. controls (3.2,1.4) and (4.2,3.8) .. (5.2,3.0) .. controls (6.2,2.2) and (7.2,2.8) .. (7.9,3.6);
 \draw[black!40, dashed] (5.2,3.0) circle (2.3);
@@ -409,20 +410,20 @@ The player places a few markers in the home. As the robot moves around, its 360�
 \draw[->, red!70!black, thick] (5.2,3.0) -- (5.55,0.6);
 \fill[blue!60!black] (5.2,3.0) circle (0.25);
 \draw[white, thick, ->] (5.2,3.0) -- (5.55,3.25);
-\node[below=6pt, font=\scriptsize] at (5.2,3.0) {Robot};
+\node[left=9pt, font=\small, fill=white, inner sep=1pt] at (5.2,3.25) {Robot};
 \foreach \p in {(2.6,2.9),(7.0,1.9),(6.6,4.6)} {
   \fill[violet!55] \p circle (0.22);
   \fill[white] \p ++(-0.07,0.04) circle (0.04);
   \fill[white] \p ++(0.07,0.04) circle (0.04);
 }
-\begin{scope}[shift={(0,-0.75)}, font=\scriptsize]
+\begin{scope}[shift={(0,-0.75)}, font=\small]
 \fill[black] (0.6,0) ++(-0.12,-0.12) rectangle ++(0.24,0.24); \node[right] at (0.8,0) {Marker tower};
 \fill[blue!60!black] (3.4,0) circle (0.13); \node[right] at (3.6,0) {Robot};
 \fill[violet!55] (5.2,0) circle (0.13); \node[right] at (5.4,0) {AR object};
 \draw[->, red!70!black, thick] (7.4,0) -- (8.0,0); \node[right] at (8.05,0) {Visible marker};
 \end{scope}
 \end{tikzpicture}
-\caption{Top view of the play area. The robot sees at least one marker at any moment within the reading range shown with the dashed circle, and virtual objects are placed on the open floor.}
+\caption[Top view of the play area.]{Top view of the play area. The robot sees at least one marker at any moment within the reading range shown with the dashed circle, and virtual objects are placed on the open floor.}
 \label{fig:oda}
 \end{figure}
 
@@ -568,7 +569,7 @@ The Wi-Fi connection between the robot and the phone uses the license-free 2.4 a
 
 \subsubsection{Economic Feasibility}
 \label{subsubsec:ekonomik_fizibilite}
-The estimated hardware cost of the robot prototype is given in Table~\ref{tab:maliyet}. Prices are December 2026 market prices, and for items whose price could not be found, a range from similar products is given. The phone belongs to the player and is not included in the cost.
+The estimated hardware cost of the robot prototype is given in Table~\ref{tab:maliyet}. Prices are December 2026 market prices, and for items whose price could not be found, a range from similar products is given. Since the Ricoh Theta S has been discontinued, the camera is priced as its current replacement, new. The phone belongs to the player and is not included in the cost.
 
 \begin{table}[H]
 \centering
@@ -580,13 +581,13 @@ The estimated hardware cost of the robot prototype is given in Table~\ref{tab:ma
 \textbf{Group} & \textbf{Content} & \textbf{Amount (USD)} \\
 \midrule
 Processing unit & Jetson Nano, Wi-Fi card, memory card, adapter & 335 -- 470 \\
-360° camera & Ricoh Theta S & 97 -- 120 \\
+360° camera & Ricoh Theta X (current model replacing the Theta S) & 600 -- 730 \\
 Control and driver & Arduino Uno, motor driver, relay, LED, buzzer & 88 -- 103 \\
 Drive and body & 4 motors, chassis, wheels & 155 -- 255 \\
 Energy & LiPo battery and charger & 123 \\
 Markers & 3D printing material & 12 -- 25 \\
 \midrule
-\textbf{Total} & & \textbf{810 -- 1,096} \\
+\textbf{Total} & & \textbf{1,313 -- 1,706} \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -615,19 +616,19 @@ The position is found by combining two kinds of measurements. When the robot see
   >={Stealth[length=2mm]}]
 \node[box] (cam) at (0,0) {\textbf{360° camera}\\1280$\times$720, 15 fps};
 \node[box] (rob) at (0,-2) {\textbf{Robot computer}\\marker detection, video encoding};
-\node[box] (kon) at (5.6,0) {\textbf{Position}\\markers and visual odometry};
-\node[box] (der) at (5.6,-2) {\textbf{Depth}\\obstacle map};
-\node[box] (ar) at (10.8,-1) {\textbf{AR view}\\player's screen};
+\node[box] (kon) at (6.1,0) {\textbf{Position}\\markers and visual odometry};
+\node[box] (der) at (6.1,-2) {\textbf{Depth}\\obstacle map};
+\node[box] (ar) at (11.3,-1) {\textbf{AR view}\\player's screen};
 \begin{scope}[on background layer]
-\node[grp, fit=(cam)(rob), label={[font=\scriptsize\itshape]above:Robot}] {};
-\node[grp, fit=(kon)(der), label={[font=\scriptsize\itshape]above:Phone}] {};
+\node[grp, fit=(cam)(rob), label={[font=\small\itshape]above:Robot}] {};
+\node[grp, fit=(kon)(der), label={[font=\small\itshape]above:Phone}] {};
 \end{scope}
 \draw[->] (cam) -- (rob);
-\draw[->] (rob.east) -- node[above, font=\scriptsize]{Wi-Fi} ++(1.3,0) |- (kon.west);
-\draw[->] (rob.east) -- ++(1.3,0) |- (der.west);
+\draw[->] (rob.east) -- node[above, font=\small]{Wi-Fi} ++(1.7,0) |- (kon.west);
+\draw[->] (rob.east) -- ++(1.7,0) |- (der.west);
 \draw[->] (kon.east) -- ++(0.6,0) |- (ar.west);
 \draw[->] (der.east) -- ++(0.6,0) |- (ar.west);
-\draw[->] (ar.south) -- ++(0,-1.3) -| node[below, pos=0.25, font=\scriptsize]{driving commands} (rob.south);
+\draw[->] (ar.south) -- ++(0,-1.3) -| node[below, pos=0.25, font=\small]{driving commands} (rob.south);
 \end{tikzpicture}
 \caption{Overall structure of the system.}
 \label{fig:genel_mimari}
@@ -669,17 +670,17 @@ The two fisheye images are converted into four cube faces with a 90° field of v
 \centering
 \begin{subfigure}[b]{\linewidth}
   \centering
-  \includegraphics[width=0.78\linewidth]{assets/ornek_ham.jpg}
-  \caption{Raw dual-fisheye frame and the detected marker.}
+  \includegraphics[width=0.95\linewidth]{assets/ornek_ham_en.jpg}
+  \caption{}
 \end{subfigure}
 
 \vspace{6pt}
 \begin{subfigure}[b]{\linewidth}
   \centering
   \includegraphics[width=\linewidth]{assets/ornek_kup_en.jpg}
-  \caption{Four cube faces (left to right: left, front, right, back). The red area is the body mask, and the front face shows the marker and its distance to the camera.}
+  \caption{}
 \end{subfigure}
-\caption{A frame from the robot recording and its cube faces.}
+\caption[A frame from the robot recording and its cube faces.]{A frame from the robot recording. (a) Raw dual-fisheye frame and the detected marker. (b) Four cube faces (left to right: left, front, right, back). The red area is the body mask, and the label on the front face is the distance of the marker to the camera.}
 \label{fig:ornek_kare}
 \end{figure}
 
@@ -705,8 +706,8 @@ where $\mathbf{r}_i$ and $\mathbf{r}'_i$ are the unit rays of the matched point 
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.86\linewidth]{assets/ornek_xfeat.jpg}
-\caption{XFeat matches on the front faces of two consecutive frames while the robot turns (679 of 915 matches are consistent, 70 are shown).}
+\includegraphics[width=\linewidth]{assets/ornek_xfeat.jpg}
+\caption[XFeat matches between consecutive frames.]{XFeat matches on the front faces of two consecutive frames while the robot turns (679 of 915 matches are consistent, 70 are shown).}
 \label{fig:xfeat}
 \end{figure}
 
@@ -720,8 +721,8 @@ In this way, the floor around the robot is converted into a bird's-eye image in 
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.72\linewidth]{assets/ornek_bev_akis.jpg}
-\caption{Bird's-eye floor images of two consecutive frames while the robot moves forward (2.3$\times$2.3~m). The arrows on the right show the shift of floor points (green consistent, red outlier). The median shift is 3.0~cm, and the arrows are enlarged 2.5 times.}
+\includegraphics[width=0.92\linewidth]{assets/ornek_bev_akis.jpg}
+\caption[Optical flow on the bird's-eye floor image.]{Bird's-eye floor images of two consecutive frames while the robot moves forward (2.3$\times$2.3~m). The arrows on the right show the shift of floor points (green consistent, red outlier). The median shift is 3.0~cm, and the arrows are enlarged 2.5 times.}
 \label{fig:bev}
 \end{figure}
 
@@ -740,22 +741,22 @@ Depth Anything V2 produces a relative depth map for each cube face (Figure~\ref{
 \centering
 \begin{subfigure}[b]{\linewidth}
   \centering
-  \includegraphics[height=4.4cm]{assets/ornek_derinlik.jpg}
-  \caption{Front face and estimated depth (lighter is closer).}
+  \includegraphics[width=0.86\linewidth]{assets/ornek_derinlik.jpg}
+  \caption{}
 \end{subfigure}
 
 \vspace{6pt}
 \begin{subfigure}[b]{0.49\linewidth}
   \centering
-  \includegraphics[height=5.2cm]{assets/ornek_noktalar.jpg}
-  \caption{Floor (green), low obstacle (orange), obstacle (red).}
+  \includegraphics[width=\linewidth]{assets/ornek_noktalar.jpg}
+  \caption{}
 \end{subfigure}\hfill
 \begin{subfigure}[b]{0.49\linewidth}
   \centering
-  \includegraphics[height=5.2cm]{assets/ornek_harita_en.png}
-  \caption{Local obstacle map (black obstacle, white free).}
+  \includegraphics[width=\linewidth]{assets/ornek_harita_en.png}
+  \caption{}
 \end{subfigure}
-\caption{Depth, floor and obstacle separation and a local obstacle map from a single 360° frame. On the map, the blue circle is the robot, the red square is the marker and the green dashed line is the distance to the marker. The wall on which the marker hangs appears at the same distance on the map.}
+\caption[Depth and obstacle map from a single 360° frame.]{Depth and obstacle map from a single 360° frame. (a) Front face and estimated depth (lighter is closer). (b) Pixels separated into floor (green), low obstacle (orange) and obstacle (red). (c) Local obstacle map (black obstacle, white free). On the map, the blue circle is the robot, the red square is the marker and the green dashed line is the distance to the marker.}
 \label{fig:derinlik}
 \end{figure}
 
