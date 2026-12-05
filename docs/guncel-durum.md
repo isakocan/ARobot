@@ -1,6 +1,6 @@
 # Güncel durum (dizin)
 
-Son güncelleme: 3 Aralık 2026.
+Son güncelleme: 5 Aralık 2026.
 
 Yeni bir oturum önce bunu okur. Neredeyiz, ne yaptık, ne araştırdık burada. Ayrıntı parça belgelerinde.
 
@@ -10,8 +10,8 @@ Etiketler (bütün belgelerde aynı): **karar** = verildi · **çalışıyor/den
 
 | Parça | Belge | Durum |
 |---|---|---|
-| 1. Konum ve harita (odometri, işaretler, kayma düzeltme, 2B harita) | [`1-konum-harita.md`](1-konum-harita.md) | **Şu an bunun üzerindeyiz.** Mac'te çalışan hat var. Optimal senaryo için denenecekler listelendi |
-| 2. AR'nin görüntüde sabit durması (kamera eşleme, kare-poz eşleme, gecikme, örtme) | [`2-ar-sabitlik.md`](2-ar-sabitlik.md) | Sıra gelmedi. Araştırma (öneri) var, kod az |
+| 1. Konum ve harita (odometri, işaretler, kayma düzeltme, derinlik) | [`1-konum-harita.md`](1-konum-harita.md) | **Kararlar ve S21+ ölçümleri tamamlandı (5 Ara).** Sade mimari: Jetson (video+motor) + Telefon (15 fps ArUco, 1,87 ms CPU odometri, `MiDaS-V2` GPU 22 ms) |
+| 2. AR'nin görüntüde sabit durması (kamera eşleme, kare-poz eşleme, gecikme, örtme) | [`2-ar-sabitlik.md`](2-ar-sabitlik.md) | **Sıradaki parça.** Araştırma (öneri) var, kod az |
 | 3. Oyun (kurgu, karakterler, arayüz, asset, ses) | [`3-oyun.md`](3-oyun.md) | Sıra gelmedi. Tema taslağı ve öneri havuzu var, karar yok |
 
 Sıra: 1 → 2 → 3. Her alt adım ölçülebilir bir bitti ölçütüyle kapanır, sonra bir sonrakine geçilir. 1. parçanın doğruluk hedefi, 2. parçadaki ekran kayma toleransından çıkacak.
@@ -51,7 +51,7 @@ Enkoder, IMU, LiDAR ve mesafe sensörü yok, büyük ihtimalle olmayacak (hoca I
 
 ## Açık genel kararlar
 
-- Hat nerede çalışacak: telefon, Jetson, ikisi ya da demo için dizüstü (1. parça, 1.6).
+- Hat nerede çalışacak: **Karar verildi (5 Ara)** — Jetson (yalnızca video+motor) + Telefon S21+ (ArUco, ucuz odometri, derinlik, Unity AR). Detay: `1-konum-harita.md`.
 - Ağ: robotun kendi ağı mı, ev Wi-Fi'ı mı, telefon paylaşımı mı.
 - Oyunun son teması ve adı (3. parça).
 - `feat` dalının `main`'e birleştirilmesi.
