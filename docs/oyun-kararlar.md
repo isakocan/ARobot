@@ -71,7 +71,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 ## Denetim sonrası kararlar (7 Ara)
 - **Mum zamanla kendiliğinden erir ve söner.** Bazı yaratıklar söndürür. Ifrit yanındaki mum eriyip sönünce öfkelenir, yani mum koyan bu tehlikeyi göze alır. (Robot hızlı geçince sönme kaldırıldı, 0,45 m/s'de anlamsız.)
 - **10 yaratık kalıyor.** Bilgi bombardımanını görevler çözer: aletler ve sensörler görev görev açılır.
-- **Defterde "öğrendi" işareti yok.** Oyuncu yaratığın öğrendiğini eski taktiklerin işe yaramamasından anlar.
+- **Defterde "öğrendi" işareti yok, taktik sonuçları da otomatik not edilmez.** Oyuncu yaratığın öğrendiğini eski taktiklerin işe yaramamasından anlar.
 - **Defter tablosu (Phasmophobia gibi):** Oyuncunun işaretlerine göre uymayan yaratıkların üstü çizilir, uyanlar yuvarlak içine alınır.
 - **Belirsizlik tur içinde, kesinlik tur sonunda.** Tur bitince rapor gerçeği açar: yaratık kimdi, hangi tepki gerçekti, hangisi yanıltmaydı. Merak boşluğu böyle kapanır (Phasmophobia'da da böyle).
 - Tepkiler geldiğinde net ve doyurucu olmalı. Bu AR katmanının işi.
@@ -162,8 +162,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - **Tasarım denetimi raporu geldi** (özet `oyun-arastirmalari.md` bölüm 2). Konuşulacaklar:
   - Çekirdek fiil ve 20-30 sn'lik mikro döngü.
   - Belirsizlik dengesi: olasılık yalnız "ne zaman"da, yanıltma koşullu kurala bağlı mı?
-  - Refleks/zamanlama mekanikleri gecikmeyle çatışıyor mu? Uçtan uca gecikme henüz ölçülmedi. Yakalama "basılı tut ve dengele" mi olsun, kullanıcı kararsız.
-  - Öğrenen yaratığı oyuncu nasıl fark eder: defter taktik sonuçlarını otomatik not etsin mi (örn. "telsizle kışkırtma: 3 denemede 1")?
+  - Refleks/zamanlama mekanikleri gecikmeyle çatışıyor mu? Uçtan uca görüntü gecikmesi hiç ölçülmedi (eldeki: H.264 kodlama ~40 ms ayarı, WebCodecs ~1 kare tampon, Theta S iç gecikmesi bilinmiyor). Sanal olaylar telefonda üretildiği için ağ gecikmesi yaşamaz. Zamanlama penceresi kolay olmamalı (kullanıcı). Yakalama "basılı tut ve dengele" mi olsun, kullanıcı kararsız.
 - Para sayıları ve denge.
 - Yem yok (çıkarıldı).
 - Görsel asset istemleri (yaratıklar netleşince, tek şablonla).
