@@ -2,7 +2,7 @@
 
 Son güncelleme: 6 Aralık 2026. Kararlar `oyun-kararlar.md` dosyasından gelir, çelişirse o geçerli.
 
-> **Ne karar, ne öneri:** Hikâye, aletler, sensörler, yaratık adları, kökenleri ve enerji üçlüleri **karar**. Kitap oyunun başından **tam dolu** gelir. Onaylanan yaratıklar: Karakoncolos, Kobold, Gremlin, Ifrit, Barghest. Diğer yaratık sayfalarındaki baskın enerji, sıcak/soğuk, davranış, yanıltıcı özellik ve yakalama biçimi **öneri**, onayla karar olur. Eski wiki (15 yaratık, Pinti) git geçmişinde: `f874902`.
+> **Ne karar, ne öneri:** Hikâye, aletler, sensörler, yaratık adları, kökenleri ve enerji üçlüleri **karar**. Kitap oyunun başından **tam dolu** gelir. Onaylanan yaratıklar: Karakoncolos, Kobold, Gremlin, Ifrit, Barghest, Changeling. Diğer yaratık sayfalarındaki baskın enerji, sıcak/soğuk, davranış, yanıltıcı özellik ve yakalama biçimi **öneri**, onayla karar olur. Eski wiki (15 yaratık, Pinti) git geçmişinde: `f874902`.
 
 ---
 
@@ -130,58 +130,58 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 ---
 
 ### 1. Karakoncolos
-*Türk folkloru. Zemheri gecelerinde dolaşan, yolcuya adıyla seslenen kıllı kış yaratığı.*
+*Türk folkloru. Zemheri denen en soğuk kış gecelerinde dışarıda dolaşan kıllı bir yaratık. Yolculara adlarıyla seslenir.*
 
 - **Enerji:** Madde · Ses · **Isı** (soğuk)
-- **İzleri:** Termometre 10°C'nin altına düşer. Mum söner. Tuzun üstünde kırağı oluşur. Köpükler donup yavaş düşer.
-- **Huyu:** Sakinken bir köşede bekler. Sinirlenince robotun yolunu keser. Robot uzun süre kıpırdamazsa soğuk nefesi kamerada buğu olur.
-- **Dikkat:** Yaklaşırken telsiz tamamen susar. Sessizlik, en yakın an demektir.
-- **Yakalama:** Termos. Ağır bedeniyle robotu kendine çeker. Adınla seslendiğinde sakın kıpırdama.
+- **İzleri:** Bölgesinde termometre 10°C'nin altına düşer. Yakılan mum söner. Dökülen tuzun üstünde kırağı oluşur. Sabun köpükleri donar ve havada yavaşça düşer.
+- **Huyu:** Sakinken bir köşede bekler. Sinirlenirse robotun önüne geçip yolunu keser. Robot bir süre hiç kıpırdamazsa soğuk nefesi kamerada buğu olarak görünür.
+- **Dikkat:** Yaklaştığında telsizdeki cızırtı tamamen kesilir. Telsiz susarsa Karakoncolos çok yakındadır.
+- **Yakalama:** Termos ile yakalanır. Termos açılınca ağır bedeniyle robotu kendine doğru çeker. Telsizden adınla seslendiğinde robotu kıpırdatma, yoksa kaçar.
 
 ### 2. Kobold
-*Alman folkloru. Küçük, yaramaz bir ev ruhu. Parlak şeylere bayılır, kobalt metalinin adı ondan gelir.*
+*Alman folkloru. Küçük ve yaramaz bir ev ruhu. Parlak şeylere bayılır. Kobalt metalinin adı ondan gelir.*
 
 - **Enerji:** **Madde** · Ses · Işık
-- **İzleri:** Tuzda minik ayak izleri çıkar. Köpükler kıkırdar gibi titrer. Prizmada kısa bir kıvılcım parlar.
-- **Huyu:** Hızlı ve kaçaktır. Tehlikesi az ama can sıkar. Yeni dökülmüş tuza dayanamaz, karıştırırken görünür.
-- **Dikkat:** Tuzu dağıtıp başka yere taşır. İz bulduğun yer onun bölgesi olmayabilir.
-- **Yakalama:** Cam Fanus. Kıkırdarken dalgındır. Parlak bir ışık onu meraklandırır, ama gözünü alırsa kaçar.
+- **İzleri:** Dökülen tuzda minik ayak izleri çıkar. Sabun köpükleri kıkırdar gibi titrer. Prizmaya ışık tutulunca kısa bir kıvılcım parlar.
+- **Huyu:** Çok hızlıdır ve hemen kaçar. Robota pek zarar vermez ama işi uzatır. Yeni dökülmüş tuza dayanamaz, gelip karıştırırken görünür olur.
+- **Dikkat:** Dökülen tuzu dağıtıp başka bir yere taşır. Bu yüzden tuzda iz bulduğun yer onun asıl bölgesi olmayabilir.
+- **Yakalama:** Cam Fanus ile yakalanır. Kıkırdarken dikkati dağınıktır, yaklaşmak için en iyi an budur. Farın kısa kısa yanıp sönmesi onu meraklandırır, ama far sürekli açık kalırsa gözü kamaşır ve kaçar.
 
 ### 3. Gremlin
-*İngiliz folkloru. İkinci Dünya Savaşı pilotları, uçaklarını bozan küçük yaratıklara Gremlin derdi.*
+*İngiliz folkloru. İkinci Dünya Savaşı'nda pilotlar, uçaklarını bozduğuna inandıkları küçük yaratıklara Gremlin derdi.*
 
 - **Enerji:** Madde · Ses · **Elektrik**
-- **İzleri:** Ampul titrer ve sık patlar. Tuzda tırnak izi kalır. Köpükten metal tıkırtısı gelir.
-- **Huyu:** Makineye bayılır, robotun kendisine ilgi duyar. Motor sesine gelir. Yaklaşırsa farı ve kamerayı bozabilir.
-- **Dikkat:** Isı türü değildir ama yanındayken termometre saçmalar.
-- **Yakalama:** Leyden Şişesi. Şişeyi çok hızlı doldurur, geç kalan patlatır. Duran robottan sıkılır, üstüne atlayıp savurur.
+- **İzleri:** Ampul titrer ve sık sık patlar. Dökülen tuzda tırnak izleri kalır. Sabun köpüklerinden metal tıkırtısı gelir.
+- **Huyu:** Makinelere bayılır, bu yüzden robota ilgi duyar ve motor sesine gelir. Robota yaklaşırsa farı söndürebilir, kamerayı parazitlendirebilir.
+- **Dikkat:** Isı türü değildir ama yanındayken termometre anlamsız değerler gösterir. Termometreye bakıp Isı işaretleme.
+- **Yakalama:** Leyden Şişesi ile yakalanır. Elektriği şişeyi çok hızlı doldurur, geç kapatılırsa şişe patlar. Robot durursa ilgisini kaybedip uzaklaşır. Yanındayken robotun üstüne atlayıp onu savurabilir.
 
 ### 4. Ifrit
-*Arap folkloru. Dumansız ateşten yaratılmış güçlü ve gururlu bir cin.*
+*Arap folkloru. Dumansız ateşten yaratılmış, güçlü ve gururlu bir cin.*
 
 - **Enerji:** Madde · **Isı** (sıcak) · Işık
-- **İzleri:** Mum harlar, alevi yükselir. Prizmada turuncu bant öne çıkar. Tuz isle kararır.
-- **Huyu:** Uzun süre sakin kalır. Sinirlenince en tehlikeli yaratıklardan biridir. Mumunu söndürmek ona hakarettir, öfkeyle belirir.
-- **Dikkat:** Isısını saklar. Termometre normal gösterir, onu yalnız mum ele verir.
-- **Yakalama:** Termos. Karanlıkta alevi yerini belli eder. Işıkla meydan okunan Ifrit daha çabuk ısınır, ama daha çabuk saldırır.
+- **İzleri:** Mum harlar ve alevi yükselir. Prizmaya ışık tutulunca turuncu bant belirgin çıkar. Dökülen tuz isle kararır.
+- **Huyu:** Uzun süre sakin kalır, ama sinirlenince en tehlikeli yaratıklardan biri olur. Yanındaki mumun söndürülmesini hakaret sayar ve öfkeyle ortaya çıkar.
+- **Dikkat:** Isısını saklar, termometre normal gösterir. Onun sıcaklığını yalnızca mum ele verir.
+- **Yakalama:** Termos ile yakalanır. Far kapalıyken alevi karanlıkta parlar ve yerini belli eder. Far yakılırsa bunu meydan okuma sayar: termos daha çabuk dolar ama Ifrit daha çabuk saldırır.
 
 ### 5. Barghest
-*Kuzey İngiltere folkloru. Gözleri kor gibi yanan iri kara köpek. Görene kötü haber getirdiğine inanılır.*
+*Kuzey İngiltere folkloru. Gözleri kor gibi yanan iri bir kara köpek. Onu görenin başına kötü bir şey geleceğine inanılır.*
 
 - **Enerji:** **Madde** · Isı (sıcak) · Elektrik
-- **İzleri:** Tuzda iri pençe izleri çıkar. Mum harlar. Ampul, hırlamayla birlikte titrer.
-- **Huyu:** Robotu görünce peşine düşer. Kaçan robotun ardında görünür olur. Fotoğrafı en zor ama en kârlı yaratıklardan biridir.
-- **Dikkat:** Kovalarken bölgesinin dışına çıkar. Başka kulelerin yanında da iz bırakır.
-- **Yakalama:** Cam Fanus. Peşindeyken yakalanmaz, üstüne atıldığı an en yakın anıdır. Sıcak nefesi fanusu çabuk buğular, yanındayken ekran karıncalanır.
+- **İzleri:** Dökülen tuzda iri pençe izleri çıkar. Mum harlar. Hırlaması duyulduğunda ampul de titrer.
+- **Huyu:** Robotu görünce peşine düşer. Robot kaçarken arkasında görünür olur. Bu an fotoğraf için çok zordur ama en çok parayı getirir.
+- **Dikkat:** Kovalarken kendi bölgesinin dışına çıkar ve başka kulelerin yanında da iz bırakır. İz gördüğün her yer onun bölgesi değildir.
+- **Yakalama:** Cam Fanus ile yakalanır. Peşindeyken fanus kapatılamaz, ama üstüne atıldığı an en yakın olduğu andır. Sıcak nefesi fanusu kısa sürede buğular, bu yüzden hızlı olmak gerekir. Yanındayken ekran karıncalanır.
 
 ### 6. Changeling
-*Kelt folkloru. Perilerin kaçırdığı bir çocuğun yerine bıraktığı sahte kopya.*
+*Kelt folkloru. Periler bir çocuğu kaçırınca yerine bıraktıkları sahte kopyaya Changeling denir.*
 
 - **Enerji:** Madde · **Işık** · Elektrik
-- **İzleri:** Prizmada renkler kayar. Ampul sönük yanar. Tuzdaki iz bazen var, bazen yok.
-- **Huyu:** Sahte bir sinyal kulesine dönüşür. Ona giden robotun sinyali bozulur. Yandan kameraya alınırsa kule titrer ve gerçek yüzü görünür.
-- **Dikkat:** En güçlü görünen enerjisi hiçbir zaman baskın olanı değildir.
-- **Yakalama:** Ayna. Kendi gerçek yüzünü görünce bir an donar. Aynalar arasında çırpınır, robotu iter, kontrolü takılır.
+- **İzleri:** Prizmaya ışık tutulunca renkler yerinden kayar. Ampul sönük yanar. Dökülen tuzdaki iz bazen görünür, bazen kaybolur.
+- **Huyu:** Gerçek kulelerin arasında sahte bir sinyal kulesi olarak saklanır. Robot bu kuleye önden giderse sinyal bozulur. Kuleye yandan yaklaşıp kameraya alırsan kule titrer ve gerçek yüzü görünür.
+- **Dikkat:** Aletlere en güçlü tepkiyi verdiği enerji hiçbir zaman baskın enerjisi değildir. Yakalama aletini seçerken buna dikkat et.
+- **Yakalama:** Ayna ile yakalanır. Aynada kendi gerçek yüzünü görünce bir an donar, aynaları kapatmak için en iyi an budur. Aynaların arasında çırpınırken robotu iter. Yanındayken direksiyon geç tepki verir.
 
 ### 7. Lampad
 *Yunan mitolojisi. Yeraltı tanrıçası Hekate'nin meşale taşıyan perileri. Karanlıkta yol gösterir.*
