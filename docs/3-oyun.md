@@ -2,7 +2,7 @@
 
 Son güncelleme: 6 Aralık 2026.
 
-> **Güncel tasarım:** [`oyun-wiki.md`](oyun-wiki.md) — hikâye, 15 yaratık, ipucu matrisi, aletler, kontratlar, ekonomi, oda şovu. Oynanabilir prototip: [`tools/oyun_sim/salon.html`](../tools/oyun_sim/salon.html). Aşağıdaki 3 Ara kayıtları tarihçe olarak duruyor; çelişen yer wiki'nin "Açık sorular" bölümünde.
+> **Güncel tasarım:** kararlar [`oyun-kararlar.md`](oyun-kararlar.md), oyuncu kitabı [`oyun-wiki.md`](oyun-wiki.md) (Stillhouse, 10 yaratık, tür ve yakalama aletleri). Prototip [`tools/oyun_sim/salon.html`](../tools/oyun_sim/salon.html) eski tasarımda. Aşağıdaki 3 Ara kayıtları tarihçe.
 
 Etiketler: **karar** · **deneniyor** · **öneri** (araştırmadan geldi, karar değil) · **açık** · **bırakıldı**
 
