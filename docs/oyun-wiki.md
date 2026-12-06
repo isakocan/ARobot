@@ -2,7 +2,7 @@
 
 Son güncelleme: 6 Aralık 2026. Kararlar `oyun-kararlar.md` dosyasından gelir, çelişirse o geçerli.
 
-> **Ne karar, ne öneri:** Hikâye, aletler, sensörler, yaratık adları, kökenleri ve enerji üçlüleri **karar**. Kitap oyunun başından **tam dolu** gelir. Onaylanan yaratıklar: Karakoncolos, Kobold, Gremlin, Ifrit, Barghest, Changeling, Lampad, Dullahan. Diğer yaratık sayfalarındaki baskın enerji, sıcak/soğuk, davranış, yanıltıcı özellik ve yakalama biçimi **öneri**, onayla karar olur. Eski wiki (15 yaratık, Pinti) git geçmişinde: `f874902`.
+> **Ne karar, ne öneri:** Hikâye, aletler, sensörler, yaratık adları, kökenleri ve enerji üçlüleri **karar**. Kitap oyunun başından **tam dolu** gelir. Onaylanan yaratıklar: Karakoncolos, Kobold, Gremlin, Ifrit, Barghest, Changeling, Lampad, Dullahan, Kikimora. Diğer yaratık sayfalarındaki baskın enerji, sıcak/soğuk, davranış, yanıltıcı özellik ve yakalama biçimi **öneri**, onayla karar olur. Eski wiki (15 yaratık, Pinti) git geçmişinde: `f874902`.
 
 ---
 
@@ -211,20 +211,18 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 - **Yakalama:** Gramofon ile yakalanır. Karanlıkta sabırla beklenirse tıkırtısı ritme döner ve plağa kaydedilir. Kayıt sırasında robotun farını kendi kendine yakar, far yanınca susar, bu yüzden farı hemen yeniden kapatmak gerekir.
 
 ### 10. Wisp
-*Avrupa folkloru. Bataklıkta gece görünen, yolcuları yoldan çıkaran soluk ışık.*
+*Avrupa folkloru. Bataklıklarda gece görünen soluk bir ışık. Yolcuların onu kayıp bir fener sanıp peşine düştüğü anlatılır.*
 
 - **Enerji:** Isı (soğuk) · Işık · **Elektrik**
-- **Bölgede:** Ampul kendiliğinden yanar. Mum söner. Prizmada soluk mavi bant.
-- **Davranış:** Ürkek. Fara yakalanınca kaçar.
-- **Yanıltıcı özellik:** Far açıkken kaçtığı için **Işık tepkisi hep zayıf görünür**. Işık türünde olmadığını sanmak kolay.
-- **Açığa çıkma:** Yalnız far kapalıyken görünür.
-- **Yakalama:** Leyden Şişesi. Far kapalı, karanlıkta yaklaş, şişeyi aç. Işığını çekerken şişe ısınır, fazla tutma.
+- **İzleri:** Ampul kendiliğinden yanar. Mum söner. Prizmaya ışık tutulunca soluk mavi bir bant çıkar, ama çoğu zaman çok zayıftır.
+- **Huyu:** Ürkektir. Fara yakalanınca hemen kaçar ve bir süre görünmez. Yalnızca far kapalıyken, karanlıkta havada süzülen soluk bir ışık olarak görünür.
+- **Dikkat:** Far açıkken kaçtığı için prizmadaki ışık tepkisi hep zayıf kalır. Işık enerjisi yok sanmak kolaydır.
+- **Yakalama:** Leyden Şişesi ile yakalanır. Far kapalıyken, karanlıkta yaklaşmak gerekir. Soğuğu şişenin ağzını buz tutturur, şişe uzun süre açık kalırsa kapak kapanmaz ve Wisp kaçar.
 
 ---
 
 ## 10. Açık
 
-- Yaratık sayfaları tek tek yeni üslupla yazılıyor (İzleri, Huyu, Dikkat, Yakalama). 1-9 yazıldı, 10 eski biçimde.
 - Yaratık sayfalarındaki öneriler onay bekliyor: baskın, sıcak/soğuk, tür, davranış, yanıltıcı özellik, açığa çıkma, yakalama biçimi.
 - Para sayıları ve denge.
 - Varyantlar (10'dan fazla yaratık) sonra.
