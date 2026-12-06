@@ -16,6 +16,8 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - **Teşhis bildirmek ücretsiz**, kule üzerinden sinyalle gider. Portal yalnız fiziksel işler içindir: eşya, pil, teslim.
 - Robot sahada ölürse enkaz olarak kalır, şirket yenisini yollar. Otomatik sigorta var ama para keser. (Öneri: enkazdaki eşyalar geri alınabilir. Enkaz modeli = robotumuzun LiDAR 3B taraması.)
 - **3 slot** taşırsan tam hız. **4. eşyayı** alırsan robot yavaşlar ama bir portal daha az açarsın.
+- **Tur süresini oyundaki robot bataryası belirler** (7 Ara). Batarya bitmeden robot Kapı'ya döndürülmeli. İş bitmese bile oyuncu, robotu kaybedip daha büyük ceza ödememek için dönmeye çalışır. Para kazandıkça batarya yükseltilir, süre uzar, artan zorluğa uyum sağlanır.
+- **Sinyal kuleleri saklanma yeridir** (7 Ara). Tehlikede kuleye sığınılır, bu nefes alma anıdır. Ama yaratık yakındayken, gözü önünde saklanılırsa robotu yine de çıkarabilir. Strateji: önce arayı aç, sonra bir sonraki kuleyi hedefle.
 
 ## İş yapısı
 - **Tek kontrat**, kontrat panosu yok. İki tür iş var:
@@ -65,6 +67,10 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 | 8 | Dullahan | İrlanda, başsız atlı (sesle avlanır) | Ses · Isı · Elektrik |
 | 9 | Kikimora | Slav, gece tıkırdayan ev ruhu | Ses · Işık · Elektrik |
 | 10 | Wisp | Avrupa, bataklık ışığı | Isı · Işık · Elektrik |
+
+## Tur sonu (7 Ara)
+- **Belirsizlik tur içinde, kesinlik tur sonunda.** Tur bitince rapor gerçeği açar: yaratık kimdi, hangi tepki gerçekti, hangisi yanıltmaydı. Merak boşluğu böyle kapanır (Phasmophobia'da da böyle).
+- Tepkiler geldiğinde net ve doyurucu olmalı. Bu AR katmanının işi.
 
 ## Yakalama
 - Her yaratığın 3 enerjisinden biri **baskın**. Oyuncu bunu aletlere verilen tepkinin gücünden tahmin eder, ama güçlü görünen yanıltıcı olabilir. Emin değilse tekrar dolaşıp yeniden dener.
@@ -139,19 +145,22 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - Öfke: mum söndürülünce öfkeyle belirmek, ışıkla meydan okununca hızlanmak.
 - Kıkırdarken dalgın olmak, sürekli fara kaçmak, kısa kısa fara meraklanmak.
 
+**Tur ve ekonomi**
+- Oyundaki robot bataryası tur süresi olarak, bitince robot kaybı. Batarya yükseltmesi.
+- Sinyal kulesinde saklanma, yaratık yakınken gözü önünde saklanırsa çıkarma.
+- Tur sonu raporu: yaratık, gerçek tepkiler, yanıltmalar.
+
 **Yakalama aletleri**
 - Termos dolma göstergesi, kapak zamanlaması. Leyden Şişesi dolma göstergesi ve patlama. Cam Fanus için yaklaşma mesafesi ve buğulanma süresi.
 
 ## Açık
 - Arayüz ve kontrol: telefon ekranı, defter, alet seçimi, telsiz ve far tuşları.
-- **İyi oyun ilkelerine göre eksikler** (Deep Research raporu bekleniyor, aşağıdakiler öneri):
-  - Belirsizlik ile kapanış çelişkisi: tatmin boşluğun kapanmasından gelir. Öneri: tur içinde belirsizlik, tur sonunda kesinlik (tur sonu raporu gerçeği açar: hangi tepki gerçekti, hangisi yanıltmaydı).
-  - Çekirdek fiil ve 20-30 sn'lik mikro döngü tanımlı değil.
-  - Gerilim-rahatlama ritmi: nefes alma anı yok (Kapı güvenli alan olabilir).
-  - İlk turda yük fazla (10 yaratık, 10 alet, 4 sensör): ilk turlar sade başlamalı.
-  - Olasılıklı tepkiler, tepki geldiğinde çok net ve doyurucu olmalı (juice).
-  - Tur süresi belirsiz, demo 3-5 dk ister.
-  - "Yaratıklar öğrenir" yetkinlik hissini bozabilir, oyuncuya neden tutmadığı sezdirilmeli.
+- **Tasarım denetimi raporu geldi** (özet `oyun-arastirmalari.md` bölüm 2). Konuşulacaklar:
+  - Çekirdek fiil ve 20-30 sn'lik mikro döngü.
+  - Belirsizlik dengesi: olasılık yalnız "ne zaman"da, yanıltma koşullu kurala bağlı mı?
+  - Refleks/zamanlama mekanikleri gecikmeyle çatışıyor: yakalama "basılı tut ve dengele" mi olsun? Mum hızlı geçişle sönme 0,45 m/s'de anlamsız olabilir.
+  - İlk turlar nasıl sadeleşir (görevlerle açılan aletler?).
+  - Kapsam: rapor tam oyunda 4-6 yaratık öneriyor, biz 10'da karar kıldık. Prototip 2 yaratıkla mı başlar?
 - Para sayıları ve denge.
 - Yem yok (çıkarıldı).
 - Görsel asset istemleri (yaratıklar netleşince, tek şablonla).
