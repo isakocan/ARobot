@@ -73,19 +73,19 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 | Baskın | Alet | Nasıl yakalar |
 |---|---|---|
 | Madde | **Cam Fanus** | Yaratığın üstüne kapatılır. Robot çok yaklaşmak zorunda, tehlikeli. |
-| Ses | **Gramofon** | Yaratığın sesini plağa kaydeder, yaratık plak olarak yakalanır. Kayıt bitene kadar robot kıpırdamaz, telsiz susar. |
+| Ses | **Gramofon** | Yaratık kızdırılıp ses, titreşim ya da şarkı çıkarması sağlanır, ses plağa kaydedilir ve yaratık plak olarak yakalanır. Kayıt bitene kadar robot kıpırdamaz, telsiz susar. |
 | Isı | **Termos** | Sıcak ya da soğuk, yaratığın ısısını içine çeker. Kapak zamanında kapanmazsa yaratık geri çıkar ve robota saldırabilir. |
-| Işık | **İki ayna** (isim açık) | Far ile iki ayna karşılıklı tutulur, aradaki sonsuz yansımaya hapsolur. Sonra aynalar yaklaştırılıp kutu gibi kapanır. Far pil yer. |
+| Işık | **Ayna** | Far ile iki ayna karşılıklı tutulur, aradaki sonsuz yansımaya hapsolur. Sonra aynalar yaklaştırılıp kutu gibi kapanır. Far pil yer. |
 | Elektrik | **Leyden Şişesi** | Eski tip elektrik kavanozu, yaratığı emer. Fazla tutulursa patlar: robot hasar alıp yavaşlar, yaratık kovalar. |
 
 - **Yakalama da olasılıklı.** Alet çalışmazsa oyuncu emin olamaz: baskını yanlış mı belirledi, yoksa o an mı tutmadı? Tekrar denemek gerekebilir.
-- Yaratığa ön hazırlık (önce ısıt, önce tuz dök gibi) **yok**, akılda tutmak zor. Yakalamada önemli olan aleti kullanma becerisi.
+- Yaratığa ön hazırlık (önce ısıt, önce tuz dök gibi) **yok**, akılda tutmak zor. Önemli olan aleti kullanma biçimi ve becerisi (örn. gramofonda yaratığı ses çıkaracak kadar kızdırmak). Kullanma biçimi yaratığa göre değişebilir, başarıyla yakalayınca wikiye işlenir.
 - **Yaratığa özel yanıltıcı özellikler** var (Phasmophobia'daki Mimic gibi). Örnek öneri: Changeling'in en güçlü görünen enerjisi hiçbir zaman baskın olanı değildir. Wiki'yi okuyan oyuncu avantajlı ve temkinli olur.
 - İlke: hiçbir şey kesin değil, heyecanı bu sağlar. Ama **denge çok önemli**, prototipte ayarlanacak.
 - Yakalamadan önce yaratık kendine özel bir yolla açığa çıkarılır (örn. Changeling'e sahte kule numarasıyla yaklaşmamak, Dullahan'a sessiz yaklaşmak). Ayrıntılar yaratık yaratık wiki'de.
 
 ## Açık
-- Işık yakalama aletinin adı.
+- Wiki baştan dolu mu gelir, zamanla mı dolar?
 - Her yaratığın yanıltıcı özelliği (wiki yazılırken).
 - Yem yok (çıkarıldı).
 - Görsel asset istemleri (yaratıklar netleşince, tek şablonla).
