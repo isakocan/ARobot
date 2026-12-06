@@ -157,6 +157,9 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 **Yakalama aletleri**
 - Termos dolma göstergesi, kapak zamanlaması. Leyden Şişesi dolma göstergesi ve patlama. Cam Fanus için yaklaşma mesafesi ve buğulanma süresi.
 
+### Prototipte yapılacaklar (unutma)
+- **Uçtan uca görüntü gecikmesini ölç:** robotun kamerası bir kronometreye bakar, aynı kronometre telefon ekranıyla yan yana tek fotoğrafa çekilir, fark toplam gecikmedir. Robot hareket etmez. Sonuç gelince zamanlama pencereleri ayarlanır (pencere zorluğa göre daralır, kolay olmasın).
+
 ## Açık
 - Arayüz ve kontrol: telefon ekranı, defter, alet seçimi, telsiz ve far tuşları.
 - **Tasarım denetimi raporu geldi** (özet `oyun-arastirmalari.md` bölüm 2). Konuşulacaklar:
