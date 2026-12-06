@@ -68,7 +68,11 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 | 9 | Kikimora | Slav, gece tıkırdayan ev ruhu | Ses · Işık · Elektrik |
 | 10 | Wisp | Avrupa, bataklık ışığı | Isı · Işık · Elektrik |
 
-## Tur sonu (7 Ara)
+## Denetim sonrası kararlar (7 Ara)
+- **Mum zamanla kendiliğinden erir ve söner.** Bazı yaratıklar söndürür. Ifrit yanındaki mum eriyip sönünce öfkelenir, yani mum koyan bu tehlikeyi göze alır. (Robot hızlı geçince sönme kaldırıldı, 0,45 m/s'de anlamsız.)
+- **10 yaratık kalıyor.** Bilgi bombardımanını görevler çözer: aletler ve sensörler görev görev açılır.
+- **Defterde "öğrendi" işareti yok.** Oyuncu yaratığın öğrendiğini eski taktiklerin işe yaramamasından anlar.
+- **Defter tablosu (Phasmophobia gibi):** Oyuncunun işaretlerine göre uymayan yaratıkların üstü çizilir, uyanlar yuvarlak içine alınır.
 - **Belirsizlik tur içinde, kesinlik tur sonunda.** Tur bitince rapor gerçeği açar: yaratık kimdi, hangi tepki gerçekti, hangisi yanıltmaydı. Merak boşluğu böyle kapanır (Phasmophobia'da da böyle).
 - Tepkiler geldiğinde net ve doyurucu olmalı. Bu AR katmanının işi.
 
@@ -114,7 +118,7 @@ Davranışlar değişkendir ve yaratıklar zamanla öğrenir, bunlar temel hâl.
 Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 
 **Aletler ve sensörler**
-- Mum: robot yanından hızlı geçerse söner. Arada boşuna titrer. Sıcak türde harlar, soğuk türde söner.
+- Mum: zamanla kendiliğinden erir ve söner (süre göstergesi). Soğuk türler söndürür, sıcaklar harlatır. Arada boşuna titrer. Ifrit'in yanında eriyip sönerse Ifrit öfkelenir.
 - Tuz: dökülen yerde iz türü yaratığa göre (kırağı, minik ayak izi, tırnak izi, isle kararma, iri pençe).
 - Köpük: yaratığa göre donup yavaş düşer, kıkırdar gibi titrer, metal tıkırtısı çıkarır.
 - Prizma: farla tutulunca yaratığa göre bant (kıvılcım, turuncu).
@@ -142,7 +146,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - Far açılınca kaçıp bir süre görünmez olan yaratık, yalnız karanlıkta görünme.
 - Leyden Şişesi ağzının buzlanma göstergesi.
 - Tuzu dağıtıp başka yere taşımak. Bölge dışında iz bırakmak.
-- Öfke: mum söndürülünce öfkeyle belirmek, ışıkla meydan okununca hızlanmak.
+- Öfke: yanındaki mum eriyip sönünce öfkeyle belirmek, ışıkla meydan okununca hızlanmak.
 - Kıkırdarken dalgın olmak, sürekli fara kaçmak, kısa kısa fara meraklanmak.
 
 **Tur ve ekonomi**
@@ -158,9 +162,8 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - **Tasarım denetimi raporu geldi** (özet `oyun-arastirmalari.md` bölüm 2). Konuşulacaklar:
   - Çekirdek fiil ve 20-30 sn'lik mikro döngü.
   - Belirsizlik dengesi: olasılık yalnız "ne zaman"da, yanıltma koşullu kurala bağlı mı?
-  - Refleks/zamanlama mekanikleri gecikmeyle çatışıyor: yakalama "basılı tut ve dengele" mi olsun? Mum hızlı geçişle sönme 0,45 m/s'de anlamsız olabilir.
-  - İlk turlar nasıl sadeleşir (görevlerle açılan aletler?).
-  - Kapsam: rapor tam oyunda 4-6 yaratık öneriyor, biz 10'da karar kıldık. Prototip 2 yaratıkla mı başlar?
+  - Refleks/zamanlama mekanikleri gecikmeyle çatışıyor mu? Uçtan uca gecikme henüz ölçülmedi. Yakalama "basılı tut ve dengele" mi olsun, kullanıcı kararsız.
+  - Öğrenen yaratığı oyuncu nasıl fark eder: defter taktik sonuçlarını otomatik not etsin mi (örn. "telsizle kışkırtma: 3 denemede 1")?
 - Para sayıları ve denge.
 - Yem yok (çıkarıldı).
 - Görsel asset istemleri (yaratıklar netleşince, tek şablonla).

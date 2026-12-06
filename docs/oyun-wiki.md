@@ -64,7 +64,7 @@ Sensörler hemen ipucu vermez. Bazen susar, bazen boşuna öter. Bedava ipucu yo
 |---|---|---|---|
 | Madde | **Tuz** | Dökülen tuzda iz, dağılma | Sınırlı, dikkatli dök |
 | Ses | **Sabun köpüğü** | Köpük titrer, ritimle patlar | Şişe biter |
-| Isı | **Mum** | Sıcak türde harlar, soğuk türde söner | Erir. Arada boşuna titrer, irkiltir. Robot yanından hızlı geçerse söner. |
+| Isı | **Mum** | Sıcak türde harlar, soğuk türde söner | Zamanla kendiliğinden erir ve söner. Bazı yaratıklar söndürür. Arada boşuna titrer, irkiltir. |
 | Işık | **Prizma** | Far prizmaya tutulunca renklerde fazladan bant | Bitmez, ama far pil yer |
 | Elektrik | **Ampul** | Titrer, kendiliğinden yanar, patlar | Patlarsa yenisi gerekir. Patlama da ipucu. |
 
@@ -76,7 +76,9 @@ Sensörler hemen ipucu vermez. Bazen susar, bazen boşuna öter. Bedava ipucu yo
 
 - Defter 10 yaratığın enerji üçlüsünü gösterir.
 - **Otomatik işaretlemez.** Oyuncu ipucunu gördüğünden eminse kendisi tıklar: "var", "yok" ya da boş.
+- Defterde 10 yaratığın tablosu var. Oyuncunun işaretlerine göre uymayan yaratıkların üstü çizilir, uyanlar yuvarlak içine alınır.
 - 3 "var" ya da 2 "yok" türü tek başına bırakır. Ama tepkiler olasılıklı olduğu için "yok" demek risklidir.
+- Tur bitince rapor gerçeği açar: yaratık kimdi, hangi tepki gerçekti, hangisi yanıltmaydı.
 
 ---
 
@@ -161,7 +163,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 
 - **Enerji:** Madde · **Isı** (sıcak) · Işık
 - **İzleri:** Mum harlar ve alevi yükselir. Prizmaya ışık tutulunca turuncu bant belirgin çıkar. Dökülen tuz isle kararır.
-- **Huyu:** Uzun süre sakin kalır, ama sinirlenince en tehlikeli yaratıklardan biri olur. Yanındaki mumun söndürülmesini hakaret sayar ve öfkeyle ortaya çıkar.
+- **Huyu:** Uzun süre sakin kalır, ama sinirlenince en tehlikeli yaratıklardan biri olur. Yanında yanan mum eriyip sönerse bunu hakaret sayar ve öfkeyle ortaya çıkar. Ona yakın mum koyan bu tehlikeyi göze almış olur.
 - **Dikkat:** Isısını saklar, termometre normal gösterir. Onun sıcaklığını yalnızca mum ele verir.
 - **Yakalama:** Termos ile yakalanır. Far kapalıyken alevi karanlıkta parlar ve yerini belli eder. Far yakılırsa bunu meydan okuma sayar: termos daha çabuk dolar ama Ifrit daha çabuk saldırır.
 
