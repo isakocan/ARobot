@@ -32,16 +32,18 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - Her yaratık 3 enerjinin karışımı. 5 enerjiden 10 üçlü çıkar, yani **10 yaratık**. Her üçlü tek yaratığa ait.
 - Aletler tükenebilir ya da bozulabilir. Tuz sınırlıdır, mum erir, ampul patlar (patlaması da ipucudur). **Prizma bitmez**, robot farıyla ışık tutulur, far pil yer.
 - Yanıltma: Mum arada boşuna titrer, oyuncu irkilir. Bu gerilim yaratır.
+- Isı mantığı: Sıcak türler mumu harlatır, soğuk türler söndürür ya da mumdan kaçar. Isı türü olmayan bir yaratık da termometrede fark yaratabilir. **Yaratıklar her zaman mantıklı davranmaz:** Isı türü olduğu halde muma tepki vermeyebilir, o zaman termometreye ve diğer işaretlere bakılır.
+- **Tepkiler olasılıklı** (Phasmophobia gibi). Alet her denemede tepki vermez, tekrar tekrar denemek gerekir.
 - **Defter otomatik işaretlemez.** İpucunu gördüğünden emin olan oyuncu kendisi tıklar. Ne "var" ne "yok" kolay kesinleşmemeli. Alet tepki vermezse bu, yaratığın o an orada olmadığı anlamına da gelebilir.
 - Varyantlar (10'dan fazla yaratık) sonra düşünülecek: aynı enerji üçlüsünü davranış ayırır.
 
 ## Konum bulma: robotun üstündeki sensörler (slot kaplamaz)
 - **Bölge:** Her yaratığın küçük bir bölgesi var. İpuçları yalnız orada çıkar. Bölge her tur rastgele bir kulenin çevresine düşer, oda haritası gerekmez.
 - Bedava ipucu yok. Keşif teması geçerli: her zaman bulunmak zorunda değil, oyuncu gerekirse dönüp malzeme alır.
-- **Sarkaç** (ad açık, Witcher madalyonu gibi): yaklaşınca titrer. "Ruhsal" türlerde daha etkili.
+- **Tılsım** (robotta asılı, Witcher madalyonu gibi): yaklaşınca titrer. "Ruhsal" türlerde daha etkili.
 - **Termometre:** normal ev 18-26°C. Bazı bölgeler soğuk ya da sıcak, ısıyla ilgili türlerde daha belirgin. Kalorifer gibi gerçek nesne modeli yok.
 - **Telsiz:** robotun **gerçek buzzer'ından** rastgele cızırtı ve sesler gelir. Yakındaki tehlikeyi hissettirir. Gerekirse saklanmak gerekir, yaratık gelip öldürebilir.
-- **Kamera:** Yaratık kısa an görünürse otomatik fotoğraf çekilir ve kanıt olarak deftere düşer.
+- **Kamera:** Fotoğrafı **oyuncu kendisi çeker**, otomatik değil. Yaratık genelde tehlike anlarında görünür olur. O kargaşada fotoğraf çekmek zor ama **ekstra para** getirir.
 - İlke: gerilimli ama kolay değil. Sensörler hemen ipucu vermez, bazen işe yarar.
 
 ## Rastgelelik
@@ -64,7 +66,12 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 | 9 | Kikimora | Slav, gece tıkırdayan ev ruhu | Ses · Işık · Elektrik |
 | 10 | Wisp | Avrupa, bataklık ışığı | Isı · Işık · Elektrik |
 
+## Yakalama
+- Her yaratığın 3 enerjisinden biri **baskın**. Oyuncu bunu aletlere verilen tepkinin gücünden tahmin eder, ama güçlü görünen yanıltıcı olabilir. Emin değilse tekrar dolaşıp yeniden dener.
+- **5 yakalama aleti**, her baskın enerjiye bir tane. Yanlış alet seçilirse çalışmaz ve robot ölebilir.
+- Yakalamadan önce yaratık kendine özel bir yolla açığa çıkarılır (örn. Changeling'e sahte kule numarasıyla yaklaşmamak, Dullahan'a sessiz yaklaşmak). Ayrıntılar yaratık yaratık wiki'de.
+
 ## Açık
-- Yakalama işinin ayrıntısı.
-- Sarkaç'ın adı.
+- 5 yakalama aletinin adı ve çalışması. Aday: eski wiki'deki aile kırıcıları enerjiye birebir oturuyor: Madde-Sönüm Köpüğü, Ses-Karşı-Faz Diyapazonu, Isı-Termal Şok Kapsülü, Işık-Karartma Kubbesi, Elektrik-Topraklama Kazığı. Hapsetmek için Proton Tuzağı + halat kalacak mı?
+- Yem yok (çıkarıldı).
 - Görsel asset istemleri (yaratıklar netleşince, tek şablonla).
