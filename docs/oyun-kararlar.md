@@ -84,7 +84,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 - İlke: hiçbir şey kesin değil, heyecanı bu sağlar. Ama **denge çok önemli**, prototipte ayarlanacak.
 - **Kullanma biçimini ikincil enerjiler belirler.** Madde: beden ağır, robotu çeker ya da iter. Ses: dur/hareket et sesle belirlenir. Isı: alet ısınır ya da donar, süre sınırı. Işık: far açık/kapalı önemli. Elektrik: kamera ve kontrol bozulur. Aynı aleti kullanan iki yaratık farklı yakalanır.
 - **Wiki (Saha Kitabı) oyunun başından tam dolu gelir.** Bilgiyi okuyan avantajlı, okumayan ilk başarısızlıkta öğrenir.
-- **Karakoncolos, Kobold, Gremlin, Ifrit onaylı** (wikideki hâliyle). Wiki biçimi onaylı: Enerji, İzleri, Huyu, Dikkat, Yakalama.
+- **Karakoncolos, Kobold, Gremlin, Ifrit, Barghest onaylı** (wikideki hâliyle). Wiki biçimi onaylı: Enerji, İzleri, Huyu, Dikkat, Yakalama.
 - **Wikiye yazılan her mekanik oyunda olmalı.** Yeni davranış yazılınca aşağıdaki listeye eklenir.
 - **Wiki yazımı:** Kısa anekdot gibi. Her bölüm düz, kısa, öz ve açıklayıcı cümlelerle. Her yaratık kendine özel, başkasıyla karşılaştırılmaz. Yakalama kısmı genel geçer, spoiler vermez. Ayrıntılı mekanik aşağıda tasarım notu olarak durur, oyuncuya gösterilmez.
 
@@ -94,7 +94,8 @@ Davranışlar değişkendir ve yaratıklar zamanla öğrenir, bunlar temel hâl.
 - **Kobold (Cam Fanus):** Fanus için çok yaklaşmak gerekir. Kıkırdarken yaklaşılır, susunca durulur. Far kısa kısa yakılınca meraklanıp gelir, sürekli açık far onu kaçırır.
 - **Gremlin (Leyden Şişesi):** Şişe çok hızlı dolar, gösterge izlenir. Robot durursa uzaklaşır, sürekli daire çizerek sürmek gerekir. Robota atlayıp iter, direksiyonla dengede tutulur.
 - **Ifrit (Termos):** Far kapalıyken alevi görünür. Far yakılırsa termos hızlı dolar ama saldırı ihtimali artar. Öfkelenince robotu iter, mesafe korunur.
-- **Barghest (Cam Fanus, öneri):** Robotu kovalar. Kaçarken değil, saldırıya geçip yaklaştığında dönüp fanus kapatılır. Isı: sıcak nefesi fanusu buğular, kısa süre içinde kapatmak gerekir. Elektrik: yakındayken kamera karıncalanır.
+- **Barghest (Cam Fanus):** Robotu kovalar. Kaçarken değil, saldırıya geçip yaklaştığında dönüp fanus kapatılır. Isı: sıcak nefesi fanusu buğular, kısa süre içinde kapatmak gerekir. Elektrik: yakındayken kamera karıncalanır.
+- **Changeling (Ayna, öneri):** Sahte kule olarak durur. Önden yaklaşan robotun sinyali bozulur (parazit, "en yakın kuleye git"). Yandan kameraya alınınca kule titreyip yaratığa döner. Aynada gerçek yansımasını görünce kısa süre donar, aynalar o an kapatılır. Madde: aynalar arasında robotu iter. Elektrik: yakındayken direksiyon komutları gecikir ya da takılır. Tepki gücü yanıltır: en güçlü görünen enerji baskın değildir.
 - **Yaratıklar öğrenir.** Taktikler başta çoğunlukla işe yarar. Zorluk arttıkça yaratıklar kanmaz: birkaç denemede tutar ya da hiç tutmaz. Belirsizlik zorlukla birlikte artar, oyuncu anlık strateji kurar.
 - Yaratık hikâyesine oyunda yapamayacağımız şeyler (evde belli bir yerde yaşar, eşya saklar gibi) yazılmaz.
 - Yakalamadan önce yaratık kendine özel bir yolla açığa çıkarılır (örn. Changeling'e sahte kule numarasıyla yaklaşmamak, Dullahan'a sessiz yaklaşmak). Ayrıntılar yaratık yaratık wiki'de.
@@ -115,7 +116,10 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 **Yaratık davranışları**
 - Robotun yolunu kesmek, peşinden kovalamak, robotu çekmek, itmek, üstüne atlayıp savurmak.
 - Kıpırdamayan robota tepki (buğu belirir). Motor sesine gelmek, duran robottan sıkılıp uzaklaşmak.
-- Robotun farını ve kamerasını bozmak.
+- Robotun farını ve kamerasını bozmak. Direksiyonu takmak (komut gecikmesi).
+- Sahte kule: AR'da kule kılığı, önden yaklaşınca sinyal paraziti, yandan kamerayla bakınca titreyip açığa çıkma.
+- Tepki gücünü yanıltma: baskın olmayan enerji daha güçlü tepki verir.
+- Aynada kısa süre donma.
 - Tuzu dağıtıp başka yere taşımak. Bölge dışında iz bırakmak.
 - Öfke: mum söndürülünce öfkeyle belirmek, ışıkla meydan okununca hızlanmak.
 - Kıkırdarken dalgın olmak, sürekli fara kaçmak, kısa kısa fara meraklanmak.

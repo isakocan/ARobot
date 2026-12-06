@@ -2,7 +2,7 @@
 
 Son güncelleme: 6 Aralık 2026. Kararlar `oyun-kararlar.md` dosyasından gelir, çelişirse o geçerli.
 
-> **Ne karar, ne öneri:** Hikâye, aletler, sensörler, yaratık adları, kökenleri ve enerji üçlüleri **karar**. Kitap oyunun başından **tam dolu** gelir. Onaylanan yaratıklar: Karakoncolos, Kobold, Gremlin, Ifrit. Diğer yaratık sayfalarındaki baskın enerji, sıcak/soğuk, davranış, yanıltıcı özellik ve yakalama biçimi **öneri**, onayla karar olur. Eski wiki (15 yaratık, Pinti) git geçmişinde: `f874902`.
+> **Ne karar, ne öneri:** Hikâye, aletler, sensörler, yaratık adları, kökenleri ve enerji üçlüleri **karar**. Kitap oyunun başından **tam dolu** gelir. Onaylanan yaratıklar: Karakoncolos, Kobold, Gremlin, Ifrit, Barghest. Diğer yaratık sayfalarındaki baskın enerji, sıcak/soğuk, davranış, yanıltıcı özellik ve yakalama biçimi **öneri**, onayla karar olur. Eski wiki (15 yaratık, Pinti) git geçmişinde: `f874902`.
 
 ---
 
@@ -172,17 +172,16 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 - **İzleri:** Tuzda iri pençe izleri çıkar. Mum harlar. Ampul, hırlamayla birlikte titrer.
 - **Huyu:** Robotu görünce peşine düşer. Kaçan robotun ardında görünür olur. Fotoğrafı en zor ama en kârlı yaratıklardan biridir.
 - **Dikkat:** Kovalarken bölgesinin dışına çıkar. Başka kulelerin yanında da iz bırakır.
-- **Yakalama:** Cam Fanus. Kaçana değil, saldırana yaklaşılır. Sıcak nefesi fanusu çabuk buğular, yanındayken ekran karıncalanır.
+- **Yakalama:** Cam Fanus. Peşindeyken yakalanmaz, üstüne atıldığı an en yakın anıdır. Sıcak nefesi fanusu çabuk buğular, yanındayken ekran karıncalanır.
 
 ### 6. Changeling
-*Kelt folkloru. Perilerin bir çocuğu kaçırıp yerine bıraktığı sahte kopya.*
+*Kelt folkloru. Perilerin kaçırdığı bir çocuğun yerine bıraktığı sahte kopya.*
 
 - **Enerji:** Madde · **Işık** · Elektrik
-- **Bölgede:** Prizmada renkler kayar. Ampul sönük yanar. Tuzda iz yok gibi, ama arada belirir.
-- **Davranış:** Kendini gizler. **Sahte kule** kılığına girer, robot yanlış kuleye giderek konumunu kaybeder.
-- **Yanıltıcı özellik:** **En güçlü görünen enerjisi hiçbir zaman baskın olanı değildir.** Wikiyi okuyan bunu bilir.
-- **Açığa çıkma:** Sahte kuleye doğrudan gitme. Yandan yaklaşıp kameraya alınca kule titreyip gerçek yüzü görünür.
-- **Yakalama:** Ayna. Changeling kendi gerçek yansımasını görünce donar, o anda aynaları kapat.
+- **İzleri:** Prizmada renkler kayar. Ampul sönük yanar. Tuzdaki iz bazen var, bazen yok.
+- **Huyu:** Sahte bir sinyal kulesine dönüşür. Ona giden robotun sinyali bozulur. Yandan kameraya alınırsa kule titrer ve gerçek yüzü görünür.
+- **Dikkat:** En güçlü görünen enerjisi hiçbir zaman baskın olanı değildir.
+- **Yakalama:** Ayna. Kendi gerçek yüzünü görünce bir an donar. Aynalar arasında çırpınır, robotu iter, kontrolü takılır.
 
 ### 7. Lampad
 *Yunan mitolojisi. Yeraltı tanrıçası Hekate'nin meşale taşıyan perileri. Karanlıkta yol gösterir.*
@@ -228,7 +227,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 
 ## 10. Açık
 
-- Yaratık sayfaları tek tek yeni üslupla yazılıyor (İzleri, Huyu, Dikkat, Yakalama). 1-5 yazıldı, 6-10 eski biçimde.
+- Yaratık sayfaları tek tek yeni üslupla yazılıyor (İzleri, Huyu, Dikkat, Yakalama). 1-6 yazıldı, 7-10 eski biçimde.
 - Yaratık sayfalarındaki öneriler onay bekliyor: baskın, sıcak/soğuk, tür, davranış, yanıltıcı özellik, açığa çıkma, yakalama biçimi.
 - Para sayıları ve denge.
 - Varyantlar (10'dan fazla yaratık) sonra.
