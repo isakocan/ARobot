@@ -2,7 +2,7 @@
 
 Son güncelleme: 6 Aralık 2026. Kararlar `oyun-kararlar.md` dosyasından gelir, çelişirse o geçerli.
 
-> **Ne karar, ne öneri:** Hikâye, aletler, sensörler, yaratık adları, kökenleri ve enerji üçlüleri **karar**. Kitap oyunun başından **tam dolu** gelir. Onaylanan yaratıklar: Karakoncolos, Kobold, Gremlin. Ifrit yeni üslupla yazıldı, onay bekliyor. Diğer yaratık sayfalarındaki baskın enerji, sıcak/soğuk, davranış, yanıltıcı özellik ve yakalama biçimi **öneri**, onayla karar olur. Eski wiki (15 yaratık, Pinti) git geçmişinde: `f874902`.
+> **Ne karar, ne öneri:** Hikâye, aletler, sensörler, yaratık adları, kökenleri ve enerji üçlüleri **karar**. Kitap oyunun başından **tam dolu** gelir. Onaylanan yaratıklar: Karakoncolos, Kobold, Gremlin, Ifrit. Diğer yaratık sayfalarındaki baskın enerji, sıcak/soğuk, davranış, yanıltıcı özellik ve yakalama biçimi **öneri**, onayla karar olur. Eski wiki (15 yaratık, Pinti) git geçmişinde: `f874902`.
 
 ---
 
@@ -64,7 +64,7 @@ Sensörler hemen ipucu vermez. Bazen susar, bazen boşuna öter. Bedava ipucu yo
 |---|---|---|---|
 | Madde | **Tuz** | Dökülen tuzda iz, dağılma | Sınırlı, dikkatli dök |
 | Ses | **Sabun köpüğü** | Köpük titrer, ritimle patlar | Şişe biter |
-| Isı | **Mum** | Sıcak türde harlar, soğuk türde söner | Erir. Arada boşuna titrer, irkiltir. |
+| Isı | **Mum** | Sıcak türde harlar, soğuk türde söner | Erir. Arada boşuna titrer, irkiltir. Robot yanından hızlı geçerse söner. |
 | Işık | **Prizma** | Far prizmaya tutulunca renklerde fazladan bant | Bitmez, ama far pil yer |
 | Elektrik | **Ampul** | Titrer, kendiliğinden yanar, patlar | Patlarsa yenisi gerekir. Patlama da ipucu. |
 
@@ -166,14 +166,13 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 - **Yakalama:** Termos. Karanlıkta alevi yerini belli eder. Işıkla meydan okunan Ifrit daha çabuk ısınır, ama daha çabuk saldırır.
 
 ### 5. Barghest
-*Kuzey İngiltere folkloru. Gece sokaklarda dolaşan, gözleri kor gibi yanan iri kara köpek. Ölüm habercisi sayılır.*
+*Kuzey İngiltere folkloru. Gözleri kor gibi yanan iri kara köpek. Görene kötü haber getirdiğine inanılır.*
 
 - **Enerji:** **Madde** · Isı (sıcak) · Elektrik
-- **Bölgede:** Tuzda büyük pençe izi. Mum harlar. Ampul hırlamayla aynı anda titrer.
-- **Davranış:** Kovalar. Robotu görürse peşine düşer, kaçmak gerekir.
-- **Yanıltıcı özellik:** **Bölgesinin dışına çıkar.** Kovalarken başka kulelerin yanında iz bırakır, yaratığın yeri karışır.
-- **Açığa çıkma:** Robot kaçarken görünür olur. Fotoğraf için en zor ve en kârlı yaratık.
-- **Yakalama:** Cam Fanus. Kaçarken değil, Barghest saldırıya geçip yaklaştığında dön ve kapat.
+- **İzleri:** Tuzda iri pençe izleri çıkar. Mum harlar. Ampul, hırlamayla birlikte titrer.
+- **Huyu:** Robotu görünce peşine düşer. Kaçan robotun ardında görünür olur. Fotoğrafı en zor ama en kârlı yaratıklardan biridir.
+- **Dikkat:** Kovalarken bölgesinin dışına çıkar. Başka kulelerin yanında da iz bırakır.
+- **Yakalama:** Cam Fanus. Kaçana değil, saldırana yaklaşılır. Sıcak nefesi fanusu çabuk buğular, yanındayken ekran karıncalanır.
 
 ### 6. Changeling
 *Kelt folkloru. Perilerin bir çocuğu kaçırıp yerine bıraktığı sahte kopya.*
@@ -229,7 +228,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 
 ## 10. Açık
 
-- Yaratık sayfaları tek tek yeni üslupla yazılıyor (İzleri, Huyu, Dikkat, Yakalama). 1-4 bitti, 5-10 eski biçimde.
+- Yaratık sayfaları tek tek yeni üslupla yazılıyor (İzleri, Huyu, Dikkat, Yakalama). 1-5 yazıldı, 6-10 eski biçimde.
 - Yaratık sayfalarındaki öneriler onay bekliyor: baskın, sıcak/soğuk, tür, davranış, yanıltıcı özellik, açığa çıkma, yakalama biçimi.
 - Para sayıları ve denge.
 - Varyantlar (10'dan fazla yaratık) sonra.
