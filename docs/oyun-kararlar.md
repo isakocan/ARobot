@@ -96,6 +96,7 @@ Davranışlar değişkendir ve yaratıklar zamanla öğrenir, bunlar temel hâl.
 - **Ifrit (Termos):** Far kapalıyken alevi görünür. Far yakılırsa termos hızlı dolar ama saldırı ihtimali artar. Öfkelenince robotu iter, mesafe korunur.
 - **Barghest (Cam Fanus):** Robotu kovalar. Kaçarken değil, saldırıya geçip yaklaştığında dönüp fanus kapatılır. Isı: sıcak nefesi fanusu buğular, kısa süre içinde kapatmak gerekir. Elektrik: yakındayken kamera karıncalanır.
 - **Changeling (Ayna):** Sahte kule olarak durur. Önden yaklaşan robotun sinyali bozulur (parazit, "en yakın kuleye git"). Yandan kameraya alınınca kule titreyip yaratığa döner. Aynada gerçek yansımasını görünce kısa süre donar, aynalar o an kapatılır. Madde: aynalar arasında robotu iter. Elektrik: yakındayken direksiyon komutları gecikir ya da takılır. Tepki gücü yanıltır: en güçlü görünen enerji baskın değildir.
+- **Lampad (Ayna, öneri):** AR'da uzakta yanıp sönen ışık. Takip edilirse bölge dışına, boş köşeye kaçar. Far kapalı beklenirse yaklaşır. Kendi ışığı aynalara yeter, far gerekmez. Ses: şarkısı telefondan çalar, oyuncu robotun buzzer'ından birkaç ezgiden doğrusunu çalarsa yaklaşır, yanlışsa uzaklaşır. Isı: aynalar ısınır, süre dolarsa çatlar ve yakalama başarısız olur.
 - **Yaratıklar öğrenir.** Taktikler başta çoğunlukla işe yarar. Zorluk arttıkça yaratıklar kanmaz: birkaç denemede tutar ya da hiç tutmaz. Belirsizlik zorlukla birlikte artar, oyuncu anlık strateji kurar.
 - Yaratık hikâyesine oyunda yapamayacağımız şeyler (evde belli bir yerde yaşar, eşya saklar gibi) yazılmaz.
 - Yakalamadan önce yaratık kendine özel bir yolla açığa çıkarılır (örn. Changeling'e sahte kule numarasıyla yaklaşmamak, Dullahan'a sessiz yaklaşmak). Ayrıntılar yaratık yaratık wiki'de.
@@ -120,6 +121,9 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - Sahte kule: AR'da kule kılığı, önden yaklaşınca sinyal paraziti, yandan kamerayla bakınca titreyip açığa çıkma.
 - Tepki gücünü yanıltma: baskın olmayan enerji daha güçlü tepki verir.
 - Aynada kısa süre donma.
+- Uzakta yanıp sönen ışık (AR) ve takip edileni bölge dışına götürmesi.
+- Telsizden ezgiyle karşılık: oyuncu buzzer'dan ezgi seçip çalar.
+- Ayna ısınma göstergesi ve çatlama.
 - Tuzu dağıtıp başka yere taşımak. Bölge dışında iz bırakmak.
 - Öfke: mum söndürülünce öfkeyle belirmek, ışıkla meydan okununca hızlanmak.
 - Kıkırdarken dalgın olmak, sürekli fara kaçmak, kısa kısa fara meraklanmak.

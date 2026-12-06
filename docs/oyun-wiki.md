@@ -184,14 +184,13 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 - **Yakalama:** Ayna ile yakalanır. Aynada kendi gerçek yüzünü görünce bir an donar, aynaları kapatmak için en iyi an budur. Aynaların arasında çırpınırken robotu iter. Yanındayken direksiyon geç tepki verir.
 
 ### 7. Lampad
-*Yunan mitolojisi. Yeraltı tanrıçası Hekate'nin meşale taşıyan perileri. Karanlıkta yol gösterir.*
+*Yunan mitolojisi. Yeraltı tanrıçası Hekate'nin meşale taşıyan perileri. Karanlıkta kaybolanlara yol gösterirler.*
 
 - **Enerji:** Ses · Isı (sıcak) · **Işık**
-- **Bölgede:** Prizmada parlak bant. Mum hafif harlar. Köpükte uzaktan şarkı gibi titreşim.
-- **Davranış:** Uzakta bir ışık olarak görünür, robotu yanına çağırır.
-- **Yanıltıcı özellik:** Işığı takip edilirse **robotu bölgenin dışına götürür**. Işığa giden boşa gider, bazen başka bir yaratığın bölgesine.
-- **Açığa çıkma:** Farı kapatıp karanlıkta beklersen yanına gelir.
-- **Yakalama:** Ayna. Meşalesini aynaya tutar, ışık iki ayna arasında sonsuzlaşınca kapat. Far pil yer, uzun sürerse pil biter.
+- **İzleri:** Prizmaya ışık tutulunca parlak, altın renkli bir bant çıkar. Mum hafifçe harlar. Sabun köpükleri uzaktan gelen bir şarkıyla titrer.
+- **Huyu:** Uzakta yanıp sönen bir ışık olarak görünür ve robotu yanına çağırır. Far kapatılıp karanlıkta beklenirse kendisi yaklaşır.
+- **Dikkat:** Işığının peşine düşen robotu bölgesinin dışına, boş bir köşeye götürür. Işığı takip etmek zaman ve pil kaybettirir.
+- **Yakalama:** Ayna ile yakalanır. Meşalesinin ışığı aynalar arasında kendiliğinden yansır, far açmaya gerek kalmaz. Şarkısına telsizden aynı ezgiyle karşılık verilirse yaklaşır. Meşalesi aynaları hızla ısıtır, yakalama uzarsa aynalar çatlar.
 
 ### 8. Dullahan
 *İrlanda folkloru. Kesik başını elinde taşıyan atlı. Durduğu yerde birinin adını söyler, o kişi ölür.*
@@ -227,7 +226,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 
 ## 10. Açık
 
-- Yaratık sayfaları tek tek yeni üslupla yazılıyor (İzleri, Huyu, Dikkat, Yakalama). 1-6 yazıldı, 7-10 eski biçimde.
+- Yaratık sayfaları tek tek yeni üslupla yazılıyor (İzleri, Huyu, Dikkat, Yakalama). 1-7 yazıldı, 8-10 eski biçimde.
 - Yaratık sayfalarındaki öneriler onay bekliyor: baskın, sıcak/soğuk, tür, davranış, yanıltıcı özellik, açığa çıkma, yakalama biçimi.
 - Para sayıları ve denge.
 - Varyantlar (10'dan fazla yaratık) sonra.
