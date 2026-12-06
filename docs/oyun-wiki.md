@@ -2,7 +2,7 @@
 
 Son güncelleme: 6 Aralık 2026. Kararlar `oyun-kararlar.md` dosyasından gelir, çelişirse o geçerli.
 
-> **Ne karar, ne öneri:** Hikâye, aletler, sensörler, yaratık adları, kökenleri ve enerji üçlüleri **karar**. Kitap oyunun başından **tam dolu** gelir. Onaylanan yaratıklar: Karakoncolos, Kobold, Gremlin, Ifrit, Barghest, Changeling. Diğer yaratık sayfalarındaki baskın enerji, sıcak/soğuk, davranış, yanıltıcı özellik ve yakalama biçimi **öneri**, onayla karar olur. Eski wiki (15 yaratık, Pinti) git geçmişinde: `f874902`.
+> **Ne karar, ne öneri:** Hikâye, aletler, sensörler, yaratık adları, kökenleri ve enerji üçlüleri **karar**. Kitap oyunun başından **tam dolu** gelir. Onaylanan yaratıklar: Karakoncolos, Kobold, Gremlin, Ifrit, Barghest, Changeling, Lampad. Diğer yaratık sayfalarındaki baskın enerji, sıcak/soğuk, davranış, yanıltıcı özellik ve yakalama biçimi **öneri**, onayla karar olur. Eski wiki (15 yaratık, Pinti) git geçmişinde: `f874902`.
 
 ---
 
@@ -193,14 +193,13 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 - **Yakalama:** Ayna ile yakalanır. Meşalesinin ışığı aynalar arasında kendiliğinden yansır, far açmaya gerek kalmaz. Şarkısına telsizden aynı ezgiyle karşılık verilirse yaklaşır. Meşalesi aynaları hızla ısıtır, yakalama uzarsa aynalar çatlar.
 
 ### 8. Dullahan
-*İrlanda folkloru. Kesik başını elinde taşıyan atlı. Durduğu yerde birinin adını söyler, o kişi ölür.*
+*İrlanda folkloru. Kesik başını elinde taşıyan, kara atlı bir süvari. Atını durdurduğu evde birinin öleceğine inanılır.*
 
 - **Enerji:** **Ses** · Isı (soğuk) · Elektrik
-- **Bölgede:** Köpükler nal sesiyle ritimli patlar. Mum söner. Ampul uzaktan titrer.
-- **Davranış:** Görmez, sesle avlanır. Robotun motor sesine ve telsizine yönelir.
-- **Yanıltıcı özellik:** Telsizden **kısa bir çağrı melodisi** gelir, robotun adını söyler. Birkaç saniye içinde kıpırdamadan saklanmazsan saldırır.
-- **Açığa çıkma:** Sessiz yaklaşmak gerekir. Robot durunca nal sesi yaklaşır, kamerada başsız gölge görünür.
-- **Yakalama:** Gramofon. Onu kızdırmaya gerek yok, çağrısını kaydet. Kayıtta tek kıpırtı onu üstüne çeker.
+- **İzleri:** Sabun köpükleri nal sesi ritmiyle patlar. Mum söner. Uzaktaki ampul titreyerek yanıp söner.
+- **Huyu:** Gözleri yoktur, sesle avlanır ve robotun motor sesine yönelir. Robot durup beklerse nal sesi yaklaşır ve kamerada başsız bir gölge belirir.
+- **Dikkat:** Telsizin cızırtısı da bir sestir. Telsiz açık kaldıkça Dullahan robotu daha kolay bulur, kapatırsan da uyarıları duyamazsın.
+- **Yakalama:** Gramofon ile yakalanır. Telsizin sesiyle kışkırtılınca kırbacını şaklatır ve bu ses plağa kaydedilir. Soğuğu gramofonun iğnesini dondurur, kayıt uzarsa iğne takılır. Kayıt sırasında kamera kararır, olanları yalnızca seslerden anlarsın.
 
 ### 9. Kikimora
 *Slav folkloru. Gece evde ip eğiren, tıkırdayan, uyuyanların üstüne çöken ev ruhu.*
@@ -226,7 +225,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 
 ## 10. Açık
 
-- Yaratık sayfaları tek tek yeni üslupla yazılıyor (İzleri, Huyu, Dikkat, Yakalama). 1-7 yazıldı, 8-10 eski biçimde.
+- Yaratık sayfaları tek tek yeni üslupla yazılıyor (İzleri, Huyu, Dikkat, Yakalama). 1-8 yazıldı, 9-10 eski biçimde.
 - Yaratık sayfalarındaki öneriler onay bekliyor: baskın, sıcak/soğuk, tür, davranış, yanıltıcı özellik, açığa çıkma, yakalama biçimi.
 - Para sayıları ve denge.
 - Varyantlar (10'dan fazla yaratık) sonra.
