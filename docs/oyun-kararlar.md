@@ -84,7 +84,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 - İlke: hiçbir şey kesin değil, heyecanı bu sağlar. Ama **denge çok önemli**, prototipte ayarlanacak.
 - **Kullanma biçimini ikincil enerjiler belirler.** Madde: beden ağır, robotu çeker ya da iter. Ses: dur/hareket et sesle belirlenir. Isı: alet ısınır ya da donar, süre sınırı. Işık: far açık/kapalı önemli. Elektrik: kamera ve kontrol bozulur. Aynı aleti kullanan iki yaratık farklı yakalanır.
 - **Wiki (Saha Kitabı) oyunun başından tam dolu gelir.** Bilgiyi okuyan avantajlı, okumayan ilk başarısızlıkta öğrenir.
-- **Karakoncolos, Kobold, Gremlin, Ifrit, Barghest, Changeling, Lampad, Dullahan, Kikimora onaylı** (wikideki hâliyle). Wiki biçimi onaylı: Enerji, İzleri, Huyu, Dikkat, Yakalama.
+- **Karakoncolos, Kobold, Gremlin, Ifrit, Barghest, Changeling, Lampad, Dullahan, Kikimora, Wisp onaylı (10 yaratığın hepsi)** (wikideki hâliyle). Wiki biçimi onaylı: Enerji, İzleri, Huyu, Dikkat, Yakalama.
 - **Wikiye yazılan her mekanik oyunda olmalı.** Yeni davranış yazılınca aşağıdaki listeye eklenir.
 - **Wiki yazımı:** Kısa anekdot gibi. Her bölüm düz, kısa, öz ve açıklayıcı cümlelerle. Her cümle tam cümle olur: ne olduğunu ve oyuncu için ne anlama geldiğini söyler (örn. "Telsiz susarsa çok yakındadır."). Her yaratık kendine özel, başkasıyla karşılaştırılmaz. Yakalama kısmı genel geçer, spoiler vermez. Ayrıntılı mekanik aşağıda tasarım notu olarak durur, oyuncuya gösterilmez.
 
@@ -99,7 +99,7 @@ Davranışlar değişkendir ve yaratıklar zamanla öğrenir, bunlar temel hâl.
 - **Lampad (Ayna):** AR'da uzakta yanıp sönen ışık. Takip edilirse bölge dışına, boş köşeye kaçar. Far kapalı beklenirse yaklaşır. Kendi ışığı aynalara yeter, far gerekmez. Ses: şarkısı telefondan çalar, oyuncu robotun buzzer'ından birkaç ezgiden doğrusunu çalarsa yaklaşır, yanlışsa uzaklaşır. Isı: aynalar ısınır, süre dolarsa çatlar ve yakalama başarısız olur.
 - **Dullahan (Gramofon):** Sesle avlanır, robot hareket ettikçe motor sesine yönelir. Telsiz aç/kapat tuşu: açıkken Dullahan robotu daha kolay bulur, kapalıyken telsiz uyarısı gelmez. Kışkırtma: telsiz açılınca öfkelenip kırbacını şaklatır, bu kaydedilir. Isı: gramofon iğnesi donar, süre dolarsa iğne takılır. Elektrik: kayıt sırasında kamera kararır, oyuncu yalnız sese güvenir.
 - **Kikimora (Gramofon):** Robot dururken yaklaşır, hareket edince donar. Ses: kızdırılmaz, karanlıkta kıpırdamadan beklenince tıkırtısı ritme döner ve kaydedilir. Işık: far yanınca susar. Elektrik: kayıt sırasında robotun farını kendi kendine yakar, oyuncu hemen kapatmalı. Telsizde başka yaratıkların seslerini (nal, hırlama) taklit eder.
-- **Wisp (Leyden Şişesi, öneri):** Yalnız far kapalıyken görünür. Fara yakalanınca kaçar ve bir süre görünmez. Prizma far ister, Wisp fardan kaçtığı için Işık tepkisi zayıf çıkar. Işık: yakalamada far kapalı olmalı. Isı: şişenin ağzı buz tutar, süre dolarsa kapak kapanmaz ve kaçar.
+- **Wisp (Leyden Şişesi):** Yalnız far kapalıyken görünür. Fara yakalanınca kaçar ve bir süre görünmez. Prizma far ister, Wisp fardan kaçtığı için Işık tepkisi zayıf çıkar. Işık: yakalamada far kapalı olmalı. Isı: şişenin ağzı buz tutar, süre dolarsa kapak kapanmaz ve kaçar.
 - **Yaratıklar öğrenir.** Taktikler başta çoğunlukla işe yarar. Zorluk arttıkça yaratıklar kanmaz: birkaç denemede tutar ya da hiç tutmaz. Belirsizlik zorlukla birlikte artar, oyuncu anlık strateji kurar.
 - Yaratık hikâyesine oyunda yapamayacağımız şeyler (evde belli bir yerde yaşar, eşya saklar gibi) yazılmaz.
 - Yakalamadan önce yaratık kendine özel bir yolla açığa çıkarılır (örn. Changeling'e sahte kule numarasıyla yaklaşmamak, Dullahan'a sessiz yaklaşmak). Ayrıntılar yaratık yaratık wiki'de.
@@ -143,6 +143,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - Termos dolma göstergesi, kapak zamanlaması. Leyden Şişesi dolma göstergesi ve patlama. Cam Fanus için yaklaşma mesafesi ve buğulanma süresi.
 
 ## Açık
-- Her yaratığın yanıltıcı özelliği (wiki yazılırken).
+- Arayüz ve kontrol: telefon ekranı, defter, alet seçimi, telsiz ve far tuşları.
+- Para sayıları ve denge.
 - Yem yok (çıkarıldı).
 - Görsel asset istemleri (yaratıklar netleşince, tek şablonla).
