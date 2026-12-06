@@ -2,7 +2,7 @@
 
 Son güncelleme: 6 Aralık 2026. Kararlar `oyun-kararlar.md` dosyasından gelir, çelişirse o geçerli.
 
-> **Ne karar, ne öneri:** Hikâye, aletler, sensörler, yaratık adları, kökenleri ve enerji üçlüleri **karar**. Kitap oyunun başından **tam dolu** gelir. Onaylanan yaratıklar: Karakoncolos, Kobold, Gremlin, Ifrit, Barghest, Changeling, Lampad. Diğer yaratık sayfalarındaki baskın enerji, sıcak/soğuk, davranış, yanıltıcı özellik ve yakalama biçimi **öneri**, onayla karar olur. Eski wiki (15 yaratık, Pinti) git geçmişinde: `f874902`.
+> **Ne karar, ne öneri:** Hikâye, aletler, sensörler, yaratık adları, kökenleri ve enerji üçlüleri **karar**. Kitap oyunun başından **tam dolu** gelir. Onaylanan yaratıklar: Karakoncolos, Kobold, Gremlin, Ifrit, Barghest, Changeling, Lampad, Dullahan. Diğer yaratık sayfalarındaki baskın enerji, sıcak/soğuk, davranış, yanıltıcı özellik ve yakalama biçimi **öneri**, onayla karar olur. Eski wiki (15 yaratık, Pinti) git geçmişinde: `f874902`.
 
 ---
 
@@ -202,14 +202,13 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 - **Yakalama:** Gramofon ile yakalanır. Telsizin sesiyle kışkırtılınca kırbacını şaklatır ve bu ses plağa kaydedilir. Soğuğu gramofonun iğnesini dondurur, kayıt uzarsa iğne takılır. Kayıt sırasında kamera kararır, olanları yalnızca seslerden anlarsın.
 
 ### 9. Kikimora
-*Slav folkloru. Gece evde ip eğiren, tıkırdayan, uyuyanların üstüne çöken ev ruhu.*
+*Slav folkloru. Geceleri evde ip eğiren, tıkırdayan küçük bir ev ruhu. Uyuyanların göğsüne çöküp kâbus gördürdüğüne inanılır.*
 
 - **Enerji:** **Ses** · Işık · Elektrik
-- **Bölgede:** Köpükte düzenli tıkırtı. Prizmada gölge bandı. Ampul kısa kısa yanıp söner.
-- **Davranış:** Sinsi. Robot dururken yaklaşır, hareket edince durur.
-- **Yanıltıcı özellik:** **Başka yaratıkların seslerini taklit eder.** Telsizde Dullahan çağrısı ya da Barghest hırlaması duyulabilir.
-- **Açığa çıkma:** Uzun süre kıpırdamayan robotun yanında tıkırtıya başlar.
-- **Yakalama:** Gramofon. Kızdırmak yerine sabırla bekle, tıkırtı ritme dönünce kaydet.
+- **İzleri:** Sabun köpükleri düzenli bir tık tık ritmiyle titrer. Prizmaya ışık tutulunca koyu bir gölge bandı çıkar. Ampul kısa kısa yanıp söner.
+- **Huyu:** Sinsidir. Robot dururken sessizce yaklaşır, robot hareket edince olduğu yerde donar. Uzun süre kıpırdamayan robotun yanında tıkırdamaya başlar.
+- **Dikkat:** Başka yaratıkların seslerini taklit eder. Telsizde nal sesi ya da hırlama duyarsan bunun Kikimora olabileceğini unutma.
+- **Yakalama:** Gramofon ile yakalanır. Karanlıkta sabırla beklenirse tıkırtısı ritme döner ve plağa kaydedilir. Kayıt sırasında robotun farını kendi kendine yakar, far yanınca susar, bu yüzden farı hemen yeniden kapatmak gerekir.
 
 ### 10. Wisp
 *Avrupa folkloru. Bataklıkta gece görünen, yolcuları yoldan çıkaran soluk ışık.*
@@ -225,7 +224,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 
 ## 10. Açık
 
-- Yaratık sayfaları tek tek yeni üslupla yazılıyor (İzleri, Huyu, Dikkat, Yakalama). 1-8 yazıldı, 9-10 eski biçimde.
+- Yaratık sayfaları tek tek yeni üslupla yazılıyor (İzleri, Huyu, Dikkat, Yakalama). 1-9 yazıldı, 10 eski biçimde.
 - Yaratık sayfalarındaki öneriler onay bekliyor: baskın, sıcak/soğuk, tür, davranış, yanıltıcı özellik, açığa çıkma, yakalama biçimi.
 - Para sayıları ve denge.
 - Varyantlar (10'dan fazla yaratık) sonra.
