@@ -84,7 +84,8 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 - İlke: hiçbir şey kesin değil, heyecanı bu sağlar. Ama **denge çok önemli**, prototipte ayarlanacak.
 - **Kullanma biçimini ikincil enerjiler belirler.** Madde: beden ağır, robotu çeker ya da iter. Ses: dur/hareket et sesle belirlenir. Isı: alet ısınır ya da donar, süre sınırı. Işık: far açık/kapalı önemli. Elektrik: kamera ve kontrol bozulur. Aynı aleti kullanan iki yaratık farklı yakalanır.
 - **Wiki (Saha Kitabı) oyunun başından tam dolu gelir.** Bilgiyi okuyan avantajlı, okumayan ilk başarısızlıkta öğrenir.
-- **Karakoncolos ve Kobold onaylı** (wikideki hâliyle).
+- **Karakoncolos, Kobold, Gremlin onaylı** (wikideki hâliyle).
+- Wiki yazımı: kısa ve öz ama açıklayıcı. Oyuncuyu boğma, her yakalamanın sonunda ne yapılacağını düz cümlelerle anlatan bir özet olsun.
 - **Yaratıklar öğrenir.** Taktikler başta çoğunlukla işe yarar. Zorluk arttıkça yaratıklar kanmaz: birkaç denemede tutar ya da hiç tutmaz. Belirsizlik zorlukla birlikte artar, oyuncu anlık strateji kurar.
 - Yaratık hikâyesine oyunda yapamayacağımız şeyler (evde belli bir yerde yaşar, eşya saklar gibi) yazılmaz.
 - Yakalamadan önce yaratık kendine özel bir yolla açığa çıkarılır (örn. Changeling'e sahte kule numarasıyla yaklaşmamak, Dullahan'a sessiz yaklaşmak). Ayrıntılar yaratık yaratık wiki'de.

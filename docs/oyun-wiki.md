@@ -2,7 +2,7 @@
 
 Son güncelleme: 6 Aralık 2026. Kararlar `oyun-kararlar.md` dosyasından gelir, çelişirse o geçerli.
 
-> **Ne karar, ne öneri:** Hikâye, aletler, sensörler, yaratık adları, kökenleri ve enerji üçlüleri **karar**. Kitap oyunun başından **tam dolu** gelir. Onaylanan yaratıklar: Karakoncolos, Kobold. Diğer yaratık sayfalarındaki baskın enerji, sıcak/soğuk, davranış, yanıltıcı özellik ve yakalama biçimi **öneri**, onayla karar olur. Eski wiki (15 yaratık, Pinti) git geçmişinde: `f874902`.
+> **Ne karar, ne öneri:** Hikâye, aletler, sensörler, yaratık adları, kökenleri ve enerji üçlüleri **karar**. Kitap oyunun başından **tam dolu** gelir. Onaylanan yaratıklar: Karakoncolos, Kobold, Gremlin. Diğer yaratık sayfalarındaki baskın enerji, sıcak/soğuk, davranış, yanıltıcı özellik ve yakalama biçimi **öneri**, onayla karar olur. Eski wiki (15 yaratık, Pinti) git geçmişinde: `f874902`.
 
 ---
 
@@ -141,7 +141,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
   - Isı: Kapak açılınca soğuğu termosa çekilmeye başlar.
   - Madde: Ağır bedeni robotu kendine doğru sürükler. Geri giderek direnilir.
   - Ses: Arada telsizden adınla seslenir. O an kıpırdamadan durulur. Hareket edilirse kapak açılır, kaçar.
-  - Ritim: "geri çek, ses gelince dur". Kitabı okumayan bunu ilk kaçışında öğrenir.
+  - Özet: Termosu açıp robotu geri sür. Telsizden adın gelince dur, ses kesilince yine geri çek. Kitabı okumayan bunu ilk kaçışında öğrenir.
 
 ### 2. Kobold
 *Alman folkloru. Küçük, yaramaz ev ruhu. Parlak şeylere bayılır, kobalt metalinin adı ondan gelir.*
@@ -155,7 +155,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
   - Madde: Fanusu kapatmak için iyice yaklaşmak gerekir.
   - Ses: Kıkırdarken oyuna dalmıştır, o sırada yaklaşılır. Kıkırdama kesilince seni fark etmiştir, durulur. (Karakoncolos'un tersi.)
   - Işık: Far açık kalırsa gözü kamaşır, kaçar. Far kısa kısa yakılıp söndürülürse merak edip yaklaşır.
-  - Ritim: "far ile çek, kıkırdarken yaklaş, sessizlikte dur, kapat".
+  - Özet: Farı kısa kısa yakıp söndürerek onu yakına çek. Kıkırdarken yaklaş, susunca dur. Yeterince yaklaşınca fanusu kapat.
 
 ### 3. Gremlin
 *İngiliz folkloru. İkinci Dünya Savaşı pilotlarının uçakları bozan küçük yaratık efsanesi. Makineye bayılır.*
@@ -164,8 +164,12 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 - **Bölgede:** Ampul titrer ve sık patlar. Tuzda tırnak izi. Köpükte metal tıkırtısı.
 - **Davranış:** Robotun kendisine ilgi duyar. Yakına gelirse farı ve kamerayı bozabilir.
 - **Yanıltıcı özellik:** Isı türü değildir ama yakındayken **termometre saçma değerler gösterir**. Sıcak ya da soğuk sanıp Isı işaretlemek kolaydır.
-- **Açığa çıkma:** Robot farını aç kapa yaparsan merak edip yaklaşır, kamerada gölgesi görünür.
-- **Yakalama:** Leyden Şişesi. Gremlin şişeyi hızla doldurur, kısa tut. Patlama riski en yüksek yaratık.
+- **Açığa çıkma:** Robot bölgede tur atarsa motor sesine gelir, kamerada gölgesi görünür.
+- **Yakalama (Leyden Şişesi):**
+  - Elektrik: Şişe açılınca elektriği içine akar. Fazla tutulursa patlar, dolma göstergesi izlenir.
+  - Madde: Robotun üstüne atlayıp iter, robot savrulur. Direksiyonla dengede tutulur.
+  - Ses: Motor sesine bayılır. Robot hareket ettikçe yaklaşır, durursa sıkılıp uzaklaşır. Burada durmak yok.
+  - Özet: Gremlin'in çevresinde durmadan daire çizerek sür. Üstüne atlayıp itince direksiyonla düz tut. Şişe göstergesi dolunca hemen kapat, geç kalırsan patlar.
 
 ### 4. Ifrit
 *Arap folkloru. Dumansız ateşten yaratılmış güçlü cin. Gururlu ve sinsi.*
@@ -241,7 +245,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 
 ## 10. Açık
 
-- Yaratıkların yakalama biçimleri ikincil enerji kuralına göre tek tek yeniden yazılıyor (Karakoncolos, Kobold bitti).
+- Yaratıkların yakalama biçimleri ikincil enerji kuralına göre tek tek yeniden yazılıyor (Karakoncolos, Kobold, Gremlin bitti).
 - Yaratık sayfalarındaki öneriler onay bekliyor: baskın, sıcak/soğuk, tür, davranış, yanıltıcı özellik, açığa çıkma, yakalama biçimi.
 - Para sayıları ve denge.
 - Varyantlar (10'dan fazla yaratık) sonra.
