@@ -82,10 +82,12 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 - Yaratığa ön hazırlık (önce ısıt, önce tuz dök gibi) **yok**, akılda tutmak zor. Önemli olan aleti kullanma biçimi ve becerisi (örn. gramofonda yaratığı ses çıkaracak kadar kızdırmak). Kullanma biçimi yaratığa göre değişebilir, başarıyla yakalayınca wikiye işlenir.
 - **Yaratığa özel yanıltıcı özellikler** var (Phasmophobia'daki Mimic gibi). Örnek öneri: Changeling'in en güçlü görünen enerjisi hiçbir zaman baskın olanı değildir. Wiki'yi okuyan oyuncu avantajlı ve temkinli olur.
 - İlke: hiçbir şey kesin değil, heyecanı bu sağlar. Ama **denge çok önemli**, prototipte ayarlanacak.
+- **Kullanma biçimini ikincil enerjiler belirler.** Madde: beden ağır, robotu çeker ya da iter. Ses: dur/hareket et sesle belirlenir. Isı: alet ısınır ya da donar, süre sınırı. Işık: far açık/kapalı önemli. Elektrik: kamera ve kontrol bozulur. Aynı aleti kullanan iki yaratık farklı yakalanır.
+- **Wiki (Saha Kitabı) oyunun başından tam dolu gelir.** Bilgiyi okuyan avantajlı, okumayan ilk başarısızlıkta öğrenir.
+- **Karakoncolos onaylı** (wikideki hâliyle).
 - Yakalamadan önce yaratık kendine özel bir yolla açığa çıkarılır (örn. Changeling'e sahte kule numarasıyla yaklaşmamak, Dullahan'a sessiz yaklaşmak). Ayrıntılar yaratık yaratık wiki'de.
 
 ## Açık
-- Wiki baştan dolu mu gelir, zamanla mı dolar?
 - Her yaratığın yanıltıcı özelliği (wiki yazılırken).
 - Yem yok (çıkarıldı).
 - Görsel asset istemleri (yaratıklar netleşince, tek şablonla).

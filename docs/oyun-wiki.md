@@ -2,7 +2,7 @@
 
 Son güncelleme: 6 Aralık 2026. Kararlar `oyun-kararlar.md` dosyasından gelir, çelişirse o geçerli.
 
-> **Ne karar, ne öneri:** Hikâye, aletler, sensörler, yaratık adları, kökenleri ve enerji üçlüleri **karar**. Yaratık sayfalarındaki baskın enerji, sıcak/soğuk, davranış, yanıltıcı özellik ve yakalama biçimi **öneri**, onayla karar olur. Eski wiki (15 yaratık, Pinti) git geçmişinde: `f874902`.
+> **Ne karar, ne öneri:** Hikâye, aletler, sensörler, yaratık adları, kökenleri ve enerji üçlüleri **karar**. Kitap oyunun başından **tam dolu** gelir. Onaylanan yaratıklar: Karakoncolos. Diğer yaratık sayfalarındaki baskın enerji, sıcak/soğuk, davranış, yanıltıcı özellik ve yakalama biçimi **öneri**, onayla karar olur. Eski wiki (15 yaratık, Pinti) git geçmişinde: `f874902`.
 
 ---
 
@@ -94,6 +94,16 @@ Her yaratığın 3 enerjisinden biri **baskın**. Yakalama aleti baskına göre 
 
 Ön hazırlık yok. Önemli olan aleti doğru anda, doğru biçimde kullanmak.
 
+**Kullanma biçimini diğer iki enerji belirler.** Baskın enerji aleti seçer, ikincil enerjiler yakalamaya kendi zorluğunu ekler. Aynı aleti kullanan iki yaratığın ikincilleri farklı olduğu için hiçbiri aynı yakalanmaz. Kitabı okuyan, görmediği bir yaratığın nasıl yakalanacağını da tahmin edebilir.
+
+| İkincil enerji | Yakalamaya etkisi |
+|---|---|
+| Madde | Bedeni ağır, robotu çeker ya da iter. Direksiyonla direnmek gerekir. |
+| Ses | Sese tepki verir. Ne zaman durup ne zaman hareket edeceğini sesler belirler. |
+| Isı | Alet ısınır ya da donar, süre sınırı vardır. |
+| Işık | Farın açık ya da kapalı olması önemlidir. |
+| Elektrik | Robotu bozar: kamera parazitlenir, kontrol takılır. |
+
 ---
 
 ## 9. Yaratıklar
@@ -125,7 +135,11 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 - **Davranış:** Sakinken köşede bekler. Sinirlenince robotun yolunu keser.
 - **Yanıltıcı özellik:** Yaklaşırken **telsiz tamamen susar**. Cızırtı kesildiyse güvende değilsin, en yakın andasın.
 - **Açığa çıkma:** Robot bir süre kıpırdamadan beklerse soğuk nefesi kamerada buğu olarak görünür.
-- **Yakalama:** Termos. Termometre en düşük değerdeyken kapağı aç, buğu içeri çekilince kapat.
+- **Yakalama (Termos):**
+  - Isı: Kapak açılınca soğuğu termosa çekilmeye başlar.
+  - Madde: Ağır bedeni robotu kendine doğru sürükler. Geri giderek direnilir.
+  - Ses: Arada telsizden adınla seslenir. O an kıpırdamadan durulur. Hareket edilirse kapak açılır, kaçar.
+  - Ritim: "geri çek, ses gelince dur". Kitabı okumayan bunu ilk kaçışında öğrenir.
 
 ### 2. Kobold
 *Alman folkloru. Evin kilerinde ya da ocak başında yaşayan küçük, yaramaz ev ruhu. Kızarsa eşyaları saklar.*
@@ -221,7 +235,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 
 ## 10. Açık
 
-- Wiki baştan dolu mu gelir, zamanla mı dolar? Bu sayfa şimdilik tam dolu, bakıp karar verilecek.
+- Yaratıkların yakalama biçimleri ikincil enerji kuralına göre tek tek yeniden yazılıyor (Karakoncolos bitti).
 - Yaratık sayfalarındaki öneriler onay bekliyor: baskın, sıcak/soğuk, tür, davranış, yanıltıcı özellik, açığa çıkma, yakalama biçimi.
 - Para sayıları ve denge.
 - Varyantlar (10'dan fazla yaratık) sonra.
