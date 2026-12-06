@@ -144,6 +144,14 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 
 ## Açık
 - Arayüz ve kontrol: telefon ekranı, defter, alet seçimi, telsiz ve far tuşları.
+- **İyi oyun ilkelerine göre eksikler** (Deep Research raporu bekleniyor, aşağıdakiler öneri):
+  - Belirsizlik ile kapanış çelişkisi: tatmin boşluğun kapanmasından gelir. Öneri: tur içinde belirsizlik, tur sonunda kesinlik (tur sonu raporu gerçeği açar: hangi tepki gerçekti, hangisi yanıltmaydı).
+  - Çekirdek fiil ve 20-30 sn'lik mikro döngü tanımlı değil.
+  - Gerilim-rahatlama ritmi: nefes alma anı yok (Kapı güvenli alan olabilir).
+  - İlk turda yük fazla (10 yaratık, 10 alet, 4 sensör): ilk turlar sade başlamalı.
+  - Olasılıklı tepkiler, tepki geldiğinde çok net ve doyurucu olmalı (juice).
+  - Tur süresi belirsiz, demo 3-5 dk ister.
+  - "Yaratıklar öğrenir" yetkinlik hissini bozabilir, oyuncuya neden tutmadığı sezdirilmeli.
 - Para sayıları ve denge.
 - Yem yok (çıkarıldı).
 - Görsel asset istemleri (yaratıklar netleşince, tek şablonla).
