@@ -72,6 +72,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 - Yakalamadan önce yaratık kendine özel bir yolla açığa çıkarılır (örn. Changeling'e sahte kule numarasıyla yaklaşmamak, Dullahan'a sessiz yaklaşmak). Ayrıntılar yaratık yaratık wiki'de.
 
 ## Açık
-- 5 yakalama aletinin adı ve çalışması. Aday: eski wiki'deki aile kırıcıları enerjiye birebir oturuyor: Madde-Sönüm Köpüğü, Ses-Karşı-Faz Diyapazonu, Isı-Termal Şok Kapsülü, Işık-Karartma Kubbesi, Elektrik-Topraklama Kazığı. Hapsetmek için Proton Tuzağı + halat kalacak mı?
+- 5 yakalama aletinin adı ve çalışması. Eski kırıcılar (Sönüm Köpüğü, Karşı-Faz Diyapazonu, Termal Şok Kapsülü, Karartma Kubbesi, Topraklama Kazığı) **reddedildi**. Hapsetmek için Proton Tuzağı + halat kalacak mı?
+- İstenen: yaratığa özel istisnalar. "X alet normalde Y için çalışır ama bu yaratığın Z özelliği yüzünden çalışmaz." Oyuncu kitabı okuyup taktik kurar, başta zorlanır, zamanla ustalaşır.
 - Yem yok (çıkarıldı).
 - Görsel asset istemleri (yaratıklar netleşince, tek şablonla).
