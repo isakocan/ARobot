@@ -51,6 +51,7 @@ Son güncelleme: 7 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - **Kota yalnız hikâyede (7 Ara):** 2. aşamada şirket haftalık kota koyar (örn. "bu hafta 3 yakalama"). Kota e-postalarda ve ofiste görünür. Tutturulursa soğuk bir tebrik, tutturulmazsa kibar bir tehdit gelir. Oyunda ceza yok, çünkü her oturum fiziksel kurulum istiyor ve oyuncu sık oynayamayabilir.
 - **Bırakıldı (7 Ara):** Kule arızasını bildirene maaştan "gereksiz bakım talebi" kesintisi (Papers, Please önerisi). Kullanıcı beğenmedi, rapora kule arızası kutusu da eklenmez.
 - **Bırakıldı (7 Ara):** Karartılmış kule belgesi ve kulede "SEEDER UNIT" etiketi (Control/SCP önerisi). Fazla belli ediyor, ince anlatım ilkesine aykırı.
+- **Bırakıldı (7 Ara):** Saha Kitabı'nın iki katmanı (üstte şirketin sınıflandırması, altta saygılı folklor notu). Kullanıcıyı sarmadı, kitap olduğu gibi kalır.
 - **Hikâye bitince sonsuz mod** açılır: istenen zorlukta, istenen gibi normal oynama.
 - Hikâyenin metinleri (e-postalar, haberler, sonlar) ayrıca güzel yazılacak. Anlatı araştırması geldi, özeti `oyun-arastirmalari.md` bölüm 4'te (öneri, karar değil).
 
