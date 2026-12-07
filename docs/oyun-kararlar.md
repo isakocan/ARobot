@@ -86,7 +86,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 - **Çember menünün tuşları büyük** olmalı, gerilimli anda rahat basılmalı (Android'in en küçük önerisi 48 dp, oyunda daha büyük).
 - **Kullan tuşu, karma düzen (7 Ara):**
   - Basılı tut, kaydır, bırak: çember menüden seçilir. Far, fotoğraf, telsiz ve yere bırakılan tür aletleri (tuz, köpük, mum, prizma, ampul) bırakınca hemen çalışır.
-  - Yakalama aletleri seçilince önce hazırlanır, sonra Kullan tuşu o aletin tuşu olur (basılı tut, bırak, zamanlama). Hazırlanan alet AR'da robotun **ön kancasında** görünür (7 Ara): ön görüntünün alt ortasında, ağzı öne bakar, yanında dolma göstergesi. Robotu yaratığa çevirmek nişan almaktır. Görüntüde kendi robotumuzun ön kısmı **3B model** olarak görünür (Mario Kart'taki gibi), kanca ve alet bu modelin üstünde durur. Model kameraya sabit bağlı olduğu için kaymaz. Gövde maskesi (ego mask) zaten var. Gerçek gövde mi görünsün, üstü stilize modelle mi kaplansın, açık. Kullan tuşu o aletin adını ve tutma biçimini gösterir.
+  - Yakalama aletleri seçilince önce hazırlanır, sonra Kullan tuşu o aletin tuşu olur (basılı tut, bırak, zamanlama). Hazırlanan alet AR'da robotun **ön kancasında** görünür (7 Ara): ön görüntünün alt ortasında, ağzı öne bakar, yanında dolma göstergesi. Robotu yaratığa çevirmek nişan almaktır. Görüntüde kendi robotumuzun ön kısmı **3B model** olarak görünür (Mario Kart'taki gibi), kanca ve alet bu modelin üstünde durur. Model kameraya sabit bağlı olduğu için kaymaz. Gövde maskesi (ego mask) zaten var. Gerçek gövde + kanca ile stilize modelin gövdeyi kaplaması **ikisi de prototipte denenir**, hangisi güzel durursa o seçilir. Kullan tuşu o aletin adını ve tutma biçimini gösterir.
   - Hazırda alet yoksa Kullan tuşu menüyü açar.
   - Kule ve Kapı Kullan tuşuna bağlanmaz. Yanlarına gelince geçici bir tuş çıkar ("Saklan", "Portal").
   - Defter, Saha Kitabı ve duraklatma köşede tek küçük tuşta.
@@ -188,3 +188,4 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - Para sayıları ve denge.
 - Yem yok (çıkarıldı).
 - Görsel asset istemleri (yaratıklar netleşince, tek şablonla).
+- Asset aşamasına geçince Gemini ile asset üretimine yardım edecek hazır repolar ve araçlar araştırılacak.
