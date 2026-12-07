@@ -55,6 +55,19 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - **3. aşama, Taşma:** Seviye daha da yükselince Taşma olur, yaratıklar uyanık gelir.
 - Seviye eşikleri ve TP miktarları prototipte ayarlanır.
 
+## Ofis odası, ana menü (7 Ara)
+- Ana menü Stillhouse'taki ofisimizdir, **3B oda**. Soğuk, steril kabin: tek masa, eski tip bilgisayar, floresan ışık. Menü işlevleri odadaki eşyalardır, dokununca açılır:
+  - Bilgisayar: iş alma ve sürüşü başlatma (konsola geçiş).
+  - Masadaki kitap: Saha Kitabı.
+  - Dosya dolabı: eski tur raporları.
+  - Posta kutusu: şirket e-postaları, hikâye buradan akar.
+  - Tedarik kataloğu: ekstra eşya, sigorta, batarya yükseltmesi, kozmetik.
+  - Robot standı: robotun 3B modeli, görünümü buradan değişir.
+  - Duvardaki çalışan belgesi: seviye ve TP.
+- Kozmetik: ofis eşyaları (bitki, poster, kupa, ekran teması), robotun boyası ve çıkartmaları.
+- Ofis hikâyeyle değişir: Taşma'dan sonra ışıklar titrer, koridordaki masalar boşalır, e-postaların dili korkuya döner.
+- Linol stilinin 3B'de nasıl görüneceği (kalın kontur, düz renk gölgeleme gibi) görsel aşamada konuşulacak.
+
 ## Oryantasyon, tutorial (7 Ara)
 - İlk tespit işi adım adım bir eğitim işidir. Her adım tek şey öğretir, oyuncu yaparak öğrenir. Uzun yazı yok, kısa soğuk şirket mesajları ("Proceed to Tower M1.").
 - Adımlar: (1) Sür: joystick ve vitesle Kapı'dan ilk kuleye. (2) Bak: 360° kaydır, tek dokunuşla öne dön. (3) Sez: sensör çekmecesi, Tılsım titrer. (4) Bırak: Kullan basılı tut, menüden mum. (5) Çekil ve izle: ilk seferde tepki mutlaka gelir. (6) Oku: defterde Isı işaretlenir, kalan enerjiler oyuncuya kalır. (7) Tehlike: telsiz cızırdar, "Saklan" ile kuleye sığın. (8) Bildir ve dön: teşhis, Kapı, tur sonu raporu.
@@ -256,7 +269,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - **Tasarım denetimi raporu geldi** (özet `oyun-arastirmalari.md` bölüm 2). Konuşulacaklar:
   - Refleks/zamanlama mekanikleri gecikmeyle çatışıyor mu? Uçtan uca görüntü gecikmesi hiç ölçülmedi (eldeki: H.264 kodlama ~40 ms ayarı, WebCodecs ~1 kare tampon, Theta S iç gecikmesi bilinmiyor). Sanal olaylar telefonda üretildiği için ağ gecikmesi yaşamaz. Zamanlama penceresi kolay olmamalı (kullanıcı). Yakalama "basılı tut ve dengele" mi olsun, kullanıcı kararsız.
 - Uyanık olaylar: 10 yaratığın hepsi yazıldı. Açık: kule tamir biçimi.
-- Seviye eşikleri, TP miktarları, ekstra eşya listesi, kozmetik ve ofis odası tasarımı.
+- Seviye eşikleri, TP miktarları, ekstra eşya listesi, kozmetik eşyaların listesi.
 - **Evdeki kurulum sonraya bırakıldı (7 Ara).** Kapı ve kuleler fiziksel kit olarak bizim tarafımızdan hazırlanacak, kitin ve kurulum akışının tasarımı ayrı bir zamanda yapılacak.
 - Para sayıları ve denge.
 - Yem yok (çıkarıldı).
