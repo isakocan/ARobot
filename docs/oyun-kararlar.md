@@ -56,7 +56,7 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - Seviye eşikleri ve TP miktarları prototipte ayarlanır.
 
 ## Ofis odası, ana menü (7 Ara)
-- Ana menü Stillhouse'taki ofisimizdir, **3B oda**. Soğuk, steril kabin: tek masa, eski tip bilgisayar, floresan ışık. Menü işlevleri odadaki eşyalardır, dokununca açılır:
+- Ana menü Stillhouse'taki ofisimizdir, **3B hissettiren katmanlı 2B oda** (telefon eğilince ya da kaydırınca katmanlar farklı hızda kayar, yormaz). Soğuk, steril kabin: tek masa, eski tip bilgisayar, floresan ışık. Menü işlevleri odadaki eşyalardır, dokununca açılır:
   - Bilgisayar: iş alma ve sürüşü başlatma (konsola geçiş).
   - Masadaki kitap: Saha Kitabı.
   - Dosya dolabı: eski tur raporları.
@@ -66,7 +66,14 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
   - Duvardaki çalışan belgesi: seviye ve TP.
 - Kozmetik: ofis eşyaları (bitki, poster, kupa, ekran teması), robotun boyası ve çıkartmaları.
 - Ofis hikâyeyle değişir: Taşma'dan sonra ışıklar titrer, koridordaki masalar boşalır, e-postaların dili korkuya döner.
-- Linol stilinin 3B'de nasıl görüneceği (kalın kontur, düz renk gölgeleme gibi) görsel aşamada konuşulacak.
+- Linol stilinin robot modelinde nasıl görüneceği (kalın kontur, düz renk gölgeleme gibi) görsel aşamada konuşulacak.
+
+## 2B mi 3B mi (7 Ara)
+- **Yaratıklar 2B çok yönlü resim:** Robota dönen düz resim, ayak altında gölge, hafif kemik animasyonu. Robotun açısına göre ön, yan, arka resmi gösterilir (simetrik yaratıkta sağ ve sol aynalanır). 4 mü 8 yön mü, test sonucu seçilir.
+- **Kule ve Kapı 2B duvar panosu:** Duvardaki kâğıdın üstüne oturan düz pano ve kapı resmi, robota dönmez.
+- **Ofis katmanlı 2B** (yukarıda).
+- **Robotun ön kısmı düşük poligonlu 3B:** 360° bakışta farklı açılardan göründüğü için. Maliyeti çok küçük (asıl GPU yükü derinlik modelinde, ~22 ms).
+- **Yön testi, görsel aşamanın ilk işi:** Gerçek konumu bilinen kayıt (`oda_15fps_gt`) üstüne aynı yaratık 1, 4 ve 8 yönlü yerleştirilip karşılaştırılır. Gemini'nin ürettiği gerçek resimlerle yapılır, böylece farklı açılardan tutarlı çizim de ölçülür.
 
 ## Oryantasyon, tutorial (7 Ara)
 - İlk tespit işi adım adım bir eğitim işidir. Her adım tek şey öğretir, oyuncu yaparak öğrenir. Uzun yazı yok, kısa soğuk şirket mesajları ("Proceed to Tower M1.").
