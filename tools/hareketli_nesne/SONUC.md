@@ -93,11 +93,50 @@ MiDaS metre vermez, yalnız göreli derinlik verir. Metreye çevirmek için gör
 - **Kalan sorun:** büyük düz duvar panel ölçeğinde ~%50 uzak çıkıyor. ArUco çapası (ağırlık 28) bunu düzeltmeye yetmiyor. Burada sorun ölçek değil, modelin kendisi: MiDaS-V2 bu duvarı zeminle tutarsız veriyor. Böyle bir duvarın önündeki eşya, arkasındaki sanal nesneyi örtmeyebilir.
 - `docs/1-konum-harita.md`'deki "RealSense'e göre 6,3 / 10 cm" sayısı ölçeği RealSense'in kendisinden alıyor (`compare_realsense_all.py`, `align_and_score`). Robotta RealSense yok, yani o sayı sahada ulaşılabilecek en iyi durum. Sahadaki hata ölçeğin nasıl kurulduğuna bağlı.
 
+## Sıralama ile örtme (deneme, `ortme_sirali.py`)
+
+Kural: bir piksel yalnız yaratıktan **açıkça öndeyse** örter. Ölçüt: pikselin MiDaS değerine denk düşen zemin uzaklığı, yaratığın uzaklığının %90'ından az olmalı. Arada kalınca yaratık görünür kalır. Zemin cetveli aynı karenin zemininden kuruluyor, uzatma yok. İki cetvel denendi:
+- **Satır cetveli:** her satırın zemin değeri ayrı ayrı alınıyor. Ufka yakın satırlar eşyayla dolu olduğu için gürültülü çıktı.
+- **Zemin doğrusu:** canlı paneldeki 0,25–2,2 m doğru. Daha kararlı; aşağıdakiler bu cetvelle.
+
+İki gösterim kıyaslandı:
+- **piksel:** yaratık piksel piksel örtülüyor.
+- **bütün:** 3 kare üst üste gövdenin %50'sinden fazlası arkadaysa yaratık 0,33 sn'de tamamen kayboluyor. 3 kare üst üste %20'nin altına inince aynı hızla beliriyor.
+
+**Saklanma testi** (`cikti/saklanma.mp4`): yaratık açık zeminden yürüyüp robotun durduğu sahnede forkliftin 1 m arkasına giriyor ve geri çıkıyor. Forklift tabanı ~1,9 m'de, yaratık en arkada 2,9 m'de. Robot 250–350. karelerde durduğu için forkliftin görüntüdeki sınırı elle okunup "gerçekte gizli" ölçütü olarak kullanıldı.
+
+| | Açık zeminde (228–250, 1,8–2,1 m) | Forkliftin arkasında (87 kare) |
+|---|---|---|
+| Hat kuralı | **%93 gizli (yanlış)** | %100 gizli |
+| Sıralama, piksel | %1 gizli | medyan %69 gizli, parçalar sızıyor |
+| Sıralama, bütün | görünür | 69 karede tam gizli; ilk 14 karede (~1 sn) hâlâ görünür, sonra kayboluyor |
+
+- Hattın kuralı 1,8 m'den ötesini zaten "arkada" sayıyor. Forklift testinde doğru görünmesi bu yüzden; açıkta da siliyor.
+- Piksel kipinde yaratık forkliftin arkasındayken bacak ve gövde parçaları tabanın önünde görünüyor (`cikti/saklanma_0300.png`). Sebep: MiDaS 1,9 m'deki tabanı ~2,4 m görüyor, 2,9 m'deki yaratıkla farkı küçülüyor.
+- Bütün kipi bu sızıntıyı gizliyor. Bedeli girişte ~1 sn gecikme; o arada yaratık tabanın önünde çiziliyor.
+
+**Tüm kayıt** (`cikti/tum_kayit_sirali.mp4`, yaratık ve küpler hiçbir eşyanın arkasına geçmiyor):
+
+| Gövdenin >%10 / >%50'si gizli olan kare sayısı | Yaratık (732) | Küp 1 (227) | Küp 2 (379) |
+|---|---|---|---|
+| Hat kuralı | 32 / 8 | 57 / 48 | **82 / 65** |
+| Sıralama, %10 pay | **0 / 0** | 39 / 30 | 45 / 0 |
+| Sıralama, %20 pay | 0 / 0 | 27 / 27 | 4 / 0 |
+| Bütün kipi (yaratık) | 0 kare gizli | | |
+
+- Hat kuralı açıktaki küpleri sık siliyor; yalnız beyaz kenarları kalıyor. Kullanıcının gördüğü "önü açıkken kutu gizleniyordu" sorunu bu.
+- Sıralamada küp 1'in gizlendiği iki an var:
+  - 675–693: küp gerçekten beyaz kovanın arkasında, doğru gizleme.
+  - 555–570: küp karton kutunun dibinde, ~10 cm sınırda; doğru mu yanlış mı belli değil.
+- Küp 2'de %10'dan fazla gizlenen 45 kare, %50'yi geçmeyen kenar kırpılmaları.
+
 ## Çözüm önerileri (karar değil)
 
 - **ArUco kazancı:** düşük kazanç (%4 / %1,5) bilinçli bir ayar olarak yazılabilir; şu an bir hatanın yan etkisi. Duruş kilidi görüntüden beslenebilir (`goruntu2`); komut gerekmez.
 - **ArUco geri dönüşü:** uzun boşluktan sonraki %25/kare çekiş daha küçük bir orana indirilip daha uzun süreye (ör. ~1 sn) yayılabilir ya da robot dönerken uygulanabilir. Bu da kaymadır ama sıçrama gibi görünmez.
 - **Örtme ölçeği:** hattın 0,24–0,84 m zemin ölçeği yerine canlı paneldeki 0,25–2,2 m + ArUco ölçeği kullanılabilir (bu kayıtta yanlış gizlenmeyi sıfırladı).
+- **Örtme kuralı:** sıralama (%10 pay) + bütün kipi, açıkta yanlış gizleme yapmadı ve forklift arkasında yaratığı tutarlı sakladı. Girişteki ~1 sn gecikme için eşik (%50) ya da tutma (3 kare) düşürülebilir; ikisi de denenmedi.
+- **Saklanma yeri:** MiDaS 2–3 m'de yakın/uzak farkını sıkıştırıyor. Yaratığın saklanacağı eşya yakınsa (≤1,5 m) ve arkasındaki boşluk büyükse kural daha güvenli çalışır. Bu sınanmadı.
 - **Duvar sorunu için:** ArUco çapasının ağırlığı artırılabilir, ya da aynı ölçüm DAv2 Small ile tekrarlanabilir (telefonda 222 ms, MiDaS 22 ms). İkisi de denenmedi.
 - Gölge, gövdeyle aynı örtme kararına bağlanabilir.
 - **Doğru gizlenmeyi sınamak için:** arkasında boş zemin olan bir eşya gerekiyor. Kayıtta uygun an varsa yaratık oraya elle yerleştirilebilir; yoksa kısa yeni bir kayıt alınabilir.
@@ -109,6 +148,7 @@ V=/Users/isakocan/.gemini/antigravity/brain/2bab201a-dc5a-42c6-ab6f-660cfeff91e9
 $V tools/hareketli_nesne/on_isle.py      # ~30 sn: poz + MiDaS ham derinlik -> cikti/on_isle.npz (git dışı); varyant: on_isle.py goruntu2
 $V tools/hareketli_nesne/olc_ve_ciz.py   # ~60 sn: video + ölçüm
 $V tools/hareketli_nesne/olcek_panel.py && VARYANT=panel VIDEO=0 $V tools/hareketli_nesne/olc_ve_ciz.py   # panel ölçeği
+$V tools/hareketli_nesne/ortme_sirali.py  # ~80 sn: sıralama ile örtme, saklanma.mp4 + tum_kayit_sirali.mp4 (PAY=0.10 CETVEL=dogru)
 ```
 
 MiDaS modeli (`midas.tflite`) aynı Gemini klasöründe; başka yerdeyse `MIDAS_TFLITE` ortam değişkeniyle verilir.
