@@ -24,6 +24,13 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
   1. **Tespit:** Tür bilinmiyor. Defterde yalnız olası enerji türleri var. Aletlerle enerjileri bulup türü belirlersin.
   2. **Yakalama:** Tür belli. Hakkında bilgi toplar, yakalarsın. Her yaratığın yakalanışı farklı. (Ayrıntı açık.)
 
+## Çekirdek döngü (7 Ara)
+- **Çekirdek fiil: bırak ve izle.** Robotun eli yok, aleti bırakıp uzaktan izler. 360° kamerayla bir göz alette, bir göz arkada.
+- **Mikro döngü (20-30 sn):** Sez (Tılsım, telsiz, termometre) → Bırak (tür aleti) → Çekil ve izle (tepkiyi beklerken etrafı kolla) → Oku (deftere işaretle) → başa. Tehlikede döngüden çıkılır, kuleye sığınılır.
+- **Geri çekilme kuralı:** Robot bırakılan aletin çok yakınındayken yaratık tepki vermez. Oyuncu uzaklaşmakla (güvenli) yakın durmak (tepkiyi net görmek) arasında seçer. Mesafe prototipte ayarlanır.
+- **Orta döngü (2-5 dk):** Bölgeyi bul, 3 enerjiyi çıkar, teşhis et ya da yakala.
+- **Tur:** Kapı'dan çık, batarya bitmeden dön, kazandığını harca.
+
 ## Enerjiler ve tür aletleri
 - 5 enerji, her birini bir tür aleti ölçer (slot kaplar):
   - Madde → **Tuz**
@@ -137,6 +144,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 
 **Aletler ve sensörler**
 - Tüm tür aletleri: arada bölge dışında yanlış tepki.
+- Tüm tür aletleri: robot aletin çok yakınındayken tepki yok (geri çekilme).
 - Mum: zamanla kendiliğinden erir ve söner (süre göstergesi). Soğuk türler söndürür, sıcaklar harlatır. Arada boşuna titrer. Ifrit'in yanında eriyip sönerse Ifrit öfkelenir.
 - Tuz: dökülen yerde iz türü yaratığa göre (kırağı, minik ayak izi, tırnak izi, isle kararma, iri pençe).
 - Köpük: yaratığa göre donup yavaş düşer, kıkırdar gibi titrer, metal tıkırtısı çıkarır.
@@ -182,7 +190,6 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 ## Açık
 - Arayüz: sade yerleşimin ayrıntısı, linol stilinin renkleri.
 - **Tasarım denetimi raporu geldi** (özet `oyun-arastirmalari.md` bölüm 2). Konuşulacaklar:
-  - Çekirdek fiil ve 20-30 sn'lik mikro döngü.
   - Belirsizlik dengesi: olasılık yalnız "ne zaman"da, yanıltma koşullu kurala bağlı mı?
   - Refleks/zamanlama mekanikleri gecikmeyle çatışıyor mu? Uçtan uca görüntü gecikmesi hiç ölçülmedi (eldeki: H.264 kodlama ~40 ms ayarı, WebCodecs ~1 kare tampon, Theta S iç gecikmesi bilinmiyor). Sanal olaylar telefonda üretildiği için ağ gecikmesi yaşamaz. Zamanlama penceresi kolay olmamalı (kullanıcı). Yakalama "basılı tut ve dengele" mi olsun, kullanıcı kararsız.
 - Para sayıları ve denge.

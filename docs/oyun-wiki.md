@@ -68,7 +68,7 @@ Sensörler hemen ipucu vermez. Bazen susar, bazen boşuna öter. Bedava ipucu yo
 | Işık | **Prizma** | Yere konur. Far ona tutulunca renklerde fazladan bant çıkar. | Bitmez, ama far pil yer |
 | Elektrik | **Ampul** | Titrer, kendiliğinden yanar, patlar | Patlarsa yenisi gerekir. Patlama da ipucu. |
 
-**Tepkiler olasılıklı.** Alet her denemede tepki vermez. Tepki yoksa ya o enerji yok, ya yaratık o an orada değil, ya da şans tutmadı. Aletler çoğunlukla yaratığın bölgesinde tepki verir, ama arada başka yerde de yanıltabilir.
+**Tepkiler olasılıklı.** Alet her denemede tepki vermez. Tepki yoksa ya o enerji yok, ya yaratık o an orada değil, ya da şans tutmadı. Aletler çoğunlukla yaratığın bölgesinde tepki verir, ama arada başka yerde de yanıltabilir. Robot aletin dibinde beklerse yaratık yaklaşmaz. Aleti bırak, biraz uzaklaş ve izle.
 
 ---
 
