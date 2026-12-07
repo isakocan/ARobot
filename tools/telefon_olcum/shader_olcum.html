@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Örtme shader ölçümü</title>
+<style>
+  body { margin:0; background:#151719; color:#e9e6e1; font:15px/1.45 system-ui, sans-serif; padding:18px; }
+  h1 { font-size:18px; margin:0 0 6px; }
+  .soluk { color:#8b9096; font-size:13px; }
+  table { border-collapse:collapse; margin-top:14px; width:100%; }
+  td, th { text-align:left; padding:6px 8px; border-bottom:1px solid #2a2e33; font-variant-numeric: tabular-nums; }
+  th { color:#8b9096; font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:.6px; }
+  canvas { display:none; }
+</style>
+</head>
+<body>
+<h1>Örtme son işlemleri · GPU shader ölçümü</h1>
+<div class="soluk" id="gpu">…</div>
+<div id="durum" style="margin-top:10px">Hazırlanıyor…</div>
+<table id="tablo"><tr><th>Geçiş</th><th>ms / kare (medyan)</th><th>zamanlayıcı ms</th></tr></table>
+<canvas id="c" width="16" height="16"></canvas>
+<script>
+// 640×380 kamera kesiti, 256×256 MiDaS çıktısı. Unity URP'de yazılacak shader'ların WebGL2 eşleri.
+const W = 640, H = 380, LW = 256, LH = 256, HW = 320, HH = 190;
+const gl = document.getElementById("c").getContext("webgl2", { antialias: false, preserveDrawingBuffer: false });
+const durum = document.getElementById("durum");
+if (!gl) { durum.textContent = "WebGL2 yok"; throw new Error("webgl2"); }
+if (!gl.getExtension("EXT_color_buffer_float")) { durum.textContent = "EXT_color_buffer_float yok"; throw new Error("cbf"); }
+const zx = gl.getExtension("EXT_disjoint_timer_query_webgl2");
+const di = gl.getExtension("WEBGL_debug_renderer_info");
+const gpuAd = di ? gl.getParameter(di.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+document.getElementById("gpu").textContent = `${gpuAd} · zamanlayıcı sorgusu: ${zx ? "var" : "yok"}`;
+
+const VS = `#version 300 es
+void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
+const bas = `#version 300 es
+precision highp float; precision highp sampler2D; out vec4 o;`;
+function program(fs) {
+  const p = gl.createProgram();
+  for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, bas + fs]]) {
+    const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+    gl.attachShader(p, sh);
+  }
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+function doku(w, h, ic, bic, tip, veri) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, ic, w, h, 0, bic, tip, veri || null);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  return t;
+}
+function hedef(w, h) { const t = doku(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f, w, h }; }
+
+// Girdiler: gürültülü parlaklık (kenarlı), düzgün derinlik, sanal derinlik, önceki örtme durumu
+const rnd = (n) => { const a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = Math.random(); return a; };
+const Yv = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) { const x = i % W; Yv[i] = (x > 300 ? 180 : 60) + Math.random() * 40; }
+const texY = doku(W, H, gl.R8, gl.RED, gl.UNSIGNED_BYTE, Yv);
+const Dv = new Float32Array(LW * LH); for (let i = 0; i < LW * LH; i++) Dv[i] = (i % LW > 120 ? 2.0 : 0.8) + Math.random() * 0.05;
+const texD = doku(LW, LH, gl.R32F, gl.RED, gl.FLOAT, Dv);
+gl.bindTexture(gl.TEXTURE_2D, texD); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+const texZ = doku(W, H, gl.R32F, gl.RED, gl.FLOAT, rnd(W * H).map((v) => 1 + v));
+gl.bindTexture(gl.TEXTURE_2D, texZ); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+const R1 = hedef(W, H), R2 = hedef(W, H), R3 = hedef(W, H);
+const K1 = hedef(HW, HH), K2 = hedef(HW, HH), K3 = hedef(HW, HH);
+
+// Derinliği elle çift-doğrusal örnekleme (R32F filtrelenemeyebilir)
+const bil = `
+float derin(sampler2D d, vec2 uv){ vec2 s = vec2(textureSize(d,0)); vec2 p = uv*s-0.5; vec2 f = fract(p); ivec2 i = ivec2(floor(p));
+  ivec2 m = textureSize(d,0)-1;
+  float a = texelFetch(d, clamp(i,ivec2(0),m),0).r, b = texelFetch(d, clamp(i+ivec2(1,0),ivec2(0),m),0).r;
+  float c = texelFetch(d, clamp(i+ivec2(0,1),ivec2(0),m),0).r, e = texelFetch(d, clamp(i+ivec2(1,1),ivec2(0),m),0).r;
+  return mix(mix(a,b,f.x), mix(c,e,f.x), f.y); }`;
+const P = {
+  bos: program(`void main(){ o = vec4(0.5); }`),
+  yukselt: program(`uniform sampler2D D; ${bil} void main(){ vec2 uv = gl_FragCoord.xy/vec2(${W}.0,${H}.0); o = vec4(derin(D,uv)); }`),
+  jbu: program(`uniform sampler2D Y; uniform sampler2D D; ${bil}
+    void main(){ ivec2 q = ivec2(gl_FragCoord.xy); vec2 px = 1.0/vec2(${W}.0,${H}.0); vec2 uv = gl_FragCoord.xy*px;
+      float y0 = texelFetch(Y,q,0).r, d0 = derin(D,uv); float pay=0.0, payda=0.0, dmn=d0, dmx=d0;
+      for(int j=-2;j<=2;j++) for(int i=-2;i<=2;i++){
+        ivec2 k = clamp(q+ivec2(i,j), ivec2(0), ivec2(${W - 1},${H - 1}));
+        float yk = texelFetch(Y,k,0).r; float dk = derin(D,(vec2(k)+0.5)*px);
+        float w = exp(-float(i*i+j*j)/4.5) * exp(-(yk-y0)*(yk-y0)/0.0128);
+        pay += w*dk; payda += w; dmn = min(dmn,dk); dmx = max(dmx,dk); }
+      float kapi = step(0.03*dmx, dmx-dmn); o = vec4(mix(d0, pay/payda, kapi)); }`),
+  ortme: program(`uniform sampler2D Zr; uniform sampler2D Zs; uniform sampler2D Op;
+    void main(){ ivec2 q = ivec2(gl_FragCoord.xy); float zr = texelFetch(Zr,q,0).r, zs = texelFetch(Zs,q,0).r; vec2 op = texelFetch(Op,q,0).rg;
+      float dl = 0.05*zs; float p = smoothstep(-dl, dl, zs-zr); float O = 0.35*p + 0.65*op.r;
+      float g = O > 0.6 ? 1.0 : (O < 0.4 ? 0.0 : op.g); o = vec4(O, g, 0.0, 1.0); }`),
+  // Fast Guided Filter, yarım çözünürlükte katsayılar
+  fgfA: program(`uniform sampler2D Y; uniform sampler2D D; ${bil}
+    void main(){ vec2 uv = gl_FragCoord.xy/vec2(${HW}.0,${HH}.0); float I = texture(Y,uv).r; float p = derin(D,uv); o = vec4(I,p,I*p,I*I); }`),
+  kutuH: program(`uniform sampler2D S; void main(){ ivec2 q = ivec2(gl_FragCoord.xy); ivec2 m = textureSize(S,0)-1; vec4 t = vec4(0);
+    for(int i=-4;i<=4;i++) t += texelFetch(S, clamp(q+ivec2(i,0),ivec2(0),m),0); o = t/9.0; }`),
+  kutuVab: program(`uniform sampler2D S; void main(){ ivec2 q = ivec2(gl_FragCoord.xy); ivec2 m = textureSize(S,0)-1; vec4 t = vec4(0);
+    for(int j=-4;j<=4;j++) t += texelFetch(S, clamp(q+ivec2(0,j),ivec2(0),m),0); vec4 mm = t/9.0;
+    float cov = mm.z - mm.x*mm.y, v = mm.w - mm.x*mm.x; float a = cov/(v+1e-3); o = vec4(a, mm.y - a*mm.x, 0.0, 1.0); }`),
+  kutuV: program(`uniform sampler2D S; void main(){ ivec2 q = ivec2(gl_FragCoord.xy); ivec2 m = textureSize(S,0)-1; vec4 t = vec4(0);
+    for(int j=-4;j<=4;j++) t += texelFetch(S, clamp(q+ivec2(0,j),ivec2(0),m),0); o = t/9.0; }`),
+  fgfSon: program(`uniform sampler2D Y; uniform sampler2D AB; void main(){ vec2 uv = gl_FragCoord.xy/vec2(${W}.0,${H}.0);
+    vec2 ab = texture(AB,uv).rg; o = vec4(ab.x*texture(Y,uv).r + ab.y); }`),
+};
+gl.bindVertexArray(gl.createVertexArray());
+function gecis(p, hed, dokular) {
+  gl.useProgram(p); gl.bindFramebuffer(gl.FRAMEBUFFER, hed.f); gl.viewport(0, 0, hed.w, hed.h);
+  Object.entries(dokular).forEach(([ad, t], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(gl.getUniformLocation(p, ad), i); });
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  return hed;
+}
+const TESTLER = {
+  "Boş geçiş (taban)": () => gecis(P.bos, R1, {}),
+  "Büyütme 256²→640×380": () => gecis(P.yukselt, R1, { D: texD }),
+  "JBU 5×5, derinlik kapılı": () => gecis(P.jbu, R1, { Y: texY, D: texD }),
+  "Örtme + EMA + histerezis": () => gecis(P.ortme, R3, { Zr: R1.t, Zs: texZ, Op: R2.t }),
+  "Fast Guided Filter (6 geçiş)": () => { gecis(P.fgfA, K1, { Y: texY, D: texD }); gecis(P.kutuH, K2, { S: K1.t }); gecis(P.kutuVab, K3, { S: K2.t });
+    gecis(P.kutuH, K1, { S: K3.t }); gecis(P.kutuV, K2, { S: K1.t }); return gecis(P.fgfSon, R1, { Y: texY, AB: K2.t }); },
+  "JBU + örtme (Yol 1 zinciri)": () => { gecis(P.jbu, R1, { Y: texY, D: texD }); return gecis(P.ortme, R3, { Zr: R1.t, Zs: texZ, Op: R2.t }); },
+};
+const px = new Uint8Array(4);
+function bekle(h = R1) { gl.bindFramebuffer(gl.FRAMEBUFFER, h.f); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+function bitir() { return new Promise((ok) => setTimeout(ok, 30)); }
+
+async function zamanlayici(f, n) {
+  if (!zx) return null;
+  const q = gl.createQuery(); gl.beginQuery(zx.TIME_ELAPSED_EXT, q); let h; for (let i = 0; i < n; i++) h = f(); gl.endQuery(zx.TIME_ELAPSED_EXT);
+  bekle(h);
+  for (let d = 0; d < 100; d++) { await bitir(); if (gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) break; }
+  if (gl.getParameter(zx.GPU_DISJOINT_EXT) || !gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) return null;
+  return gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6 / n;
+}
+
+async function olc() {
+  const N = 60, TUR = 7, sonuc = { gpu: gpuAd, zamanlayici: !!zx, N, TUR, testler: {} };
+  const tablo = document.getElementById("tablo");
+  for (const [ad, f] of Object.entries(TESTLER)) {
+    durum.textContent = "Ölçülüyor: " + ad;
+    let h; for (let i = 0; i < 20; i++) h = f(); bekle(h); await bitir();  // ısınma
+    const ms = [];
+    for (let t = 0; t < TUR; t++) { const t0 = performance.now(); for (let i = 0; i < N; i++) h = f(); bekle(h); ms.push((performance.now() - t0) / N); await bitir(); }
+    ms.sort((a, b) => a - b);
+    const zt = await zamanlayici(f, N);
+    sonuc.testler[ad] = { medyan: +ms[TUR >> 1].toFixed(3), min: +ms[0].toFixed(3), max: +ms[TUR - 1].toFixed(3), zamanlayici: zt == null ? null : +zt.toFixed(3) };
+    const tr = document.createElement("tr"); tr.innerHTML = `<td>${ad}</td><td>${ms[TUR >> 1].toFixed(2)}</td><td>${zt == null ? "—" : zt.toFixed(2)}</td>`; tablo.append(tr);
+  }
+  durum.textContent = "Bitti, sonuç gönderiliyor…";
+  const ad = new URLSearchParams(location.search).get("ad") || "shader";
+  try { await fetch(`/sonuc?ad=${ad}`, { method: "POST", body: JSON.stringify(sonuc) }); durum.textContent = "Bitti, sonuç kaydedildi."; }
+  catch (e) { durum.textContent = "Bitti, gönderilemedi: " + e.message; }
+}
+setTimeout(olc, 500);
+</script>
+</body>
+</html>
