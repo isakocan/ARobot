@@ -82,7 +82,7 @@ Son güncelleme: 7 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - Seviye eşikleri ve TP miktarları prototipte ayarlanır.
 
 ## Ofis odası, ana menü (7 Ara)
-- Ana menü Stillhouse'taki ofisimizdir, **3B hissettiren katmanlı 2B oda** (telefon eğilince ya da kaydırınca katmanlar farklı hızda kayar, yormaz). Soğuk, steril kabin: tek masa, eski tip bilgisayar, floresan ışık. Menü işlevleri odadaki eşyalardır, dokununca açılır:
+- Ana menü Stillhouse'taki ofisimizdir, **3B oda** (değişiklik 7 Ara, önce katmanlı 2B idi). Soğuk, steril kabin: tek masa, eski tip bilgisayar, floresan ışık. Menü işlevleri odadaki eşyalardır, dokununca açılır:
   - Bilgisayar: iş alma ve sürüşü başlatma (konsola geçiş).
   - Masadaki kitap: Saha Kitabı.
   - Dosya dolabı: eski tur raporları.
@@ -95,9 +95,8 @@ Son güncelleme: 7 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - Robot modelinin görünümü yeni sanat yönüne (gerçekçi) göre görsel aşamada konuşulacak.
 
 ## 2B mi 3B mi (7 Ara)
-- **Yaratıklar 3B** (değişiklik 7 Ara, yön testinden sonra). Önceki karar "2B çok yönlü resim"di, açı değişince sıçradığı ve perspektifi tutmadığı için bırakıldı. Model üretimi, animasyon ve mobil maliyet görsel pipeline araştırmasından sonra seçilecek. Kule, Kapı ve ofis 2B kalır.
-- **Kule ve Kapı 2B duvar panosu:** Duvardaki kâğıdın üstüne oturan düz pano ve kapı resmi, robota dönmez.
-- **Ofis katmanlı 2B** (yukarıda).
+- **Yaratıklar 3B** (değişiklik 7 Ara, yön testinden sonra). Önceki karar "2B çok yönlü resim"di, açı değişince sıçradığı ve perspektifi tutmadığı için bırakıldı. Model üretimi, animasyon ve mobil maliyet görsel pipeline araştırmasından sonra seçilecek.
+- **Kule, Kapı ve ofis de 3B** (değişiklik 7 Ara, önce 2B pano ve katmanlı 2B idi). Kule ve Kapı duvardaki kâğıdın üstüne oturur.
 - **Robotun ön kısmı düşük poligonlu 3B:** 360° bakışta farklı açılardan göründüğü için. Maliyeti çok küçük (asıl GPU yükü derinlik modelinde, ~22 ms).
 - **Yön testi, görsel aşamanın ilk işi:** Gerçek konumu bilinen kayıt (`oda_15fps_gt`) üstüne aynı yaratık 1, 4 ve 8 yönlü yerleştirilip karşılaştırılır. Gemini'nin ürettiği gerçek resimlerle yapılır, böylece farklı açılardan tutarlı çizim de ölçülür.
 - **Yön testi sonucu (7 Ara, `tools/yon_testi`, Barghest):** 1, 4 ve 8 yönün hepsi resim değişirken "tak tak" sıçrıyor, kötü duruyor. Kullanıcı: yön ne kadar çok olursa o kadar iyi (16, 32 yön), yaratık **3B gibi görünmeli**, alçak kameradan perspektif doğru olmalı. "Az yönlü 2B resim" yolu bu hâliyle yetmiyor. Nasıl yapılacağı (gerçek 3B model, 3B'den çok yönlü resim, başka yol) görsel pipeline araştırmasından sonra seçilecek.
