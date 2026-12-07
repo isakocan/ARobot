@@ -179,7 +179,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 
 - **Enerji:** Madde · **Işık** · Elektrik
 - **İzleri:** Prizmaya ışık tutulunca renkler yerinden kayar. Ampul sönük yanar. Dökülen tuzdaki iz bazen görünür, bazen kaybolur.
-- **Huyu:** Gerçek kulelerin arasında sahte bir sinyal kulesi olarak saklanır. Robot bu kuleye önden giderse sinyal bozulur. Kuleye yandan yaklaşıp kameraya alırsan kule titrer ve gerçek yüzü görünür.
+- **Huyu:** Bölgede kendisinin sahte bir kopyasını gösterir, kendisi başka bir yerde saklanır. Kopyaya yaklaşan robota gerçeği arkadan saldırır. Kopyanın ayağının altında gölge yoktur. Gölgesi olan gerçek Changeling'dir.
 - **Dikkat:** Aletlere en güçlü tepkiyi verdiği enerji hiçbir zaman baskın enerjisi değildir. Yakalama aletini seçerken buna dikkat et.
 - **Yakalama:** Ayna ile yakalanır. Aynada kendi gerçek yüzünü görünce bir an donar, aynaları kapatmak için en iyi an budur. Aynaların arasında çırpınırken robotu iter. Yanındayken direksiyon geç tepki verir.
 

@@ -22,6 +22,7 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - **Gremlin:** Daha saldırgan, farı ve kamerayı daha sık bozar, robota daha sık atlar. **Uyanık olayı, Kör Uçuş:** Tur içinde bir kez oyuncunun ekranındaki görüntü birkaç saniye kesilir, yalnız parazit kalır. Sürmeye devam eden robota Gremlin motor sesiyle gelir ve saldırır. Doğru hamle durmaktır (wikide: robot durursa ilgisini kaybeder). Görüntü yalnız oyunda kesilir, arka planda derinlik modeli çalışmaya devam eder ve çarpışma freni robotu korur.
 - **Ifrit:** Daha çabuk öfkelenir, robotu daha sert iter. **Uyanık olayı, Alev Duvarı:** Tur içinde bir kez bölgede AR ateş duvarı çekip yolu keser (bazen Kapı'ya dönüş yolunu). Duvardan geçen robot hasar alıp yavaşlar. Far kapatılınca duvarın sönük, zayıf yeri görünür ve oradan geçilir (wikide: far kapalıyken alevi parlar).
 - **Barghest:** Daha hızlı, kovalaması daha uzun. **Uyanık olayı, Uluma:** Tur içinde bir kez gerçek buzzer'dan uzun bir uluma gelir. Barghest nerede olursa olsun robotun yerini bilir ve her zamankinden hızlı kovalar. Çıkış: fanus hazırsa üstüne atıldığı an yakalamak, ya da arayı açıp göz önünden çıkarak kuleye sığınmak.
+- **Changeling:** Aynı anda iki kopya gösterir, kopyalar daha uzun durur. **Uyanık olayı, Kalabalık:** Tur içinde bir kez robotun etrafında birden çok kopya belirir ve hep birlikte yaklaşır. Gerçek olan gölgesinden tanınır, o an ayna tutulursa donar.
 
 ## Mekân adları
 - Duvardaki ArUco kâğıtları = **Sinyal Kulesi**. Robot kuleden uzaklaşınca sinyal zayıflar, görüntü parazitlenir: "en yakın kuleye git". Gerçekte bu, konum kaymasını düzeltmek için kuleyi görmek demek.
@@ -96,7 +97,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 | 3 | Gremlin | İngiliz, makineleri bozar | Madde · Ses · Elektrik |
 | 4 | Ifrit | Arap, ateş cini | Madde · Isı · Işık |
 | 5 | Barghest | İngiliz, kara köpek | Madde · Isı · Elektrik |
-| 6 | Changeling | Kelt, yerine geçen sahte (sahte kule kılığına girer) | Madde · Işık · Elektrik |
+| 6 | Changeling | Kelt, yerine geçen sahte (kendinin sahte kopyasını gösterir) | Madde · Işık · Elektrik |
 | 7 | Lampad | Yunan, meşale taşıyan | Ses · Isı · Işık |
 | 8 | Dullahan | İrlanda, başsız atlı (sesle avlanır) | Ses · Isı · Elektrik |
 | 9 | Kikimora | Slav, gece tıkırdayan ev ruhu | Ses · Işık · Elektrik |
@@ -156,14 +157,14 @@ Davranışlar değişkendir. Bunlar temel hâl, Taşma'dan sonra uyanık hâlde 
 - **Gremlin (Leyden Şişesi):** Şişe çok hızlı dolar, gösterge izlenir. Robot durursa uzaklaşır, sürekli daire çizerek sürmek gerekir. Robota atlayıp iter, direksiyonla dengede tutulur.
 - **Ifrit (Termos):** Far kapalıyken alevi görünür. Far yakılırsa termos hızlı dolar ama saldırı ihtimali artar. Öfkelenince robotu iter, mesafe korunur.
 - **Barghest (Cam Fanus):** Robotu kovalar. Kaçarken değil, saldırıya geçip yaklaştığında dönüp fanus kapatılır. Isı: sıcak nefesi fanusu buğular, kısa süre içinde kapatmak gerekir. Elektrik: yakındayken kamera karıncalanır.
-- **Changeling (Ayna):** Sahte kule olarak durur. Önden yaklaşan robotun sinyali bozulur (parazit, "en yakın kuleye git"). Yandan kameraya alınınca kule titreyip yaratığa döner. Aynada gerçek yansımasını görünce kısa süre donar, aynalar o an kapatılır. Madde: aynalar arasında robotu iter. Elektrik: yakındayken direksiyon komutları gecikir ya da takılır. Tepki gücü yanıltır: en güçlü görünen enerji baskın değildir.
+- **Changeling (Ayna):** Bölgede kendinin AR'da sahte bir kopyasını gösterir, kendisi başka yerde saklanır. Kopyaya yaklaşan robota gerçeği arkadan saldırır. Kopyanın ayak altında gölge yoktur, gerçeğinin vardır (değişiklik 7 Ara, sahte kule kaldırıldı: oyuncu kulelerin yerini bilir). Aynada gerçek yansımasını görünce kısa süre donar, aynalar o an kapatılır. Madde: aynalar arasında robotu iter. Elektrik: yakındayken direksiyon komutları gecikir ya da takılır. Tepki gücü yanıltır: en güçlü görünen enerji baskın değildir.
 - **Lampad (Ayna):** AR'da uzakta yanıp sönen ışık. Takip edilirse bölge dışına, boş köşeye kaçar. Far kapalı beklenirse yaklaşır. Kendi ışığı aynalara yeter, far gerekmez. Ses: şarkısı telefondan çalar, oyuncu robotun buzzer'ından birkaç ezgiden doğrusunu çalarsa yaklaşır, yanlışsa uzaklaşır. Isı: aynalar ısınır, süre dolarsa çatlar ve yakalama başarısız olur.
 - **Dullahan (Gramofon):** Sesle avlanır, robot hareket ettikçe motor sesine yönelir. Telsiz aç/kapat tuşu: açıkken Dullahan robotu daha kolay bulur, kapalıyken telsiz uyarısı gelmez. Kışkırtma: telsiz açılınca öfkelenip kırbacını şaklatır, bu kaydedilir. Isı: gramofon iğnesi donar, süre dolarsa iğne takılır. Elektrik: kayıt sırasında kamera kararır, oyuncu yalnız sese güvenir.
 - **Kikimora (Gramofon):** Robot dururken yaklaşır, hareket edince donar. Ses: kızdırılmaz, karanlıkta kıpırdamadan beklenince tıkırtısı ritme döner ve kaydedilir. Işık: far yanınca susar. Elektrik: kayıt sırasında robotun farını kendi kendine yakar, oyuncu hemen kapatmalı. Telsizde başka yaratıkların seslerini (nal, hırlama) taklit eder.
 - **Wisp (Leyden Şişesi):** Yalnız far kapalıyken görünür. Fara yakalanınca kaçar ve bir süre görünmez. Prizma far ister, Wisp fardan kaçtığı için Işık tepkisi zayıf çıkar. Işık: yakalamada far kapalı olmalı. Isı: şişenin ağzı buz tutar, süre dolarsa kapak kapanmaz ve kaçar.
 - **Yaratıklar Taşma'dan sonra güçlenir.** Wikideki taktikler işler ama uyanık hâlde zorlaşır. Belirsizlik zorlukla birlikte artar, oyuncu anlık strateji kurar.
 - Yaratık hikâyesine oyunda yapamayacağımız şeyler (evde belli bir yerde yaşar, eşya saklar gibi) yazılmaz.
-- Yakalamadan önce yaratık kendine özel bir yolla açığa çıkarılır (örn. Changeling'e sahte kule numarasıyla yaklaşmamak, Dullahan'a sessiz yaklaşmak). Ayrıntılar yaratık yaratık wiki'de.
+- Yakalamadan önce yaratık kendine özel bir yolla açığa çıkarılır (örn. Changeling'in gerçeğini gölgesinden ayırmak, Dullahan'a sessiz yaklaşmak). Ayrıntılar yaratık yaratık wiki'de.
 
 ### Oyunda yapılacak mekanikler (wikide geçenler)
 Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
@@ -185,7 +186,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - Robotun yolunu kesmek, peşinden kovalamak, robotu çekmek, itmek, üstüne atlayıp savurmak.
 - Kıpırdamayan robota tepki (buğu belirir). Motor sesine gelmek, duran robottan sıkılıp uzaklaşmak.
 - Robotun farını ve kamerasını bozmak. Direksiyonu takmak (komut gecikmesi).
-- Sahte kule: AR'da kule kılığı, önden yaklaşınca sinyal paraziti, yandan kamerayla bakınca titreyip açığa çıkma.
+- Sahte kopya: AR'da gölgesiz kopya, gerçek yaratık başka yerde, kopyaya yaklaşana arkadan saldırı. Uyanıkta birden çok kopya.
 - Tepki gücünü yanıltma: baskın olmayan enerji daha güçlü tepki verir.
 - Aynada kısa süre donma.
 - Uzakta yanıp sönen ışık (AR) ve takip edileni bölge dışına götürmesi.
