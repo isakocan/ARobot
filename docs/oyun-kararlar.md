@@ -12,7 +12,8 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - **Saha Kitabı şimdiye kadar kaydedilenleri** anlatır. Uyanık hâlleri şirket de bilmez.
 - Şirket korktuğu için **portal artık ücretsiz**.
 - **Uyanık hâl = güçlendirilmiş temel hâl.** Wikideki özelliklerin hepsini korur, onlar yine güvenilir. Yalnız türe göre daha hızlı, güçlü, gizli ya da saldırgan olur. Oyuncu güçlendiğini görselden ve temadan da hisseder. Her yaratığın bir de **kendine özel uyanık olayı** vardır.
-- **Kulelere saldırı:** Kule frekansı uyanık yaratıkları rahatsız eder, kuleleri yok etmek isterler. Kule yıkılınca sinyal zayıflar, oyuncu kuleyi tamir etmeye çalışır. Tamir biçimi açık.
+- **Kulelere saldırı:** Kule frekansı uyanık yaratıkları rahatsız eder, kuleleri yok etmek isterler. Kule yıkılınca sinyal zayıflar, oyuncu kuleyi tamir etmeye çalışır.
+- **Kule tamiri:** Kırık kule AR'da çatlak ve kıvılcımlı görünür (gerçek kâğıda bir şey olmaz). Saklanma yeri olmaz, yakınında sinyal zayıflar ve görüntü parazitlenir. Yanına gelince "Saklan" yerine geçici "Tamir" tuşu çıkar, basılı tutulur, birkaç saniye sürer. Bu sırada robot kıpırdayamaz, savunmasızdır. Tamir edilince kule yeniden saklanma yeri olur, sinyal gücü artar ve görüntü yeniden stabil olur.
 - Enerjiler ve baskın enerji değişmez, teşhis aynı kalır.
 - Taşma, seviye yükselince gelen 3. aşamadır (bkz. İş yapısı ve ilerleme).
 
@@ -293,6 +294,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 **Tur ve ekonomi**
 - Oyundaki robot bataryası tur süresi olarak, bitince robot kaybı. Batarya yükseltmesi.
 - Sinyal kulesinde saklanma, yaratık yakınken gözü önünde saklanırsa çıkarma.
+- Taşma sonrası kule saldırısı ve tamiri ("Tamir" tuşu, basılı tutma, kırık kulede parazit).
 - Tur sonu raporu: yaratık, gerçek tepkiler, yanıltmalar.
 
 **Yakalama aletleri**
@@ -306,7 +308,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - Arayüz: sade yerleşimin ayrıntısı, linol stilinin renkleri.
 - **Tasarım denetimi raporu geldi** (özet `oyun-arastirmalari.md` bölüm 2). Konuşulacaklar:
   - Refleks/zamanlama mekanikleri gecikmeyle çatışıyor mu? Uçtan uca görüntü gecikmesi hiç ölçülmedi (eldeki: H.264 kodlama ~40 ms ayarı, WebCodecs ~1 kare tampon, Theta S iç gecikmesi bilinmiyor). Sanal olaylar telefonda üretildiği için ağ gecikmesi yaşamaz. Zamanlama penceresi kolay olmamalı (kullanıcı). Yakalama "basılı tut ve dengele" mi olsun, kullanıcı kararsız.
-- Uyanık olaylar: 10 yaratığın hepsi yazıldı. Açık: kule tamir biçimi.
+- Uyanık olaylar: 10 yaratığın hepsi yazıldı, kule tamiri de yazıldı.
 - Seviye eşikleri, TP miktarları, ekstra eşya listesi, kozmetik eşyaların listesi.
 - **Evdeki kurulum sonraya bırakıldı (7 Ara).** Kapı ve kuleler fiziksel kit olarak bizim tarafımızdan hazırlanacak, kitin ve kurulum akışının tasarımı ayrı bir zamanda yapılacak.
 - Para sayıları ve denge.
