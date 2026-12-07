@@ -81,7 +81,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 - **360° görüntü iki mod:** (1) sabit öne bakan geniş pencere, kaydırarak etrafa bakılır, tek dokunuşla öne döner. (2) Telefonu çevirerek bakma (jiroskop), isteyen açar.
 - **Sade ekran:** Her şey ekrana yığılmaz. Aletler ve araçlar "Kullan" tuşuyla ortaya çıkar. Sensörlere bakmak için tıklamak gerekir.
 - **Dikiz şeridi yok.** Arkada ne olduğunu görmek için oyuncu görüntüyü kendisi çevirip bakar, bu daha heyecanlı.
-- **Arkadan gelen tehlike için ekranda ipucu yok** (kenar parlaması da yok, şimdilik). Uyarıyı telsiz, Tılsım titreşimi ve gerçek buzzer verir. Prototipte çok zor gelirse yeniden bakılır.
+- **Arkadan gelen tehlike için ekranda ipucu yok** (kenar parlaması da yok, şimdilik). Uyarıyı telsiz, Tılsım titreşimi ve gerçek buzzer verir, ama bunlar her zaman gelmez ve yaratık da sahte uyarı verebilir. Oyuncu sürekli etrafını kontrol eder, gerilim buradan gelir. Prototipte çok zor gelirse yeniden bakılır.
 - **Çember menünün tuşları büyük** olmalı, gerilimli anda rahat basılmalı (Android'in en küçük önerisi 48 dp, oyunda daha büyük).
 - Görsel tasarım ve assetler sonraki aşama.
 
