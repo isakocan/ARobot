@@ -67,3 +67,11 @@ Keep each design exactly as it was. Same room, same camera and same creature pos
 ```
 
 Bu sohbette D/E/F yoksa üç resmi ekleyip başına şunu yaz: "The three attached images are D, E, F in order."
+
+## F'nin oyundaki hâli (aynı sohbette)
+
+Kullanıcı şimdilik F dedi. 1. turun sonundaki dumanlı, karanlık hâl beğenildi; 2x2 karşılaştırma fazla "dımdızlak" kaldı.
+
+```
+Take design F (the shadow hound with the bone mask) exactly as it is. Show it in our augmented-reality game, through the robot's camera: the floor of an ordinary living room at night, camera 18 cm above the floor, wide angle, light video grain. The game darkens the real room on purpose: the room is dim and desaturated, the corners fall into deep darkness, only a faint cold light remains. The creature stands on the floor about 1.5 m away, about 25 cm tall (cat-sized), three-quarter view, as if it just noticed the robot. It belongs to this darkness: its flame-like tufts dissolve into thin dark smoke at the tips, the body edges blend softly into the shadows, the ember eyes behind the bone mask glow and throw a faint orange light on the mask and the floor in front of it. A few faint ash specks drift around it. Keep the mask, silhouette and colours of F the same.
+```
