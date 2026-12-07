@@ -51,3 +51,19 @@ BACKGROUND AND LIGHT (strict): Perfectly flat, uniform mid-grey background (#808
 
 No text, watermark, frame, props or other objects. No blur.
 ```
+
+## Oyunda görünüş karşılaştırması (aynı sohbette, D/E/F'den sonra)
+
+4. kare: yeni tasarım + gerçekçi kürk (gerçekçi mi oyunsu mu sorusu için).
+
+```
+Use the three Barghest designs you made above in this chat (D hand-painted, E carved stone, F shadow with bone mask). Make one square image as a 2x2 grid, with a small letter in each panel's corner: D, E, F, and R.
+
+Panel R is a fourth version: the same new silhouette (huge hunched shoulders, ragged mane, long skull, oversized paws) but with realistic fur, like a high-end film creature.
+
+Every panel shows how that creature would look in our augmented-reality game: the live camera view of a small toy robot on the floor of an ordinary apartment living room in the evening (wooden floor, a rug edge, a sofa leg, warm lamp light). The camera is only 18 cm above the floor, wide angle, slightly soft, with light video grain like a cheap 360 camera stream. The creature stands on the floor about 1.5 m away. It is small: about 25 cm tall, the size of a cat, not a big dog. It faces the camera in three-quarter view, as if it just noticed the robot. It is lit by the room's lamp and casts a soft shadow on the floor, so it sits in the room like a real object. Ghostly but solid: only a slight fading at the fur tips, no smoke, no fog, no see-through body.
+
+Keep each design exactly as it was. Same room, same camera and same creature position in all four panels.
+```
+
+Bu sohbette D/E/F yoksa üç resmi ekleyip başına şunu yaz: "The three attached images are D, E, F in order."
