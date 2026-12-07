@@ -36,8 +36,8 @@ Son güncelleme: 7 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - **Ara sahne yok.** Hikâye oyunun içindeki şeylerden akar: e-postalar, ofisin hâli, iş kartları, tur raporları.
 - **İnce anlatım ilkesi (7 Ara):** Oyun oyuncuyu salak yerine koymaz, her şeyi açık açık söylemez. İpuçları sessizce durur, kimi fark etmez, kimi fark eder ve büyük haz duyar. Sırrı doğrudan söyleyen belge, etiket ya da itiraf yok.
 - **1. aşama (tespit):** Her şey normal, hoş geldin ve performans e-postaları. Küçük tuhaflıklar: iş kartlarında aynı ev adresleri tekrar eder, yan masadaki "Operatör 7"den kısa mesajlar ("Hiç aynı eve ikinci kez gittin mi?").
-- **2. aşama (yakalama):** "Yakalanan örnekler Depo B'ye aktarılmıştır" gibi soğuk e-postalar. Raporlarda desen: yakaladıkça yeni yaratık çıkıyor. Operatör 7 bir gün gelmez, masası boşalır. Ofiste karalanmış bir kule bakım kılavuzu sayfası.
-- **Taşma turu:** Oyuncunun gözü önünde yaşanır. Kuleler AR'da parlar, gerçek buzzer çalar, yaratıklar uyanır. Dönüşte panik e-postaları, portal ücretsiz, ofiste ışıklar titrer.
+- **2. aşama (yakalama):** "Yakalanan örnekler Depo B'ye aktarılmıştır" gibi soğuk e-postalar. Raporlarda desen: yakaladıkça yeni yaratık çıkıyor. Operatör 7 bir gün gelmez, masası boşalır. Ofiste karalanmış bir kule bakım kılavuzu sayfası, karalamalar belirsiz (çizilip silinmiş bir şey, daire içine alınmış bir sayı), okuyan kendisi yorumlar.
+- **Taşma turu:** Oyuncunun gözü önünde yaşanır. Kuleler AR'da parlar, gerçek buzzer çalar, yaratıklar uyanır. Dönüşte e-postalar sakin ve kurumsal kalır, olanı küçümser ("Planlanmamış çevresel dalgalanma. Normal operasyonlara devam edin."). Portal ücretsiz, ofiste ışıklar titrer.
 - **İki son:**
   1. **Şirkete kal:** Uyanık hâlleri bile yakalayan uzman avcı olursun. Kuleleri sen ayarlarsın, üst kademeye çıkarsın, maaşın ve odan güzelleşir.
   2. **Rest çek:** Yaratıklara yazık olduğunu düşünürsün. Kuleleri bozarsın ya da istifa edersin. Şirkete ne olduğunu haberlerden izlersin.

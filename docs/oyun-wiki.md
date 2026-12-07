@@ -10,7 +10,7 @@ Son güncelleme: 7 Aralık 2026. Kararlar `oyun-kararlar.md` dosyasından gelir,
 
 **Stillhouse Inc.** evlerdeki hayaletleri temizleyen bir şirket. Ev sahibi arar, şirket bir robot yollar. Robotun sinyali için evin duvarlarına **sinyal kuleleri** kurulur.
 
-Oyuncu robotu telefondan uzaktan yöneten saha operatörü. İşler arttıkça bir şey dikkatini çeker: hep aynı evler, hep yeni yaratıklar. Kuleler sinyal taşımıyor, yaratık üretiyor. Şirket temizlediği evi kendisi kirletiyor.
+Oyuncu robotu telefondan uzaktan yöneten saha operatörü. Kuleler robotun sinyalini taşır, iş bitince evde kalır ve bakımını şirket yapar.
 
 ---
 
