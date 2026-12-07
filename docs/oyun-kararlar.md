@@ -165,6 +165,7 @@ Hiçbir şey hemen kesin değil, ama dikkatli oynayan her zaman çözebilir.
 
 ## Yaratıklar (isimler onaylı)
 Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, özellikler, tür, tepkiler ve yakalanışı yazıldı.
+- Köken cümleleri (7 Ara, anlatı raporu uyarısıyla): Changeling'de çocuk değiştirme teması yok, yalnız "perilerin bıraktığı sahte kopya". Ifrit'te dini ifade yok, "ateşten doğmuş, güçlü ve gururlu bir varlık".
 
 | # | İsim | Köken | Enerji |
 |---|---|---|---|

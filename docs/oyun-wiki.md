@@ -160,7 +160,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 - **Yakalama:** Leyden Şişesi ile yakalanır. Elektriği şişeyi çok hızlı doldurur, geç kapatılırsa şişe patlar. Robot durursa ilgisini kaybedip uzaklaşır. Yanındayken robotun üstüne atlayıp onu savurabilir.
 
 ### 4. Ifrit
-*Arap folkloru. Dumansız ateşten yaratılmış, güçlü ve gururlu bir cin.*
+*Arap folkloru. Ateşten doğmuş, güçlü ve gururlu bir varlık.*
 
 - **Enerji:** Madde · **Isı** (sıcak) · Işık
 - **İzleri:** Mum harlar ve alevi yükselir. Prizmaya ışık tutulunca turuncu bant belirgin çıkar. Dökülen tuz isle kararır.
@@ -178,7 +178,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 - **Yakalama:** Cam Fanus ile yakalanır. Peşindeyken fanus kapatılamaz, ama üstüne atıldığı an en yakın olduğu andır. Sıcak nefesi fanusu kısa sürede buğular, bu yüzden hızlı olmak gerekir. Yanındayken ekran karıncalanır.
 
 ### 6. Changeling
-*Kelt folkloru. Periler bir çocuğu kaçırınca yerine bıraktıkları sahte kopyaya Changeling denir.*
+*Kelt folkloru. Perilerin aldıkları bir şeyin yerine bıraktıkları sahte kopyaya Changeling denir.*
 
 - **Enerji:** Madde · **Işık** · Elektrik
 - **İzleri:** Prizmaya ışık tutulunca renkler yerinden kayar. Ampul sönük yanar. Dökülen tuzdaki iz bazen görünür, bazen kaybolur.
