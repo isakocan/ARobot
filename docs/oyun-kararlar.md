@@ -211,7 +211,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - Termos dolma göstergesi, kapak zamanlaması. Leyden Şişesi dolma göstergesi ve patlama. Cam Fanus için yaklaşma mesafesi ve buğulanma süresi.
 
 ### Prototipte yapılacaklar (unutma)
-- **Derinlikle çarpışma freni:** Derinlik modeli engele yaklaşıldığını görünce gerçek robotu durdurur. Genel güvenlik için de, Kör Uçuş için de gerekli. İnce ve cam nesnelerde derinlik modeli yanılabilir, prototipte test edilir.
+- **Derinlikle çarpışma freni:** Derinlik modeli engele yaklaşıldığını görünce gerçek robotu durdurur. Genel güvenlik için de, Kör Uçuş için de gerekli.
 - **Uçtan uca görüntü gecikmesini ölç:** robotun kamerası bir kronometreye bakar, aynı kronometre telefon ekranıyla yan yana tek fotoğrafa çekilir, fark toplam gecikmedir. Robot hareket etmez. Sonuç gelince zamanlama pencereleri ayarlanır (pencere zorluğa göre daralır, kolay olmasın).
 
 ## Açık
