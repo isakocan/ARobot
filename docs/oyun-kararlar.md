@@ -89,6 +89,15 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - **Robotun ön kısmı düşük poligonlu 3B:** 360° bakışta farklı açılardan göründüğü için. Maliyeti çok küçük (asıl GPU yükü derinlik modelinde, ~22 ms).
 - **Yön testi, görsel aşamanın ilk işi:** Gerçek konumu bilinen kayıt (`oda_15fps_gt`) üstüne aynı yaratık 1, 4 ve 8 yönlü yerleştirilip karşılaştırılır. Gemini'nin ürettiği gerçek resimlerle yapılır, böylece farklı açılardan tutarlı çizim de ölçülür.
 
+## Ses ve müzik (7 Ara)
+- **İki ses kaynağı:** Robotun gerçek buzzer'ı odada çalar (telsiz cızırtısı, Barghest uluması, Lampad'a ezgi). Buzzer yalnız ton çalar, cızırtı hızlı rastgele tonlarla taklit edilir. Telefon: motor sesi (hızla perdesi yükselir), alet, yaratık ve arayüz sesleri.
+- **Yaratık sesleri yönlü:** Kulaklıkla ses geldiği yönden duyulur. Ekran ipucu değildir, "arka tehlike için ekran ipucu yok" kuralı korunur.
+- **Sürüşte müzik yok:** sessizlik, ortam uğultusu, yaratık sesleri.
+- **Ofiste soğuk kurumsal fon müziği** (Lumon tarzı asansör müziği). Taşma'dan sonra bozulur, takılır, yavaşlar.
+- Tur sonu raporunda daktilo ve damga sesleri.
+- Donanım uyarıları yalnız telefondan, kuru dijital ses (oyun seslerine benzemez).
+- Titreşim: Tılsım, menü dilimleri, vites değişimi.
+
 ## Oryantasyon, tutorial (7 Ara)
 - İlk tespit işi adım adım bir eğitim işidir. Her adım tek şey öğretir, oyuncu yaparak öğrenir. Uzun yazı yok, kısa soğuk şirket mesajları ("Proceed to Tower M1.").
 - Adımlar: (1) Sür: joystick ve vitesle Kapı'dan ilk kuleye. (2) Bak: 360° kaydır, tek dokunuşla öne dön. (3) Sez: sensör çekmecesi, Tılsım titrer. (4) Bırak: Kullan basılı tut, menüden mum. (5) Çekil ve izle: ilk seferde tepki mutlaka gelir. (6) Oku: defterde Isı işaretlenir, kalan enerjiler oyuncuya kalır. (7) Tehlike: telsiz cızırdar, "Saklan" ile kuleye sığın. (8) Bildir ve dön: teşhis, Kapı, tur sonu raporu.
