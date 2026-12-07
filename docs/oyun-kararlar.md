@@ -14,7 +14,7 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - **Uyanık hâl = güçlendirilmiş temel hâl.** Wikideki özelliklerin hepsini korur, onlar yine güvenilir. Yalnız türe göre daha hızlı, güçlü, gizli ya da saldırgan olur. Oyuncu güçlendiğini görselden ve temadan da hisseder. Her yaratığın bir de **kendine özel uyanık olayı** vardır.
 - **Kulelere saldırı:** Kule frekansı uyanık yaratıkları rahatsız eder, kuleleri yok etmek isterler. Kule yıkılınca sinyal zayıflar, oyuncu kuleyi tamir etmeye çalışır. Tamir biçimi açık.
 - Enerjiler ve baskın enerji değişmez, teşhis aynı kalır.
-- Taşmanın hangi aşamada olacağı açık.
+- Taşma, seviye yükselince gelen 3. aşamadır (bkz. İş yapısı ve ilerleme).
 
 ### Uyanık hâller (yaratık yaratık)
 - **Karakoncolos:** Daha güçlü, termos açılınca robotu çok daha sert çeker. **Uyanık olayı, Zemheri:** Tur içinde bir kez bölgeye ani ayaz çöker. Ekran kenarları buz tutar, robot birkaç saniye ağırlaşıp yavaşlar, bölgedeki bütün mumlar söner ve köpükler donar (bırakılan aletler boşa gider).
@@ -38,13 +38,22 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - **Teşhis bildirmek ücretsiz**, kule üzerinden sinyalle gider. Portal yalnız fiziksel işler içindir: eşya, pil, teslim.
 - Robot sahada ölürse enkaz olarak kalır, şirket yenisini yollar. Otomatik sigorta var ama para keser. (Öneri: enkazdaki eşyalar geri alınabilir. Enkaz modeli = robotumuzun LiDAR 3B taraması.)
 - **3 slot.** Robot en fazla 3 eşya taşır (7 Ara, 4. eşya seçeneği kaldırıldı).
+- **Para ne işe yarar (7 Ara):** Temel ekipmanı şirket verir. Para şunlara harcanır:
+  - **Portal** (Taşma'dan sonra ücretsiz).
+  - **Sigorta.**
+  - **Ekstra eşyalar:** yedek ve fazladan eşya, batarya yükseltmesi gibi. Liste açık.
+  - **Kozmetik:** robotun görünümü (oyundaki 3B robot modeli), şirketteki ofis odamız ve robotu sürdüğümüz bilgisayar.
 - **Tur süresini oyundaki robot bataryası belirler** (7 Ara). Batarya bitmeden robot Kapı'ya döndürülmeli. İş bitmese bile oyuncu, robotu kaybedip daha büyük ceza ödememek için dönmeye çalışır. Para kazandıkça batarya yükseltilir, süre uzar, artan zorluğa uyum sağlanır.
 - **Sinyal kuleleri saklanma yeridir** (7 Ara). Tehlikede kuleye sığınılır, bu nefes alma anıdır. Ama yaratık yakındayken, gözü önünde saklanılırsa robotu yine de çıkarabilir. Strateji: önce arayı aç, sonra bir sonraki kuleyi hedefle.
 
-## İş yapısı
-- **Tek kontrat**, kontrat panosu yok. İki tür iş var:
-  1. **Tespit:** Tür bilinmiyor. Defterde yalnız olası enerji türleri var. Aletlerle enerjileri bulup türü belirlersin.
-  2. **Yakalama:** Tür belli. Hakkında bilgi toplar, yakalarsın. Her yaratığın yakalanışı farklı. (Ayrıntı açık.)
+## İş yapısı ve ilerleme (7 Ara)
+- **Tek kontrat**, kontrat panosu yok.
+- **Baştan her şey açık:** 10 yaratık, bütün aletler ve sensörler ilk işten itibaren var. Oyuncu oynayarak öğrenir, başta portala çok para harcar. Yük içerikle değil, aşamalarla hafifler.
+- **TP (tecrübe puanı):** Her iş TP kazandırır, TP biriktikçe seviye atlanır.
+- **1. aşama, yalnız tespit:** Tür bilinmiyor. Aletlerle 3 enerjiyi bulup türü belirlersin, sonra Kapı'ya dönersin. Yakalamaya başka bir ekip gelir.
+- **2. aşama, yakalama:** Belli bir seviyede yakalama işleri de gelir. Önce tür bulunur, sonra yakalanır. Oyuncu isterse yakalamadan döner, ama yalnız tespit parasını alır, az kazanır.
+- **3. aşama, Taşma:** Seviye daha da yükselince Taşma olur, yaratıklar uyanık gelir.
+- Seviye eşikleri ve TP miktarları prototipte ayarlanır.
 
 ## Çekirdek döngü (7 Ara)
 - **Çekirdek fiil: bırak ve izle.** Robotun eli yok, aleti bırakıp uzaktan izler. 360° kamerayla bir göz alette, bir göz arkada.
@@ -109,7 +118,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 
 ## Denetim sonrası kararlar (7 Ara)
 - **Mum zamanla kendiliğinden erir ve söner.** Bazı yaratıklar söndürür. Ifrit yanındaki mum eriyip sönünce öfkelenir, yani mum koyan bu tehlikeyi göze alır. (Robot hızlı geçince sönme kaldırıldı, 0,45 m/s'de anlamsız.)
-- **10 yaratık kalıyor.** Bilgi bombardımanını görevler çözer: aletler ve sensörler görev görev açılır.
+- **10 yaratık kalıyor,** hepsi baştan açık. Bilgi yükünü aşamalar hafifletir (bkz. İş yapısı ve ilerleme).
 - **Defterde "uyanık" işareti yok, taktik sonuçları da otomatik not edilmez.** Oyuncu yaratığın güçlendiğini davranışından ve uyanık olayından anlar.
 - **Defter tablosu (Phasmophobia gibi):** Oyuncunun işaretlerine göre uymayan yaratıkların üstü çizilir, uyanlar yuvarlak içine alınır.
 - **Belirsizlik tur içinde, kesinlik tur sonunda.** Tur bitince rapor gerçeği açar: yaratık kimdi, hangi tepki gerçekti, hangisi yanıltmaydı. Merak boşluğu böyle kapanır (Phasmophobia'da da böyle).
@@ -238,7 +247,8 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - Arayüz: sade yerleşimin ayrıntısı, linol stilinin renkleri.
 - **Tasarım denetimi raporu geldi** (özet `oyun-arastirmalari.md` bölüm 2). Konuşulacaklar:
   - Refleks/zamanlama mekanikleri gecikmeyle çatışıyor mu? Uçtan uca görüntü gecikmesi hiç ölçülmedi (eldeki: H.264 kodlama ~40 ms ayarı, WebCodecs ~1 kare tampon, Theta S iç gecikmesi bilinmiyor). Sanal olaylar telefonda üretildiği için ağ gecikmesi yaşamaz. Zamanlama penceresi kolay olmamalı (kullanıcı). Yakalama "basılı tut ve dengele" mi olsun, kullanıcı kararsız.
-- Uyanık olaylar: 10 yaratığın hepsi yazıldı. Açık: kule tamir biçimi, Taşmanın zamanı.
+- Uyanık olaylar: 10 yaratığın hepsi yazıldı. Açık: kule tamir biçimi.
+- Seviye eşikleri, TP miktarları, ekstra eşya listesi, kozmetik ve ofis odası tasarımı.
 - Para sayıları ve denge.
 - Yem yok (çıkarıldı).
 - Görsel asset istemleri (yaratıklar netleşince, tek şablonla).

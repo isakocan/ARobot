@@ -39,10 +39,12 @@ Oyuncu robotu telefondan uzaktan yöneten saha operatörü. İşler arttıkça b
 
 ## 4. İşler
 
-Tek kontrat, iki tür iş:
+Tek kontrat. Her iş tecrübe puanı (TP) kazandırır, TP biriktikçe seviye atlarsın.
 
-1. **Tespit:** Tür bilinmiyor. Tür aletleriyle yaratığın 3 enerjisini bul, defterde işaretle, türü bildir.
-2. **Yakalama:** Tür belli. Baskın enerjiyi tahmin et, doğru yakalama aletini getir, yaratığı açığa çıkar ve yakala.
+1. **Tespit:** Yeni operatörler yalnız tespit yapar. Tür aletleriyle yaratığın 3 enerjisini bul, defterde işaretle, türü bildir ve Kapı'ya dön. Yakalamaya başka bir ekip gelir.
+2. **Yakalama:** Seviyen yükselince yakalama işleri de gelir. Türü bul, baskın enerjiyi tahmin et, doğru yakalama aletini getir ve yakala. İstersen yakalamadan dönebilirsin, ama yalnız tespit parasını alırsın.
+
+Temel ekipmanı şirket verir. Paranla portal, sigorta, ekstra eşya ve kozmetik (robotun görünümü, ofis odan) alırsın.
 
 ---
 
