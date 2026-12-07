@@ -41,11 +41,20 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - Her yaratık 3 enerjinin karışımı. 5 enerjiden 10 üçlü çıkar, yani **10 yaratık**. Her üçlü tek yaratığa ait.
 - Aletler tükenebilir ya da bozulabilir. Tuz sınırlıdır, mum erir, ampul patlar (patlaması da ipucudur). **Prizma bitmez**, yere konur, sonra robot farıyla ona ışık tutulur. Far pil yer.
 - Yanıltma: Mum arada boşuna titrer, oyuncu irkilir. Bu gerilim yaratır.
-- **Tür aletleri çoğunlukla bölgede tepki verir** (7 Ara). Arada bölge dışında da yanlış tepki verebilir, iş kolaylaşmasın. Oran prototipte ayarlanır.
+- **Tür aletleri çoğunlukla bölgede tepki verir** (7 Ara). Arada bölge dışında da yanlış tepki verebilir, iş kolaylaşmasın (sahte tepki, tekrar etmez, bkz. Belirsizlik dengesi). Oran prototipte ayarlanır.
 - Isı mantığı: Sıcak türler mumu harlatır, soğuk türler söndürür ya da mumdan kaçar. Isı türü olmayan bir yaratık da termometrede fark yaratabilir. **Yaratıklar her zaman mantıklı davranmaz:** Isı türü olduğu halde muma tepki vermeyebilir, o zaman termometreye ve diğer işaretlere bakılır.
 - **Tepkiler olasılıklı** (Phasmophobia gibi). Alet her denemede tepki vermez, tekrar tekrar denemek gerekir.
 - **Defter otomatik işaretlemez.** İpucunu gördüğünden emin olan oyuncu kendisi tıklar. Ne "var" ne "yok" kolay kesinleşmemeli. Alet tepki vermezse bu, yaratığın o an orada olmadığı anlamına da gelebilir.
 - Varyantlar (10'dan fazla yaratık) sonra düşünülecek: aynı enerji üçlüsünü davranış ayırır.
+
+## Belirsizlik dengesi (7 Ara)
+Hiçbir şey hemen kesin değil, ama dikkatli oynayan her zaman çözebilir.
+1. **Tepki doğrudur, şans yalnız zamanındadır.** Gerçek tepki yaratık hakkında doğru bilgi verir. Belirsiz olan, gelip gelmeyeceği ve ne zaman geleceği.
+2. **Sahte tepki tekrar etmez.** Boşuna titreyen mum, bölge dışındaki yanlış tepki, boşuna titreyen Tılsım tek seferliktir. Aynı yerde tekrar denenince gerçek tepki yine gelir, sahtesi gelmez. Doğrulamanın yolu tekrar denemek.
+3. **Yaratık yanıltmaları kurala bağlıdır,** rastgele yalan yok (örn. Changeling'in en güçlü görünen enerjisi baskın değil, Wisp'in ışık tepkisi far yüzünden zayıf).
+4. **Şans koruması.** Yaratığın gerçek enerjisi bölgede belli sayıda denemede mutlaka tepki verir. Phasmophobia'daki "hiç kanıt gelmedi" sorunu olmaz.
+- **Zorluk arttıkça:** tepkiler gecikir, sahte tepkiler sıklaşır, yaratıklar eski taktiklere kanmaz, şans korumasının deneme sayısı artar. Dört kural hiç değişmez.
+- Kesinliği tur sonu raporu verir.
 
 ## Konum bulma: robotun üstündeki sensörler (slot kaplamaz)
 - **Bölge:** Her yaratığın küçük bir bölgesi var. İpuçları yalnız orada çıkar. Bölge her tur rastgele bir kulenin çevresine düşer, oda haritası gerekmez.
@@ -145,6 +154,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 **Aletler ve sensörler**
 - Tüm tür aletleri: arada bölge dışında yanlış tepki.
 - Tüm tür aletleri: robot aletin çok yakınındayken tepki yok (geri çekilme).
+- Tüm tür aletleri: sahte tepki aynı yerde tekrar etmez. Şans koruması sayacı (gerçek enerji N denemede mutlaka tepki verir, N zorlukla artar).
 - Mum: zamanla kendiliğinden erir ve söner (süre göstergesi). Soğuk türler söndürür, sıcaklar harlatır. Arada boşuna titrer. Ifrit'in yanında eriyip sönerse Ifrit öfkelenir.
 - Tuz: dökülen yerde iz türü yaratığa göre (kırağı, minik ayak izi, tırnak izi, isle kararma, iri pençe).
 - Köpük: yaratığa göre donup yavaş düşer, kıkırdar gibi titrer, metal tıkırtısı çıkarır.
@@ -190,7 +200,6 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 ## Açık
 - Arayüz: sade yerleşimin ayrıntısı, linol stilinin renkleri.
 - **Tasarım denetimi raporu geldi** (özet `oyun-arastirmalari.md` bölüm 2). Konuşulacaklar:
-  - Belirsizlik dengesi: olasılık yalnız "ne zaman"da, yanıltma koşullu kurala bağlı mı?
   - Refleks/zamanlama mekanikleri gecikmeyle çatışıyor mu? Uçtan uca görüntü gecikmesi hiç ölçülmedi (eldeki: H.264 kodlama ~40 ms ayarı, WebCodecs ~1 kare tampon, Theta S iç gecikmesi bilinmiyor). Sanal olaylar telefonda üretildiği için ağ gecikmesi yaşamaz. Zamanlama penceresi kolay olmamalı (kullanıcı). Yakalama "basılı tut ve dengele" mi olsun, kullanıcı kararsız.
 - Para sayıları ve denge.
 - Yem yok (çıkarıldı).
