@@ -135,3 +135,49 @@ Kaynak: "Stillhouse Inc. İçin Ara Sahnesiz Hikâye Anlatımı ve Metin Yazım�
 - **Öneri mimari:** e-posta, iş kartı ve yaratık kartı için ScriptableObject + string ID'li JsonUtility kaydı. Operatör 7 ve final dallanması için **Ink** (MIT), Türkçe yerelleştirme gerekirse **Yarn Spinner v3** (MIT). Arayüz için UI Toolkit + `sinanata/unity-ui-toolkit-design-system` (MIT, 48 px dokunma hedefleri).
 - Kaçın: Fungus (bakımı bitmiş), DreamOS ve Pixel Crushers Dialogue System (pahalı ve ağır).
 - İlk hafta gerçek telefonda ARM64 + IL2CPP deneme derlemesi.
+
+## 5. Görsel asset pipeline'ı (7 Aralık 2026)
+
+Kaynak: "Gemini Merkezli AR Asset Pipeline" (Gemini Deep Research, 54 sayfa). PDF: `~/Downloads/Gemini Merkezli AR Asset Pipeline.pdf`. Hepsi **öneri**. Model adları, fiyatlar ve tarihler raporun beyanı, kullanmadan önce doğrulanmalı. Rapor derinlik modeli olarak Depth Anything V2 Small varsaydı (parça 2'de seçili olan `MiDaS-V2`).
+
+### Gösterim yolu
+- **Gerçek zamanlı düşük poligonlu 3B** (yaratık başı 3.000-5.000 üçgen, tek materyal). 10 yaratık toplam ~16 MB bellek. 16-32 yönlü sprite atlası 300 MB ile 7,7 GB arası tutar ve alçak kamerada dikey perspektifi yine bozar. Octahedral impostor yakında hayaletlenir, Gaussian Splatting mobilde iskeletli animasyon için olgun değil.
+- **Wisp ve Ifrit** için tam iskelet yerine küçük bir 3B çekirdek + URP Shader Graph + Shuriken parçacık.
+- Asıl GPU yükü derinlik modeli. Derinlik yalnız yeni kamera karesi gelince (15 Hz) çalışmalı, Unity 30 fps. Derinliğin çalıştığı karede sahne çizimine ~11 ms kalır, sahne ≤10 ms tasarlanmalı.
+
+### Üretim hattı
+1. **Konsept:** Gemini Nano Banana 2.1 (API, `google-genai` Python SDK). Ortak stil referansı + yaratık başı bir 3/4 kahraman görseli, düz gri (#808080) fon, yönsüz ışık, yerde gölge yok. Dört ayaklılarda ayrıca 4 kanonik açı (0/90/180/270), aynı sohbet zincirinde ayrı ayrı. Tek resimde 5 açı istemek (bizim yön testimiz) piksel bütçesini böldüğü için kötü.
+2. **Arka plan silme:** BiRefNet (MIT). Tuzak: `rembg`'nin yeni varsayılan modeli ticari-dışı, mutlaka `-m birefnet-general`.
+3. **Görselden 3B:** TRELLIS.2 (MIT, Mac'te `trellis-mac` 24 GB+ bellekle, ya da Colab Pro L4 ~10 $), dört ayaklıda 4 açılı Pixal3D (MIT). Yedek: Tripo Pro ya da Meshy Pro (20 $/ay). Hunyuan3D'den kaçın (AB, Birleşik Krallık, Güney Kore yasağı).
+4. **Temizlik:** Blender (otomatik betik) + Instant Meshes ile 3.000-5.000 üçgene indir, 1K albedo + 512 normal + 512 MRA pişir, `gltfpack` ile paketle.
+5. **İskelet ve animasyon:** İnsansılar (Karakoncolos, Kobold, Gremlin, Changeling, Lampad, Kikimora) Mixamo ya da Mesh2Motion. Dört ayaklı (Barghest, Dullahan'ın atı) Mesh2Motion (MIT, animasyonlar CC0) ya da afk.ai. Tuhaf şekiller UniRig (MIT). Unity Animation Rigging ile ayak IK (ayak kayması), robota bakma. Dullahan üç parça: başsız binici, at, ayrı kesik baş.
+6. **Unity:** glTFast ile içe aktar, Android'de ASTC doku.
+
+### Kamera görüntüsüne uyum (6 katman)
+1. 360° görüntüden canlı ortam ışığı (L2 spherical harmonics, saniyede 3-5 kez).
+2. En parlak yöne tek yönlü ışık + zeminde şeffaf gölge yakalayıcı + ayak altı yumuşak temas gölgesi.
+3. Derinlikle yumuşak kenarlı gizleme (zamansal yumuşatma + kenar filtresi).
+4. Siyah seviyesini kamera görüntüsüne yükselt.
+5. Sanal katmana hafif bulanıklık ve 15 Hz kumlanma.
+6. Mat malzeme, parlak plastik yok. Koyu yaratıkta hafif kenar ışığı.
+- Not: 360° görüntüde 90°'lik bakış yalnız ~320 piksel genişlik. İnce gerçekçi detay zaten kaybolur, belirgin silüet önemli.
+
+### Sanat yönü önerisi
+- Ham kamera görüntüsüne düz linol ya da kâğıt kesim koymak "yapıştırılmış çıkartma" etkisini büyütür (Fischer ve ark., IEEE VR 2005). Tam fotogerçekçilik de 3B sanatçısız ekipte kusurları gösterir.
+- Öneri: **"Dokunsal karanlık folklor minyatürü"**. Müze figürü ya da sinema maketi gibi mat, fiziksel, yarı gerçekçi (keçeleşmiş kürk, isli taş, yıpranmış keten, kor gözler).
+- Stil tutarlılığı: 2 sabit stil referans görseli her çağrıya eklenir, her yaratığın rengi ve özellikleri bir JSON listesinde.
+
+### Diğer asset'ler
+- Kule ve Kapı: Gemini konsept → TRELLIS.2 → Blender. Kapı'nın pivotu kâğıt işaretin merkezine.
+- Robotun önü: yapay zekâ yok, gerçek ölçülerle Blender'da elle (1-2 saat).
+- Ofis: CC0 kütüphanelerden birleştir (Poly Haven, ambientCG, Kenney, Quaternius), ışığı pişir.
+- İkonlar: Gemini → BiRefNet → `vtracer` (SVG).
+- Alet efektleri: VFX Graph değil (Mali GPU'da sorunlu), Shuriken + Shader Graph.
+
+### Lisans tuzakları
+Hunyuan3D bölge yasağı, `rembg` varsayılan modeli, TRELLIS.2 referans deposundaki `nvdiffrast` (ComfyUI yerel sürümü kullanmaz), Depth Anything V2 Base/Large ticari-dışı (Small serbest), Meshy/Tripo ücretsiz katman. Gemini görsel API'sinin ücretsiz katmanı yok, ücretli çıktılarda Google hak iddia etmez.
+
+### Pilot ve emek
+- **Barghest pilotu (3-4 gün):** stil çapası ve konsept, TRELLIS.2 ile Pixal3D karşılaştırması, temizlik, dört ayaklı iskelet + 4 hareket (bekle, yürü, kovala, ısır), Unity'de 6 katman, S21+'ta 10 dk ölçüm. Ölçütler: ≤4.500 üçgen, açı sıçraması yok, ayak kayması <2 cm, sahne ≤10 ms/kare, 10 dk sonra ≥28 fps.
+- **Toplam:** 174-249 adam-saat (iki kişi haftada 20-30 saat ayırırsa 6-12 hafta), nakit ~15-29 $.
+- Faydalı repolar raporda tablo olarak var: `googleapis/python-genai`, `microsoft/TRELLIS.2`, `shivampkumar/trellis-mac`, `soundling/TRELLIS.2-Colab`, `TencentARC/Pixal3D`, `Bingeljell/image-to-3dlab` (AssetFurnace), `ZhengPeng7/BiRefNet`, `wjakob/instant-meshes`, `zeux/meshoptimizer`, `Mesh2Motion/mesh2motion-app`, `VAST-AI-Research/UniRig`, `Unity-Technologies/com.unity.cloud.gltfast`, `Cyanilux/URP_ShaderGraphCustomLighting`, `pema99/SHTools`, `visioncortex/vtracer`.
