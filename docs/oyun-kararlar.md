@@ -6,6 +6,16 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - Şirket: **Stillhouse Inc.** Hayalet temizleme şirketi. Soğuk, kurumsal, İngilizce dil.
 - İnsanlar evlerindeki hayaletten kurtulmak için şirketi çağırır. Şirket robotu yollar ve "robotun sinyali için" diye eve **sinyal kuleleri** kurar. Kuleler aslında evde yeniden yaratık üretir. Oyuncu bunu hikâyede sonradan fark eder.
 
+## Taşma ve uyanık yaratıklar (7 Ara)
+- **Taşma:** Oyunun belli bir aşamasında şirket çok enerji topladığı için kuleleri aşırı yükler, kuleler taşar. Oyuncu kulelerin gerçeğini o an öğrenir.
+- Bundan sonra yaratıklar şirketin kontrolünde değil, kendi kendine çıkar ve **uyanık** gelir.
+- **Saha Kitabı şimdiye kadar kaydedilenleri** anlatır. Uyanık hâlleri şirket de bilmez.
+- Şirket korktuğu için **portal artık ücretsiz**.
+- **Uyanık hâl:** Wikiye büyük ölçüde uyar, eski davranışlar kalır. Ama beklenen davranışları daha düşük olasılıkla gösterir, aletlere tepki daha geç gelir. Türe göre daha hızlı, güçlü, gizli ya da saldırgan olur. Her yaratığın bir de **kendine özel uyanık olayı** vardır.
+- **Kulelere saldırı:** Kule frekansı uyanık yaratıkları rahatsız eder, kuleleri yok etmek isterler. Kule yıkılınca sinyal zayıflar, oyuncu kuleyi tamir etmeye çalışır. Tamir biçimi açık.
+- Enerjiler ve baskın enerji değişmez, teşhis aynı kalır.
+- Taşmanın hangi aşamada olacağı açık.
+
 ## Mekân adları
 - Duvardaki ArUco kâğıtları = **Sinyal Kulesi**. Robot kuleden uzaklaşınca sinyal zayıflar, görüntü parazitlenir: "en yakın kuleye git". Gerçekte bu, konum kaymasını düzeltmek için kuleyi görmek demek.
 - Başlangıç noktası (eski M0) = **Kapı**. Diğer kulelerden büyük ve farklı görünür. Tuşa basınca portal açılır, şirkete bağlanılır.
@@ -201,6 +211,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - Arayüz: sade yerleşimin ayrıntısı, linol stilinin renkleri.
 - **Tasarım denetimi raporu geldi** (özet `oyun-arastirmalari.md` bölüm 2). Konuşulacaklar:
   - Refleks/zamanlama mekanikleri gecikmeyle çatışıyor mu? Uçtan uca görüntü gecikmesi hiç ölçülmedi (eldeki: H.264 kodlama ~40 ms ayarı, WebCodecs ~1 kare tampon, Theta S iç gecikmesi bilinmiyor). Sanal olaylar telefonda üretildiği için ağ gecikmesi yaşamaz. Zamanlama penceresi kolay olmamalı (kullanıcı). Yakalama "basılı tut ve dengele" mi olsun, kullanıcı kararsız.
+- Uyanık olaylar: yaratık yaratık konuşulacak. Kule tamir biçimi. Taşmanın zamanı.
 - Para sayıları ve denge.
 - Yem yok (çıkarıldı).
 - Görsel asset istemleri (yaratıklar netleşince, tek şablonla).
