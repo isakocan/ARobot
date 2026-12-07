@@ -26,9 +26,9 @@ KAYIT = os.path.join(KOK, "veri_setleri/datasets-v1/oda_15fps")
 AD = sys.argv[1] if len(sys.argv) > 1 else "barghest"
 
 H_KAM = 0.172          # kamera yüksekliği (adim2_sonuc.json, h_kam_cm 17.21)
-YARATIK_XZ = (0.45, 1.95)  # M0 çerçevesinde (m)
-YARATIK_BOY = 0.55     # resmin tam yüksekliği (m)
-GOLGE = (0.30, 0.18)   # gölge yarı eksenleri (m): ileri, yan
+YARATIK_XZ = (0.45, 1.75)  # M0 çerçevesinde (m)
+YARATIK_BOY = 0.25     # resmin tam yüksekliği (m), robot boyunda
+GOLGE = (0.14, 0.08)   # gölge yarı eksenleri (m): ileri, yan
 DONUS_HIZI = 40.0      # derece/sn, yaratığın kendi etrafında dönüşü
 KARELER = (0, 248)     # M0'ın sürekli göründüğü bölüm
 GEN, YUK, FOV, EGIM = 480, 360, 75.0, 6.0

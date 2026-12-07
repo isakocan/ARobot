@@ -100,6 +100,11 @@ Son güncelleme: 7 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - **Ofis katmanlı 2B** (yukarıda).
 - **Robotun ön kısmı düşük poligonlu 3B:** 360° bakışta farklı açılardan göründüğü için. Maliyeti çok küçük (asıl GPU yükü derinlik modelinde, ~22 ms).
 - **Yön testi, görsel aşamanın ilk işi:** Gerçek konumu bilinen kayıt (`oda_15fps_gt`) üstüne aynı yaratık 1, 4 ve 8 yönlü yerleştirilip karşılaştırılır. Gemini'nin ürettiği gerçek resimlerle yapılır, böylece farklı açılardan tutarlı çizim de ölçülür.
+- **Yön testi sonucu (7 Ara, `tools/yon_testi`, Barghest):** 1, 4 ve 8 yönün hepsi resim değişirken "tak tak" sıçrıyor, kötü duruyor. Kullanıcı: yön ne kadar çok olursa o kadar iyi (16, 32 yön), yaratık **3B gibi görünmeli**, alçak kameradan perspektif doğru olmalı. "Az yönlü 2B resim" yolu bu hâliyle yetmiyor. Nasıl yapılacağı (gerçek 3B model, 3B'den çok yönlü resim, başka yol) görsel pipeline araştırmasından sonra seçilecek.
+- **Yaratık boyu robot boyunda** (yaklaşık 25 cm, kesin ölçü prototipte). İlk denemede 55 cm çok büyük durdu.
+- **Her yaratığın kendine has rengi ve tasarımı** olur, hepsi aynı kalıpta olmaz.
+- **Açık:** Kullanıcı yaratıkların "daha gerçekçi, çizgi film gibi değil" görünmesini istedi. Bu, linol baskı sanat yönü kararıyla çelişebilir, konuşulacak.
+- Testte yaratık konumu kayıyordu. Sebep: konum yalnız M0 işaretinden okundu, M0 görünmeyen karelerde ara değer kullanıldı. Asıl AR sabitliği 2. parçanın işi.
 
 ## Ses ve müzik (7 Ara)
 - **İki ses kaynağı:** Robotun gerçek buzzer'ı odada çalar (telsiz cızırtısı, Barghest uluması, Lampad'a ezgi). Buzzer yalnız ton çalar, cızırtı hızlı rastgele tonlarla taklit edilir. Telefon: motor sesi (hızla perdesi yükselir), alet, yaratık ve arayüz sesleri.
