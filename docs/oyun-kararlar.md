@@ -19,6 +19,7 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 ### Uyanık hâller (yaratık yaratık)
 - **Karakoncolos:** Daha güçlü, termos açılınca robotu çok daha sert çeker. **Uyanık olayı, Zemheri:** Tur içinde bir kez bölgeye ani ayaz çöker. Ekran kenarları buz tutar, robot birkaç saniye ağırlaşıp yavaşlar, bölgedeki bütün mumlar söner ve köpükler donar (bırakılan aletler boşa gider).
 - **Kobold:** Daha hızlı ve daha gizli, tuzu karıştırırken bile daha kısa görünür. **Uyanık olayı, Hırsızlık:** Tur içinde bir kez robotun taşıdığı aletlerden birini kapar, kıkırdayarak kaçar ve bölgede bir yere bırakır. Alet AR'da parıldar, yanına gelince geçici "Al" tuşu çıkar.
+- **Gremlin:** Daha saldırgan, farı ve kamerayı daha sık bozar, robota daha sık atlar. **Uyanık olayı, Kör Uçuş:** Tur içinde bir kez oyuncunun ekranındaki görüntü birkaç saniye kesilir, yalnız parazit kalır. Sürmeye devam eden robota Gremlin motor sesiyle gelir ve saldırır. Doğru hamle durmaktır (wikide: robot durursa ilgisini kaybeder). Görüntü yalnız oyunda kesilir, arka planda derinlik modeli çalışmaya devam eder ve çarpışma freni robotu korur.
 
 ## Mekân adları
 - Duvardaki ArUco kâğıtları = **Sinyal Kulesi**. Robot kuleden uzaklaşınca sinyal zayıflar, görüntü parazitlenir: "en yakın kuleye git". Gerçekte bu, konum kaymasını düzeltmek için kuleyi görmek demek.
@@ -209,6 +210,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - Termos dolma göstergesi, kapak zamanlaması. Leyden Şişesi dolma göstergesi ve patlama. Cam Fanus için yaklaşma mesafesi ve buğulanma süresi.
 
 ### Prototipte yapılacaklar (unutma)
+- **Derinlikle çarpışma freni:** Derinlik modeli engele yaklaşıldığını görünce gerçek robotu durdurur. Genel güvenlik için de, Kör Uçuş için de gerekli. İnce ve cam nesnelerde derinlik modeli yanılabilir, prototipte test edilir.
 - **Uçtan uca görüntü gecikmesini ölç:** robotun kamerası bir kronometreye bakar, aynı kronometre telefon ekranıyla yan yana tek fotoğrafa çekilir, fark toplam gecikmedir. Robot hareket etmez. Sonuç gelince zamanlama pencereleri ayarlanır (pencere zorluğa göre daralır, kolay olmasın).
 
 ## Açık
