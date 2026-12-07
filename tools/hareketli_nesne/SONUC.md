@@ -8,8 +8,8 @@ Sayılar: `cikti/olcum.json`, kare kare `cikti/olcum_kare.csv`. Robot hareket et
 **Evet, yürüyen nesne küp kadar sabit duruyor.** Zemine göre kayması küple aynı düzeyde. Aynı karede ikisi aynı yöne kayıyor (yön kosinüsü medyanı 0,96), yani kayma nesneden değil pozdan geliyor.
 
 **Ama ikisi de şu durumlarda kayıyor:**
-1. **ArUco uzun boşluktan sonra geri gelince tek karede sıçrama oluyor.** 865. karede 30 sn'lik kör bölgeden çıkılıyor. Yaratık 20 px, küp 23 px kayıyor; poz 3,4 cm düzeltiliyor.
-2. **Robot yavaş ilerlerken poz geride kalıyor, sonra sıçrıyor.** 192. karede 14 px kayma var; poz 9,5 cm ve 3,9° düzeltiliyor. Sebebi: küp hattı motor komutunu yanlış kare numarasıyla okuyor (aşağıda). Hat robotu her karede "duruyor" sanıyor ve 0,8 cm'den küçük gerçek VO adımlarını atıyor.
+1. **ArUco boşluktan sonra geri gelince sıçrama oluyor.** 865. karede 30 sn'lik kör bölgeden çıkılıyor. Yaratık 20 px, küp 23 px kayıyor; poz 3,4 cm düzeltiliyor. Hat düzeltmeyi zaten yayıyor: 15 kareden uzun boşluktan sonra her karede farkın %25'ini alıyor (~0,3 sn'de %75). Bu 20 px, birikmiş ~13 cm'lik farkın ilk karedeki çeyreği.
+2. **Kısa boşlukta da aynısı oluyor.** 192. karede 14 px; poz 9,5 cm ve 3,9° düzeltiliyor. 1,3 sn'lik ArUco boşluğunda ucuz VO hızlanan robotun yolunu eksik ölçüyor, ArUco gelince fark çekiliyor. Duruş kilidinin küçük adımları atması bunun yalnız ~1,5 cm'si (aşağıdaki kare eşleme testi).
 3. **Hareket ederken yavaş yüzme oluyor.** Kare başına ~1 px, 1 sn'de birikince ~4 cm (medyan). Hızlı dönüşte (4–5°/kare) karede 3–8 px.
 
 **Eşya arkasından geçişte gizlenme doğru değil.** Bu kayıtta yaratık gerçekten bir eşyanın arkasından hiç geçmedi; bu odada ve bu sürüşte yakında arkasından geçilecek boş zemin yok. Doğru gizlenme bu yüzden sınanamadı. Görülen bütün gizlenmeler yanlış: yaratık 1,2–1,4 m'de forkliftin ve arkadaki robotların önündeyken gövdesi siliniyor. MiDaS bu eşyaları 1,05–1,2 m'de görüyor; gerçekte ~2 m'deler. 10 cm'lik pay bu hatayı karşılamıyor.
@@ -49,18 +49,33 @@ Küpün temiz oturduğu hat repo dışında, Gemini çalışma klasöründeydi (
 
 **Hatta bulunan hata (kopyada aynen korundu):** küp betikleri motor komutunu `pwm_by_kare.get(kareler.csv kare)` ile alıyor. `kareler.csv` 0–1074, `algilama.jsonl` ise Jetson sayacı 6787–7860 kullanıyor. Eşleşme hiç tutmuyor ve hat her karede "duruyor" (0, 0) görüyor. Küp doğrulaması da bu hâliyle yapılmıştı. Ölçümdeki duruyor/dönüyor/ilerliyor ayrımı için komut zamana göre doğru eşlendi.
 
+## Kare eşleme testi (duruş bilgisi nereden gelmeli?)
+
+"Duruyor" bilgisi hatta iki yerde kullanılıyor: (a) duruş kilidi, yani robot duruyorsa ve görüntü de kıpırdamıyorsa VO adımı atılır; (b) ArUco kazancı, yani "duruyor" kolunda karede %4 / %1,5, "hareket" kolunda %18–45. Aynı yaratık yolu ve aynı ölçümle dört varyant denendi (`on_isle.py <varyant>`, `VARYANT=<varyant> olc_ve_ciz.py`):
+
+| Varyant | Hareketteki kayma (medyan / p95 px) | 1 sn birikmiş (medyan / p95 px) | 192. kare sıçraması |
+|---|---|---|---|
+| `hat`: hatalı eşleme, hep "duruyor" (küp hattı) | 1,0 / 3,0 | 6,7 / 23 | 9,5 cm |
+| `zaman`: komut `t_ms` ile doğru eşlendi | 1,3 / 15 | 11 / 59 | 5,6 cm |
+| `goruntu`: duruş görüntüden (5 karede VO hep küçük) | 1,3 / 16 | 11 / 59 | 5,0 cm |
+| `goruntu2`: duruş görüntüden (5 karenin VO toplamı küçük), ArUco kazancı küp hattındaki gibi | 1,0 / 3,0 | 7,2 / 26 | 8,0 cm |
+
+- Eşlemeyi düzeltmek kaymayı **artırıyor**. Robot "hareket ediyor" görününce ArUco kazancı karede %38–45'e çıkıyor ve ArUco'nun tek kare titremesi doğrudan nesneye geçiyor (5–40 px'lik onlarca kare).
+- Küpün temiz oturmasının bir sebebi bu hata: hat hep "duruyor" sandığı için ArUco'yu hep yavaş çekiyordu.
+- Görüntüden duruş anlamak komuta ve Wi-Fi gecikmesine gerek bırakmıyor ve sonucu bozmuyor. Ama 192. kare sıçramasını da çözmüyor; o sıçrama VO'nun boşlukta eksik ölçmesinden geliyor.
+
 ## Çözüm önerileri (karar değil)
 
-- **Kare eşlemesi:** komut, `t_ms` ile eşlenebilir. Böylece duruş kilidi yalnız gerçekten dururken çalışır ve yavaş ilerlemede poz geride kalmaz (192. karedeki türden sıçramalar).
-- **ArUco geri dönüşü:** uzun boşluktan sonraki düzeltme tek karede değil, ~0,2–0,5 sn'ye yayılabilir (`make_ar_cube_test.py`'deki görsel ofset eritme gibi) ya da robot dönerken uygulanabilir. Bu da kaymadır ama sıçrama gibi görünmez.
-- **Örtme:** sabit 10 cm pay yerine uzaklıkla büyüyen bir pay, ya da bu testteki "eşyanın zemine bastığı satır" kontrolü, MiDaS'ın uzak eşyayı yakına çekmesini yakalayabilir. Gölge, gövdeyle aynı örtme kararına bağlanabilir.
-- **Doğru gizlenmeyi sınamak için:** küçük bir eşyanın (kutu, sandalye) arkasında boş zemin bırakılan kısa yeni bir kayıt gerekir. Bu kayıtta öyle bir yer yok.
+- **ArUco kazancı:** düşük kazanç (%4 / %1,5) bilinçli bir ayar olarak yazılabilir; şu an bir hatanın yan etkisi. Duruş kilidi görüntüden beslenebilir (`goruntu2`); komut gerekmez.
+- **ArUco geri dönüşü:** uzun boşluktan sonraki %25/kare çekiş daha küçük bir orana indirilip daha uzun süreye (ör. ~1 sn) yayılabilir ya da robot dönerken uygulanabilir. Bu da kaymadır ama sıçrama gibi görünmez.
+- **Örtme:** zemindeki dik bir eşyanın uzaklığı, eşyanın görüntüde zemine değdiği satırdan geometriyle kesin bulunur. MiDaS yalnız "burası eşya mı, zemin mi" kararında kullanılıp uzaklık bu satırdan alınabilir. Gölge, gövdeyle aynı örtme kararına bağlanabilir.
+- **Doğru gizlenmeyi sınamak için:** arkasında boş zemin olan bir eşya gerekiyor. Kayıtta uygun an varsa yaratık oraya elle yerleştirilebilir; yoksa kısa yeni bir kayıt alınabilir.
 
 ## Çalıştırma
 
 ```bash
 V=/Users/isakocan/.gemini/antigravity/brain/2bab201a-dc5a-42c6-ab6f-660cfeff91e9/scratch/venv/bin/python
-$V tools/hareketli_nesne/on_isle.py      # ~30 sn: poz + MiDaS ham derinlik -> cikti/on_isle.npz (git dışı)
+$V tools/hareketli_nesne/on_isle.py      # ~30 sn: poz + MiDaS ham derinlik -> cikti/on_isle.npz (git dışı); varyant: on_isle.py goruntu2
 $V tools/hareketli_nesne/olc_ve_ciz.py   # ~60 sn: video + ölçüm
 ```
 

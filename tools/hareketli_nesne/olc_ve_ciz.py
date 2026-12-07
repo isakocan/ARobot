@@ -185,17 +185,24 @@ AN_KARE = {int(k) for k in os.environ.get("AN_KARE", "40,140,255,330,395,470,560
 
 
 def main():
-    D = np.load(os.path.join(CIKTI, "on_isle.npz"))
+    # VARYANT: başka bir duruş kaynağıyla çıkarılmış poz (on_isle.py). Yaratığın yolu ve küplerin yeri her
+    # zaman temel (hat) pozdan kurulur ki varyantlar aynı dünya yolunu çizsin; yalnız çizim pozu değişir.
+    varyant = os.environ.get("VARYANT", "hat")
+    D0 = np.load(os.path.join(CIKTI, "on_isle.npz"))
+    D = D0 if varyant == "hat" else np.load(os.path.join(CIKTI, f"on_isle_{varyant}.npz"))
     poz, gecerli, ab, ham = D["poz"], D["gecerli"], D["ab"], D["midas_ham"]
+    poz0 = D0["poz"]
+    ek = "" if varyant == "hat" else f"_{varyant}"
+    video = os.environ.get("VIDEO", "1") == "1"
     kaynak = D["kaynak"]
     meta, _, gercek_komut, kare = hat.kayit_oku()
     N = int(os.environ.get("KARE_SINIR", len(meta)))
     durum = durumlar([tuple(k) for k in gercek_komut])
-    yol = Y.yol_tasarla(poz, ham, ab)
+    yol = Y.yol_tasarla(poz0, D0["midas_ham"], D0["ab"])
 
     # Sabit küpler: küp hattındakiyle aynı yer ve boy (make_two_videos.py)
-    yr = math.radians(poz[0, 2])
-    kup1 = (poz[0, 0] + 0.85 * math.sin(yr), poz[0, 1] + 0.85 * math.cos(yr))
+    yr = math.radians(poz0[0, 2])
+    kup1 = (poz0[0, 0] + 0.85 * math.sin(yr), poz0[0, 1] + 0.85 * math.cos(yr))
     kup2 = (1.15, 1.55)
     KUP_BOY = 0.26
     kup_tri = {}
@@ -207,10 +214,10 @@ def main():
 
     OUT_W, BAS, GR_H = 8 + PW + 8 + PW + 8, 54, 128
     OUT_H = BAS + PH + 10 + GR_H + 8
-    ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24",
+    ff = None if not video else subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24",
                            "-s", f"{OUT_W}x{OUT_H}", "-r", "15", "-i", "-", "-c:v", "libx264", "-preset", "slow",
                            "-crf", "24", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
-                           os.path.join(CIKTI, "karsilastirma.mp4")], stdin=subprocess.PIPE)
+                           os.path.join(CIKTI, f"karsilastirma{ek}.mp4")], stdin=subprocess.PIPE)
 
     seri = {k: np.full(N, np.nan) for k in KIM}
     satirlar = []
@@ -384,25 +391,27 @@ def main():
             m = f"{AD[ad]}: {np.linalg.norm(r['px']):.2f} px · {r['cm']:.2f} cm" if r else f"{AD[ad]}: —"
             xx0 = y.rozet((xx0, yy0), m, F_MINI, (0, 0, 0, 160), hex_rgb(RENK[ad]), "lm")[1] + 8
         fr = y.bgr()
-        ff.stdin.write(fr.tobytes())
+        if ff:
+            ff.stdin.write(fr.tobytes())
         if i in AN_KARE:
             an_kareler[i] = fr
         g_prev, zmask_prev, gor_prev = gri, zmask, gor_zemin
         if i % 100 == 0:
             print(i, flush=True)
 
-    ff.stdin.close()
-    ff.wait()
+    if ff:
+        ff.stdin.close()
+        ff.wait()
     os.makedirs(os.path.join(CIKTI, "kareler"), exist_ok=True)
     for k, im in an_kareler.items():
         cv2.imwrite(os.path.join(CIKTI, "kareler", f"an_{k:04d}.png"), im)
 
     anahtarlar = sorted({k for s in satirlar for k in s}, key=lambda k: (k not in ("kare", "t", "durum", "kaynak"), k))
-    with open(os.path.join(CIKTI, "olcum_kare.csv"), "w", newline="") as f:
+    with open(os.path.join(CIKTI, f"olcum_kare{ek}.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=anahtarlar)
         w.writeheader()
         w.writerows(satirlar)
-    json.dump(ozet(satirlar, yol, kup1), open(os.path.join(CIKTI, "olcum.json"), "w"), ensure_ascii=False, indent=1)
+    json.dump(ozet(satirlar, yol, kup1), open(os.path.join(CIKTI, f"olcum{ek}.json"), "w"), ensure_ascii=False, indent=1)
     print(json.dumps(ozet(satirlar, yol, kup1), ensure_ascii=False, indent=1))
 
 

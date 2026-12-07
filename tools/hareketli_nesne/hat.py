@@ -208,7 +208,8 @@ class Birlestirici:
         self.bev_statik = np.zeros((BEV_N, BEV_N), np.float32)
         self.n_har = 0
 
-    def adim(self, gri, stationary):
+    def adim(self, gri, stationary, kazanc_dur=None):
+        """kazanc_dur: ArUco kazancı için ayrı duruş bilgisi (None = stationary ile aynı, küp hattındaki gibi)."""
         cur_bev = cv2.remap(gri, self.bev_m1, self.bev_m2, cv2.INTER_LINEAR)
         cur_pan = cv2.remap(gri, self.pan_m1, self.pan_m2, cv2.INTER_LINEAR)
         dy = dx_l = dz_l = 0.0
@@ -254,7 +255,7 @@ class Birlestirici:
                 self.inited = True
             else:
                 jump_cm = math.hypot(ax - self.x, az - self.z) * 100.0
-                if stationary:
+                if (stationary if kazanc_dur is None else kazanc_dur):
                     k_gain = 0.04 if min_d <= 1.6 else 0.015
                 elif len(good) >= 2:
                     k_gain = 0.45
@@ -279,7 +280,7 @@ class Birlestirici:
             if self.gap_frames > 30:
                 kaynak = "kor"
         return dict(x=self.x, z=self.z, yaw=self.yaw, inited=self.inited, kaynak=kaynak,
-                    gap=self.gap_frames, idler=idler, min_d=mind, vo_dy=dy, vo_ad=ad)
+                    gap=self.gap_frames, idler=idler, min_d=mind, vo_dy=dy, vo_ad=ad, vo_dx=dx_l, vo_dz=dz_l)
 
 
 # ---------------------------------------------------------------- ön kamera + MiDaS-V2 (make_vertical_occlusion.py)
