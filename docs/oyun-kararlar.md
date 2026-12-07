@@ -23,6 +23,7 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - **Ifrit:** Daha çabuk öfkelenir, robotu daha sert iter. **Uyanık olayı, Alev Duvarı:** Tur içinde bir kez bölgede AR ateş duvarı çekip yolu keser (bazen Kapı'ya dönüş yolunu). Duvardan geçen robot hasar alıp yavaşlar. Far kapatılınca duvarın sönük, zayıf yeri görünür ve oradan geçilir (wikide: far kapalıyken alevi parlar).
 - **Barghest:** Daha hızlı, kovalaması daha uzun. **Uyanık olayı, Uluma:** Tur içinde bir kez gerçek buzzer'dan uzun bir uluma gelir. Barghest nerede olursa olsun robotun yerini bilir ve her zamankinden hızlı kovalar. Çıkış: fanus hazırsa üstüne atıldığı an yakalamak, ya da arayı açıp göz önünden çıkarak kuleye sığınmak.
 - **Changeling:** Aynı anda iki kopya gösterir, kopyalar daha uzun durur. **Uyanık olayı, Kalabalık:** Tur içinde bir kez robotun etrafında birden çok kopya belirir ve hep birlikte yaklaşır. Gerçek olan gölgesinden tanınır, o an ayna tutulursa donar.
+- **Lampad:** Işığı daha ikna edici, robotu daha uzağa götürür, aynaları daha hızlı ısıtır. **Uyanık olayı, Göz Kamaştırma:** Tur içinde bir kez meşalesi parlar, Lampad'ın olduğu yöne bakan görüntü bembeyaz kamaşır. Bakış başka yöne çevrilince görüntü normale döner. Oyuncu onu görmeden kaçar ya da yaklaşır (sürüş yönü ile bakış yönünü ayırma becerisi).
 
 ## Mekân adları
 - Duvardaki ArUco kâğıtları = **Sinyal Kulesi**. Robot kuleden uzaklaşınca sinyal zayıflar, görüntü parazitlenir: "en yakın kuleye git". Gerçekte bu, konum kaymasını düzeltmek için kuleyi görmek demek.
