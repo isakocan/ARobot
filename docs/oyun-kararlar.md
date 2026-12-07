@@ -66,7 +66,7 @@ Hiçbir şey hemen kesin değil, ama dikkatli oynayan her zaman çözebilir.
 2. **Sahte tepki tekrar etmez.** Boşuna titreyen mum, bölge dışındaki yanlış tepki, boşuna titreyen Tılsım tek seferliktir. Aynı yerde tekrar denenince gerçek tepki yine gelir, sahtesi gelmez. Doğrulamanın yolu tekrar denemek.
 3. **Yaratık yanıltmaları kurala bağlıdır,** rastgele yalan yok (örn. Changeling'in en güçlü görünen enerjisi baskın değil, Wisp'in ışık tepkisi far yüzünden zayıf).
 4. **Şans koruması.** Yaratığın gerçek enerjisi bölgede belli sayıda denemede mutlaka tepki verir. Phasmophobia'daki "hiç kanıt gelmedi" sorunu olmaz.
-- **Zorluk arttıkça:** tepkiler gecikir, sahte tepkiler sıklaşır, yaratıklar eski taktiklere kanmaz, şans korumasının deneme sayısı artar. Dört kural hiç değişmez.
+- **Zorluk arttıkça:** tepkiler gecikir, sahte tepkiler sıklaşır, şans korumasının deneme sayısı artar. Yaratıklar Taşma'dan sonra uyanık hâlde güçlenir, taktikler işler ama zorlaşır. Dört kural hiç değişmez.
 - Kesinliği tur sonu raporu verir.
 
 ## Konum bulma: robotun üstündeki sensörler (slot kaplamaz)
@@ -101,7 +101,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 ## Denetim sonrası kararlar (7 Ara)
 - **Mum zamanla kendiliğinden erir ve söner.** Bazı yaratıklar söndürür. Ifrit yanındaki mum eriyip sönünce öfkelenir, yani mum koyan bu tehlikeyi göze alır. (Robot hızlı geçince sönme kaldırıldı, 0,45 m/s'de anlamsız.)
 - **10 yaratık kalıyor.** Bilgi bombardımanını görevler çözer: aletler ve sensörler görev görev açılır.
-- **Defterde "öğrendi" işareti yok, taktik sonuçları da otomatik not edilmez.** Oyuncu yaratığın öğrendiğini eski taktiklerin işe yaramamasından anlar.
+- **Defterde "uyanık" işareti yok, taktik sonuçları da otomatik not edilmez.** Oyuncu yaratığın güçlendiğini davranışından ve uyanık olayından anlar.
 - **Defter tablosu (Phasmophobia gibi):** Oyuncunun işaretlerine göre uymayan yaratıkların üstü çizilir, uyanlar yuvarlak içine alınır.
 - **Belirsizlik tur içinde, kesinlik tur sonunda.** Tur bitince rapor gerçeği açar: yaratık kimdi, hangi tepki gerçekti, hangisi yanıltmaydı. Merak boşluğu böyle kapanır (Phasmophobia'da da böyle).
 - Tepkiler geldiğinde net ve doyurucu olmalı. Bu AR katmanının işi.
@@ -146,7 +146,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 - **Wiki yazımı:** Kısa anekdot gibi. Her bölüm düz, kısa, öz ve açıklayıcı cümlelerle. Her cümle tam cümle olur: ne olduğunu ve oyuncu için ne anlama geldiğini söyler (örn. "Telsiz susarsa çok yakındadır."). Her yaratık kendine özel, başkasıyla karşılaştırılmaz. Yakalama kısmı genel geçer, spoiler vermez. Ayrıntılı mekanik aşağıda tasarım notu olarak durur, oyuncuya gösterilmez.
 
 ### Yakalama mekanikleri (tasarım notu, wikiye girmez)
-Davranışlar değişkendir ve yaratıklar zamanla öğrenir, bunlar temel hâl.
+Davranışlar değişkendir. Bunlar temel hâl, Taşma'dan sonra uyanık hâlde güçlenir (bkz. Uyanık hâller).
 - **Karakoncolos (Termos):** Kapak açılınca soğuğu çekilir. Robotu kendine çeker, oyuncu geri sürerek direnir. Telsizden ad çağrısı gelince robot durmalı, hareket ederse kapak açılır ve kaçar.
 - **Kobold (Cam Fanus):** Fanus için çok yaklaşmak gerekir. Kıkırdarken yaklaşılır, susunca durulur. Far kısa kısa yakılınca meraklanıp gelir, sürekli açık far onu kaçırır.
 - **Gremlin (Leyden Şişesi):** Şişe çok hızlı dolar, gösterge izlenir. Robot durursa uzaklaşır, sürekli daire çizerek sürmek gerekir. Robota atlayıp iter, direksiyonla dengede tutulur.
@@ -157,7 +157,7 @@ Davranışlar değişkendir ve yaratıklar zamanla öğrenir, bunlar temel hâl.
 - **Dullahan (Gramofon):** Sesle avlanır, robot hareket ettikçe motor sesine yönelir. Telsiz aç/kapat tuşu: açıkken Dullahan robotu daha kolay bulur, kapalıyken telsiz uyarısı gelmez. Kışkırtma: telsiz açılınca öfkelenip kırbacını şaklatır, bu kaydedilir. Isı: gramofon iğnesi donar, süre dolarsa iğne takılır. Elektrik: kayıt sırasında kamera kararır, oyuncu yalnız sese güvenir.
 - **Kikimora (Gramofon):** Robot dururken yaklaşır, hareket edince donar. Ses: kızdırılmaz, karanlıkta kıpırdamadan beklenince tıkırtısı ritme döner ve kaydedilir. Işık: far yanınca susar. Elektrik: kayıt sırasında robotun farını kendi kendine yakar, oyuncu hemen kapatmalı. Telsizde başka yaratıkların seslerini (nal, hırlama) taklit eder.
 - **Wisp (Leyden Şişesi):** Yalnız far kapalıyken görünür. Fara yakalanınca kaçar ve bir süre görünmez. Prizma far ister, Wisp fardan kaçtığı için Işık tepkisi zayıf çıkar. Işık: yakalamada far kapalı olmalı. Isı: şişenin ağzı buz tutar, süre dolarsa kapak kapanmaz ve kaçar.
-- **Yaratıklar öğrenir.** Taktikler başta çoğunlukla işe yarar. Zorluk arttıkça yaratıklar kanmaz: birkaç denemede tutar ya da hiç tutmaz. Belirsizlik zorlukla birlikte artar, oyuncu anlık strateji kurar.
+- **Yaratıklar Taşma'dan sonra güçlenir.** Wikideki taktikler işler ama uyanık hâlde zorlaşır. Belirsizlik zorlukla birlikte artar, oyuncu anlık strateji kurar.
 - Yaratık hikâyesine oyunda yapamayacağımız şeyler (evde belli bir yerde yaşar, eşya saklar gibi) yazılmaz.
 - Yakalamadan önce yaratık kendine özel bir yolla açığa çıkarılır (örn. Changeling'e sahte kule numarasıyla yaklaşmamak, Dullahan'a sessiz yaklaşmak). Ayrıntılar yaratık yaratık wiki'de.
 

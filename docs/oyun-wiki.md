@@ -106,8 +106,6 @@ Her yaratığın 3 enerjisinden biri **baskın**. Yakalama aleti baskına göre 
 | Işık | Farın açık ya da kapalı olması önemlidir. |
 | Elektrik | Robotu bozar: kamera parazitlenir, kontrol takılır. |
 
-**Yaratıklar öğrenir.** Kitaptaki taktikler oyunun başında çoğunlukla işe yarar. Oyun zorlaştıkça yaratıklar kanmamaya başlar: taktik birkaç denemede tutar ya da hiç tutmaz. Oyuncu o an yeni strateji kurmak zorunda kalır.
-
 ---
 
 ## 9. Yaratıklar
