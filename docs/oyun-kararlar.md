@@ -18,6 +18,7 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 
 ### Uyanık hâller (yaratık yaratık)
 - **Karakoncolos:** Daha güçlü, termos açılınca robotu çok daha sert çeker. **Uyanık olayı, Zemheri:** Tur içinde bir kez bölgeye ani ayaz çöker. Ekran kenarları buz tutar, robot birkaç saniye ağırlaşıp yavaşlar, bölgedeki bütün mumlar söner ve köpükler donar (bırakılan aletler boşa gider).
+- **Kobold:** Daha hızlı ve daha gizli, tuzu karıştırırken bile daha kısa görünür. **Uyanık olayı, Hırsızlık:** Tur içinde bir kez robotun taşıdığı aletlerden birini kapar, kıkırdayarak kaçar ve bölgede bir yere bırakır. Alet AR'da parıldar, yanına gelince geçici "Al" tuşu çıkar.
 
 ## Mekân adları
 - Duvardaki ArUco kâğıtları = **Sinyal Kulesi**. Robot kuleden uzaklaşınca sinyal zayıflar, görüntü parazitlenir: "en yakın kuleye git". Gerçekte bu, konum kaymasını düzeltmek için kuleyi görmek demek.
