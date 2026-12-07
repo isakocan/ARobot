@@ -80,6 +80,9 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 - **Sürüş:** tek joystick (ileri-geri ve dönüş tek parmakla). Sağ el aletlere kalır.
 - **360° görüntü iki mod:** (1) sabit öne bakan geniş pencere, kaydırarak etrafa bakılır, tek dokunuşla öne döner. (2) Telefonu çevirerek bakma (jiroskop), isteyen açar.
 - **Sade ekran:** Her şey ekrana yığılmaz. Aletler ve araçlar "Kullan" tuşuyla ortaya çıkar. Sensörlere bakmak için tıklamak gerekir.
+- **Dikiz şeridi yok.** Arkada ne olduğunu görmek için oyuncu görüntüyü kendisi çevirip bakar, bu daha heyecanlı.
+- **Arkadan gelen tehlike için ekranda ipucu yok** (kenar parlaması da yok, şimdilik). Uyarıyı telsiz, Tılsım titreşimi ve gerçek buzzer verir. Prototipte çok zor gelirse yeniden bakılır.
+- **Çember menünün tuşları büyük** olmalı, gerilimli anda rahat basılmalı (Android'in en küçük önerisi 48 dp, oyunda daha büyük).
 - Görsel tasarım ve assetler sonraki aşama.
 
 ## Yakalama
@@ -167,7 +170,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - **Uçtan uca görüntü gecikmesini ölç:** robotun kamerası bir kronometreye bakar, aynı kronometre telefon ekranıyla yan yana tek fotoğrafa çekilir, fark toplam gecikmedir. Robot hareket etmez. Sonuç gelince zamanlama pencereleri ayarlanır (pencere zorluğa göre daralır, kolay olmasın).
 
 ## Açık
-- Arayüz: dikiz şeridi kalsın mı, sade yerleşimin ayrıntısı, görsel stil (araştırma adayı).
+- Arayüz: sade yerleşimin ayrıntısı, görsel stil (araştırma adayı).
 - **Tasarım denetimi raporu geldi** (özet `oyun-arastirmalari.md` bölüm 2). Konuşulacaklar:
   - Çekirdek fiil ve 20-30 sn'lik mikro döngü.
   - Belirsizlik dengesi: olasılık yalnız "ne zaman"da, yanıltma koşullu kurala bağlı mı?
