@@ -198,7 +198,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
   4. Olaylar: saldırılar, kulede saklanmalar, yaratığa özel yanıltma, Taşma sonrası uyanık olay.
   5. Hesap: kazanç (tespit, yakalama, fotoğraf) eksi gider (portal, eşya, otomatik robot sigortası), net para. TP ve seviye çubuğu.
   6. Şirket notu: tek soğuk satır ("Performance within acceptable parameters."), tonu aşamalara göre değişir.
-- **Yanlış teşhis:** Tespit ücreti ödenmez, TP'nin bir kısmı yine verilir. Robot bozulursa raporda "Unit lost" damgası, sigorta primi artışı görünür.
+- **Yanlış teşhis:** Tespit ücreti ödenmez, TP'nin bir kısmı yine verilir. Robot bozulursa raporda "Unit damaged" damgası, sigorta primi artışı görünür.
 - Tepkiler geldiğinde net ve doyurucu olmalı. Bu AR katmanının işi.
 
 ## Arayüz (7 Ara, ilk adım)
