@@ -24,6 +24,7 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - **Barghest:** Daha hızlı, kovalaması daha uzun. **Uyanık olayı, Uluma:** Tur içinde bir kez gerçek buzzer'dan uzun bir uluma gelir. Barghest nerede olursa olsun robotun yerini bilir ve her zamankinden hızlı kovalar. Çıkış: fanus hazırsa üstüne atıldığı an yakalamak, ya da arayı açıp göz önünden çıkarak kuleye sığınmak.
 - **Changeling:** Aynı anda iki kopya gösterir, kopyalar daha uzun durur. **Uyanık olayı, Kalabalık:** Tur içinde bir kez robotun etrafında birden çok kopya belirir ve hep birlikte yaklaşır. Gerçek olan gölgesinden tanınır, o an ayna tutulursa donar.
 - **Lampad:** Işığı daha ikna edici, robotu daha uzağa götürür, aynaları daha hızlı ısıtır. **Uyanık olayı, Göz Kamaştırma:** Tur içinde bir kez meşalesi parlar, Lampad'ın olduğu yöne bakan görüntü bembeyaz kamaşır. Bakış başka yöne çevrilince görüntü normale döner. Oyuncu onu görmeden kaçar ya da yaklaşır (sürüş yönü ile bakış yönünü ayırma becerisi).
+- **Dullahan:** Kulağı daha keskin, robotu daha uzaktan duyar, nal sesi daha hızlı yaklaşır. **Uyanık olayı, Kesik Baş:** Tur içinde bir kez başını bölgede yere bırakır. Baş AR'da yerde durur, etrafında bir dinleme alanı olur. Bu alanda hızlı sürülürse ya da telsiz cızırdarsa Dullahan oraya gelir. Yalnız yavaş viteste ve telsiz kapalıyken geçilebilir.
 
 ## Mekân adları
 - Duvardaki ArUco kâğıtları = **Sinyal Kulesi**. Robot kuleden uzaklaşınca sinyal zayıflar, görüntü parazitlenir: "en yakın kuleye git". Gerçekte bu, konum kaymasını düzeltmek için kuleyi görmek demek.
@@ -114,6 +115,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 
 ## Arayüz (7 Ara, ilk adım)
 - **Sürüş:** tek joystick (ileri-geri ve dönüş tek parmakla). Sağ el aletlere kalır.
+- **3 vites (7 Ara):** yavaş, normal, hızlı. Vites en yüksek hızı belirler. Hızlı vites oyundaki pili daha çok yer. **Hız ses demektir (genel mekanik):** robot ne kadar hızlı giderse motoru o kadar çok ses çıkarır, sese gelen yaratıklar (Gremlin, Dullahan gibi) bunu duyar. Vites tuşunun yeri ve sayılar açık.
 - **360° görüntü iki mod:** (1) sabit öne bakan geniş pencere, kaydırarak etrafa bakılır, tek dokunuşla öne döner. (2) Telefonu çevirerek bakma (jiroskop), isteyen açar.
 - **Sade ekran:** Her şey ekrana yığılmaz. Aletler ve araçlar "Kullan" tuşuyla ortaya çıkar. Sensörlere bakmak için tıklamak gerekir.
 - **Dikiz şeridi yok.** Arkada ne olduğunu görmek için oyuncu görüntüyü kendisi çevirip bakar, bu daha heyecanlı.
@@ -172,6 +174,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 
 **Aletler ve sensörler**
 - Tüm tür aletleri: arada bölge dışında yanlış tepki.
+- Vites ve motor sesi: hız arttıkça ses yarıçapı büyür, sese duyarlı yaratıklar buna göre gelir. Vitese göre pil tüketimi.
 - Tüm tür aletleri: robot aletin çok yakınındayken tepki yok (geri çekilme).
 - Tüm tür aletleri: sahte tepki aynı yerde tekrar etmez. Şans koruması sayacı (gerçek enerji N denemede mutlaka tepki verir, N zorlukla artar).
 - Mum: zamanla kendiliğinden erir ve söner (süre göstergesi). Soğuk türler söndürür, sıcaklar harlatır. Arada boşuna titrer. Ifrit'in yanında eriyip sönerse Ifrit öfkelenir.

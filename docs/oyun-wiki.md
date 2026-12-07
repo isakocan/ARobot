@@ -29,6 +29,7 @@ Oyuncu robotu telefondan uzaktan yöneten saha operatörü. İşler arttıkça b
 - Kapıda portal açmak **sabit ücret**. Bir portalda alet değişimi, yeni pil ve teslim birlikte yapılır. Az portalla iş bitirmek ustalık.
 - **Teşhis bildirmek bedava**, kule sinyaliyle gider.
 - Robot en fazla **3 eşya** taşır. Neyi alacağını iyi seç.
+- Robotun **3 vitesi** var: yavaş, normal, hızlı. Hızlı vites pili daha çok yer ve motor daha çok ses çıkarır. Sese gelen yaratıklar bunu duyar.
 - Pil azalınca yenisi portaldan gelir, yani para gider.
 - Robot ölürse **enkaz** sahada kalır, şirket yenisini yollar. Otomatik sigorta para keser.
 - Fotoğraf çekmek **ekstra para** getirir.
