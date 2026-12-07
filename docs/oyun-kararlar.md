@@ -15,7 +15,7 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - Pil azalınca yeni pil portaldan istenir, yani yine para gider.
 - **Teşhis bildirmek ücretsiz**, kule üzerinden sinyalle gider. Portal yalnız fiziksel işler içindir: eşya, pil, teslim.
 - Robot sahada ölürse enkaz olarak kalır, şirket yenisini yollar. Otomatik sigorta var ama para keser. (Öneri: enkazdaki eşyalar geri alınabilir. Enkaz modeli = robotumuzun LiDAR 3B taraması.)
-- **3 slot** taşırsan tam hız. **4. eşyayı** alırsan robot yavaşlar ama bir portal daha az açarsın.
+- **3 slot.** Robot en fazla 3 eşya taşır (7 Ara, 4. eşya seçeneği kaldırıldı).
 - **Tur süresini oyundaki robot bataryası belirler** (7 Ara). Batarya bitmeden robot Kapı'ya döndürülmeli. İş bitmese bile oyuncu, robotu kaybedip daha büyük ceza ödememek için dönmeye çalışır. Para kazandıkça batarya yükseltilir, süre uzar, artan zorluğa uyum sağlanır.
 - **Sinyal kuleleri saklanma yeridir** (7 Ara). Tehlikede kuleye sığınılır, bu nefes alma anıdır. Ama yaratık yakındayken, gözü önünde saklanılırsa robotu yine de çıkarabilir. Strateji: önce arayı aç, sonra bir sonraki kuleyi hedefle.
 
@@ -32,7 +32,7 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
   - Işık → **Prizma**
   - Elektrik → **Ampul**
 - Her yaratık 3 enerjinin karışımı. 5 enerjiden 10 üçlü çıkar, yani **10 yaratık**. Her üçlü tek yaratığa ait.
-- Aletler tükenebilir ya da bozulabilir. Tuz sınırlıdır, mum erir, ampul patlar (patlaması da ipucudur). **Prizma bitmez**, robot farıyla ışık tutulur, far pil yer.
+- Aletler tükenebilir ya da bozulabilir. Tuz sınırlıdır, mum erir, ampul patlar (patlaması da ipucudur). **Prizma bitmez**, yere konur, sonra robot farıyla ona ışık tutulur. Far pil yer.
 - Yanıltma: Mum arada boşuna titrer, oyuncu irkilir. Bu gerilim yaratır.
 - Isı mantığı: Sıcak türler mumu harlatır, soğuk türler söndürür ya da mumdan kaçar. Isı türü olmayan bir yaratık da termometrede fark yaratabilir. **Yaratıklar her zaman mantıklı davranmaz:** Isı türü olduğu halde muma tepki vermeyebilir, o zaman termometreye ve diğer işaretlere bakılır.
 - **Tepkiler olasılıklı** (Phasmophobia gibi). Alet her denemede tepki vermez, tekrar tekrar denemek gerekir.
@@ -83,7 +83,15 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 - **Dikiz şeridi yok.** Arkada ne olduğunu görmek için oyuncu görüntüyü kendisi çevirip bakar, bu daha heyecanlı.
 - **Arkadan gelen tehlike için ekranda ipucu yok** (kenar parlaması da yok, şimdilik). Uyarıyı telsiz, Tılsım titreşimi ve gerçek buzzer verir, ama bunlar her zaman gelmez ve yaratık da sahte uyarı verebilir. Oyuncu sürekli etrafını kontrol eder, gerilim buradan gelir. Prototipte çok zor gelirse yeniden bakılır.
 - **Çember menünün tuşları büyük** olmalı, gerilimli anda rahat basılmalı (Android'in en küçük önerisi 48 dp, oyunda daha büyük).
-- Görsel tasarım ve assetler sonraki aşama.
+- **Kullan tuşu, karma düzen (7 Ara):**
+  - Basılı tut, kaydır, bırak: çember menüden seçilir. Far, fotoğraf, telsiz ve yere bırakılan tür aletleri (tuz, köpük, mum, prizma, ampul) bırakınca hemen çalışır.
+  - Yakalama aletleri seçilince önce hazırlanır, sonra Kullan tuşu o aletin tuşu olur (basılı tut, bırak, zamanlama). Hazırlanan aletin robotta nasıl göründüğü açık.
+  - Hazırda alet yoksa Kullan tuşu menüyü açar.
+  - Kule ve Kapı Kullan tuşuna bağlanmaz. Yanlarına gelince geçici bir tuş çıkar ("Saklan", "Portal").
+  - Defter, Saha Kitabı ve duraklatma köşede tek küçük tuşta.
+  - Menüde hemen çalışan dilimlerle hazırlanan dilimler farklı görünür.
+- **Sanat yönü: linol baskı ve kâğıt kesim** (7 Ara). Ayrıntılar (renkler, kurumsal arayüzle uyum) açık.
+- Görsel tasarımın ayrıntısı ve assetler sonraki aşama.
 
 ## Yakalama
 - Her yaratığın 3 enerjisinden biri **baskın**. Oyuncu bunu aletlere verilen tepkinin gücünden tahmin eder, ama güçlü görünen yanıltıcı olabilir. Emin değilse tekrar dolaşıp yeniden dener.
@@ -170,7 +178,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - **Uçtan uca görüntü gecikmesini ölç:** robotun kamerası bir kronometreye bakar, aynı kronometre telefon ekranıyla yan yana tek fotoğrafa çekilir, fark toplam gecikmedir. Robot hareket etmez. Sonuç gelince zamanlama pencereleri ayarlanır (pencere zorluğa göre daralır, kolay olmasın).
 
 ## Açık
-- Arayüz: sade yerleşimin ayrıntısı, görsel stil (araştırma adayı).
+- Arayüz: sade yerleşimin ayrıntısı, hazırlanan yakalama aletinin robotta görünümü, linol stilinin renkleri.
 - **Tasarım denetimi raporu geldi** (özet `oyun-arastirmalari.md` bölüm 2). Konuşulacaklar:
   - Çekirdek fiil ve 20-30 sn'lik mikro döngü.
   - Belirsizlik dengesi: olasılık yalnız "ne zaman"da, yanıltma koşullu kurala bağlı mı?

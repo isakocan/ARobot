@@ -28,7 +28,7 @@ Oyuncu robotu telefondan uzaktan yöneten saha operatörü. İşler arttıkça b
 
 - Kapıda portal açmak **sabit ücret**. Bir portalda alet değişimi, yeni pil ve teslim birlikte yapılır. Az portalla iş bitirmek ustalık.
 - **Teşhis bildirmek bedava**, kule sinyaliyle gider.
-- **3 slot** taşıyan robot tam hız gider. **4. eşya** alınırsa yavaşlar ama bir portal az açılır.
+- Robot en fazla **3 eşya** taşır. Neyi alacağını iyi seç.
 - Pil azalınca yenisi portaldan gelir, yani para gider.
 - Robot ölürse **enkaz** sahada kalır, şirket yenisini yollar. Otomatik sigorta para keser.
 - Fotoğraf çekmek **ekstra para** getirir.
@@ -65,7 +65,7 @@ Sensörler hemen ipucu vermez. Bazen susar, bazen boşuna öter. Bedava ipucu yo
 | Madde | **Tuz** | Dökülen tuzda iz, dağılma | Sınırlı, dikkatli dök |
 | Ses | **Sabun köpüğü** | Köpük titrer, ritimle patlar | Şişe biter |
 | Isı | **Mum** | Sıcak türde harlar, soğuk türde söner | Zamanla kendiliğinden erir ve söner. Bazı yaratıklar söndürür. Arada boşuna titrer, irkiltir. |
-| Işık | **Prizma** | Far prizmaya tutulunca renklerde fazladan bant | Bitmez, ama far pil yer |
+| Işık | **Prizma** | Yere konur. Far ona tutulunca renklerde fazladan bant çıkar. | Bitmez, ama far pil yer |
 | Elektrik | **Ampul** | Titrer, kendiliğinden yanar, patlar | Patlarsa yenisi gerekir. Patlama da ipucu. |
 
 **Tepkiler olasılıklı.** Alet her denemede tepki vermez. Tepki yoksa ya o enerji yok, ya yaratık o an orada değil, ya da şans tutmadı.
