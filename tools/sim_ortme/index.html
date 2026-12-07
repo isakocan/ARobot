@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Örtme simülasyonu · ARobot</title>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
+<style>
+  :root { --zemin:#121416; --panel:#1b1e21; --cizgi:#2a2e33; --yazi:#e8eaec; --soluk:#9aa1a8; --vurgu:#e76624; --yesil:#3fb27f; --mavi:#338ced; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--zemin); color:var(--yazi); font:14px/1.45 "Avenir Next", -apple-system, system-ui, sans-serif; }
+  header { display:flex; align-items:baseline; gap:14px; padding:14px 20px 10px; border-bottom:1px solid var(--cizgi); }
+  header h1 { font-size:17px; font-weight:650; margin:0; letter-spacing:.2px; }
+  header .alt { color:var(--soluk); font-size:12.5px; }
+  header .sag { margin-left:auto; display:flex; gap:8px; align-items:center; }
+  .cip { font-size:12px; padding:3px 10px; border-radius:999px; background:#262a2e; color:var(--yazi); white-space:nowrap; }
+  .cip { text-decoration:none; } .cip.vurgu { background:var(--vurgu); color:#1a1310; font-weight:600; }
+  main { display:grid; grid-template-columns: minmax(640px, 960px) 340px; gap:18px; padding:16px 20px 24px; }
+  .kart { background:var(--panel); border:1px solid var(--cizgi); border-radius:12px; }
+  #gorus { position:relative; overflow:hidden; }
+  #gorus canvas { display:block; width:100%; height:auto; aspect-ratio: 640 / 380; image-rendering:auto; }
+  #gorus .etiket { position:absolute; left:12px; top:10px; font-size:12px; background:rgba(0,0,0,.55); padding:3px 9px; border-radius:6px; }
+  .zaman { display:flex; align-items:center; gap:12px; padding:12px 14px; }
+  .zaman button { all:unset; cursor:pointer; width:34px; height:34px; border-radius:50%; background:#2a2f34; display:grid; place-items:center; font-size:14px; }
+  .zaman button:hover { background:#353b41; }
+  .serit { position:relative; flex:1; height:30px; }
+  .serit .asama { position:absolute; top:12px; height:6px; border-radius:3px; }
+  .serit input { position:absolute; inset:0; width:100%; margin:0; opacity:0; cursor:pointer; }
+  .serit .imlec { position:absolute; top:6px; width:3px; height:18px; background:var(--yazi); border-radius:2px; pointer-events:none; }
+  .zaman .sure { font-variant-numeric: tabular-nums; color:var(--soluk); min-width:86px; text-align:right; font-size:12.5px; }
+  aside { display:flex; flex-direction:column; gap:14px; }
+  aside h2 { font-size:12px; text-transform:uppercase; letter-spacing:.9px; color:var(--soluk); margin:0 0 8px; font-weight:600; }
+  .blok { padding:14px; }
+  #harita { width:100%; height:auto; display:block; border-radius:8px; background:#0e1012; }
+  .lejant { display:flex; flex-wrap:wrap; gap:6px 12px; margin-top:8px; font-size:12px; color:var(--soluk); }
+  .lejant i { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:5px; vertical-align:middle; }
+  .dugme { all:unset; cursor:pointer; display:block; text-align:center; padding:10px 12px; border-radius:9px; background:var(--vurgu); color:#1a1310; font-weight:650; }
+  .dugme[disabled] { opacity:.45; cursor:default; }
+  .ilerleme { height:6px; border-radius:3px; background:#2a2e33; overflow:hidden; margin-top:10px; }
+  .ilerleme b { display:block; height:100%; width:0; background:var(--vurgu); transition:width .15s; }
+  .durum { font-size:12px; color:var(--soluk); margin-top:8px; min-height:34px; white-space:pre-line; }
+  #sonuc { grid-column: 1 / -1; display:none; }
+  #sonuc .ic { padding:16px 18px; display:grid; grid-template-columns: 1fr 1fr; gap:22px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; font-variant-numeric: tabular-nums; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--cizgi); }
+  th { color:var(--soluk); font-weight:600; font-size:12px; }
+  td.iyi { color:var(--yesil); } td.kotu { color:#e8705a; }
+  video { width:100%; border-radius:10px; background:#000; grid-column: 1 / -1; }
+  .not { color:var(--soluk); font-size:12.5px; grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Örtme simülasyonu</h1>
+  <span class="alt">Robot ön kamerası: 640×380, 95° yatay, 17,2 cm, 4° aşağı · görüntüde gerçek örtme (z-tampon)</span>
+  <div class="sag"><span id="senaryolar" style="display:flex;gap:6px"></span><span class="cip" id="asama">—</span><span class="cip vurgu" id="kare">kare 0</span></div>
+</header>
+<main>
+  <section>
+    <div class="kart" id="gorus"><canvas id="cv" width="640" height="380"></canvas><span class="etiket">Doğru örtme · sanal nesneler z-tamponla</span></div>
+    <div class="kart zaman" style="margin-top:12px">
+      <button id="oynat" title="Oynat / durdur">▶</button>
+      <div class="serit" id="serit"><input id="kaydir" type="range" min="0" max="1000" value="0"><div class="imlec" id="imlec"></div></div>
+      <span class="sure" id="sure">0,0 / 0,0 sn</span>
+    </div>
+  </section>
+  <aside>
+    <div class="kart blok">
+      <h2>Kuşbakışı</h2>
+      <canvas id="harita" width="340" height="302"></canvas>
+      <div class="lejant"><span><i style="background:#e76624"></i>robot</span><span><i style="background:#6cc23a"></i>yaratık</span><span><i style="background:#0b9ef5"></i>küp 1</span><span><i style="background:#9948ec"></i>küp 2</span><span><i style="background:#5b6168"></i>eşya</span></div>
+    </div>
+    <div class="kart blok">
+      <h2>Kayıt ve analiz</h2>
+      <button class="dugme" id="kaydet">Kaydet ve analiz et</button>
+      <div class="ilerleme"><b id="bar"></b></div>
+      <div class="durum" id="durum">Her kare: kamera görüntüsü, gerçek derinlik, eşya kimliği ve sanal nesne geçişleri sunucuya yazılır. MiDaS ve örtme kuralları sonra Python'da çalışır.</div>
+    </div>
+  </aside>
+  <section class="kart" id="sonuc"><div class="ic" id="sonucIc"></div></section>
+</main>
+<script type="module">
+import * as THREE from "three";
+import * as S from "./sahne.js";
+
+const cv = document.getElementById("cv");
+const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
+r.setPixelRatio(1); r.setSize(S.W, S.H, false);
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+r.outputColorSpace = THREE.SRGBColorSpace;
+const SEN = new URLSearchParams(location.search).get("senaryo") || "donbak";
+const dunya = S.dunyaKur(); const kam = S.kameraKur(); const sen = S.senaryo(SEN); const gec = new S.Gecisler(r);
+const secim = document.getElementById("senaryolar");
+for (const [k, ad] of Object.entries(S.SENARYOLAR)) { const a = document.createElement("a"); a.href = "?senaryo=" + k; a.textContent = ad; a.className = "cip" + (k === SEN ? " vurgu" : ""); secim.append(a); }
+window.__sim = { sen, dunya };
+
+let t = 0, oynuyor = false, son = performance.now(), kayitta = false;
+const renkler = ["#5b6168", "#7c6a9e", "#3f7f6a"];
+const serit = document.getElementById("serit");
+sen.asamalar.forEach((a, i) => { const d = document.createElement("div"); d.className = "asama"; d.style.left = (100 * a.t0 / sen.sure) + "%"; d.style.width = (100 * (a.t1 - a.t0) / sen.sure - 0.4) + "%"; d.style.background = renkler[i]; d.title = a.ad; serit.prepend(d); });
+
+function pozla(tt) {
+  const rb = sen.robot(tt); S.kameraPozla(kam, rb);
+  S.yaratikPozla(dunya.yaratik, sen.yaratik(tt)); return rb;
+}
+function ciz() {
+  const rb = pozla(t);
+  kam.layers.enableAll(); r.setRenderTarget(null); r.render(dunya.sahne, kam);
+  const k = Math.min(sen.N - 1, Math.floor(t * S.FPS));
+  document.getElementById("kare").textContent = "kare " + k;
+  document.getElementById("sure").textContent = `${t.toFixed(1).replace(".", ",")} / ${sen.sure.toFixed(1).replace(".", ",")} sn`;
+  document.getElementById("imlec").style.left = `calc(${100 * t / sen.sure}% - 1px)`;
+  document.getElementById("asama").textContent = (sen.asamalar.find((a) => t >= a.t0 && t < a.t1) || sen.asamalar.at(-1)).ad;
+  harita(rb);
+}
+
+const hc = document.getElementById("harita"), hg = hc.getContext("2d");
+const HX0 = -4.5, HZ0 = -4.5, OL = 340 / 9;
+const hp = (x, z) => [(x - HX0) * OL, (z - HZ0) * OL];
+function harita(rb) {
+  hg.clearRect(0, 0, hc.width, hc.height);
+  hg.strokeStyle = "#2a2e33"; hg.strokeRect(0.5, 0.5, 9 * OL - 1, 8 * OL - 1);
+  for (const e of dunya.engeller) {
+    hg.save(); const [x, y] = hp(e.x, e.z); hg.translate(x, y); hg.rotate(-(e.ry || 0)); hg.fillStyle = "#5b6168";
+    if (e.tip === "daire") { hg.beginPath(); hg.arc(0, 0, e.r * OL, 0, 7); hg.fill(); } else hg.fillRect(-e.w * OL / 2, -e.d * OL / 2, e.w * OL, e.d * OL);
+    hg.restore();
+  }
+  // robot görüş kaması
+  const [rx, ry] = hp(rb.x, rb.z); const f = 47.5 * Math.PI / 180;
+  hg.fillStyle = "rgba(231,102,36,0.10)"; hg.beginPath(); hg.moveTo(rx, ry);
+  for (const a of [-f, f]) { const th = rb.th + a; hg.lineTo(rx - Math.sin(th) * 4 * OL, ry - Math.cos(th) * 4 * OL); }
+  hg.closePath(); hg.fill();
+  hg.save(); hg.translate(rx, ry); hg.rotate(-rb.th); hg.fillStyle = "#e76624"; hg.beginPath(); hg.moveTo(0, -9); hg.lineTo(6, 6); hg.lineTo(-6, 6); hg.closePath(); hg.fill(); hg.restore();
+  const nokta = (x, z, renk, s = 5) => { const [a, b] = hp(x, z); hg.fillStyle = renk; hg.fillRect(a - s / 2, b - s / 2, s, s); };
+  nokta(dunya.kup1.position.x, dunya.kup1.position.z, "#0b9ef5", 8); nokta(dunya.kup2.position.x, dunya.kup2.position.z, "#9948ec", 8);
+  const y = dunya.yaratik.position; hg.fillStyle = "#6cc23a"; hg.beginPath(); hg.arc(...hp(y.x, y.z), 4.5, 0, 7); hg.fill();
+}
+
+function dongu(simdi) {
+  const dt = (simdi - son) / 1000; son = simdi;
+  if (oynuyor && !kayitta) { t += dt; if (t >= sen.sure) { t = sen.sure; oynuyor = false; document.getElementById("oynat").textContent = "▶"; } }
+  if (!kayitta) ciz();
+  requestAnimationFrame(dongu);
+}
+document.getElementById("oynat").onclick = (e) => { if (t >= sen.sure) t = 0; oynuyor = !oynuyor; e.currentTarget.textContent = oynuyor ? "❚❚" : "▶"; };
+document.getElementById("kaydir").oninput = (e) => { t = sen.sure * e.target.value / 1000; };
+requestAnimationFrame(dongu);
+
+// ---------------------------------------------------------------- kayıt
+async function yolla(i, tur, govde) {
+  for (let d = 0; d < 5; d++) {
+    try { const x = await fetch(`/kare?s=${SEN}&i=${i}&tur=${tur}`, { method: "POST", body: govde }); if (x.ok) return; } catch (e) { /* tekrar dene */ }
+    await new Promise((ok) => setTimeout(ok, 300 * (d + 1)));
+  }
+  throw new Error(`kare ${i} ${tur} gönderilemedi`);
+}
+const jpg = () => new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.95));
+const durum = document.getElementById("durum"), bar = document.getElementById("bar");
+
+async function kaydet() {
+  kayitta = true; oynuyor = false; const btn = document.getElementById("kaydet"); btn.disabled = true;
+  const pozlar = [];
+  try {
+    const bas = +(new URLSearchParams(location.search).get("bas") || 0);  // yarıda kalan kaydı sürdürmek için
+    for (let i = 0; i < sen.N; i++) {
+      const tt = i / S.FPS; const rb = pozla(tt); const y = sen.yaratik(tt);
+      pozlar.push({ robot: rb, yaratik: { x: y.x, z: y.z } });
+      if (i < bas) continue;
+      kam.layers.set(0); r.setRenderTarget(null); r.render(dunya.sahne, kam);
+      const rgb = await jpg();
+      const sz = gec.derinlik(dunya.sahne, kam, 0), sk = gec.kimlik(dunya.sahne, kam, 0);
+      const vr = gec.sanalRenk(dunya.sahne, kam), vz = gec.derinlik(dunya.sahne, kam, 1), vk = gec.kimlik(dunya.sahne, kam, 1);
+      for (const [tur, g] of [["rgb", rgb], ["sahne_z", sz], ["sahne_kim", sk], ["sanal_rgba", vr], ["sanal_z", vz], ["sanal_kim", vk]]) await yolla(i, tur, g);
+      bar.style.width = (100 * (i + 1) / sen.N) + "%"; durum.textContent = `Kaydediliyor: kare ${i + 1} / ${sen.N}`;
+    }
+    const meta = { senaryo: SEN, W: S.W, H: S.H, FOV_H: S.FOV_H, EGIM: S.EGIM, H_KAM: S.H_KAM, FPS: S.FPS, N: sen.N, KIM: S.KIM, SANAL_KIM: S.SANAL_KIM,
+      asamalar: sen.asamalar, pozlar, kup1: dunya.kup1.position, kup2: dunya.kup2.position };
+    await fetch(`/meta?s=${SEN}`, { method: "POST", body: JSON.stringify(meta) });
+    durum.textContent = "Kayıt bitti. Analiz başlıyor…"; await fetch(`/analiz?s=${SEN}`, { method: "POST" });
+    izle();
+  } catch (e) { durum.textContent = "Hata: " + e.message; }
+  kayitta = false; btn.disabled = false;
+}
+document.getElementById("kaydet").onclick = kaydet;
+
+async function izle() {
+  const d = await (await fetch(`/durum?s=${SEN}`)).json();
+  if (d.calisiyor) { durum.textContent = "Analiz: " + (d.son.at(-1) || "…"); setTimeout(izle, 1500); return; }
+  durum.textContent = d.kod === 0 ? "Analiz bitti." : "Analiz hatası:\n" + d.son.join("\n");
+  if (d.sonuc_var) sonucGoster();
+}
+
+// ---------------------------------------------------------------- sonuçlar
+const yuzde = (x) => x == null ? "—" : "%" + (100 * x).toFixed(1).replace(".", ",");
+async function sonucGoster() {
+  const x = await fetch(`cikti/${SEN}/sonuc.json`, { cache: "no-store" }); if (!x.ok) return;
+  const s = await x.json(); const ic = document.getElementById("sonucIc");
+  const satir = (ad, o) => `<tr><td>${ad}</td><td class="${o.yanlis_gizli_kare > 0 ? "kotu" : "iyi"}">${o.yanlis_gizli_kare}</td><td>${yuzde(o.yanlis_gizli_piksel)}</td><td class="${o.kacan_kare > 0 ? "kotu" : "iyi"}">${o.kacan_kare}</td><td>${yuzde(o.kacan_piksel)}</td></tr>`;
+  let ortme = "";
+  for (const [nesne, kurallar] of Object.entries(s.ortme)) {
+    ortme += `<tr><th colspan="5" style="padding-top:12px">${nesne} · gerçekte gizli kare ${kurallar.gercek_gizli_kare} / çizilen ${kurallar.cizilen_kare}</th></tr>`;
+    for (const [k, o] of Object.entries(kurallar.kurallar)) ortme += satir(k, o);
+  }
+  let derin = "";
+  for (const [ad, o] of Object.entries(s.derinlik)) derin += `<tr><td>${ad}</td>${["0-1", "1-2", "2-3"].map((b) => { const v = o[b]; return `<td>${v ? `${v.hat} · <b>${v.dogru}</b>` : "—"}</td>`; }).join("")}</tr>`;
+  let asama = "";
+  for (const [ad, o] of Object.entries(s.asama_ozet || {})) {
+    const y = o["Yaratık"]; if (!y) continue;
+    const gor = (k) => "%" + Math.round(100 * (1 - y[k]));
+    asama += `<tr><td>${ad}</td><td><b>${gor("gercek")}</b></td>${["Hat kuralı", "Sıralama, piksel", "Sıralama, bütün"].map((k) => `<td>${gor(k)}</td>`).join("")}</tr>`;
+  }
+  const asamaTab = asama ? `<div style="grid-column:1/-1"><h2 style="font-size:12px;color:var(--soluk);text-transform:uppercase;letter-spacing:.9px">Yaratığın görünen kısmı, aşama ortalaması</h2>
+      <table><tr><th>Aşama</th><th>Gerçek</th><th>Hat kuralı</th><th>Sıralama, piksel</th><th>Sıralama, bütün</th></tr>${asama}</table>
+      <p class="not">Yaratık çizildiği karelerde gövdesinin yüzde kaçı ekranda kalıyor. Gerçeğe yakın olan iyi.</p></div>` : "";
+  ic.innerHTML = asamaTab + `
+    <div><h2 style="font-size:12px;color:var(--soluk);text-transform:uppercase;letter-spacing:.9px">Örtme: kurallar ve gerçek</h2>
+      <table><tr><th>Kural</th><th>Yanlış gizleme (kare)</th><th>piksel</th><th>Kaçan gizleme (kare)</th><th>piksel</th></tr>${ortme}</table>
+      <p class="not">Kare sayıları: gövdenin %10'undan fazlası yanlış. Bütün kipi tek karar verdiği için piksel değil, kare olarak sayılır.</p></div>
+    <div><h2 style="font-size:12px;color:var(--soluk);text-transform:uppercase;letter-spacing:.9px">MiDaS derinliği / gerçek (medyan oran)</h2>
+      <table><tr><th>Yüzey</th><th>0–1 m</th><th>1–2 m</th><th>2–3 m</th></tr>${derin}</table>
+      <p class="not">Her hücre: hattın ölçeği · <b>zemin doğrusu</b>. 1,00 doğru, büyükse uzak, küçükse yakın görüyor.</p></div>
+    <video src="cikti/${SEN}/sim_karsilastirma.mp4?${Date.now()}" controls></video>
+    <p class="not">${s.not || ""}</p>`;
+  document.getElementById("sonuc").style.display = "block";
+}
+sonucGoster();
+</script>
+</body>
+</html>
