@@ -2,6 +2,9 @@
 
 Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `oyun-wiki.md` bu kararlara göre baştan yazılacak. Çelişirse **bu dosya geçerli**, wiki eski.
 
+## Oyun türü
+- **Tek oyunculu** (7 Ara). Çok oyunculu yok.
+
 ## Hikâye
 - Şirket: **Stillhouse Inc.** Hayalet temizleme şirketi. Soğuk, kurumsal, İngilizce dil.
 - İnsanlar evlerindeki hayaletten kurtulmak için şirketi çağırır. Şirket robotu yollar ve "robotun sinyali için" diye eve **sinyal kuleleri** kurar. Kuleler aslında evde yeniden yaratık üretir. Oyuncu bunu hikâyede sonradan fark eder.
@@ -56,7 +59,15 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - **Para ne işe yarar (7 Ara):** Temel ekipmanı şirket verir. Para şunlara harcanır:
   - **Portal** (Taşma'dan sonra ücretsiz).
   - **Sigorta** (otomatik kesilir, bkz. Hasar ve ölüm).
-  - **Ekstra eşyalar:** yedek ve fazladan eşya, batarya yükseltmesi gibi. Liste açık.
+  - **Ekstra eşyalar (işlevli, her birinin bedeli var):**
+    - Büyük tuz kesesi, yedek mum, yedek ampul: aynı slotta daha çok kullanım. Tükenir.
+    - Batarya yükseltmesi: tur süresi uzar. Pahalı, kalıcı.
+    - Sessiz dişli: ses yarıçapı küçülür, robot biraz yavaşlar.
+    - Güçlü far: daha geniş ışık, prizma bandı daha net, pili daha çok yer.
+    - Zırhlı tampon: bir vuruş daha dayanır, robot ağırlaşır, pil biraz daha çabuk biter.
+    - Yalıtımlı kapak: Termos ve Leyden'de kapanma süresi biraz uzar. Yalnız o alete takılır, pahalı.
+    - Telefoto lens: fotoğraf daha çok para getirir, çekerken görüş daralır.
+    - Bilerek yok: ekstra slot ve sensörleri kesinleştiren eşya (3 slot ve belirsizlik dengesini bozar). Sayılar prototipte.
   - **Kozmetik:** robotun görünümü (oyundaki 3B robot modeli), şirketteki ofis odamız ve robotu sürdüğümüz bilgisayar.
 - **Tur süresini oyundaki robot bataryası belirler** (7 Ara). Batarya bitmeden robot Kapı'ya döndürülmeli. İş bitmese bile oyuncu, robotu kaybedip daha büyük ceza ödememek için dönmeye çalışır. Para kazandıkça batarya yükseltilir, süre uzar, artan zorluğa uyum sağlanır.
 - **Sinyal kuleleri saklanma yeridir** (7 Ara). Tehlikede kuleye sığınılır, bu nefes alma anıdır. Ama yaratık yakındayken, gözü önünde saklanılırsa robotu yine de çıkarabilir. Strateji: önce arayı aç, sonra bir sonraki kuleyi hedefle.
@@ -308,7 +319,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - Arayüz: sade yerleşimin ayrıntısı, linol stilinin renkleri.
 - **Tasarım denetimi raporu geldi** (özet `oyun-arastirmalari.md` bölüm 2). Konuşulacaklar:
   - Refleks/zamanlama mekanikleri gecikmeyle çatışıyor mu? Uçtan uca görüntü gecikmesi hiç ölçülmedi (eldeki: H.264 kodlama ~40 ms ayarı, WebCodecs ~1 kare tampon, Theta S iç gecikmesi bilinmiyor). Sanal olaylar telefonda üretildiği için ağ gecikmesi yaşamaz. Zamanlama penceresi kolay olmamalı (kullanıcı). Yakalama "basılı tut ve dengele" mi olsun, kullanıcı kararsız.
-- Seviye eşikleri, TP miktarları, ekstra eşya listesi, kozmetik eşyaların listesi.
+- Seviye eşikleri, TP miktarları, kozmetik eşyaların listesi (görsel aşamada).
 - **Evdeki kurulum sonraya bırakıldı (7 Ara).** Kapı ve kuleler fiziksel kit olarak bizim tarafımızdan hazırlanacak, kitin ve kurulum akışının tasarımı ayrı bir zamanda yapılacak.
 - Para sayıları ve denge.
 - Yem yok (çıkarıldı).
