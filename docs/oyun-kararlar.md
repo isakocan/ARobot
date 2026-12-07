@@ -1,6 +1,6 @@
 # Oyun kararları (konuşma günlüğü)
 
-Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `oyun-wiki.md` bu kararlara göre baştan yazılacak. Çelişirse **bu dosya geçerli**, wiki eski.
+Son güncelleme: 7 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `oyun-wiki.md` bu kararlara göre yazıldı. Çelişirse **bu dosya geçerli**.
 
 ## Oyun türü
 - **Tek oyunculu** (7 Ara). Çok oyunculu yok.
@@ -41,7 +41,7 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
   1. **Şirkete kal:** Uyanık hâlleri bile yakalayan uzman avcı olursun. Kuleleri sen ayarlarsın, üst kademeye çıkarsın, maaşın ve odan güzelleşir.
   2. **Rest çek:** Yaratıklara yazık olduğunu düşünürsün. Kuleleri bozarsın ya da istifa edersin. Şirkete ne olduğunu haberlerden izlersin.
 - **Hikâye bitince sonsuz mod** açılır: istenen zorlukta, istenen gibi normal oynama.
-- Hikâyenin metinleri (e-postalar, haberler, sonlar) ayrıca güzel yazılacak, önce kısa bir Deep Research yapılacak.
+- Hikâyenin metinleri (e-postalar, haberler, sonlar) ayrıca güzel yazılacak. Anlatı araştırması geldi, özeti `oyun-arastirmalari.md` bölüm 4'te (öneri, karar değil).
 
 ## Mekân adları
 - Duvardaki ArUco kâğıtları = **Sinyal Kulesi**. Robot kuleden uzaklaşınca sinyal zayıflar, görüntü parazitlenir: "en yakın kuleye git". Gerçekte bu, konum kaymasını düzeltmek için kuleyi görmek demek.
@@ -155,16 +155,16 @@ Hiçbir şey hemen kesin değil, ama dikkatli oynayan her zaman çözebilir.
 - Bedava ipucu yok. Keşif teması geçerli: her zaman bulunmak zorunda değil, oyuncu gerekirse dönüp malzeme alır.
 - **Tılsım** (robotta asılı, Witcher madalyonu gibi): yaklaşınca titrer. "Ruhsal" türlerde daha etkili.
 - **Termometre:** normal ev 18-26°C. Bazı bölgeler soğuk ya da sıcak, ısıyla ilgili türlerde daha belirgin. Kalorifer gibi gerçek nesne modeli yok.
-- **Telsiz:** robotun **gerçek buzzer'ından** rastgele cızırtı ve sesler gelir. Yakındaki tehlikeyi hissettirir. Gerekirse saklanmak gerekir, yaratık gelip öldürebilir.
+- **Telsiz:** robotun **gerçek buzzer'ından** rastgele cızırtı ve sesler gelir. Yakındaki tehlikeyi hissettirir. Gerekirse saklanmak gerekir, yaratık gelip robota hasar verebilir.
 - **Kamera:** Fotoğrafı **oyuncu kendisi çeker**, otomatik değil. Yaratık genelde tehlike anlarında görünür olur. O kargaşada fotoğraf çekmek zor ama **ekstra para** getirir.
 - İlke: gerilimli ama kolay değil. Sensörler hemen ipucu vermez, bazen işe yarar.
 
 ## Rastgelelik
 - Her tur: bölgenin yeri (başka kule), ortam şartı (o tur hangi aletin yanıltacağını değiştirir), yaratığın ruh hali (sakin/sinirli). Her tur farklı yaratık gelir.
-- Oyun yükseltmeler ve zorlaşan şartlarla ilerler, bir noktada biter. Bitirme projesi için yeterli. **Öncelik prototip.**
+- Oyun yükseltmeler ve zorlaşan şartlarla ilerler. Hikâye iki sondan biriyle biter, sonra sonsuz mod açılır. **Öncelik prototip.**
 
 ## Yaratıklar (isimler onaylı)
-Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, özellikler, tür, tepkiler ve yakalanışı yazılacak.
+Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, özellikler, tür, tepkiler ve yakalanışı yazıldı.
 
 | # | İsim | Köken | Enerji |
 |---|---|---|---|
@@ -227,7 +227,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 
 ## Yakalama
 - Her yaratığın 3 enerjisinden biri **baskın**. Oyuncu bunu aletlere verilen tepkinin gücünden tahmin eder, ama güçlü görünen yanıltıcı olabilir. Emin değilse tekrar dolaşıp yeniden dener.
-- **5 yakalama aleti**, her baskın enerjiye bir tane. Yanlış alet seçilirse çalışmaz ve robot ölebilir. Tuzak ya da halat yok, alet yaratığı kendisi hapseder.
+- **5 yakalama aleti**, her baskın enerjiye bir tane. Yanlış alet seçilirse çalışmaz ve robot hasar alır. Tuzak ya da halat yok, alet yaratığı kendisi hapseder.
 
 | Baskın | Alet | Nasıl yakalar |
 |---|---|---|
@@ -238,7 +238,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 | Elektrik | **Leyden Şişesi** | Eski tip elektrik kavanozu, yaratığı emer. Fazla tutulursa patlar: robot hasar alıp yavaşlar, yaratık kovalar. |
 
 - **Yakalama da olasılıklı.** Alet çalışmazsa oyuncu emin olamaz: baskını yanlış mı belirledi, yoksa o an mı tutmadı? Tekrar denemek gerekebilir.
-- Yaratığa ön hazırlık (önce ısıt, önce tuz dök gibi) **yok**, akılda tutmak zor. Önemli olan aleti kullanma biçimi ve becerisi (örn. gramofonda yaratığı ses çıkaracak kadar kızdırmak). Kullanma biçimi yaratığa göre değişebilir, başarıyla yakalayınca wikiye işlenir.
+- Yaratığa ön hazırlık (önce ısıt, önce tuz dök gibi) **yok**, akılda tutmak zor. Önemli olan aleti kullanma biçimi ve becerisi (örn. gramofonda yaratığı ses çıkaracak kadar kızdırmak). Kullanma biçimi yaratığa göre değişir ve baştan wikide yazar.
 - **Yaratığa özel yanıltıcı özellikler** var (Phasmophobia'daki Mimic gibi). Örnek öneri: Changeling'in en güçlü görünen enerjisi hiçbir zaman baskın olanı değildir. Wiki'yi okuyan oyuncu avantajlı ve temkinli olur.
 - İlke: hiçbir şey kesin değil, heyecanı bu sağlar. Ama **denge çok önemli**, prototipte ayarlanacak.
 - **Kullanma biçimini ikincil enerjiler belirler.** Madde: beden ağır, robotu çeker ya da iter. Ses: dur/hareket et sesle belirlenir. Isı: alet ısınır ya da donar, süre sınırı. Işık: far açık/kapalı önemli. Elektrik: kamera ve kontrol bozulur. Aynı aleti kullanan iki yaratık farklı yakalanır.
@@ -303,7 +303,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - Kıkırdarken dalgın olmak, sürekli fara kaçmak, kısa kısa fara meraklanmak.
 
 **Tur ve ekonomi**
-- Oyundaki robot bataryası tur süresi olarak, bitince robot kaybı. Batarya yükseltmesi.
+- Oyundaki robot bataryası tur süresi olarak, bitince robot bozulur. Batarya yükseltmesi.
 - Sinyal kulesinde saklanma, yaratık yakınken gözü önünde saklanırsa çıkarma.
 - Taşma sonrası kule saldırısı ve tamiri ("Tamir" tuşu, basılı tutma, kırık kulede parazit).
 - Tur sonu raporu: yaratık, gerçek tepkiler, yanıltmalar.
@@ -317,8 +317,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 
 ## Açık
 - Arayüz: sade yerleşimin ayrıntısı, linol stilinin renkleri.
-- **Tasarım denetimi raporu geldi** (özet `oyun-arastirmalari.md` bölüm 2). Konuşulacaklar:
-  - Refleks/zamanlama mekanikleri gecikmeyle çatışıyor mu? Uçtan uca görüntü gecikmesi hiç ölçülmedi (eldeki: H.264 kodlama ~40 ms ayarı, WebCodecs ~1 kare tampon, Theta S iç gecikmesi bilinmiyor). Sanal olaylar telefonda üretildiği için ağ gecikmesi yaşamaz. Zamanlama penceresi kolay olmamalı (kullanıcı). Yakalama "basılı tut ve dengele" mi olsun, kullanıcı kararsız.
+- Yakalama "basılı tut ve dengele" mi olsun, kullanıcı kararsız. Gecikme ölçülünce bakılacak (denetim raporu özeti `oyun-arastirmalari.md` bölüm 2).
 - Seviye eşikleri, TP miktarları, kozmetik eşyaların listesi (görsel aşamada).
 - **Evdeki kurulum sonraya bırakıldı (7 Ara).** Kapı ve kuleler fiziksel kit olarak bizim tarafımızdan hazırlanacak, kitin ve kurulum akışının tasarımı ayrı bir zamanda yapılacak.
 - Para sayıları ve denge.

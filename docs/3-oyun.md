@@ -1,8 +1,8 @@
 # Parça 3 — Oyun
 
-Son güncelleme: 6 Aralık 2026.
+Son güncelleme: 7 Aralık 2026.
 
-> **Güncel tasarım:** kararlar [`oyun-kararlar.md`](oyun-kararlar.md), oyuncu kitabı [`oyun-wiki.md`](oyun-wiki.md) (Stillhouse, 10 yaratık, tür ve yakalama aletleri). Prototip [`tools/oyun_sim/salon.html`](../tools/oyun_sim/salon.html) eski tasarımda. Aşağıdaki 3 Ara kayıtları tarihçe.
+> **Güncel tasarım:** kararlar [`oyun-kararlar.md`](oyun-kararlar.md), oyuncu kitabı [`oyun-wiki.md`](oyun-wiki.md) (Stillhouse, 10 yaratık, tür ve yakalama aletleri). Araştırma özetleri [`oyun-arastirmalari.md`](oyun-arastirmalari.md). Görsel dışı tasarım bitti (7 Ara), sırada görsel aşama. Prototip [`tools/oyun_sim/salon.html`](../tools/oyun_sim/salon.html) eski tasarımda. Aşağısı 3 Ara'dan kalan tarihçe, güncel değil.
 
 Etiketler: **karar** · **deneniyor** · **öneri** (araştırmadan geldi, karar değil) · **açık** · **bırakıldı**
 

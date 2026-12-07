@@ -1,6 +1,6 @@
 # Stillhouse Saha Kitabı (oyun wikisi)
 
-Son güncelleme: 6 Aralık 2026. Kararlar `oyun-kararlar.md` dosyasından gelir, çelişirse o geçerli.
+Son güncelleme: 7 Aralık 2026. Kararlar `oyun-kararlar.md` dosyasından gelir, çelişirse o geçerli.
 
 > **Ne karar, ne öneri:** Hikâye, aletler, sensörler, yaratık adları, kökenleri ve enerji üçlüleri **karar**. Kitap oyunun başından **tam dolu** gelir. 10 yaratığın sayfası da onaylı. Eski wiki (15 yaratık, Pinti) git geçmişinde: `f874902`.
 
@@ -87,7 +87,7 @@ Sensörler hemen ipucu vermez. Bazen susar, bazen boşuna öter. Bedava ipucu yo
 
 ## 8. Yakalama aletleri
 
-Her yaratığın 3 enerjisinden biri **baskın**. Yakalama aleti baskına göre seçilir. Yanlış alet çalışmaz ve robot ölebilir. Yakalama da olasılıklı: alet tutmazsa baskın mı yanlış, şans mı tutmadı, emin olunamaz.
+Her yaratığın 3 enerjisinden biri **baskın**. Yakalama aleti baskına göre seçilir. Yanlış alet çalışmaz ve robot hasar alır. Yakalama da olasılıklı: alet tutmazsa baskın mı yanlış, şans mı tutmadı, emin olunamaz.
 
 | Baskın | Alet | Nasıl yakalar |
 |---|---|---|
@@ -113,7 +113,7 @@ Her yaratığın 3 enerjisinden biri **baskın**. Yakalama aleti baskına göre 
 
 ## 9. Yaratıklar
 
-Genel bakış (baskın, ısı ve tür sütunları **öneri**):
+Genel bakış:
 
 | # | İsim | Enerji | Baskın | Isı | Tür | Yakalama |
 |---|---|---|---|---|---|---|
@@ -228,5 +228,5 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 
 - Para sayıları ve denge.
 - Varyantlar (10'dan fazla yaratık) sonra.
-- Görsel asset istemleri, yaratıklar onaylanınca tek şablonla.
+- Görsel asset istemleri, tek şablonla (görsel aşamada).
 - Simülasyon (`tools/oyun_sim/salon.html`) hâlâ eski tasarımda.

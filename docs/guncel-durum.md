@@ -12,7 +12,7 @@ Etiketler (bütün belgelerde aynı): **karar** = verildi · **çalışıyor/den
 |---|---|---|
 | 1. Konum ve harita (odometri, işaretler, kayma düzeltme, derinlik) | [`1-konum-harita.md`](1-konum-harita.md) | **Kararlar ve S21+ ölçümleri tamamlandı (5 Ara).** Sade mimari: Jetson (video+motor) + Telefon (15 fps ArUco, 1,87 ms CPU odometri, `MiDaS-V2` GPU 22 ms) |
 | 2. AR'nin görüntüde sabit durması (kamera eşleme, kare-poz eşleme, gecikme, örtme) | [`2-ar-sabitlik.md`](2-ar-sabitlik.md) | **Sıradaki parça.** Araştırma (öneri) var, kod az |
-| 3. Oyun (kurgu, karakterler, arayüz, asset, ses) | [`3-oyun.md`](3-oyun.md) | Sıra gelmedi. Tema taslağı ve öneri havuzu var, karar yok |
+| 3. Oyun (kurgu, karakterler, arayüz, asset, ses) | [`3-oyun.md`](3-oyun.md) | **Görsel dışı tasarım bitti (7 Ara).** Kararlar `oyun-kararlar.md`, oyuncu kitabı `oyun-wiki.md`. Sırada görsel aşama |
 
 Sıra: 1 → 2 → 3. Her alt adım ölçülebilir bir bitti ölçütüyle kapanır, sonra bir sonrakine geçilir. 1. parçanın doğruluk hedefi, 2. parçadaki ekran kayma toleransından çıkacak.
 
