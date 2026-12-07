@@ -34,6 +34,7 @@ Son güncelleme: 7 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 
 ## Hikâye anlatımı ve sonlar (7 Ara)
 - **Ara sahne yok.** Hikâye oyunun içindeki şeylerden akar: e-postalar, ofisin hâli, iş kartları, tur raporları.
+- **İnce anlatım ilkesi (7 Ara):** Oyun oyuncuyu salak yerine koymaz, her şeyi açık açık söylemez. İpuçları sessizce durur, kimi fark etmez, kimi fark eder ve büyük haz duyar. Sırrı doğrudan söyleyen belge, etiket ya da itiraf yok.
 - **1. aşama (tespit):** Her şey normal, hoş geldin ve performans e-postaları. Küçük tuhaflıklar: iş kartlarında aynı ev adresleri tekrar eder, yan masadaki "Operatör 7"den kısa mesajlar ("Hiç aynı eve ikinci kez gittin mi?").
 - **2. aşama (yakalama):** "Yakalanan örnekler Depo B'ye aktarılmıştır" gibi soğuk e-postalar. Raporlarda desen: yakaladıkça yeni yaratık çıkıyor. Operatör 7 bir gün gelmez, masası boşalır. Ofiste karalanmış bir kule bakım kılavuzu sayfası.
 - **Taşma turu:** Oyuncunun gözü önünde yaşanır. Kuleler AR'da parlar, gerçek buzzer çalar, yaratıklar uyanır. Dönüşte panik e-postaları, portal ücretsiz, ofiste ışıklar titrer.
@@ -42,6 +43,7 @@ Son güncelleme: 7 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
   2. **Rest çek:** Yaratıklara yazık olduğunu düşünürsün. Kuleleri bozarsın ya da istifa edersin. Şirkete ne olduğunu haberlerden izlersin.
 - **Kota yalnız hikâyede (7 Ara):** 2. aşamada şirket haftalık kota koyar (örn. "bu hafta 3 yakalama"). Kota e-postalarda ve ofiste görünür. Tutturulursa soğuk bir tebrik, tutturulmazsa kibar bir tehdit gelir. Oyunda ceza yok, çünkü her oturum fiziksel kurulum istiyor ve oyuncu sık oynayamayabilir.
 - **Bırakıldı (7 Ara):** Kule arızasını bildirene maaştan "gereksiz bakım talebi" kesintisi (Papers, Please önerisi). Kullanıcı beğenmedi, rapora kule arızası kutusu da eklenmez.
+- **Bırakıldı (7 Ara):** Karartılmış kule belgesi ve kulede "SEEDER UNIT" etiketi (Control/SCP önerisi). Fazla belli ediyor, ince anlatım ilkesine aykırı.
 - **Hikâye bitince sonsuz mod** açılır: istenen zorlukta, istenen gibi normal oynama.
 - Hikâyenin metinleri (e-postalar, haberler, sonlar) ayrıca güzel yazılacak. Anlatı araştırması geldi, özeti `oyun-arastirmalari.md` bölüm 4'te (öneri, karar değil).
 
