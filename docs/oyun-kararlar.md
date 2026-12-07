@@ -86,7 +86,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 - **Çember menünün tuşları büyük** olmalı, gerilimli anda rahat basılmalı (Android'in en küçük önerisi 48 dp, oyunda daha büyük).
 - **Kullan tuşu, karma düzen (7 Ara):**
   - Basılı tut, kaydır, bırak: çember menüden seçilir. Far, fotoğraf, telsiz ve yere bırakılan tür aletleri (tuz, köpük, mum, prizma, ampul) bırakınca hemen çalışır.
-  - Yakalama aletleri seçilince önce hazırlanır, sonra Kullan tuşu o aletin tuşu olur (basılı tut, bırak, zamanlama). Hazırlanan aletin robotta nasıl göründüğü açık.
+  - Yakalama aletleri seçilince önce hazırlanır, sonra Kullan tuşu o aletin tuşu olur (basılı tut, bırak, zamanlama). Hazırlanan alet AR'da robotun **ön kancasında** görünür (7 Ara): ön görüntünün alt ortasında, ağzı öne bakar, yanında dolma göstergesi. Robotu yaratığa çevirmek nişan almaktır. Kullan tuşu o aletin adını ve tutma biçimini gösterir.
   - Hazırda alet yoksa Kullan tuşu menüyü açar.
   - Kule ve Kapı Kullan tuşuna bağlanmaz. Yanlarına gelince geçici bir tuş çıkar ("Saklan", "Portal").
   - Defter, Saha Kitabı ve duraklatma köşede tek küçük tuşta.
@@ -180,7 +180,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - **Uçtan uca görüntü gecikmesini ölç:** robotun kamerası bir kronometreye bakar, aynı kronometre telefon ekranıyla yan yana tek fotoğrafa çekilir, fark toplam gecikmedir. Robot hareket etmez. Sonuç gelince zamanlama pencereleri ayarlanır (pencere zorluğa göre daralır, kolay olmasın).
 
 ## Açık
-- Arayüz: sade yerleşimin ayrıntısı, hazırlanan yakalama aletinin robotta görünümü, linol stilinin renkleri.
+- Arayüz: sade yerleşimin ayrıntısı, linol stilinin renkleri.
 - **Tasarım denetimi raporu geldi** (özet `oyun-arastirmalari.md` bölüm 2). Konuşulacaklar:
   - Çekirdek fiil ve 20-30 sn'lik mikro döngü.
   - Belirsizlik dengesi: olasılık yalnız "ne zaman"da, yanıltma koşullu kurala bağlı mı?
