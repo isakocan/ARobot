@@ -161,6 +161,14 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 - **Defterde "uyanık" işareti yok, taktik sonuçları da otomatik not edilmez.** Oyuncu yaratığın güçlendiğini davranışından ve uyanık olayından anlar.
 - **Defter tablosu (Phasmophobia gibi):** Oyuncunun işaretlerine göre uymayan yaratıkların üstü çizilir, uyanlar yuvarlak içine alınır.
 - **Belirsizlik tur içinde, kesinlik tur sonunda.** Tur bitince rapor gerçeği açar: yaratık kimdi, hangi tepki gerçekti, hangisi yanıltmaydı. Merak boşluğu böyle kapanır (Phasmophobia'da da böyle).
+- **Tur sonu raporu ekranı (7 Ara):** Stillhouse form belgesi (daktilo yazısı, damgalar), dosya dolabında saklanır. Bölümler:
+  1. Başlık: iş numarası, ev adresi (tekrar eden adresler hikâye ipucu), tarih, operatör.
+  2. Sonuç: teşhis ve gerçek tür ("Correct" / "Incorrect" damgası), yakalama durumu (yakalandı, bırakıldı, başarısız).
+  3. Kanıt dökümü: 5 enerji tablosunda oyuncunun işaretleri ile gerçek enerjiler yan yana. Her alet denemesi: gerçek tepki, sahte tepki ya da tepki yok.
+  4. Olaylar: saldırılar, kulede saklanmalar, yaratığa özel yanıltma, Taşma sonrası uyanık olay.
+  5. Hesap: kazanç (tespit, yakalama, fotoğraf) eksi gider (portal, eşya, sigorta, enkaz), net para. TP ve seviye çubuğu.
+  6. Şirket notu: tek soğuk satır ("Performance within acceptable parameters."), tonu aşamalara göre değişir.
+- **Yanlış teşhis:** Tespit ücreti ödenmez, TP'nin bir kısmı yine verilir. Robot ölürse raporda "Unit lost" damgası ve enkaz gideri.
 - Tepkiler geldiğinde net ve doyurucu olmalı. Bu AR katmanının işi.
 
 ## Arayüz (7 Ara, ilk adım)
