@@ -26,6 +26,7 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - **Lampad:** Işığı daha ikna edici, robotu daha uzağa götürür, aynaları daha hızlı ısıtır. **Uyanık olayı, Göz Kamaştırma:** Tur içinde bir kez meşalesi parlar, Lampad'ın olduğu yöne bakan görüntü bembeyaz kamaşır. Bakış başka yöne çevrilince görüntü normale döner. Oyuncu onu görmeden kaçar ya da yaklaşır (sürüş yönü ile bakış yönünü ayırma becerisi).
 - **Dullahan:** Kulağı daha keskin, robotu daha uzaktan duyar, nal sesi daha hızlı yaklaşır. **Uyanık olayı, Kesik Baş:** Tur içinde bir kez başını bölgede yere bırakır. Baş AR'da yerde durur, etrafında bir dinleme alanı olur. Bu alanda hızlı sürülürse ya da telsiz cızırdarsa Dullahan oraya gelir. Yalnız yavaş viteste ve telsiz kapalıyken geçilebilir.
 - **Kikimora:** Daha sinsi, daha hızlı yaklaşır, başka yaratıkların seslerini daha sık ve inandırıcı taklit eder. **Uyanık olayı, Kâbus:** Tur içinde bir kez, robot bir süre kıpırdamadan beklerken sessizce üstüne çöker. Ekran kararıp bulanıklaşır, telsizden bütün yaratıkların sesleri karışık gelir, robot ağırlaşır. Kurtuluş robotu hareket ettirmek (wikide: hareket edince donar), sallanan robottan düşer. "Çekil ve izle" beklemesine baskı kurar.
+- **Wisp:** Daha hızlı kaçar, daha uzun görünmez kalır, ışığı daha soluk. **Uyanık olayı, Emiş:** Tur içinde bir kez görünmeden robota yapışır ve bataryasını emer, pil göstergesi titreyerek hızla düşer. Kurtuluş farı yakmak (wikide: fara yakalanınca kaçar). Bedeli: far da pil yer ve kaçan Wisp bir süre görünmez olur, yakalama fırsatı gider.
 
 ## Mekân adları
 - Duvardaki ArUco kâğıtları = **Sinyal Kulesi**. Robot kuleden uzaklaşınca sinyal zayıflar, görüntü parazitlenir: "en yakın kuleye git". Gerçekte bu, konum kaymasını düzeltmek için kuleyi görmek demek.
@@ -237,7 +238,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - Arayüz: sade yerleşimin ayrıntısı, linol stilinin renkleri.
 - **Tasarım denetimi raporu geldi** (özet `oyun-arastirmalari.md` bölüm 2). Konuşulacaklar:
   - Refleks/zamanlama mekanikleri gecikmeyle çatışıyor mu? Uçtan uca görüntü gecikmesi hiç ölçülmedi (eldeki: H.264 kodlama ~40 ms ayarı, WebCodecs ~1 kare tampon, Theta S iç gecikmesi bilinmiyor). Sanal olaylar telefonda üretildiği için ağ gecikmesi yaşamaz. Zamanlama penceresi kolay olmamalı (kullanıcı). Yakalama "basılı tut ve dengele" mi olsun, kullanıcı kararsız.
-- Uyanık olaylar: yaratık yaratık konuşulacak. Kule tamir biçimi. Taşmanın zamanı.
+- Uyanık olaylar: 10 yaratığın hepsi yazıldı. Açık: kule tamir biçimi, Taşmanın zamanı.
 - Para sayıları ve denge.
 - Yem yok (çıkarıldı).
 - Görsel asset istemleri (yaratıklar netleşince, tek şablonla).
