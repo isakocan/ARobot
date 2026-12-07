@@ -25,6 +25,7 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - **Changeling:** Aynı anda iki kopya gösterir, kopyalar daha uzun durur. **Uyanık olayı, Kalabalık:** Tur içinde bir kez robotun etrafında birden çok kopya belirir ve hep birlikte yaklaşır. Gerçek olan gölgesinden tanınır, o an ayna tutulursa donar.
 - **Lampad:** Işığı daha ikna edici, robotu daha uzağa götürür, aynaları daha hızlı ısıtır. **Uyanık olayı, Göz Kamaştırma:** Tur içinde bir kez meşalesi parlar, Lampad'ın olduğu yöne bakan görüntü bembeyaz kamaşır. Bakış başka yöne çevrilince görüntü normale döner. Oyuncu onu görmeden kaçar ya da yaklaşır (sürüş yönü ile bakış yönünü ayırma becerisi).
 - **Dullahan:** Kulağı daha keskin, robotu daha uzaktan duyar, nal sesi daha hızlı yaklaşır. **Uyanık olayı, Kesik Baş:** Tur içinde bir kez başını bölgede yere bırakır. Baş AR'da yerde durur, etrafında bir dinleme alanı olur. Bu alanda hızlı sürülürse ya da telsiz cızırdarsa Dullahan oraya gelir. Yalnız yavaş viteste ve telsiz kapalıyken geçilebilir.
+- **Kikimora:** Daha sinsi, daha hızlı yaklaşır, başka yaratıkların seslerini daha sık ve inandırıcı taklit eder. **Uyanık olayı, Kâbus:** Tur içinde bir kez, robot bir süre kıpırdamadan beklerken sessizce üstüne çöker. Ekran kararıp bulanıklaşır, telsizden bütün yaratıkların sesleri karışık gelir, robot ağırlaşır. Kurtuluş robotu hareket ettirmek (wikide: hareket edince donar), sallanan robottan düşer. "Çekil ve izle" beklemesine baskı kurar.
 
 ## Mekân adları
 - Duvardaki ArUco kâğıtları = **Sinyal Kulesi**. Robot kuleden uzaklaşınca sinyal zayıflar, görüntü parazitlenir: "en yakın kuleye git". Gerçekte bu, konum kaymasını düzeltmek için kuleyi görmek demek.
@@ -115,7 +116,19 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 
 ## Arayüz (7 Ara, ilk adım)
 - **Sürüş:** tek joystick (ileri-geri ve dönüş tek parmakla). Sağ el aletlere kalır.
-- **3 vites (7 Ara):** yavaş, normal, hızlı. Vites en yüksek hızı belirler. Hızlı vites oyundaki pili daha çok yer. **Hız ses demektir (genel mekanik):** robot ne kadar hızlı giderse motoru o kadar çok ses çıkarır, sese gelen yaratıklar (Gremlin, Dullahan gibi) bunu duyar. Vites tuşunun yeri ve sayılar açık.
+- **3 vites (7 Ara):** yavaş, normal, hızlı. Vites en yüksek hızı belirler. Hızlı vites oyundaki pili daha çok yer. **Hız ses demektir (genel mekanik):** robot ne kadar hızlı giderse motoru o kadar çok ses çıkarır, sese gelen yaratıklar (Gremlin, Dullahan gibi) bunu duyar. Hıza göre motor sesi telefondan da duyulur (ses perdesi hızla yükselir).
+  - **Gamepad ile:** vites yok, analog tetik hızı doğrudan belirler. Ses ve pil hıza göre aynı kuralla işler.
+  - **Vites tuşu (dokunmatik):** joystick halkasının sağ üst kenarında küçük bir düğme, dokununca sıradaki vitese geçer (yavaş → normal → hızlı → yavaş). Seçili vites hem joystick halkasındaki çentik sayısıyla (1, 2, 3) hem renk tonuyla gösterilir, her geçişte kısa titreşim. Joystick tam itilince o vitesin en yüksek hızına çıkılır.
+  - **Başlangıç sayıları (prototipte ayarlanır):**
+
+| Vites | Gerçek hız | Ses yarıçapı (oyun) | Pil tüketimi |
+|---|---|---|---|
+| Duruyor | 0 | 0 | ×0,5 |
+| Yavaş | ~0,15 m/sn | ~0,5 m | ×0,8 |
+| Normal | ~0,30 m/sn | ~1,5 m | ×1 |
+| Hızlı | ~0,45 m/sn (robotun en yükseği) | ~3 m | ×1,5 |
+
+  - Far açıkken pil tüketimine +0,3 eklenir. Başlangıç bataryası normal sürüşte ~8 dakikalık tur. Dullahan uyanıkken ses yarıçapları ×1,5 sayılır.
 - **360° görüntü iki mod:** (1) sabit öne bakan geniş pencere, kaydırarak etrafa bakılır, tek dokunuşla öne döner. (2) Telefonu çevirerek bakma (jiroskop), isteyen açar.
 - **Sade ekran:** Her şey ekrana yığılmaz. Aletler ve araçlar "Kullan" tuşuyla ortaya çıkar. Sensörlere bakmak için tıklamak gerekir.
 - **Dikiz şeridi yok.** Arkada ne olduğunu görmek için oyuncu görüntüyü kendisi çevirip bakar, bu daha heyecanlı.
