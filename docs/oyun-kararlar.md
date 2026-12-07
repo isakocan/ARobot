@@ -11,10 +11,13 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - Bundan sonra yaratıklar şirketin kontrolünde değil, kendi kendine çıkar ve **uyanık** gelir.
 - **Saha Kitabı şimdiye kadar kaydedilenleri** anlatır. Uyanık hâlleri şirket de bilmez.
 - Şirket korktuğu için **portal artık ücretsiz**.
-- **Uyanık hâl:** Wikiye büyük ölçüde uyar, eski davranışlar kalır. Ama beklenen davranışları daha düşük olasılıkla gösterir, aletlere tepki daha geç gelir. Türe göre daha hızlı, güçlü, gizli ya da saldırgan olur. Her yaratığın bir de **kendine özel uyanık olayı** vardır.
+- **Uyanık hâl = güçlendirilmiş temel hâl.** Wikideki özelliklerin hepsini korur, onlar yine güvenilir. Yalnız türe göre daha hızlı, güçlü, gizli ya da saldırgan olur. Oyuncu güçlendiğini görselden ve temadan da hisseder. Her yaratığın bir de **kendine özel uyanık olayı** vardır.
 - **Kulelere saldırı:** Kule frekansı uyanık yaratıkları rahatsız eder, kuleleri yok etmek isterler. Kule yıkılınca sinyal zayıflar, oyuncu kuleyi tamir etmeye çalışır. Tamir biçimi açık.
 - Enerjiler ve baskın enerji değişmez, teşhis aynı kalır.
 - Taşmanın hangi aşamada olacağı açık.
+
+### Uyanık hâller (yaratık yaratık)
+- **Karakoncolos:** Daha güçlü, termos açılınca robotu çok daha sert çeker. **Uyanık olayı, Zemheri:** Tur içinde bir kez bölgeye ani ayaz çöker. Ekran kenarları buz tutar, robot birkaç saniye ağırlaşıp yavaşlar, bölgedeki bütün mumlar söner ve köpükler donar (bırakılan aletler boşa gider).
 
 ## Mekân adları
 - Duvardaki ArUco kâğıtları = **Sinyal Kulesi**. Robot kuleden uzaklaşınca sinyal zayıflar, görüntü parazitlenir: "en yakın kuleye git". Gerçekte bu, konum kaymasını düzeltmek için kuleyi görmek demek.
