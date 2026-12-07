@@ -83,3 +83,55 @@ Kaynak: "Stillhouse Inc. Mobil AR Robot Oyunu İçin Arayüz Mimarisi, Özgün G
 - **Şeffaf arka plan:** Gemini şeffaf PNG vermez. Beyaz zeminde üretilir. Opak ve tüylü olanlarda BiRefNet (MIT lisanslı arka plan silici). Yarı saydam olanlarda (alev, cam, ışık) aynı sohbette zemini siyaha çevirip beyaz-siyah farkından alfa çıkarılır.
 - **Unity:** 8 px alfa taşırma, ASTC 4x4/6x6 sıkıştırma, AR sprite'larda mipmap açık. Toplam doku belleği 12-20 MB.
 - **Etik ve telif:** YÖK Üretken Yapay Zekâ Etik Rehberi (2024) gereği raporun Yöntem bölümünde kullanılan araç ve aşama beyan edilmeli. Salt istemle üretilen görseller telif koruması almaz, mağazada yayında yapay zekâ beyanı gerekir.
+
+## 4. Hikâye anlatımı ve metin yazımı (7 Aralık 2026)
+
+Kaynak: "Stillhouse Inc. İçin Ara Sahnesiz Hikâye Anlatımı ve Metin Yazımı Rehberi" (Gemini, 27 sayfa). PDF: `~/Downloads/Stillhouse Inc. Anlatı Tasarımı.pdf`. Hazır İngilizce e-posta örnekleri ve kaynak listesi PDF'te. Hepsi **öneri**.
+
+### Referanslardan teknikler
+- **Lethal Company:** Artan "kota" ile neşeli şirket dili çatışır. Öneri: 2. aşamada haftalık enerji/yakalama kotası, 3. aşamada eski bir çalışanın silinmemiş günlüğü.
+- **Papers, Please:** Mekanik anlatıyı taşır. Öneri: kule parazitini rapor eden oyuncunun maaşından "gereksiz bakım talebi" kesintisi. Ofis bülteninde her aşamada değişen tek satırlık prosedür.
+- **Return of the Obra Dinn:** Sırrı tek itirafla verme, çapraz okuma. Örn. iş kartında "Kule kurulumu: 12 Ekim", müşteri bildiriminde "İlk aktivite: 13 Ekim".
+- **Inscryption:** Ana menü etkileşimli masa. 3. aşamada ışık ve floresan uğultusu bozulur (bizim kararla uyumlu).
+- **Severance:** Kayboluşu "Voluntary Transition / Saha Dışı Kariyer Hizalaması" diye duyur. Zor görevden sonra gülünç küçük ödüller (masaya minik yapay kaktüs).
+- **Control/SCP:** E-posta 150 kelimenin altında. 1. aşamadaki kule belgesinde 2-3 ifade [REDACTED], 3. aşamada sansürsüz hâli açılır.
+- **Her Story:** Posta kutusunda basit arama/etiket, "Tower", "Op-7" aranınca gizli 2-3 arşiv yazışması.
+
+### Şüphe temposu
+- **Üç ipucu kuralı:** Her kritik çıkarım için en az üç bağımsız ipucu, üç kanalda (e-posta/rapor, iş kartı/sensör, ofis/Operatör 7).
+- İpucu türleri: önsezi (ilk anda sıradan teknik ayrıntı), sonuç (başka veriyle eşleşince çelişki), işaretçi (doğrudan gerçeğe götürür). 1. aşamada hiçbir ipucu şirketi doğrudan suçlamaz.
+- Yanıltıcı kalkan hazır: "kuleler yalnız sinyal aktarıcısı". Karmaşık sahte suçlu katmanı kurma.
+- Örnek: 1. aşamada robot kuleye çok yaklaşınca bir sensör 1 saniye sıçrar (parazit sanılır), 3. aşamada anlam kazanır. 3. aşamada robot kamerasıyla kule gövdesinde "SEEDER UNIT" etiketi okunur.
+
+### E-posta dili ve sayısı
+- Orwell'ın kurallarını tersine çevir: edilgen çatı, örtmece, içi boş jargon ("unscheduled environmental variance", "voluntary role sunsetting"). Kayıt uyumsuzluğu hem komik hem ürpertici.
+- Mobil okuma: satır 30-50 karakter, yazı en az 15 px, kontrast en az 4,5:1.
+- **Öneri bütçe:** 16 e-posta (60-120 kelime, yalnız sızıntı belgesi ~150), dağılım 5/6/3 + her son için 1 haber. Her konu satırı tek başına espri ya da ipucu taşır. Ampirik ideal sayı yok, rapor bunu belirtiyor.
+
+### Operatör 7
+- Şirketin tersine sıcak dil: küçük harf, dağınık, kahveden yakınır, yaratıklara takma ad takar. Asla "o da mı işbirlikçi?" şüphesi uyandırmaz.
+- 12 mesaj dizisi, 4'ünde 2 seçenekli kısa yanıt. "Yazıyor..." göstergesi. Kayboluş öncesi "kuleler sinyal değil, resmen yaratık çağı—" yazılıp silinir.
+- Yan masada kupa ve Post-it zamanla kaldırılır, geriye sökülmüş kablo ve "Temizlendi" kartı kalır.
+
+### İki son
+- İyi/kötü düğmesi ilk oyunda hep "iyi"ye gider (Lange 2014 anketi). Vicdanlı seçim bedel ödetmeli, iki son da savunulabilir olmalı.
+- **3 davranış bayrağı** sonu kilitlemez, final e-postasının tonunu ve son görevin gerilimini değiştirir (örn. kule parazitini raporla ya da "nominal" onayla).
+- Final eylemi: robot ana kulenin karşısına sürülür, telefonda **CALIBRATE & LOCK** (şirkette kal) ya da **PURGE & BROADCAST** (rest çek) çalıştırılır.
+- Son A gerekçesi: "sen kalmazsan yerine daha acımasızı gelir." Son B pembe zafer değil: kulesiz kalan mahallelerde başıboş uyanık yaratıklar, oyuncu bağımsız operatör olarak müdahale eder.
+- Ofis 4 evre: aydınlık → kupa gider → floresan titrer → 4A lüks yönetici masası ya da 4B karanlık ev/garaj masası ve haber ekranı.
+
+### Folklor ve kültürel saygı
+- Avantaj: yaratıkları "haşere" diye sınıflandıran zaten yozlaşmış şirket. Uyanık hâl özerkliği gösterir.
+- **Changeling yüksek risk:** Tarihte çocuk değiştirme inancı engelli/otizmli çocuklara şiddeti meşrulaştırmış. Öneri: çocuk değiştirme temasını tamamen çıkar, "liminal taklitçi" olarak çerçevele.
+- **Ifrit yüksek hassasiyet:** Oryantalist klişe (çöl, barbarlık) yok, Kur'an ayeti, dua, kutsal sembol silah/ekipman olmaz. Seküler folklor motifleri: zekâ, kaplara hapsedilme (Binbir Gece), özgür irade.
+- **Karakoncolos:** Zemheri, tüylü, şakacı-korkutucu, "Nereden geliyorsun?" sorusu, tarak motifi, Balkanlarda Kalikantzaros ile ortak kök.
+- **Kikimora:** Bataklık canavarı ya da dev örümcek değil (bunlar Witcher ve geç dönem), ocak arkasındaki ev ruhu, iplik eğirme sesi.
+- **Dullahan:** Altından çekinir, ölümün kaçınılmazlığı. İnsan omurgası kamçısı ve Crom Dubh bağı modern eklemeler.
+- Diğerleri: Kobold saygı görürse yardım eden ev/maden ruhu, Gremlin 1920'ler-2. Dünya Savaşı RAF folkloru, Barghest suyu geçemez, Lampad Hekate'nin meşaleli nemfi, Wisp yol şaşırtan bataklık ışığı.
+- **Saha Defteri iki katman önerisi:** üstte şirketin kibirli sınıflandırması ("Class-IV Thermal Nuisance"), altta 2-3. aşamada Operatör 7'nin saygılı folklor notu.
+
+### Araçlar (Unity 6, Android)
+- Android'de IL2CPP fiilen zorunlu. Hazır, MIT lisanslı oyun içi e-posta paketi yok.
+- **Öneri mimari:** e-posta, iş kartı ve yaratık kartı için ScriptableObject + string ID'li JsonUtility kaydı. Operatör 7 ve final dallanması için **Ink** (MIT), Türkçe yerelleştirme gerekirse **Yarn Spinner v3** (MIT). Arayüz için UI Toolkit + `sinanata/unity-ui-toolkit-design-system` (MIT, 48 px dokunma hedefleri).
+- Kaçın: Fungus (bakımı bitmiş), DreamOS ve Pixel Crushers Dialogue System (pahalı ve ağır).
+- İlk hafta gerçek telefonda ARM64 + IL2CPP deneme derlemesi.
