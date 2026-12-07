@@ -130,6 +130,23 @@ Kural: bir piksel yalnız yaratıktan **açıkça öndeyse** örter. Ölçüt: p
   - 555–570: küp karton kutunun dibinde, ~10 cm sınırda; doğru mu yanlış mı belli değil.
 - Küp 2'de %10'dan fazla gizlenen 45 kare, %50'yi geçmeyen kenar kırpılmaları.
 
+### 36–50 sn arası mavi küp (küp 1) kontrolü
+
+Bu aralıkta ArUco hiç görünmüyor (32–57 sn); poz yalnız VO'dan. 57. sn'de ArUco geri gelince düzeltme ~13 cm oldu. Bağımsız bir gerçek poz yok (`oda_15fps_gt.tar.gz` aynı kayıt dosyaları).
+
+| Ne zaman | Mavi küp | Sıralama + bütün |
+|---|---|---|
+| 36,5–37 sn | sağ kenarda, kolilerin dibinde; arada ~10 cm | görünür |
+| 37,3–38 sn | kolinin/kovanın arkasında | gizli |
+| 38–45 sn | kadraj dışında | — |
+| 45–46 sn | kovanın arkasında | gizli |
+
+- 40–50 sn'de görünen küp mor küp (küp 2). Robotun kendi yürüdüğü açık zeminin üstünde duruyor; görünmesi doğru.
+- `cikti/mavi_kup_36_50sn.png`: kesikli turuncu çizgi mavi küpün çizildiği yer.
+- Küp kolilerin dibindeyken aradaki fark ~10 cm; poz hatası (~13 cm) bu kadar. O anın doğru mu yanlış mı olduğu bu kayıtla ayrılamıyor.
+
+Kullanıcı görüşü (7 Ara): saklanma videosunda en sağdaki (bütün + geçiş) daha iyi görünüyor.
+
 ## Çözüm önerileri (karar değil)
 
 - **ArUco kazancı:** düşük kazanç (%4 / %1,5) bilinçli bir ayar olarak yazılabilir; şu an bir hatanın yan etkisi. Duruş kilidi görüntüden beslenebilir (`goruntu2`); komut gerekmez.
