@@ -55,6 +55,14 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - **3. aşama, Taşma:** Seviye daha da yükselince Taşma olur, yaratıklar uyanık gelir.
 - Seviye eşikleri ve TP miktarları prototipte ayarlanır.
 
+## Oryantasyon, tutorial (7 Ara)
+- İlk tespit işi adım adım bir eğitim işidir. Her adım tek şey öğretir, oyuncu yaparak öğrenir. Uzun yazı yok, kısa soğuk şirket mesajları ("Proceed to Tower M1.").
+- Adımlar: (1) Sür: joystick ve vitesle Kapı'dan ilk kuleye. (2) Bak: 360° kaydır, tek dokunuşla öne dön. (3) Sez: sensör çekmecesi, Tılsım titrer. (4) Bırak: Kullan basılı tut, menüden mum. (5) Çekil ve izle: ilk seferde tepki mutlaka gelir. (6) Oku: defterde Isı işaretlenir, kalan enerjiler oyuncuya kalır. (7) Tehlike: telsiz cızırdar, "Saklan" ile kuleye sığın. (8) Bildir ve dön: teşhis, Kapı, tur sonu raporu.
+- Oryantasyon yaratığı sabit (örn. Karakoncolos), belirsizlik düşük.
+- 2. aşamanın ilk yakalama işinde kısa eğitim: ön kanca, Kullan basılı tutma, dolma göstergesi.
+- Taşma için eğitim yok, şaşırtması amaç.
+- Atlanabilir. Gamepad ile oynayana ipuçları gamepad tuşlarıyla gösterilir.
+
 ## Çekirdek döngü (7 Ara)
 - **Çekirdek fiil: bırak ve izle.** Robotun eli yok, aleti bırakıp uzaktan izler. 360° kamerayla bir göz alette, bir göz arkada.
 - **Mikro döngü (20-30 sn):** Sez (Tılsım, telsiz, termometre) → Bırak (tür aleti) → Çekil ve izle (tepkiyi beklerken etrafı kolla) → Oku (deftere işaretle) → başa. Tehlikede döngüden çıkılır, kuleye sığınılır.
