@@ -308,7 +308,6 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - Arayüz: sade yerleşimin ayrıntısı, linol stilinin renkleri.
 - **Tasarım denetimi raporu geldi** (özet `oyun-arastirmalari.md` bölüm 2). Konuşulacaklar:
   - Refleks/zamanlama mekanikleri gecikmeyle çatışıyor mu? Uçtan uca görüntü gecikmesi hiç ölçülmedi (eldeki: H.264 kodlama ~40 ms ayarı, WebCodecs ~1 kare tampon, Theta S iç gecikmesi bilinmiyor). Sanal olaylar telefonda üretildiği için ağ gecikmesi yaşamaz. Zamanlama penceresi kolay olmamalı (kullanıcı). Yakalama "basılı tut ve dengele" mi olsun, kullanıcı kararsız.
-- Uyanık olaylar: 10 yaratığın hepsi yazıldı, kule tamiri de yazıldı.
 - Seviye eşikleri, TP miktarları, ekstra eşya listesi, kozmetik eşyaların listesi.
 - **Evdeki kurulum sonraya bırakıldı (7 Ara).** Kapı ve kuleler fiziksel kit olarak bizim tarafımızdan hazırlanacak, kitin ve kurulum akışının tasarımı ayrı bir zamanda yapılacak.
 - Para sayıları ve denge.
