@@ -34,6 +34,7 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - Her yaratık 3 enerjinin karışımı. 5 enerjiden 10 üçlü çıkar, yani **10 yaratık**. Her üçlü tek yaratığa ait.
 - Aletler tükenebilir ya da bozulabilir. Tuz sınırlıdır, mum erir, ampul patlar (patlaması da ipucudur). **Prizma bitmez**, yere konur, sonra robot farıyla ona ışık tutulur. Far pil yer.
 - Yanıltma: Mum arada boşuna titrer, oyuncu irkilir. Bu gerilim yaratır.
+- **Tür aletleri çoğunlukla bölgede tepki verir** (7 Ara). Arada bölge dışında da yanlış tepki verebilir, iş kolaylaşmasın. Oran prototipte ayarlanır.
 - Isı mantığı: Sıcak türler mumu harlatır, soğuk türler söndürür ya da mumdan kaçar. Isı türü olmayan bir yaratık da termometrede fark yaratabilir. **Yaratıklar her zaman mantıklı davranmaz:** Isı türü olduğu halde muma tepki vermeyebilir, o zaman termometreye ve diğer işaretlere bakılır.
 - **Tepkiler olasılıklı** (Phasmophobia gibi). Alet her denemede tepki vermez, tekrar tekrar denemek gerekir.
 - **Defter otomatik işaretlemez.** İpucunu gördüğünden emin olan oyuncu kendisi tıklar. Ne "var" ne "yok" kolay kesinleşmemeli. Alet tepki vermezse bu, yaratığın o an orada olmadığı anlamına da gelebilir.
@@ -135,6 +136,7 @@ Davranışlar değişkendir ve yaratıklar zamanla öğrenir, bunlar temel hâl.
 Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 
 **Aletler ve sensörler**
+- Tüm tür aletleri: arada bölge dışında yanlış tepki.
 - Mum: zamanla kendiliğinden erir ve söner (süre göstergesi). Soğuk türler söndürür, sıcaklar harlatır. Arada boşuna titrer. Ifrit'in yanında eriyip sönerse Ifrit öfkelenir.
 - Tuz: dökülen yerde iz türü yaratığa göre (kırağı, minik ayak izi, tırnak izi, isle kararma, iri pençe).
 - Köpük: yaratığa göre donup yavaş düşer, kıkırdar gibi titrer, metal tıkırtısı çıkarır.
