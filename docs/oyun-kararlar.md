@@ -92,10 +92,10 @@ Son güncelleme: 7 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
   - Duvardaki çalışan belgesi: seviye ve TP.
 - Kozmetik: ofis eşyaları (bitki, poster, kupa, ekran teması), robotun boyası ve çıkartmaları.
 - Ofis hikâyeyle değişir: Taşma'dan sonra ışıklar titrer, koridordaki masalar boşalır, e-postaların dili korkuya döner.
-- Linol stilinin robot modelinde nasıl görüneceği (kalın kontur, düz renk gölgeleme gibi) görsel aşamada konuşulacak.
+- Robot modelinin görünümü yeni sanat yönüne (gerçekçi) göre görsel aşamada konuşulacak.
 
 ## 2B mi 3B mi (7 Ara)
-- **Yaratıklar 2B çok yönlü resim:** Robota dönen düz resim, ayak altında gölge, hafif kemik animasyonu. Robotun açısına göre ön, yan, arka resmi gösterilir (simetrik yaratıkta sağ ve sol aynalanır). 4 mü 8 yön mü, test sonucu seçilir.
+- **Yaratıklar 3B** (değişiklik 7 Ara, yön testinden sonra). Önceki karar "2B çok yönlü resim"di, açı değişince sıçradığı ve perspektifi tutmadığı için bırakıldı. Model üretimi, animasyon ve mobil maliyet görsel pipeline araştırmasından sonra seçilecek. Kule, Kapı ve ofis 2B kalır.
 - **Kule ve Kapı 2B duvar panosu:** Duvardaki kâğıdın üstüne oturan düz pano ve kapı resmi, robota dönmez.
 - **Ofis katmanlı 2B** (yukarıda).
 - **Robotun ön kısmı düşük poligonlu 3B:** 360° bakışta farklı açılardan göründüğü için. Maliyeti çok küçük (asıl GPU yükü derinlik modelinde, ~22 ms).
@@ -103,7 +103,7 @@ Son güncelleme: 7 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - **Yön testi sonucu (7 Ara, `tools/yon_testi`, Barghest):** 1, 4 ve 8 yönün hepsi resim değişirken "tak tak" sıçrıyor, kötü duruyor. Kullanıcı: yön ne kadar çok olursa o kadar iyi (16, 32 yön), yaratık **3B gibi görünmeli**, alçak kameradan perspektif doğru olmalı. "Az yönlü 2B resim" yolu bu hâliyle yetmiyor. Nasıl yapılacağı (gerçek 3B model, 3B'den çok yönlü resim, başka yol) görsel pipeline araştırmasından sonra seçilecek.
 - **Yaratık boyu robot boyunda** (yaklaşık 25 cm, kesin ölçü prototipte). İlk denemede 55 cm çok büyük durdu.
 - **Her yaratığın kendine has rengi ve tasarımı** olur, hepsi aynı kalıpta olmaz.
-- **Açık:** Kullanıcı yaratıkların "daha gerçekçi, çizgi film gibi değil" görünmesini istedi. Bu, linol baskı sanat yönü kararıyla çelişebilir, konuşulacak.
+- **Sanat yönü değişti (7 Ara):** Linol baskı bırakıldı. Yaratıklar daha gerçekçi görünür, çizgi film gibi değil (kullanıcı bilerek seçti).
 - Testte yaratık konumu kayıyordu. Sebep: konum yalnız M0 işaretinden okundu, M0 görünmeyen karelerde ara değer kullanıldı. Asıl AR sabitliği 2. parçanın işi.
 
 ## Ses ve müzik (7 Ara)
@@ -228,7 +228,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
   - Kule ve Kapı Kullan tuşuna bağlanmaz. Yanlarına gelince geçici bir tuş çıkar ("Saklan", "Portal").
   - Defter, Saha Kitabı ve duraklatma köşede tek küçük tuşta.
   - Menüde hemen çalışan dilimlerle hazırlanan dilimler farklı görünür.
-- **Sanat yönü: linol baskı ve kâğıt kesim** (7 Ara). Ayrıntılar (renkler, kurumsal arayüzle uyum) açık.
+- **Sanat yönü: gerçekçi, çizgi film gibi değil** (7 Ara, linol baskı bırakıldı). Ayrıntılar (renkler, kurumsal arayüzle uyum) açık.
 - Görsel tasarımın ayrıntısı ve assetler sonraki aşama.
 
 ## Yakalama
@@ -322,7 +322,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - **Uçtan uca görüntü gecikmesini ölç:** robotun kamerası bir kronometreye bakar, aynı kronometre telefon ekranıyla yan yana tek fotoğrafa çekilir, fark toplam gecikmedir. Robot hareket etmez. Sonuç gelince zamanlama pencereleri ayarlanır (pencere zorluğa göre daralır, kolay olmasın).
 
 ## Açık
-- Arayüz: sade yerleşimin ayrıntısı, linol stilinin renkleri.
+- Arayüz: sade yerleşimin ayrıntısı, renkler.
 - Yakalama "basılı tut ve dengele" mi olsun, kullanıcı kararsız. Gecikme ölçülünce bakılacak (denetim raporu özeti `oyun-arastirmalari.md` bölüm 2).
 - Seviye eşikleri, TP miktarları, kozmetik eşyaların listesi (görsel aşamada).
 - **Evdeki kurulum sonraya bırakıldı (7 Ara).** Kapı ve kuleler fiziksel kit olarak bizim tarafımızdan hazırlanacak, kitin ve kurulum akışının tasarımı ayrı bir zamanda yapılacak.
