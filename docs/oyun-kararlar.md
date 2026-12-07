@@ -39,8 +39,9 @@ Son güncelleme: 7 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - **2. aşama (yakalama):** "Yakalanan örnekler Depo B'ye aktarılmıştır" gibi soğuk e-postalar. Raporlarda desen: yakaladıkça yeni yaratık çıkıyor. Operatör 7 bir gün gelmez, masası boşalır. Ofiste karalanmış bir kule bakım kılavuzu sayfası, karalamalar belirsiz (çizilip silinmiş bir şey, daire içine alınmış bir sayı), okuyan kendisi yorumlar.
 - **Taşma turu:** Oyuncunun gözü önünde yaşanır. Kuleler AR'da parlar, gerçek buzzer çalar, yaratıklar uyanır. Dönüşte e-postalar sakin ve kurumsal kalır, olanı küçümser ("Planlanmamış çevresel dalgalanma. Normal operasyonlara devam edin."). Portal ücretsiz, ofiste ışıklar titrer.
 - **İki son:**
-  1. **Şirkete kal:** Uyanık hâlleri bile yakalayan uzman avcı olursun. Kuleleri sen ayarlarsın, üst kademeye çıkarsın, maaşın ve odan güzelleşir.
-  2. **Rest çek:** Yaratıklara yazık olduğunu düşünürsün. Kuleleri bozarsın ya da istifa edersin. Şirkete ne olduğunu haberlerden izlersin.
+  1. **Şirkete kal:** Görevi kabul edersin. Kulelerden yaratık üretmeyi artık sen yaparsın, yaratığın oluşma anını kendi robotunla görürsün. Üst kademeye çıkarsın, maaşın ve odan güzelleşir.
+  2. **Rest çek:** Yaratıklara yazık olduğunu düşünürsün ve istifa edersin. Hikâye orada biter.
+- **Final akışı (değişiklik 7 Ara):** Son iş sıradan bir iş kartıyla gelir ("Ana kuleye rutin kalibrasyon."). Kalibrasyon uyanık yaratık sorununu çözer, Taşma biter. Şirket bundan ders çıkarmaz, üretmeye devam etmek ister ve oyuncuya yeni bir görev önerir. Seçim o noktada yapılır: kabul ya da istifa. Önceki "kuleleri bozarsın" ve "haberlerden izlersin" seçenekleri çıktı.
 - **Kota yalnız hikâyede (7 Ara):** 2. aşamada şirket haftalık kota koyar (örn. "bu hafta 3 yakalama"). Kota e-postalarda ve ofiste görünür. Tutturulursa soğuk bir tebrik, tutturulmazsa kibar bir tehdit gelir. Oyunda ceza yok, çünkü her oturum fiziksel kurulum istiyor ve oyuncu sık oynayamayabilir.
 - **Bırakıldı (7 Ara):** Kule arızasını bildirene maaştan "gereksiz bakım talebi" kesintisi (Papers, Please önerisi). Kullanıcı beğenmedi, rapora kule arızası kutusu da eklenmez.
 - **Bırakıldı (7 Ara):** Karartılmış kule belgesi ve kulede "SEEDER UNIT" etiketi (Control/SCP önerisi). Fazla belli ediyor, ince anlatım ilkesine aykırı.
