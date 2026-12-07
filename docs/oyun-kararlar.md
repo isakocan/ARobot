@@ -28,6 +28,17 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - **Kikimora:** Daha sinsi, daha hızlı yaklaşır, başka yaratıkların seslerini daha sık ve inandırıcı taklit eder. **Uyanık olayı, Kâbus:** Tur içinde bir kez, robot bir süre kıpırdamadan beklerken sessizce üstüne çöker. Ekran kararıp bulanıklaşır, telsizden bütün yaratıkların sesleri karışık gelir, robot ağırlaşır. Kurtuluş robotu hareket ettirmek (wikide: hareket edince donar), sallanan robottan düşer. "Çekil ve izle" beklemesine baskı kurar.
 - **Wisp:** Daha hızlı kaçar, daha uzun görünmez kalır, ışığı daha soluk. **Uyanık olayı, Emiş:** Tur içinde bir kez görünmeden robota yapışır ve bataryasını emer, pil göstergesi titreyerek hızla düşer. Kurtuluş farı yakmak (wikide: fara yakalanınca kaçar). Bedeli: far da pil yer ve kaçan Wisp bir süre görünmez olur, yakalama fırsatı gider.
 
+## Hikâye anlatımı ve sonlar (7 Ara)
+- **Ara sahne yok.** Hikâye oyunun içindeki şeylerden akar: e-postalar, ofisin hâli, iş kartları, tur raporları.
+- **1. aşama (tespit):** Her şey normal, hoş geldin ve performans e-postaları. Küçük tuhaflıklar: iş kartlarında aynı ev adresleri tekrar eder, yan masadaki "Operatör 7"den kısa mesajlar ("Hiç aynı eve ikinci kez gittin mi?").
+- **2. aşama (yakalama):** "Yakalanan örnekler Depo B'ye aktarılmıştır" gibi soğuk e-postalar. Raporlarda desen: yakaladıkça yeni yaratık çıkıyor. Operatör 7 bir gün gelmez, masası boşalır. Ofiste karalanmış bir kule bakım kılavuzu sayfası.
+- **Taşma turu:** Oyuncunun gözü önünde yaşanır. Kuleler AR'da parlar, gerçek buzzer çalar, yaratıklar uyanır. Dönüşte panik e-postaları, portal ücretsiz, ofiste ışıklar titrer.
+- **İki son:**
+  1. **Şirkete kal:** Uyanık hâlleri bile yakalayan uzman avcı olursun. Kuleleri sen ayarlarsın, üst kademeye çıkarsın, maaşın ve odan güzelleşir.
+  2. **Rest çek:** Yaratıklara yazık olduğunu düşünürsün. Kuleleri bozarsın ya da istifa edersin. Şirkete ne olduğunu haberlerden izlersin.
+- **Hikâye bitince sonsuz mod** açılır: istenen zorlukta, istenen gibi normal oynama.
+- Hikâyenin metinleri (e-postalar, haberler, sonlar) ayrıca güzel yazılacak, önce kısa bir Deep Research yapılacak.
+
 ## Mekân adları
 - Duvardaki ArUco kâğıtları = **Sinyal Kulesi**. Robot kuleden uzaklaşınca sinyal zayıflar, görüntü parazitlenir: "en yakın kuleye git". Gerçekte bu, konum kaymasını düzeltmek için kuleyi görmek demek.
 - Başlangıç noktası (eski M0) = **Kapı**. Diğer kulelerden büyük ve farklı görünür. Tuşa basınca portal açılır, şirkete bağlanılır.
