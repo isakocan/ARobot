@@ -76,6 +76,12 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 - **Belirsizlik tur içinde, kesinlik tur sonunda.** Tur bitince rapor gerçeği açar: yaratık kimdi, hangi tepki gerçekti, hangisi yanıltmaydı. Merak boşluğu böyle kapanır (Phasmophobia'da da böyle).
 - Tepkiler geldiğinde net ve doyurucu olmalı. Bu AR katmanının işi.
 
+## Arayüz (7 Ara, ilk adım)
+- **Sürüş:** tek joystick (ileri-geri ve dönüş tek parmakla). Sağ el aletlere kalır.
+- **360° görüntü iki mod:** (1) sabit öne bakan geniş pencere, kaydırarak etrafa bakılır, tek dokunuşla öne döner. (2) Telefonu çevirerek bakma (jiroskop), isteyen açar.
+- **Sade ekran:** Her şey ekrana yığılmaz. Aletler ve araçlar "Kullan" tuşuyla ortaya çıkar. Sensörlere bakmak için tıklamak gerekir.
+- Görsel tasarım ve assetler sonraki aşama.
+
 ## Yakalama
 - Her yaratığın 3 enerjisinden biri **baskın**. Oyuncu bunu aletlere verilen tepkinin gücünden tahmin eder, ama güçlü görünen yanıltıcı olabilir. Emin değilse tekrar dolaşıp yeniden dener.
 - **5 yakalama aleti**, her baskın enerjiye bir tane. Yanlış alet seçilirse çalışmaz ve robot ölebilir. Tuzak ya da halat yok, alet yaratığı kendisi hapseder.
@@ -161,7 +167,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - **Uçtan uca görüntü gecikmesini ölç:** robotun kamerası bir kronometreye bakar, aynı kronometre telefon ekranıyla yan yana tek fotoğrafa çekilir, fark toplam gecikmedir. Robot hareket etmez. Sonuç gelince zamanlama pencereleri ayarlanır (pencere zorluğa göre daralır, kolay olmasın).
 
 ## Açık
-- Arayüz ve kontrol: telefon ekranı, defter, alet seçimi, telsiz ve far tuşları.
+- Arayüz: dikiz şeridi kalsın mı, sade yerleşimin ayrıntısı, görsel stil (araştırma adayı).
 - **Tasarım denetimi raporu geldi** (özet `oyun-arastirmalari.md` bölüm 2). Konuşulacaklar:
   - Çekirdek fiil ve 20-30 sn'lik mikro döngü.
   - Belirsizlik dengesi: olasılık yalnız "ne zaman"da, yanıltma koşullu kurala bağlı mı?
