@@ -49,3 +49,37 @@ Tespit 100, yakalama 200 (birlikte 300) kredi. İlk portal bedava, sonrakiler 30
 
 ### Dikey dilim önerisi (ilk 4 hafta)
 1 kule ve Kapı, sürüş, 360° görüntü, yapay karanlık ve fener, örtme. 2 sensör (Tılsım, Termometre), 2 tür aleti (Mum, Sabun köpüğü), 2 yakalama aleti (Cam Fanus, Termos), 2 yaratık. Ekonomi, mağaza, öğrenen yaratık, hikâye bükümü ve kalan yaratıklar sona.
+
+---
+
+## 3. Arayüz, görsel stil ve Gemini asset şablonu (7 Aralık 2026)
+
+Kaynak: "Stillhouse Inc. Mobil AR Robot Oyunu İçin Arayüz Mimarisi, Özgün Görsel Stil ve Gemini Asset Üretim Sistemi" (Gemini, 53 sayfa). PDF: `~/Downloads/Mobil AR Robot Oyunu Tasarımı.pdf`. Tam istemler ve 9 örnek istem PDF'in sonunda (bölüm "Önerilen Sanat Yönü Özet Kartı" ve sonrası).
+
+### Arayüz
+- **Telefon = Stillhouse operatör konsolu.** Ekrandaki 2D kontroller kurgunun içindeki terminal gibi davranır, karanlık vinyet ve parazit ise üst katman. Dikiz şeridi, yön oku, arka uyarı yok (bizim kararla uyumlu).
+- **Okunabilirlik kuralları:** Canlı görüntü üstüne çıplak metin ya da ince ikon konmaz, her kalıcı öğe en az %75 opak koyu panel (#101417) üstünde durur. Metinde en az 4,5:1, ikonda 3:1 kontrast. Hiçbir durum yalnız renkle anlatılmaz (renk + şekil + kısa etiket). Sürüşte menü tek katmandan derine inmez.
+- **Sensör çekmecesi:** Sağ üstte küçük "Sensör" düğmesi, dokununca ince bir çekmece açılır. Tılsım yaklaşınca simge sessizce titreşir.
+- **Çember menü:** Sağ altta tam daire taşar ve Android kenar hareketleriyle çakışır. Öneri: "Kullan" tuşu kenardan 14-16 mm içeride, sol-yukarıya açılan 210-225° yay. 6 dilim (3 alet + Fotoğraf + Far + Telsiz), 4. alet varsa 7. 25 mm yarıçapta dilim genişliği 6'da 16,1 mm, 7'de 13,8 mm. Merkezde 11-12 mm iptal bölgesi (parmağı geri çekip bırakınca iptal). Seçili dilimin adı başparmağın altında değil, yayın üstünde yazar. Her dilim geçişinde kısa titreşim.
+- **Defter (bölünmüş tek ekran):** Sol %38'de 5 enerjinin üç durumlu işaret tablosu (boş, var, yok), sağ %62'de 2×5 yaratık ızgarası. Uymayanlar soluklaşıp üstü çizilir. Altta seçili yaratığın kısa taktik kartı. Sayfa çevirmek gerekmez.
+- **Gerçek donanım uyarıları 6 eksende ayrı:** üst orta sabit şerit, oyun sanatında yasak saf sarı/kırmızı uyarı rengi, düz Türkçe (oyun içi dil soğuk İngilizce), farklı yazı tipi (Inter/Roboto Bold), uyarı üçgeni, yalnız telefondan kuru dijital ses.
+- **Stillhouse kimliği:** Severance'taki Lumon gibi katı, mat, bürokratik kibarlık. Logo: kare ev ve üçgen çatı, ortasını bölen ince sinyal direği, çatıda üç kısa dalga çizgisi (önce huzurlu ev, sır açılınca evin kalbine saplanmış verici). Yazı tipi IBM Plex Sans (başlık, büyük harf) ve IBM Plex Mono (telemetri, tablo), ücretsiz (OFL). Renkler: panel #101417, kart #1A2024, metin #E4E8E6, ikincil metin #9BA6AC, kurumsal vurgu #7EB0A6. Sıcak renkler yalnız anomali ve enerjiye ayrılır.
+
+### Görsel stil (3 seçenek)
+1. **Gümüş-jelatin adli plaka (önerilen):** 19. yüzyıl sonu karanlık oda cam negatifleri, doğa tarihi taşbaskı gravürü ve adli kimyasal leke. Gümüş-gri monokrom (#EAE6DC, #B5B8B4, #4B545A, #121518), her assette yalnız %10-15'lik bir enerji lekesi: Ses #6BA89B, Isı #D96846, Işık #E2BE5B, Elektrik #699CE0, Madde fildişi. Orta kalın çizgi, düzenli tarama, mat gren, parlama yok. Yaratıklar Stillhouse'un 1920'ler okült arşivindeki aynı cam negatiften çıkmış gibi tek aile olur. Karanlıkta ve fenerde kontrast yüksek. Risk: çok ince tarama küçükte titreşir, renk lekesi küçük kalırsa yaratıklar tekdüze görünür.
+2. **Linol baskı ve kâğıt kesim:** Kalın oyulmuş siyah hatlar, düz renk blokları, kâğıt lifi. Uzaktan çok iyi seçilir. Risk: sıcak parşömen ve kırmızı tonlar soğuk şirket kimliğiyle çelişir, "gotik masal"a kayar, bazı renkler fener altında okunmaz.
+3. **Klinik Schlieren ve mineral floresans:** Bilimsel yanlış-renk ısı/hava taramaları. Enerji sistemine çok uyar. Risk: yapay zekâ bunu kolayca jenerik neon dumana çevirir, yumuşak kenarlar şeffaf arka planı zorlaştırır, folklor simgeleri erir.
+
+### 2D mi 3D mi
+- **Yaratıklar 2D:** Yalnız Y ekseninde dönen silindirik billboard, Unity 2D Animation ile hafif iskelet hareketi, ayak altına temas gölgesi. Görseller hafif alçak açıdan üretilir (kamera 18 cm'de). Küresel billboard 18 cm kamerada derinlikte kayar.
+- **Sinyal Kulesi ve Kapı 3D:** Etrafından dönüldüğü için düşük poligonlu statik model.
+- Görüntüden 3D araçlar bu iş için riskli: gömülü ışık, garip anatomiyi kemiklendirme zorluğu.
+
+### Gemini ile üretim
+- Model: Gemini görsel üretimi (rapor "Nano Banana Pro / Gemini 3 Pro Image" diyor, sürüm adları doğrulanmadı).
+- **İki altın stil çapası:** Önce 2 görsel üretilip onaylanır (rapor: Karakoncolos ve Leyden Şişesi), sonraki her istemde bunlar stil referansı olarak eklenir. Fazla referans dikkati dağıtır.
+- **Sabit stil bloğu** her istemde değişmeden kalır, yalnız konu, poz, enerji rengi ve kadraj boşlukları doldurulur.
+- **Aynı sohbette tek değişiklik:** Düzeltmede "her şeyi aynı bırak, yalnız şunu değiştir" denir. Stil kaymaya başlarsa yeni sohbet açılıp çapalar yeniden verilir.
+- **Şeffaf arka plan:** Gemini şeffaf PNG vermez. Beyaz zeminde üretilir. Opak ve tüylü olanlarda BiRefNet (MIT lisanslı arka plan silici). Yarı saydam olanlarda (alev, cam, ışık) aynı sohbette zemini siyaha çevirip beyaz-siyah farkından alfa çıkarılır.
+- **Unity:** 8 px alfa taşırma, ASTC 4x4/6x6 sıkıştırma, AR sprite'larda mipmap açık. Toplam doku belleği 12-20 MB.
+- **Etik ve telif:** YÖK Üretken Yapay Zekâ Etik Rehberi (2024) gereği raporun Yöntem bölümünde kullanılan araç ve aşama beyan edilmeli. Salt istemle üretilen görseller telif koruması almaz, mağazada yayında yapay zekâ beyanı gerekir.
