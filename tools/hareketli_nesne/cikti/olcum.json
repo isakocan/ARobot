@@ -524,12 +524,6 @@
     "gizli_ort": null,
     "gizli_10dan_fazla": 0
    }
-  },
-  "zemin_temas_testi": {
-   "dogru_sutun": 0,
-   "yanlis_sutun": 1342,
-   "yanlis_orani": 1.0,
-   "kare_cogu_yanlis": 36
   }
  },
  "golge": {

@@ -12,7 +12,7 @@ Sayılar: `cikti/olcum.json`, kare kare `cikti/olcum_kare.csv`. Robot hareket et
 2. **Kısa boşlukta da aynısı oluyor.** 192. karede 14 px; poz 9,5 cm ve 3,9° düzeltiliyor. 1,3 sn'lik ArUco boşluğunda ucuz VO hızlanan robotun yolunu eksik ölçüyor, ArUco gelince fark çekiliyor. Duruş kilidinin küçük adımları atması bunun yalnız ~1,5 cm'si (aşağıdaki kare eşleme testi).
 3. **Hareket ederken yavaş yüzme oluyor.** Kare başına ~1 px, 1 sn'de birikince ~4 cm (medyan). Hızlı dönüşte (4–5°/kare) karede 3–8 px.
 
-**Eşya arkasından geçişte gizlenme doğru değil.** Bu kayıtta yaratık gerçekten bir eşyanın arkasından hiç geçmedi; bu odada ve bu sürüşte yakında arkasından geçilecek boş zemin yok. Doğru gizlenme bu yüzden sınanamadı. Görülen bütün gizlenmeler yanlış: yaratık 1,2–1,4 m'de forkliftin ve arkadaki robotların önündeyken gövdesi siliniyor. MiDaS bu eşyaları 1,05–1,2 m'de görüyor; gerçekte ~2 m'deler. 10 cm'lik pay bu hatayı karşılamıyor.
+**Hattın derinlik ölçeğiyle eşya arkası gizlenme yanlış. Canlı panelin ölçeğiyle bu kayıttaki yanlışlar kayboluyor.** Yaratık 1,2–1,4 m'de arkadaki arabanın önünde yürürken hat gövdesinin alt kısmını siliyor (36 kare, 265–304). Sebep MiDaS'ın kendisi değil, ölçeğin nereden alındığı. Ayrıntısı aşağıda, "Derinlik ölçeği" bölümünde. Yaratık bu kayıtta gerçekten bir eşyanın arkasından hiç geçmedi, o yüzden doğru gizlenme hâlâ sınanmadı.
 
 ## Ölçümler
 
@@ -29,11 +29,12 @@ Kare başına kayma, piksel (medyan / p95). Ekran 640×380, 95° yatay görüş:
 - **Kayma, cm** (yaratık, ~0,7 m uzakta): kare başına medyan 0,35 cm, p95 1,2 cm. 1 sn'de biriken kayma medyan **3,8 cm**, p95 10 cm (6,7 / 23 px). Küp 1'de 1 sn'de medyan 4,1 cm. Küpler 1,3–1,7 m'de ufka yakın durduğu için onların cm değerleri şişkin çıkıyor (1 px birkaç cm ediyor); piksel karşılaştırması daha güvenilir.
 - **Titreme:** dururken ölçüm gürültüsünün altında, yani yok (iki nesnede de). Dönerken ve ilerlerken ~1 px/kare.
 - **Aynı karede eşleşik karşılaştırma:** yaratık ile küp 2'nin birlikte ölçüldüğü 138 kare var. Yaratık 1,30 px, küp 0,85 px (medyan); p95 3,5 / 4,7 px. Yön kosinüsü 0,96.
-- **Gölge:** nesneyle aynı dünya noktasına ve aynı poza bağlı; nesnenin altından ayrılmıyor, zemine göre nesneyle birlikte kayıyor. Yere basan ayakların %91'i (1321/1452) gölge elipsinin içinde, kalanlar elips kenarında. Tek tutarsızlık yanlış gizlenme karelerinde: gövde siliniyor ama gölge %99 görünür kalıyor.
-- **Gizlenme:**
+- **Gölge:** nesneyle aynı dünya noktasına ve aynı poza bağlı; nesnenin altından ayrılmıyor, zemine göre nesneyle birlikte kayıyor. Yere basan ayakların %91'i (1321/1452) gölge elipsinin içinde, kalanlar elips kenarında. Hat ölçeğindeki yanlış gizlenme karelerinde gövde siliniyor ama gölge %99 görünür kalıyor.
+- **Gizlenme (hat ölçeği):**
   - 0–1 m: 595 kare, hiç gizlenme yok.
-  - 1–2 m: 130 karenin 32'sinde gövdenin %10'dan fazlası gizli; hepsi yanlış. Zemin temas testinde 1342/1342 sütunda gizleyen eşya yaratığın arkasında. Bu testte gizleyen eşyanın en alt satırı düz zemin geometrisiyle uzaklığa çevriliyor, MiDaS ölçeği kullanılmıyor.
+  - 1–2 m: 130 karenin 32'sinde gövdenin %10'dan fazlası gizli. Görüntüde hepsinde yaratık eşyanın önünde, yani hepsi yanlış.
   - Örtme sınırı gerçek kenarlara medyan 3,5 px uzakta.
+  - Önceki sürümdeki "zemin temas testi" (1342/1342 yanlış) kaldırıldı. Test hatalıydı: eşyanın 9 cm altındaki bandında durup eşyayı ~2 kat uzakta sanıyordu. Yanlışlık sonucu görüntüden doğrulandı (`cikti/ortme_285_hat_panel.png`).
 - Yaratık: 25 cm boy, dört ayaklı, adım atarken yere basan ayak dünyada sabit (animasyondan kaynaklı ayak kayması tasarım gereği 0). Hız 0,10–0,40 m/sn arası 12 sn'lik döngüde değişiyor. 16,5 m yürüyor, dönüyor ve kıvrılıyor; MiDaS'tan çıkarılan doluluk haritasıyla eşyaların içine girmiyor. Kayıt süresinin %63'ünde kadrajda.
 
 ## Kullanılan hat
@@ -46,6 +47,13 @@ Küpün temiz oturduğu hat repo dışında, Gemini çalışma klasöründeydi (
 - 2.4'teki `y > 9 cm` dikey örtme
 
 `tools/yon_testi` konum hesabı kullanılmadı.
+
+**Sisteme dokunuldu mu?** Varsayılan çalıştırmada hayır; `hat` varyantı küp hattıyla birebir aynı. Eklenenler yalnız şunlar:
+- Ölçüm için `adim()` birkaç ara değer daha döndürüyor (VO adımı, kaynak).
+- İsteğe bağlı `kazanc_dur` parametresi var; verilmezse etkisi yok.
+- Denemeler ayrı varyant olarak duruyor (`zaman`, `goruntu`, `goruntu2`, `panel`).
+
+Zemin dokusu izleme yalnız ölçüm cetveli. Sistemin VO'su da zemini izliyor ama robotun hareketini bulmak için (BEV). Cetvel ise çizilen nesnenin zemine göre kaymasını ölçüyor ve sisteme hiçbir şey geri vermiyor.
 
 **Hatta bulunan hata (kopyada aynen korundu):** küp betikleri motor komutunu `pwm_by_kare.get(kareler.csv kare)` ile alıyor. `kareler.csv` 0–1074, `algilama.jsonl` ise Jetson sayacı 6787–7860 kullanıyor. Eşleşme hiç tutmuyor ve hat her karede "duruyor" (0, 0) görüyor. Küp doğrulaması da bu hâliyle yapılmıştı. Ölçümdeki duruyor/dönüyor/ilerliyor ayrımı için komut zamana göre doğru eşlendi.
 
@@ -64,11 +72,34 @@ Küpün temiz oturduğu hat repo dışında, Gemini çalışma klasöründeydi (
 - Küpün temiz oturmasının bir sebebi bu hata: hat hep "duruyor" sandığı için ArUco'yu hep yavaş çekiyordu.
 - Görüntüden duruş anlamak komuta ve Wi-Fi gecikmesine gerek bırakmıyor ve sonucu bozmuyor. Ama 192. kare sıçramasını da çözmüyor; o sıçrama VO'nun boşlukta eksik ölçmesinden geliyor.
 
+## Derinlik ölçeği (örtme neden yanlıştı)
+
+MiDaS metre vermez, yalnız göreli derinlik verir. Metreye çevirmek için görüntüde uzaklığı geometriyle bilinen pikseller kullanılır. Bunlar zemin pikselleridir: kamera yüksekliği ve ışın açısından uzaklıkları kesin bulunur.
+
+- **Hat (Gemini `make_vertical_occlusion`):** yalnız robota **0,24–0,84 m** uzaklıktaki zemini kullanıyor (`FLOOR_MASK`, satır 229–379). 1–3 m'deki her şey bu kısa aralıktan uzatılarak bulunuyor ve uzaklar yaklaştırılıyor.
+- **Canlı panel (`tools/canli_panel/sunucu.py`, `zemin_kalibre`):** repoda zaten var. Zemini **0,25–2,2 m** arasında örnekliyor ve görünen ArUco'yu ek çapa olarak katıyor. Bu, `olcek_panel.py`'de MiDaS'a birebir uygulandı (`VARYANT=panel`). Poz, yaratık yolu ve örtme kuralı aynı.
+
+| Gerçek uzaklık | Hat | Panel ölçeği |
+|---|---|---|
+| Zemin 1,10 m | 0,90 | 1,13 |
+| Zemin 1,41 m | 1,05 | 1,44 |
+| Zemin 1,87 m | 1,21 | 1,84 |
+| Araba, kare 285 (taban ~2,6 m) | 1,23 | 2,74 |
+| Karton kutu, kare 30 (taban 1,05 m) | 0,84 | 0,94 |
+| Saksı, kare 30 (taban 1,26 m) | 1,14 | 1,42 |
+| ArUco duvarı (IPPE 1,09 m, 93 kare) | +17 cm | **+54 cm** |
+
+- Panel ölçeğiyle yanlış gizlenme 36 kareden **0**'a iniyor. Kayma ölçümleri değişmiyor (dururken 0,15 px, dönerken 1,0 px).
+- **Kalan sorun:** büyük düz duvar panel ölçeğinde ~%50 uzak çıkıyor. ArUco çapası (ağırlık 28) bunu düzeltmeye yetmiyor. Burada sorun ölçek değil, modelin kendisi: MiDaS-V2 bu duvarı zeminle tutarsız veriyor. Böyle bir duvarın önündeki eşya, arkasındaki sanal nesneyi örtmeyebilir.
+- `docs/1-konum-harita.md`'deki "RealSense'e göre 6,3 / 10 cm" sayısı ölçeği RealSense'in kendisinden alıyor (`compare_realsense_all.py`, `align_and_score`). Robotta RealSense yok, yani o sayı sahada ulaşılabilecek en iyi durum. Sahadaki hata ölçeğin nasıl kurulduğuna bağlı.
+
 ## Çözüm önerileri (karar değil)
 
 - **ArUco kazancı:** düşük kazanç (%4 / %1,5) bilinçli bir ayar olarak yazılabilir; şu an bir hatanın yan etkisi. Duruş kilidi görüntüden beslenebilir (`goruntu2`); komut gerekmez.
 - **ArUco geri dönüşü:** uzun boşluktan sonraki %25/kare çekiş daha küçük bir orana indirilip daha uzun süreye (ör. ~1 sn) yayılabilir ya da robot dönerken uygulanabilir. Bu da kaymadır ama sıçrama gibi görünmez.
-- **Örtme:** zemindeki dik bir eşyanın uzaklığı, eşyanın görüntüde zemine değdiği satırdan geometriyle kesin bulunur. MiDaS yalnız "burası eşya mı, zemin mi" kararında kullanılıp uzaklık bu satırdan alınabilir. Gölge, gövdeyle aynı örtme kararına bağlanabilir.
+- **Örtme ölçeği:** hattın 0,24–0,84 m zemin ölçeği yerine canlı paneldeki 0,25–2,2 m + ArUco ölçeği kullanılabilir (bu kayıtta yanlış gizlenmeyi sıfırladı).
+- **Duvar sorunu için:** ArUco çapasının ağırlığı artırılabilir, ya da aynı ölçüm DAv2 Small ile tekrarlanabilir (telefonda 222 ms, MiDaS 22 ms). İkisi de denenmedi.
+- Gölge, gövdeyle aynı örtme kararına bağlanabilir.
 - **Doğru gizlenmeyi sınamak için:** arkasında boş zemin olan bir eşya gerekiyor. Kayıtta uygun an varsa yaratık oraya elle yerleştirilebilir; yoksa kısa yeni bir kayıt alınabilir.
 
 ## Çalıştırma
@@ -77,6 +108,7 @@ Küpün temiz oturduğu hat repo dışında, Gemini çalışma klasöründeydi (
 V=/Users/isakocan/.gemini/antigravity/brain/2bab201a-dc5a-42c6-ab6f-660cfeff91e9/scratch/venv/bin/python
 $V tools/hareketli_nesne/on_isle.py      # ~30 sn: poz + MiDaS ham derinlik -> cikti/on_isle.npz (git dışı); varyant: on_isle.py goruntu2
 $V tools/hareketli_nesne/olc_ve_ciz.py   # ~60 sn: video + ölçüm
+$V tools/hareketli_nesne/olcek_panel.py && VARYANT=panel VIDEO=0 $V tools/hareketli_nesne/olc_ve_ciz.py   # panel ölçeği
 ```
 
 MiDaS modeli (`midas.tflite`) aynı Gemini klasöründe; başka yerdeyse `MIDAS_TFLITE` ortam değişkeniyle verilir.

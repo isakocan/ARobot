@@ -296,30 +296,6 @@ def main():
                 ic = cv2.erode(k1.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
                 gz = gizli.astype(np.uint8)
                 sinir = ((cv2.dilate(gz, np.ones((3, 3), np.uint8)) - cv2.erode(gz, np.ones((3, 3), np.uint8))) > 0) & ic
-                # Zemin temas satırı testi: gizleyen dikey eşya pikselinden aşağı inilir, eşyanın bittiği satır
-                # eşyanın yere bastığı yerdir; uzaklığı düz zemin geometrisinden (MiDaS ölçeğinden bağımsız) bulunur.
-                # Eşya yaratığın en yakın noktasından > 5 cm uzaktaysa o sütundaki gizleme yanlış sayılır.
-                dikey = (hat.H_KAM + z_env * hat.RAYS_ROB[:, :, 1]) > hat.DIKEY_ESIK
-                d_yar = math.hypot(yol["P"][i, 0] - P[0], yol["P"][i, 1] - P[1]) - 0.17
-                dogru = yanlis = 0
-                for u in range(0, PW, 2):
-                    col = np.where(gizli[:, u])[0]
-                    if len(col) == 0:
-                        continue
-                    v = col.max() + 1
-                    while v < PH and dikey[v, u]:  # gizleyen eşyanın en alt satırına in
-                        v += 1
-                    if v >= PH - 1:
-                        continue
-                    w = hat.piksel_zemine(np.array([[u + 0.5, v + 0.5]]), *P)[0]
-                    d_eng = math.hypot(w[0] - P[0], w[1] - P[1])
-                    if d_eng <= d_yar + 0.05:
-                        dogru += 1
-                    else:
-                        yanlis += 1
-                if dogru + yanlis:
-                    sat["gizli_sutun_dogru"] = dogru
-                    sat["gizli_sutun_yanlis"] = yanlis
                 if sinir.sum() > 8:
                     kenarlar = cv2.Canny(cv2.GaussianBlur(gri, (3, 3), 0), 40, 120)
                     dt = cv2.distanceTransform((kenarlar == 0).astype(np.uint8), cv2.DIST_L2, 3)
@@ -467,11 +443,6 @@ def ozet(sat, yol, kup1):
         dil[ad_] = dict(kare=len(ss), gizli_ort=round(float(np.mean([s["yaratik_gizli"] for s in ss])), 4) if ss else None,
                         gizli_10dan_fazla=sum(1 for s in ss if s["yaratik_gizli"] > 0.10))
     o["gizlenme"]["mesafe_dilimi"] = dil
-    dg = sum(s.get("gizli_sutun_dogru", 0) for s in sat)
-    yn = sum(s.get("gizli_sutun_yanlis", 0) for s in sat)
-    o["gizlenme"]["zemin_temas_testi"] = dict(dogru_sutun=dg, yanlis_sutun=yn,
-                                             yanlis_orani=round(yn / max(dg + yn, 1), 3),
-                                             kare_cogu_yanlis=sum(1 for s in sat if s.get("gizli_sutun_yanlis", 0) > s.get("gizli_sutun_dogru", 0)))
     # aynı karede yaratık ve küp kayması (eşleşik), yön benzerliği
     es = {}
     for c in ("kup1", "kup2"):
