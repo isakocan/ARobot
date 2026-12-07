@@ -31,7 +31,7 @@ Oyuncu robotu telefondan uzaktan yöneten saha operatörü. İşler arttıkça b
 - Robot en fazla **3 eşya** taşır. Neyi alacağını iyi seç.
 - Robotun **3 vitesi** var: yavaş, normal, hızlı. Hızlı giden robot pili daha çok yer ve motoru daha çok ses çıkarır. Sese gelen yaratıklar bunu duyar.
 - Pil azalınca yenisi portaldan gelir, yani para gider.
-- Robot ölürse **enkaz** sahada kalır, şirket yenisini yollar. Otomatik sigorta para keser.
+- Robot çok hasar alırsa ya da pili biterse **bozulur**. Bozuk robotu Kapı'ya geri sür. Şirket gerisini halleder, robot sigortasını da kendisi keser. Robot her bozulduğunda sigorta biraz pahalanır.
 - Fotoğraf çekmek **ekstra para** getirir.
 - Sayılar (ücret, sigorta, ödül) **açık**, prototipte dengelenecek.
 
@@ -44,7 +44,7 @@ Tek kontrat. Her iş tecrübe puanı (TP) kazandırır, TP biriktikçe seviye at
 1. **Tespit:** Yeni operatörler yalnız tespit yapar. Tür aletleriyle yaratığın 3 enerjisini bul, defterde işaretle, türü bildir ve Kapı'ya dön. Yakalamaya başka bir ekip gelir.
 2. **Yakalama:** Seviyen yükselince yakalama işleri de gelir. Türü bul, baskın enerjiyi tahmin et, doğru yakalama aletini getir ve yakala. İstersen yakalamadan dönebilirsin, ama yalnız tespit parasını alırsın.
 
-Temel ekipmanı şirket verir. Paranla portal, sigorta, ekstra eşya ve kozmetik (robotun görünümü, ofis odan) alırsın.
+Temel ekipmanı şirket verir. Paranla portal, ekstra eşya ve kozmetik (robotun görünümü, ofis odan) alırsın.
 
 ---
 

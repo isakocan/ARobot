@@ -47,11 +47,14 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - Her portal açılışı **sabit ücret**. Bir portalda alet değişimi, pil ve teslim birlikte yapılabilir.
 - Pil azalınca yeni pil portaldan istenir, yani yine para gider.
 - **Teşhis bildirmek ücretsiz**, kule üzerinden sinyalle gider. Portal yalnız fiziksel işler içindir: eşya, pil, teslim.
-- Robot sahada ölürse enkaz olarak kalır, şirket yenisini yollar. Otomatik sigorta var ama para keser. (Öneri: enkazdaki eşyalar geri alınabilir. Enkaz modeli = robotumuzun LiDAR 3B taraması.)
+- **Hasar ve ölüm (7 Ara):** Robot vuruş aldıkça hasar birikir, yavaşlar, kamerası karıncalanır. Hasar dolunca ya da batarya bitince robot bozulur, tur biter.
+- **Bozulunca:** Ekranda "robot bozuldu, Kapı'ya sür" yazar. Oyuncu bozuk robotu kendisi Kapı'ya sürer (yavaş, görüntü bozuk, sensörler kapalı, yaratık saldırmaz), sonra tur sonu raporu gelir. Kapı'ya yapay bir yol çizilmesi istenir: Kapı yönünü gösteren ok kolay (kule koordinatları biliniyor), duvarları dolaşan yol harita ister, zor olursa yapılmaz.
+- **Enkaz yok.** Şirket arka planda halleder, eşyalar geri alınmaz, aynı işi yeniden deneme de yok.
+- **Sigorta otomatik:** Şirket kendisi keser, gün sonu hesabında "otomatik robot sigortası" kalemi olarak düşer. Robot her bozulduğunda prim biraz artar.
 - **3 slot.** Robot en fazla 3 eşya taşır (7 Ara, 4. eşya seçeneği kaldırıldı).
 - **Para ne işe yarar (7 Ara):** Temel ekipmanı şirket verir. Para şunlara harcanır:
   - **Portal** (Taşma'dan sonra ücretsiz).
-  - **Sigorta.**
+  - **Sigorta** (otomatik kesilir, bkz. Hasar ve ölüm).
   - **Ekstra eşyalar:** yedek ve fazladan eşya, batarya yükseltmesi gibi. Liste açık.
   - **Kozmetik:** robotun görünümü (oyundaki 3B robot modeli), şirketteki ofis odamız ve robotu sürdüğümüz bilgisayar.
 - **Tur süresini oyundaki robot bataryası belirler** (7 Ara). Batarya bitmeden robot Kapı'ya döndürülmeli. İş bitmese bile oyuncu, robotu kaybedip daha büyük ceza ödememek için dönmeye çalışır. Para kazandıkça batarya yükseltilir, süre uzar, artan zorluğa uyum sağlanır.
@@ -72,7 +75,7 @@ Son güncelleme: 6 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
   - Masadaki kitap: Saha Kitabı.
   - Dosya dolabı: eski tur raporları.
   - Posta kutusu: şirket e-postaları, hikâye buradan akar.
-  - Tedarik kataloğu: ekstra eşya, sigorta, batarya yükseltmesi, kozmetik.
+  - Tedarik kataloğu: ekstra eşya, batarya yükseltmesi, kozmetik.
   - Robot standı: robotun 3B modeli, görünümü buradan değişir.
   - Duvardaki çalışan belgesi: seviye ve TP.
 - Kozmetik: ofis eşyaları (bitki, poster, kupa, ekran teması), robotun boyası ve çıkartmaları.
@@ -166,9 +169,9 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
   2. Sonuç: teşhis ve gerçek tür ("Correct" / "Incorrect" damgası), yakalama durumu (yakalandı, bırakıldı, başarısız).
   3. Kanıt dökümü: 5 enerji tablosunda oyuncunun işaretleri ile gerçek enerjiler yan yana. Her alet denemesi: gerçek tepki, sahte tepki ya da tepki yok.
   4. Olaylar: saldırılar, kulede saklanmalar, yaratığa özel yanıltma, Taşma sonrası uyanık olay.
-  5. Hesap: kazanç (tespit, yakalama, fotoğraf) eksi gider (portal, eşya, sigorta, enkaz), net para. TP ve seviye çubuğu.
+  5. Hesap: kazanç (tespit, yakalama, fotoğraf) eksi gider (portal, eşya, otomatik robot sigortası), net para. TP ve seviye çubuğu.
   6. Şirket notu: tek soğuk satır ("Performance within acceptable parameters."), tonu aşamalara göre değişir.
-- **Yanlış teşhis:** Tespit ücreti ödenmez, TP'nin bir kısmı yine verilir. Robot ölürse raporda "Unit lost" damgası ve enkaz gideri.
+- **Yanlış teşhis:** Tespit ücreti ödenmez, TP'nin bir kısmı yine verilir. Robot bozulursa raporda "Unit lost" damgası, sigorta primi artışı görünür.
 - Tepkiler geldiğinde net ve doyurucu olmalı. Bu AR katmanının işi.
 
 ## Arayüz (7 Ara, ilk adım)
