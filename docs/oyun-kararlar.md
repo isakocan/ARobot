@@ -41,6 +41,7 @@ Son güncelleme: 7 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
   1. **Şirkete kal:** Uyanık hâlleri bile yakalayan uzman avcı olursun. Kuleleri sen ayarlarsın, üst kademeye çıkarsın, maaşın ve odan güzelleşir.
   2. **Rest çek:** Yaratıklara yazık olduğunu düşünürsün. Kuleleri bozarsın ya da istifa edersin. Şirkete ne olduğunu haberlerden izlersin.
 - **Kota yalnız hikâyede (7 Ara):** 2. aşamada şirket haftalık kota koyar (örn. "bu hafta 3 yakalama"). Kota e-postalarda ve ofiste görünür. Tutturulursa soğuk bir tebrik, tutturulmazsa kibar bir tehdit gelir. Oyunda ceza yok, çünkü her oturum fiziksel kurulum istiyor ve oyuncu sık oynayamayabilir.
+- **Bırakıldı (7 Ara):** Kule arızasını bildirene maaştan "gereksiz bakım talebi" kesintisi (Papers, Please önerisi). Kullanıcı beğenmedi, rapora kule arızası kutusu da eklenmez.
 - **Hikâye bitince sonsuz mod** açılır: istenen zorlukta, istenen gibi normal oynama.
 - Hikâyenin metinleri (e-postalar, haberler, sonlar) ayrıca güzel yazılacak. Anlatı araştırması geldi, özeti `oyun-arastirmalari.md` bölüm 4'te (öneri, karar değil).
 
