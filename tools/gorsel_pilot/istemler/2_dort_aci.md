@@ -1,12 +1,14 @@
 # Adım 2: F (gölge kütlesi, kemik maske) 4 açı
 
-F'nin üretildiği sohbette, sırayla 4 ayrı mesaj. İlki uzun, sonrakiler kısa.
+Yeni temiz sohbet, sırayla 4 ayrı mesaj. İlk mesaja F'nin gri fonlu resmi eklenir, sonrakiler tek satır.
 Hedef: resimden 3B için temiz referans. Duman, karanlık ve parıltı Unity'de eklenecek, burada yok.
 
-## 1. Ön
+## 1. Ön (F'nin gri fonlu resmini ekle)
 
 ```
-Now I need a turnaround for the 3D modeler. Use design F exactly as in the grey-background image (not the in-game scene): same mask, silhouette, proportions, colours, and the same neutral standing pose with all four legs apart and the mouth closed. The flame-like tufts stay solid shapes, not smoke.
+The attached image is a finished creature design for a dark-fantasy video game: the Barghest, a spectral hound. An almost featureless matte black body, massive hunched shoulders, a ragged mane of solid flame-like tufts sweeping backward, long thin legs with oversized clawed paws, a long ragged tail, and a cracked, weathered bone-white dog-skull mask over the face with ember-orange glowing eye holes.
+
+I need a turnaround of this exact creature for a 3D modeler. Keep everything identical to the attached image: same mask, silhouette, proportions, colours, and a neutral standing pose with all four legs apart and the mouth closed. The flame-like tufts stay solid shapes, not smoke.
 
 Rules for every view from now on: plain flat mid-grey background (#808080), no floor, no shadow, soft even light from all sides, no glow on the background, no smoke or particles, fully opaque crisp silhouette, whole body centered with a margin. Camera at the creature's shoulder height with a long lens, almost orthographic, no perspective distortion. Square image.
 
