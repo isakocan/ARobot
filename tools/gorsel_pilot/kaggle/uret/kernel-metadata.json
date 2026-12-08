@@ -1,0 +1,14 @@
+{
+  "id": "sakoan/arobot-trellis-uret",
+  "title": "arobot-trellis-uret",
+  "code_file": "uret.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_internet": "true",
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": ["sakoan/arobot-trellis-derle", "sakoan/arobot-trellis-agirlik"]
+}
