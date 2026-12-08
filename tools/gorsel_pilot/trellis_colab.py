@@ -3,9 +3,10 @@
 Colab tarafı: https://colab.research.google.com/github/soundling/TRELLIS.2-Colab/blob/main/trellis2_l4_ngrok_api.ipynb
 (L4 seç, Secrets: NGROK_AUTHTOKEN, HF_TOKEN, TRELLIS_API_KEY; bölüm 1-7 sırayla).
 
-Mac tarafı, ortam değişkenleri: TRELLIS_URL (Colab'ın yazdığı adres), TRELLIS_API_KEY.
-Kullanım: .venv/bin/python trellis_colab.py resimler/alfa/sag.png [512|1024_cascade] [tohum]
-Çıktı: modeller/trellis_<resim>_<pipeline>_<tohum>.glb
+Mac tarafı: API anahtarı ~/.config/trellis_api_key dosyasında (Colab'daki TRELLIS_API_KEY ile aynı),
+Colab'ın yazdığı adres ~/.config/trellis_url dosyasında (ya da TRELLIS_URL / TRELLIS_API_KEY ortam değişkenleri).
+Kullanım: .venv/bin/python trellis_colab.py resimler/alfa/capraz_on.png [512|1024_cascade] [tohum]
+Çıktı: modeller/<yaratik>_<resim>_<pipeline>_<tohum>.glb
 """
 import os
 import sys
@@ -14,8 +15,18 @@ import time
 import requests
 
 KOK = os.path.dirname(os.path.abspath(__file__))
-URL = os.environ["TRELLIS_URL"].rstrip("/")
-BASLIK = {"Authorization": "Bearer " + os.environ["TRELLIS_API_KEY"], "ngrok-skip-browser-warning": "1"}
+
+
+def oku(ad, dosya):
+    if os.environ.get(ad):
+        return os.environ[ad].strip()
+    with open(os.path.expanduser(dosya)) as f:
+        return f.read().strip()
+
+
+URL = oku("TRELLIS_URL", "~/.config/trellis_url").rstrip("/")
+BASLIK = {"Authorization": "Bearer " + oku("TRELLIS_API_KEY", "~/.config/trellis_api_key"),
+          "ngrok-skip-browser-warning": "1"}
 
 
 def main():
@@ -27,21 +38,23 @@ def main():
             "pipeline": pipeline, "seed": tohum, "face_count": 30000, "texture_size": 2048,
             "remove_background": "false", "remesh": "true"}, timeout=120)
     r.raise_for_status()
-    is_id = r.json().get("id") or r.json().get("job_id")
+    is_id = r.json()["id"]
     print("iş:", is_id)
     t = time.time()
     while True:
         d = requests.get(f"{URL}/jobs/{is_id}", headers=BASLIK, timeout=60).json()
         durum = d.get("status")
         print(f"\r{time.time() - t:5.0f} s  {durum}  {d.get('stage', '')}      ", end="", flush=True)
-        if durum in ("completed", "succeeded", "done", "failed", "error"):
+        if durum in ("succeeded", "failed"):
             break
         time.sleep(10)
     print()
-    if durum in ("failed", "error"):
+    if durum == "failed":
         sys.exit(f"başarısız: {d}")
     os.makedirs(os.path.join(KOK, "modeller"), exist_ok=True)
-    hedef = os.path.join(KOK, "modeller", f"trellis_{os.path.splitext(os.path.basename(resim))[0]}_{pipeline}_{tohum}.glb")
+    yol = os.path.abspath(resim).split(os.sep)
+    yaratik = yol[-3] if yol[-3] != "resimler" else "barghest"
+    hedef = os.path.join(KOK, "modeller", f"{yaratik}_{os.path.splitext(yol[-1])[0]}_{pipeline}_{tohum}.glb")
     g = requests.get(f"{URL}/jobs/{is_id}/model.glb", headers=BASLIK, timeout=300)
     g.raise_for_status()
     open(hedef, "wb").write(g.content)
