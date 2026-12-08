@@ -12,14 +12,12 @@ Yaratık görsellerinden oyuna 3B yaratık hattı. Karar ve araştırma: `docs/o
 ## Araçlar
 - `sayfa_bol.py <yaratik> [parça adları]`: tek resimdeki açıları böler, BiRefNet ile arka planı siler.
 - `arka_plan_sil.py [yaratik]`: ayrı ayrı gelen resimlerin arka planını siler.
-- `trellis_colab.py`: Colab'da çalışan TRELLIS.2 API'sine (soundling/TRELLIS.2-Colab + ngrok) iş gönderir.
-- `uc_boyut.py`: HF Spaces istemcisi. Ücretsiz hesapta GPU süre sınırına takılıyor, kullanılmıyor.
+- `trellis_colab.ipynb`: Colab'da "Run all" ile çalışır. trellis.cpp (pwilkin, MIT, TRELLIS.2'nin C++ sürümü, izinsiz DINOv3 kopyası kullanır) + `ilintar/trellis2-gguf` q8 ağırlıkları. Her yaratık için tek resim (3/4) ve 4 açılı (ön/sağ/arka/sol) model, `--faces 4000 --atlas 1024`, sonuç `modeller.zip` olarak iner. Anahtar gerekmez. Açmak: `https://colab.research.google.com/github/isakocan/ARobot/blob/feat/derinlik-xfeat-mimari/tools/gorsel_pilot/trellis_colab.ipynb`
 
 ## 3B üretim
 - İlk deneme tek resimle (3/4 ön, `capraz_on`). Diğer açılar model arkası bozuk çıkarsa çok açılı üretim ve kontrol için.
-- HF ücretsiz Space'ler süre sınırında takıldı. Seçenekler: TRELLIS.2 Colab L4 (24 GB ister, kullanıcının Colab AI Pro hesap birimi var), Pixal3D düşük VRAM modu T4'te (~10-12 GB, denenmedi).
-- `colab-mcp` bağlanamadı, bırakıldı. Not defterini kullanıcı çalıştırır.
-- TRELLIS.2 için HF'de DINOv3 ViT-L erişim koşulu kabul edilmeli, Colab'da `HF_TOKEN` gerekir.
+- Denenip bırakılanlar: HF ücretsiz Space'ler (GPU süre sınırı), `colab-mcp` (bağlanamadı), soundling/TRELLIS.2-Colab (Meta'nın DINOv3 onayını bekliyor, 9 Ara'da başvuruldu), Mac'te yerel çalıştırma (kullanıcı MacBook Air'i yormak istemiyor).
+- trellis.cpp çok açılı girdiyi de destekliyor (`--view yol:açı`, 90 = nesnenin sağ yanı), 5 açılı resimler bu yüzden işe yarıyor.
 
 ## Sırada
 Barghest 3B denemesi → Blender (Mac'te kurulu değil) ile ≤4.500 üçgen + doku pişirme → iskelet (insansı Mixamo, dört ayaklı Mesh2Motion) + bekle/yürü/kovala/ısır → `oda_15fps` kaydı üstünde gösterim (`tools/yon_testi/yerlestir.py`).
