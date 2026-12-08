@@ -11,10 +11,12 @@
 - **Pil:** 4S LiPo 14,8 V 5200 mAh — **15,0 V altına inilmez.**
 - **Telefon:** Samsung S21+ (**Exynos 2100**, Mali-G78 GPU + 26 TOPS NPU; Android, Unity 6.3 LTS URP). iOS/Mac derleme desteği var. Tek çipe (ör. Qualcomm QNN) kilitlenmez; çoğu telefonda hızlı çalışacak çapraz platform motorlar (Vulkan/NCNN, LiteRT, ONNX Runtime, Unity Inference Engine) tercih edilir.
 
-## Mimari (deneniyor, ayrıntı `docs/1-konum-harita.md`)
+## Mimari (karar 5 Ara 2026, ayrıntı `docs/1-konum-harita.md`)
 - **ROS kullanılmıyor.**
-- **Jetson Nano 5W (Hafif):** 15 FPS H.264 (~4 Mbit, 2.4 GHz Wi-Fi dostu) + 3 aşamalı bulanıklık kapısı + sıkıştırılmamış ham görüntüde ArUco (18×18 cm) + motor kontrol.
-- **Telefon — S21+ & Genel Mobil (Ağır AI + AR):** Depth Anything V2 Small (`252×252`, Apache-2.0) + DINOv2-GeM ücretsiz döngü kapatma + `4×256×256` Küp Harita XFeat (Apache-2.0) + 2-Nokta Düzlemsel RANSAC + 3-DoF PnP + SE(2) Poz Grafı + Dinamik Gövde/Anten Maskesi + Canlı AR Occlusion + 2D Log-Odds Harita & Frontier.
+- **Jetson Nano 5W (hafif):** yalnız 15 fps H.264 video (`1280×720`, ~4 Mbit) + UDP motor kontrolü.
+- **Telefon (S21+):** ArUco tespiti (C++ OpenCV, 15 fps, 18×18 cm işaretler) + ucuz CPU odometri (yalnız ArUco boşluğunda) + poz birleştirici + ön yüz derinlik **`MiDaS-V2` FP16 `256×256`** (Mali-G78 GPU ~24 ms, eşya arkası örtme ve fener için) + Unity 6.3 URP.
+- **Bırakıldı:** XFeat, DINOv2 yer tanıma, SLAM/poz grafı, kayıtlı 2B harita, bulanıklık kapısı, Jetson'da ArUco. Depth Anything V2 Small S21+ GPU'sunda açılmıyor (CPU 158–222 ms).
+- **Varsayım:** Robot oyunda ArUco işaretlerini büyük oranda görür (işaretsiz uzun bölüm istisna).
 - **Oyun (Adım 3):** Sıfırdan tasarlanacak (eski `docs/oyun-kurgusu.md` geçersiz).
 
 ## Kurallar
