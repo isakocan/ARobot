@@ -43,3 +43,29 @@ Gözlemler:
 - Geri dönüşte iki sıralama kuralı da yaratığı fazla gösteriyor (%31–36, gerçek %12).
 
 Öneri (karar değil): bütün kipi yalnız gövdenin neredeyse tamamı gizliyken (ör. %90 üstü) devreye girsin, aradaki durumlarda piksel kipi kullanılsın. Bu, kuyruğun görünmesini korurken açık zemindeki anlık gizlemeleri de bastırabilir. Denenmedi.
+
+## Yol 1 denemesi (2026-12-08)
+Araştırma raporunun Yol 1'i (`docs/ortme-arastirmasi.md`) MiDaS ile denendi, kod `yol1.py`:
+1. MiDaS çıktısı 5×5, parlaklık kılavuzlu ve derinlik kapılı JBU ile görüntü kenarlarına oturtulur.
+2. Sıralama kuralının cetveli ve payıyla (%10) yumuşak örtme olasılığı hesaplanır.
+3. Önceki karenin olasılığı kamera pozuyla bu kareye taşınır, EMA (α = 0,35) ile harmanlanır.
+4. Çift eşikli histerezis: örtülmek için 0,60 üstü, görünmek için 0,40 altı.
+
+Telefonda bu adımların shader maliyeti ~1,7 ms (`tools/telefon_olcum/SONUC.md`).
+
+Dön-bak senaryosunda yaratığın görünen kısmı ve yersiz titreme (gerçekte değişmeyen pikselde kuralın görünür/gizli durumunu değiştirmesi):
+
+| Aşama | Gerçek | Piksel | Bütün | Yol 1 | Titreme: piksel | bütün | Yol 1 |
+|---|---|---|---|---|---|---|---|
+| 1. bakış | %61 | %47 | %59 | %44 | %12,7 | %1,1 | %4,6 |
+| Yandan bakış | %4 | %3 | %0 | %3 | %0,4 | %0,0 | %0,2 |
+| Geri dönüş | %12 | %36 | %31 | %36 | %3,5 | %6,0 | %3,5 |
+| 2. bakış | %18 | %11 | %0 | %10 | %0,8 | %0,0 | %0,1 |
+| Toplam titreme | | | | | %4,9 | %1,0 | %2,0 |
+
+Poz gürültüsüyle Yol 1'in toplam titremesi: 0,5 cm ve 0,2° ile %3,0, 1 cm ve 0,5° ile %3,4. Poz birleştirici dururken pozu kilitlediği için duran bakışlarda gerçek durum gürültüsüze yakın.
+
+Gözlemler:
+- Yol 1, bütün kipinin kararlılığına yaklaşıyor (%2,0 ve %1,0) ama kuyruğu silmiyor (2. bakışta %10 görünür, bütün kipinde %0).
+- Doğruluk piksel kuralıyla aynı düzeyde. Geri dönüşte üç sıralama kuralı da yaratığı fazla gösteriyor (%36, gerçek %12). Bu MiDaS ve cetvelin sınırı, zamanda süzme bunu düzeltmiyor.
+- İlk denemede iki hata çıktı ve düzeltildi. (a) Derinliğe dayalı "yeni açılan alan" testi (%15) uzak bölgede MiDaS'ın kareden kareye oynaması yüzünden geçmişi her karede siliyordu. Parlaklık testi ve gevşek derinlik eşiği (%40) ile çözüldü. (b) Önceki karede o noktada sanal nesne yoksa geçmiş olasılık 0 taşınıyordu, yeni beliren yaratık pikselleri 3 kare görünür kalıyordu. Bu noktalarda geçmiş kullanılmıyor.

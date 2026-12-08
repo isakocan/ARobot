@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.join(KOK, "tools", "hareketli_nesne"))
 import hat  # noqa: E402
 import yaratik as Y  # noqa: E402
 import ortme_sirali as O  # noqa: E402
+import yol1  # noqa: E402
 
 SENARYO = sys.argv[1] if len(sys.argv) > 1 else "ilk"
 CIKTI = os.path.join(BURASI, "cikti", SENARYO)
@@ -36,7 +37,7 @@ PW, PH = hat.PW, hat.PH
 PAY = 0.10
 ESIK = 0.10  # kare sayımı: nesne piksellerinin %10'undan fazlası yanlışsa
 NESNE = {1: "Yaratık", 2: "Küp 1 (sandık önünde)", 3: "Küp 2 (açık alanda)"}
-KURALLAR = ["Hat kuralı", "Sıralama, piksel", "Sıralama, bütün"]
+KURALLAR = ["Hat kuralı", "Sıralama, piksel", "Sıralama, bütün", "Yol 1"]
 BANTLAR = [("0-1", 0.25, 1.0), ("1-2", 1.0, 2.0), ("2-3", 2.0, 3.0)]
 
 
@@ -83,6 +84,9 @@ def main():
     rs = np.random.default_rng(0)
     prev_ab = None
     butun = {k: O.Butun() for k in NESNE}
+    y1 = yol1.Yol1(poz_gurultu=(float(os.environ.get("POZ_CM", 0)) / 100, float(os.environ.get("POZ_DER", 0))))
+    onceki_vis, onceki_vk = None, None
+    titreme = {r: [] for r in ["Gerçek"] + KURALLAR}
     sayac = {k: {"cizilen_kare": 0, "gercek_gizli_kare": 0, "kurallar": {r: dict(yanlis_gizli_kare=0, kacan_kare=0, _yg=[], _kc=[]) for r in KURALLAR}} for k in NESNE}
     derin = {}
     seri = []
@@ -103,7 +107,8 @@ def main():
         _, prev_ab = hat.midas_metrik(ham, prev_ab)
         z_hat = hat.derinlik(ham, prev_ab)
         p_full = cv2.resize(ham, (PW, PH), interpolation=cv2.INTER_LINEAR)
-        z_dog = O.esdeger_dogru(p_full, O.cetvel_dogru(p_full))
+        ab = O.cetvel_dogru(p_full)
+        z_dog = O.esdeger_dogru(p_full, ab)
 
         # MiDaS derinlik hatası, yüzey türü ve uzaklık bandına göre (seyrek örnek)
         if i % 3 == 0:
@@ -121,7 +126,9 @@ def main():
 
         gercek_gizli = sz < vz - 0.005
         vis = {"Gerçek": np.where(gercek_gizli, 0.0, 1.0).astype(np.float32),
-               "Hat kuralı": Y.gorunurluk(z_hat, vz), "Sıralama, piksel": O.gor_sirali(z_dog, vz, PAY)}
+               "Hat kuralı": Y.gorunurluk(z_hat, vz), "Sıralama, piksel": O.gor_sirali(z_dog, vz, PAY),
+               "Yol 1": y1.adim(cv2.cvtColor(front, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0, p_full, ab, vz,
+                                meta["pozlar"][i]["robot"])}
         vis_butun = np.ones((PH, PW), np.float32)
         kare_kayit = {"kare": i}
         for kim, ad in NESNE.items():
@@ -138,7 +145,7 @@ def main():
             gfrac = float(gg.mean())
             c["gercek_gizli_kare"] += int(gfrac > 0.5)
             tahmin = {"Hat kuralı": vis["Hat kuralı"][m] < 0.5, "Sıralama, piksel": vis["Sıralama, piksel"][m] < 0.5,
-                      "Sıralama, bütün": np.full(n, alfa < 0.5)}
+                      "Sıralama, bütün": np.full(n, alfa < 0.5), "Yol 1": vis["Yol 1"][m] < 0.5}
             kare_kayit[ad] = {"gercek": round(gfrac, 3)}
             for r, t in tahmin.items():
                 yg = float((t & ~gg).mean())
@@ -151,14 +158,28 @@ def main():
                 kare_kayit[ad][r] = round(float(t.mean()), 3)
         seri.append(kare_kayit)
         vis["Sıralama, bütün"] = vis_butun
+        # titreme: yaratığın iki karede de çizilen piksellerinde görünür/gizli değişimi
+        ym = vk == 1
+        if onceki_vk is not None:
+            ortak = ym & (onceki_vk == 1)
+            if ortak.sum() > 40:
+                # yersiz titreme: gerçekte durumu değişmeyen pikselde kuralın durumu değişiyor mu
+                gd = ((vis["Gerçek"] < 0.5) != (onceki_vis["Gerçek"] < 0.5))[ortak]
+                kare_tit = {}
+                for r in titreme:
+                    d = ((vis[r] < 0.5) != (onceki_vis[r] < 0.5))[ortak]
+                    kare_tit[r] = float(d.mean()) if r == "Gerçek" else float((d & ~gd).mean())
+                    titreme[r].append(kare_tit[r])
+                kare_kayit["titreme"] = kare_tit
+        onceki_vis, onceki_vk = {r: vis[r].copy() for r in titreme}, vk.copy()
 
         # video: üst sıra gerçek örtme + iki derinlik haritası, alt sıra üç kural
         paneller = [("Gerçek örtme (z-tampon)", bindir(front.astype(np.float32), vr, vis["Gerçek"])),
                     ("MiDaS derinliği (cetvelle metre)", renkli_derinlik(z_dog, vk > 0)),
                     ("Gerçek derinlik", renkli_derinlik(sz, vk > 0)),
-                    ("Hat kuralı", bindir(front.astype(np.float32), vr, vis["Hat kuralı"])),
                     ("Sıralama, piksel (%10 pay)", bindir(front.astype(np.float32), vr, vis["Sıralama, piksel"])),
-                    ("Sıralama, bütün + geçiş", bindir(front.astype(np.float32), vr, vis["Sıralama, bütün"]))]
+                    ("Sıralama, bütün + geçiş", bindir(front.astype(np.float32), vr, vis["Sıralama, bütün"])),
+                    ("Yol 1: JBU + taşınan EMA + histerezis", bindir(front.astype(np.float32), vr, vis["Yol 1"]))]
         tuval = np.full((OH, OW, 3), (24, 22, 21), np.uint8)
         for k, (_, img) in enumerate(paneller):
             x, y = 8 + (k % 3) * (pw + 8), 44 + (k // 3) * (ph + 8)
@@ -201,8 +222,13 @@ def main():
             v = [s_[ad] for s_ in kk if ad in s_]
             if v:
                 oz[ad] = {r: round(float(np.mean([x[r] for x in v])), 2) for r in ["gercek"] + KURALLAR} | {"kare": len(v)}
+        tt = [s_["titreme"] for s_ in kk if "titreme" in s_]
+        if tt:
+            oz["titreme"] = {r: round(float(np.mean([x[r] for x in tt])), 4) for r in tt[0]}
         asama_ozet[a["ad"]] = oz
-    sonuc = dict(ortme=ortme, derinlik=derinlik, asama_ozet=asama_ozet, pay=PAY, N=N, seri=seri,
+    titreme_ozet = {r: round(float(np.mean(v)), 4) if v else None for r, v in titreme.items()}
+    print("titreme", titreme_ozet, flush=True)
+    sonuc = dict(ortme=ortme, derinlik=derinlik, asama_ozet=asama_ozet, titreme=titreme_ozet, pay=PAY, N=N, seri=seri,
                  not_="Gerçek: z-tampon. Kare sayımı: nesne piksellerinin %10'undan fazlası yanlış olan kareler.")
     sonuc["not"] = sonuc.pop("not_")
     json.dump(sonuc, open(os.path.join(CIKTI, "sonuc.json"), "w"), ensure_ascii=False, indent=1)
