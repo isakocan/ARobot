@@ -1,22 +1,25 @@
 # Adım 2c: Diğer 9 yaratığın konsepti
 
-Önce yalnız konsept (3/4 ön, gri fon). Beğenilen tasarımın 4 açısı sonra aynı sohbette `2_dort_aci.md`'deki tek satırlarla.
-
-Her yaratık için **yeni sohbet**. Barghest'in 3/4 resmi (`resimler/ham/capraz_on.png`) eklenir, aşağıdaki ORTAK metin yapıştırılır, sonuna o yaratığın SUBJECT satırı eklenir.
+Hepsi **tek sohbette**. İlk mesaja Barghest'in 3/4 resmi (`resimler/ham/capraz_on.png`) eklenir ve aşağıdaki BAŞLANGIÇ metni yapıştırılır, sonuna ilk yaratığın satırı (Karakoncolos) eklenir. Sonraki her mesaj yalnız o yaratığın satırı.
+Önce yalnız konsept (3/4 ön, gri fon). Beğenilenlerin 4 açısı sonra.
 
 Renkler baskın enerjiden değil folklordan seçildi (renk baskın enerjiyi ele vermesin diye).
 
-## ORTAK metin
+## BAŞLANGIÇ metni (yalnız ilk mesajda)
 
 ```
-The attached image is the style reference for the creatures of my game. Make a NEW creature in exactly the same art style: stylized dark-fantasy game art, clean dark outlines, soft painted cel shading, matte, bold readable silhouette, a mostly dark body with one strong accent colour and one pale contrasting element. Eerie and unsettling, not cute, not chibi, not anime. It must be its own design and must not resemble the reference creature.
+The attached image is the style reference for all the creatures of my game. In this chat I will ask for several NEW creatures, one per message. Rules for every creature in this chat:
+
+Style exactly like the attached reference: stylized dark-fantasy game art, clean dark outlines, soft painted cel shading, matte, bold readable silhouette, a mostly dark body with one strong accent colour and one pale contrasting element. Eerie and unsettling, not cute, not chibi, not anime. Each creature is its own design: it must not resemble the reference creature or any earlier creature in this chat, only the art style is shared.
 
 Presentation exactly like the reference: flat mid-grey background (#808080), no floor, no shadow, soft even light, fully opaque crisp silhouette (any flame, light, smoke, hair or cloth is drawn as solid stylized shapes, never transparent), whole body in frame with a margin, true three-quarter front view at the creature's chest height, neutral standing pose with limbs apart. Square image.
 
-SUBJECT:
+First creature:
 ```
 
-## SUBJECT satırları
+Sonraki mesajlarda yaratık satırının başına `Next creature, same rules:` yaz. Stil kayarsa (çizgiler kaybolur, fon değişir) şunu ekle: `Keep the art style and grey presentation of the first attached reference image.`
+
+## Yaratık satırları
 
 **1. Karakoncolos** (Türk, zemheri gecesi, soğuk)
 ```
