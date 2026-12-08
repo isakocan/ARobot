@@ -1,6 +1,7 @@
 """Tek resimdeki 5 açılık sayfayı (turnaround) ayrı açılara böler.
 
-Kullanım: .venv/bin/python sayfa_bol.py <yaratik>
+Kullanım: .venv/bin/python sayfa_bol.py <yaratik> [parça adları...]
+  (parça adı verilmezse 5 açı: capraz_on on sag arka sol, verilirse o sayıda parça, örn. at binici bas)
   girdi : resimler/<yaratik>/sayfa/sayfa.png  (soldan sağa: 3/4 ön, ön, sağ, arka, sol)
   çıktı : resimler/<yaratik>/ham/<aci>.png   (kare, gri fon)
           resimler/<yaratik>/alfa/<aci>.png  (kare, saydam fon) + onizleme_<aci>.jpg
@@ -32,6 +33,7 @@ def kare_yap(resim, kutu, fon):
 
 def main():
     klasor = os.path.join(KOK, "resimler", sys.argv[1])
+    acilar = sys.argv[2:] or ACILAR
     sayfa = Image.open(os.path.join(klasor, "sayfa", "sayfa.png")).convert("RGB")
     rgba = remove(sayfa, session=new_session("birefnet-general"), post_process_mask=True)
     maske = np.array(rgba)[..., 3] > 128
@@ -39,9 +41,9 @@ def main():
     etiket, n = ndimage.label(maske)
     boyut = ndimage.sum(maske, etiket, range(1, n + 1))
     merkez_x = [c[1] for c in ndimage.center_of_mass(maske, etiket, range(1, n + 1))]
-    buyukler = sorted(np.argsort(boyut)[-5:], key=lambda i: merkez_x[i])
-    if len(buyukler) < 5:
-        sys.exit("5 ayrı açı bulunamadı, açılar birbirine değiyor olabilir")
+    buyukler = sorted(np.argsort(boyut)[-len(acilar):], key=lambda i: merkez_x[i])
+    if len(buyukler) < len(acilar):
+        sys.exit("%d ayrı parça bulunamadı, parçalar birbirine değiyor olabilir" % len(acilar))
 
     for k in ("ham", "alfa"):
         os.makedirs(os.path.join(klasor, k), exist_ok=True)
@@ -58,7 +60,7 @@ def main():
         alfa_resim = kare_yap(Image.fromarray(alfa), kutu, (0, 0, 0, 0))
         ham_resim = Image.alpha_composite(Image.new("RGBA", alfa_resim.size, GRI + (255,)), alfa_resim)
 
-        ad = ACILAR[sira]
+        ad = acilar[sira]
         alfa_resim.save(os.path.join(klasor, "alfa", ad + ".png"))
         ham_resim.convert("RGB").save(os.path.join(klasor, "ham", ad + ".png"))
         onizleme = Image.alpha_composite(Image.new("RGBA", alfa_resim.size, (30, 120, 40, 255)), alfa_resim)
