@@ -1,0 +1,45 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "oyun-sim",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8765",
+        "--directory",
+        "tools/oyun_sim"
+      ],
+      "port": 8765
+    },
+    {
+      "name": "sim-ortme",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "tools/sim_ortme/sunucu.py"
+      ],
+      "port": 8766
+    },
+    {
+      "name": "telefon-olcum",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "tools/telefon_olcum/sunucu.py"
+      ],
+      "port": 8767
+    },
+    {
+      "name": "model-bak",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8770",
+        "--directory",
+        "tools/gorsel_pilot/modeller"
+      ],
+      "port": 8770
+    }
+  ]
+}

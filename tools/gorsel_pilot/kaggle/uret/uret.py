@@ -46,6 +46,9 @@ def isci(gpu):
         t = time.time()
         with open(f"{OUT}/{ad}.log", "w") as log:
             r = subprocess.run(komut, stdout=log, stderr=subprocess.STDOUT, env=env)
+        for fazla in (f"{OUT}/{ad}.ply", f"{OUT}/{ad}_base.png"):  # GLB yeterli, indirmeyi sisirmesin
+            if os.path.exists(fazla):
+                os.remove(fazla)
         print(f"[gpu{gpu}] {ad}: {'TAMAM' if r.returncode == 0 else 'HATA ' + str(r.returncode)}"
               f"  {time.time() - t:.0f} s", flush=True)
         if r.returncode:
