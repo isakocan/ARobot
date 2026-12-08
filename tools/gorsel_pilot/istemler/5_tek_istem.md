@@ -50,21 +50,9 @@ Layout: ONE wide 21:9 image at the highest resolution. Five full-body views of t
 Presentation: flat mid-grey background (#808080), no floor, no shadow, soft even light, no glow on the background, no smoke or particles, fully opaque crisp silhouettes (any flame, light, hair or cloth is drawn as solid stylized shapes, never transparent). No text, no labels, no frames, no dividing lines. Camera at chest height with a long lens, almost orthographic.
 ```
 
-Parçalara ayırma (aynı sohbette, sırayla 3 mesaj). Atlı tek parça 3B'de tek gövde olur, at ve binici ayrı iskelet ister. İlk sayfa tasarım referansı olarak `resimler/dullahan/` içinde kalır, parçalar `resimler/dullahan_at`, `dullahan_binici`, `dullahan_bas` klasörlerine gider.
-
-At:
+Parçalar (aynı sohbette tek mesaj). Atlı tek parça 3B'de tek gövde olur, at ve binici ayrı iskelet ister. 3B üretim tek resimle çalıştığı için her parçanın yalnız 3/4 ön görünümü yeter. İlk sayfa tasarım referansı olarak `resimler/dullahan/` içinde kalır.
 ```
-Same design, same rules and the same five-view layout. Now ONLY the horse, without the rider and without the head: the same gaunt black horse with the same saddle, bridle and glowing eyes, standing still with all four legs apart. Each view uses its full share of the image width. Highest resolution, at least 2000 px wide.
-```
-
-Binici:
-```
-Same design, same rules and the same five-view layout. Now ONLY the headless rider, without the horse and without the severed head: the same dark tattered armour and cloak with the same cold teal glow at the neck, standing on the ground in a neutral A-pose, arms held slightly away from the body, hands open and empty, legs slightly apart. Highest resolution, at least 2000 px wide.
-```
-
-Baş:
-```
-Same design, same rules and the same five-view layout. Now ONLY the pale severed head on its own, large in each view: the same grinning face with cold glowing teal eyes and dark hair, seen from three-quarter front, front, right side, back and left side. Highest resolution, at least 2000 px wide.
+Same design and same presentation rules. Now ONE image showing the three parts separately, side by side with wide empty gaps, nothing touching: on the left the horse alone without rider (same saddle, bridle, glowing eyes, standing still, all four legs apart), in the middle the headless rider alone standing on the ground in a neutral A-pose (arms slightly away from the body, hands open and empty, legs slightly apart, same armour, cloak and teal neck glow), on the right the pale severed head alone, drawn large. All three in three-quarter front view. Each part as large as possible in its area. Highest resolution.
 ```
 
 ## Kikimora
