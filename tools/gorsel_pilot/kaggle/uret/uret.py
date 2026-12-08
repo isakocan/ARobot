@@ -2,11 +2,13 @@
 # Makinede 2 T4 var, isler iki GPU'ya paylastirilir (her GPU'da bir is).
 import os, glob, shutil, subprocess, time, urllib.request, queue, threading
 
-YARATIKLAR = ["barghest"]
+# (cikti adi, depodaki saydam resim). Tek resimden uretim (Barghest karsilastirmasinda daha iyi, 2 kat hizli).
+ISLER = [(y, f"{y}/alfa/capraz_on.png") for y in
+         ["karakoncolos", "kobold", "gremlin", "ifrit", "changeling", "lampad", "kikimora", "wisp"]]
+ISLER += [(f"dullahan_{p}", f"dullahan_parca/alfa/{p}.png") for p in ["at", "binici", "bas"]]
 FACES, ATLAS, RES, SEED = 4000, 1024, 1024, 42
 TABAN = ("https://raw.githubusercontent.com/isakocan/ARobot/feat/derinlik-xfeat-mimari/"
          "tools/gorsel_pilot/resimler/")
-ACILAR = ["capraz_on", "on", "sag", "arka", "sol"]
 OUT = "/kaggle/working/modeller"
 os.makedirs(OUT, exist_ok=True)
 
@@ -23,16 +25,11 @@ print("cli:", CLI, "agirlik:", MODELS, "gpu:", GPU_SAYISI, flush=True)
 ortak = ["--models", MODELS, "--res", str(RES), "--atlas", str(ATLAS), "--seed", str(SEED),
          "--faces", str(FACES), "--require-gpu"]
 isler = queue.Queue()
-for y in YARATIKLAR:
-    g = f"/tmp/girdi/{y}"
-    os.makedirs(g, exist_ok=True)
-    for a in ACILAR:
-        url = TABAN + (f"alfa/{a}.png" if y == "barghest" else f"{y}/alfa/{a}.png")
-        urllib.request.urlretrieve(url, f"{g}/{a}.png")
-    isler.put((f"{y}_tek", [CLI, f"{g}/capraz_on.png", f"{OUT}/{y}_tek.glb"] + ortak))
-    isler.put((f"{y}_4aci", [CLI, f"{g}/on.png", f"{OUT}/{y}_4aci.glb",
-                             "--view", f"{g}/sag.png:90", "--view", f"{g}/arka.png:180",
-                             "--view", f"{g}/sol.png:270"] + ortak))
+os.makedirs("/tmp/girdi", exist_ok=True)
+for ad, yol in ISLER:
+    resim = f"/tmp/girdi/{ad}.png"
+    urllib.request.urlretrieve(TABAN + yol, resim)
+    isler.put((ad, [CLI, resim, f"{OUT}/{ad}.glb"] + ortak))
 
 
 def isci(gpu):

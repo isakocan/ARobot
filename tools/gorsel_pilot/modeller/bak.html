@@ -1,6 +1,23 @@
-<!doctype html><meta charset="utf-8"><title>Model karşılaştırma</title>
+<!doctype html><meta charset="utf-8"><title>Yaratık modelleri</title>
 <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
-<style>body{margin:0;display:flex;background:#1b1d22;color:#ddd;font:14px sans-serif}
-div{flex:1;text-align:center}model-viewer{width:100%;height:92vh;background:#2a2d35}</style>
-<div><p>tek resim (3/4)</p><model-viewer id="a" src="barghest_tek.glb" camera-controls camera-orbit="30deg 75deg auto" exposure="1.1"></model-viewer></div>
-<div><p>4 açı</p><model-viewer id="b" src="barghest_4aci.glb" camera-controls camera-orbit="30deg 75deg auto" exposure="1.1"></model-viewer></div>
+<style>
+body{margin:0;background:#1b1d22;color:#ddd;font:13px sans-serif}
+#izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;padding:8px}
+figure{margin:0;background:#2a2d35;border-radius:6px}
+figcaption{padding:6px 8px}
+model-viewer{width:100%;height:300px}
+</style>
+<div id="izgara"></div>
+<script>
+// http.server dizin listesinden .glb dosyalarını bulup ızgaraya dizer.
+fetch('./').then(r => r.text()).then(html => {
+  const adlar = [...html.matchAll(/href="([^"]+\.glb)"/g)].map(m => decodeURIComponent(m[1])).sort();
+  for (const ad of adlar) {
+    const f = document.createElement('figure');
+    f.innerHTML = `<model-viewer src="${ad}" camera-controls auto-rotate
+      camera-orbit="30deg 75deg auto" exposure="1.1"></model-viewer>
+      <figcaption>${ad.replace('.glb', '')}</figcaption>`;
+    document.getElementById('izgara').append(f);
+  }
+});
+</script>
