@@ -1,23 +1,50 @@
-# Adım 2c: Diğer 9 yaratığın konsepti
+# Adım 2c: Diğer 9 yaratık (konsept + 4 açı)
 
-Hepsi **tek sohbette**. İlk mesaja Barghest'in 3/4 resmi (`resimler/ham/capraz_on.png`) eklenir ve aşağıdaki BAŞLANGIÇ metni yapıştırılır, sonuna ilk yaratığın satırı (Karakoncolos) eklenir. Sonraki her mesaj yalnız o yaratığın satırı.
-Önce yalnız konsept (3/4 ön, gri fon). Beğenilenlerin 4 açısı sonra.
+**Her yaratık için yeni sohbet.** Aynı sohbette farklı yaratıklar birbirine karışıyor, aynı yaratığın açıları ise aynı sohbette tutarlı kalıyor.
+
+Bir sohbetin akışı:
+1. Barghest'in 3/4 resmini (`resimler/ham/capraz_on.png`) ekle, BAŞLANGIÇ metnini yapıştır, sonuna o yaratığın satırını koy. Çıkan resim 3/4 konsept.
+2. Konsepti beğenirsen aynı sohbette sırayla ÖN, SAĞ, ARKA, SOL mesajlarını gönder.
 
 Renkler baskın enerjiden değil folklordan seçildi (renk baskın enerjiyi ele vermesin diye).
 
-## BAŞLANGIÇ metni (yalnız ilk mesajda)
+## BAŞLANGIÇ metni (ilk mesaj)
 
 ```
-The attached image is the style reference for all the creatures of my game. In this chat I will ask for several NEW creatures, one per message. Rules for every creature in this chat:
+The attached image is the style reference for the creatures of my dark-fantasy game. Design a NEW creature in exactly this art style. Only the style is shared: the new creature must not resemble the reference creature in shape, anatomy or face.
 
-Style exactly like the attached reference: stylized dark-fantasy game art, clean dark outlines, soft painted cel shading, matte, bold readable silhouette, a mostly dark body with one strong accent colour and one pale contrasting element. Eerie and unsettling, not cute, not chibi, not anime. Each creature is its own design: it must not resemble the reference creature or any earlier creature in this chat, only the art style is shared.
+Style: stylized dark-fantasy game art, clean dark outlines, soft painted cel shading, matte, bold readable silhouette, a mostly dark body with one strong accent colour and one pale contrasting element. Eerie and unsettling, not cute, not chibi, not anime.
 
 Presentation exactly like the reference: flat mid-grey background (#808080), no floor, no shadow, soft even light, fully opaque crisp silhouette (any flame, light, smoke, hair or cloth is drawn as solid stylized shapes, never transparent), whole body in frame with a margin, true three-quarter front view at the creature's chest height, neutral standing pose with limbs apart. Square image.
 
-First creature:
+The creature:
 ```
 
-Sonraki mesajlarda yaratık satırının başına `Next creature, same rules:` yaz. Stil kayarsa (çizgiler kaybolur, fon değişir) şunu ekle: `Keep the art style and grey presentation of the first attached reference image.`
+Stil kayarsa (çizgiler kaybolur, fon değişir) şunu ekle: `Keep the art style and grey presentation of the attached reference image.`
+
+## 4 açı (konsept beğenilince, aynı sohbet)
+
+**Ön**
+```
+I like this design. Now I need a turnaround of this exact creature for a 3D modeler. Keep everything identical: same face, silhouette, proportions, colours, and the same neutral pose with limbs apart. Rules for every view from now on: plain flat mid-grey background (#808080), no floor, no shadow, soft even light, no glow on the background, no smoke or particles, fully opaque crisp silhouette, whole body centered with a margin. Camera at the creature's chest height with a long lens, almost orthographic, no perspective distortion. Square image.
+
+This image: FRONT view, the creature facing straight at the camera.
+```
+
+**Sağ**
+```
+Same creature, same pose, same rules. Only change the view: exact side profile showing its RIGHT side, its front pointing to the LEFT edge of the image.
+```
+
+**Arka**
+```
+Same creature, same pose, same rules. Only change the view: seen from directly BEHIND, its back toward the camera.
+```
+
+**Sol**
+```
+Same creature, same pose, same rules. Only change the view: exact side profile showing its LEFT side, its front pointing to the RIGHT edge of the image.
+```
 
 ## Yaratık satırları
 
