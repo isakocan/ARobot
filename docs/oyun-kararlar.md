@@ -114,7 +114,8 @@ Son güncelleme: 7 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - **Yön testi sonucu (7 Ara, `tools/yon_testi`, Barghest):** 1, 4 ve 8 yönün hepsi resim değişirken "tak tak" sıçrıyor, kötü duruyor. Kullanıcı: yön ne kadar çok olursa o kadar iyi (16, 32 yön), yaratık **3B gibi görünmeli**, alçak kameradan perspektif doğru olmalı. "Az yönlü 2B resim" yolu bu hâliyle yetmiyor. Nasıl yapılacağı (gerçek 3B model, 3B'den çok yönlü resim, başka yol) görsel pipeline araştırmasından sonra seçilecek.
 - **Yaratık boyu robot boyunda** (yaklaşık 25 cm, kesin ölçü prototipte). İlk denemede 55 cm çok büyük durdu.
 - **Her yaratığın kendine has rengi ve tasarımı** olur, hepsi aynı kalıpta olmaz.
-- **Sanat yönü değişti (7 Ara):** Linol baskı bırakıldı. Yaratıklar daha gerçekçi görünür, çizgi film gibi değil (kullanıcı bilerek seçti).
+- **Sanat yönü (7 Ara, 8 Ara güncellendi):** Linol baskı bırakıldı. 7 Ara'da "gerçekçi" denmişti, 8 Ara'da örnekler görülünce gerçekçi olanlar "aşırı gerçek" bulundu ve daha oyunsu **F stili** seçildi: stilize karanlık fantastik, temiz koyu kontur, yumuşak cel gölgeleme, mat, çoğu koyu gövde + tek vurgu rengi + tek soluk öğe. Oyunda yapay karanlık ve efektlerle (duman, kor, kül) ortama oturtulacak. İstemler `tools/gorsel_pilot/istemler/`.
+- **Yaratık modellerinin hepsi bizim Gemini konseptlerimizden üretilecek (8 Ara).** Hazır model kütüphaneleri (Quaternius, Sketchfab, itch.io) kullanılmayacak, üslup tek elden çıksın diye. Hazır model yalnız görselden 3B üretimi bir yaratıkta başarısız olursa yedek. Araştırma: `docs/oyun-arastirmalari.md` bölüm 6.
 - **Yaratıklar hayaletimsi görünür (7 Ara).** Ayrıntılı stil (raporun önerisi "karanlık folklor minyatürü") örnek görülmeden seçilmeyecek. Açık: wikideki bedenli ve ruhsal ayrımı görünüşe nasıl yansıyacak.
 - **Görsel üretim ücretsiz olacak (7 Ara):** Ücretli API ya da abonelik alınmaz. Elde olanlar: Gemini Pro hesabı (uygulama, Antigravity), Colab, Kaggle (haftada ~30 saat GPU). Mac M4 16 GB, TRELLIS.2'nin Mac sürümü için yetmez (24 GB+ istiyor).
 - Testte yaratık konumu kayıyordu. Sebep: konum yalnız M0 işaretinden okundu, M0 görünmeyen karelerde ara değer kullanıldı. Asıl AR sabitliği 2. parçanın işi.
@@ -241,7 +242,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
   - Kule ve Kapı Kullan tuşuna bağlanmaz. Yanlarına gelince geçici bir tuş çıkar ("Saklan", "Portal").
   - Defter, Saha Kitabı ve duraklatma köşede tek küçük tuşta.
   - Menüde hemen çalışan dilimlerle hazırlanan dilimler farklı görünür.
-- **Sanat yönü: gerçekçi, çizgi film gibi değil** (7 Ara, linol baskı bırakıldı). Ayrıntılar (renkler, kurumsal arayüzle uyum) açık.
+- **Sanat yönü: F stili, stilize karanlık fantastik** (8 Ara, yukarıdaki "Sanat yönü" maddesine bak). Kurumsal arayüzle uyum açık.
 - Görsel tasarımın ayrıntısı ve assetler sonraki aşama.
 
 ## Yakalama
