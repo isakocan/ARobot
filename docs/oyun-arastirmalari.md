@@ -181,3 +181,39 @@ Hunyuan3D bölge yasağı, `rembg` varsayılan modeli, TRELLIS.2 referans deposu
 - **Barghest pilotu (3-4 gün):** stil çapası ve konsept, TRELLIS.2 ile Pixal3D karşılaştırması, temizlik, dört ayaklı iskelet + 4 hareket (bekle, yürü, kovala, ısır), Unity'de 6 katman, S21+'ta 10 dk ölçüm. Ölçütler: ≤4.500 üçgen, açı sıçraması yok, ayak kayması <2 cm, sahne ≤10 ms/kare, 10 dk sonra ≥28 fps.
 - **Toplam:** 174-249 adam-saat (iki kişi haftada 20-30 saat ayırırsa 6-12 hafta), nakit ~15-29 $.
 - Faydalı repolar raporda tablo olarak var: `googleapis/python-genai`, `microsoft/TRELLIS.2`, `shivampkumar/trellis-mac`, `soundling/TRELLIS.2-Colab`, `TencentARC/Pixal3D`, `Bingeljell/image-to-3dlab` (AssetFurnace), `ZhengPeng7/BiRefNet`, `wjakob/instant-meshes`, `zeux/meshoptimizer`, `Mesh2Motion/mesh2motion-app`, `VAST-AI-Research/UniRig`, `Unity-Technologies/com.unity.cloud.gltfast`, `Cyanilux/URP_ShaderGraphCustomLighting`, `pema99/SHTools`, `visioncortex/vtracer`.
+
+## 6. Hazır modeller, bedava 3B üretim ve iskelet (8 Aralık 2026)
+
+Kaynak: "Free Unity AR Creature Pipeline" (Gemini Deep Research, 42 sayfa). PDF: `~/Downloads/Free Unity AR Creature Pipeline.pdf`. Hepsi **öneri**. Üçgen sayıları, lisanslar ve VRAM rakamları raporun beyanı, kullanmadan önce sayfasından doğrulanmalı. Bağlantılar PDF'in kaynakçasında.
+
+### Raporun ana önerisi: karma hat
+- **Hazır model + elle ekleme (5 yaratık):** Barghest (itch.io Hollow Hound, rigli 8 animasyon + CC0 Dungeon Skull maske), Kobold (Quaternius Bestiary Goblin, QAL lisansı), Lampad (itch.io PSX Mohini Ghost, 711 üçgen, rigli 5 animasyon + meşale), Dullahan (Stylized Low Poly Animated Horse Pack + KayKit Skeleton/Knight + kafatası, at ve binici ayrı iskelet), Kikimora (Sketchfab Old Woman Widow 1.500 üçgen + kuş kafatası).
+- **Görselden 3B (3 yaratık):** Karakoncolos, Gremlin, Changeling. Hazırda bu silüetler yok.
+- **Elle/prosedürel (2 yaratık):** Ifrit üst gövde 3B + alt gövde Unity alev konisi ve parçacık, 12 kemikli basit iskelet. Wisp Blender eğrisiyle kök kafes + küre, kemiksiz, C# ile salınım.
+- Uyarı (raporun kendisi de söylüyor): farklı sanatçıların modelleri farklı üslupta. Ortak koyu cel shader bunu kısmen kapatır. Bizim Gemini konseptlerimiz hazır modelle kullanılmaz olur.
+
+### Görselden 3B (bedava)
+- **Pixal3D (MIT):** "Low-VRAM" modunda ~10-12 GB VRAM, yani bedava Kaggle ya da Colab T4'te çalışabilir (topluluk kılavuzu beyanı, denenmeli). Tam GPU modu ~26 GB.
+- **TRELLIS.2 (MIT):** en az 24 GB VRAM (Colab L4 ve üstü). Mac'te 16 GB'ta doğrulanmış port yok.
+- **Hunyuan3D 2.1:** Kaggle çift T4'te çalışıyor ama lisansı AB, Birleşik Krallık ve Güney Kore'yi dışlıyor.
+- **Mac M4 16 GB yerelde:** yalnız TripoSR ve SF3D (hızlı ama ince parçaları eritir, taslak kalitesi).
+- **Web ücretsiz katman:** Meshy ayda 100 kredi (~10 model), çıktı CC BY 4.0 (atıfla ticari serbest). Tripo ücretsiz çıktısı ticari değil. Rodin tek seferlik 10 kredi.
+- **Girdi kuralı:** kollar gövdeden açık (A-pose), pençe ve parmaklar hafif kalın, alev ve duman yok. Alev, duman, kor Unity'de parçacıkla.
+
+### İskelet ve animasyon (bedava)
+- **Mixamo** (tarayıcı, Adobe ID): insansılar. Dört ayaklı ve bacaksızda çalışmaz.
+- **Mesh2Motion** (tarayıcı, MIT, animasyonlar CC0): dört ayaklı (Barghest, at).
+- **AccuRIG** yalnız Windows. **UniRig** (MIT) iskelet çıkarır ama animasyon vermez. **Anything World** ücretsizi ticari değil.
+- **Animasyon kütüphaneleri:** Quaternius Universal Animation Library 1 ve 2 (CC0, ~250 klip, zombi yürüyüşü dahil), Mixamo, KayKit Character Animations (CC0), Quaternius Ultimate Animated Animal Pack (CC0).
+- Unity'de insansılar **Humanoid** (klipler paylaşılır, "In Place" klip seç). Barghest, at, Ifrit, Wisp **Generic**.
+
+### Unity 6.3 URP ve S21+
+- Unity 6.3'te URP Compatibility Mode kalktı. Eski ücretsiz outline/toon paketleri Render Graph desteklemiyorsa çalışmaz.
+- Önerilen tek ortak shader: opak Shader Graph, 2 bantlı cel + Fresnel kenar ışığı + dissolve (belirme/kaybolma). Yaratık başı tek 512×512 doku, alfa kanalı parlayan yerlerin maskesi.
+- Kontur: ikinci geçişte ters yüzlü şişirilmiş siyah kopya (inverted hull), ekran boyu kenar algılama değil.
+- Zemin: ayak altı yumuşak gölge dokusu (blob shadow). Duman ve kor: VFX Graph değil Shuriken, yaratık başı 15-30 parçacık. Karanlık: yaratık yakınında kararan video shader'ı ve vinyet.
+- Bloom kapalı, parlak göz için küçük parıltı sprite'ı. Doku ASTC 6×6, tek ışık, vertex başına en fazla 2-4 kemik.
+- Referans oyunlar: Pokémon GO, Monster Hunter Now, The Witcher: Monster Slayer, Ghostbusters World, FNAF AR, Invizimals.
+
+### Bizim denemelerle çelişen nokta
+- Bölüm 5'teki rapor "tek resimde 5 açı kötü" demişti. Denedik: 21:9 sayfada her açı ~800-900 px kaldı, TRELLIS/Pixal3D girdiyi zaten ~518 px'e indirdiği için yeterli (`tools/gorsel_pilot/sayfa_bol.py`).
