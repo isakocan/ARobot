@@ -1,6 +1,10 @@
 # Adım 2d: Tek istemde 5 açı (kalan yaratıklar)
 
-Her yaratık için **yeni sohbet**, **tek mesaj**. Mesaja Barghest'in 3/4 resmini (`resimler/ham/capraz_on.png`) ekle ve o yaratığın istemini yapıştır. Çıkan sayfayı at, ben `sayfa_bol.py` ile açılara bölerim.
+Gemini uygulamasında her yaratık için **yeni sohbet**, **tek mesaj**. Mesaja Barghest'in 3/4 resmini (`resimler/ham/capraz_on.png`) ekle ve o yaratığın istemini yapıştır. Çıkan sayfayı at, ben `sayfa_bol.py` ile açılara bölerim.
+
+**Antigravity'de** (8 Ara'dan sonra) hepsi **aynı sohbette** gidiyor, alt ajan her resmi ayrı ürettiği için yaratıklar karışmıyor. Kalan yaratıklar için en alttaki "Antigravity, aynı sohbet" bölümündeki kısa mesajlar yeter.
+
+Neden 5 açı: 3B üretimin ilk denemesi tek resimle (3/4 ön) yapılacak. Diğer 4 açı, tek resimden çıkan modelin arkası ya da yanı bozuk çıkarsa çok açılı üretim (ör. Hunyuan3D-2mv, ön/yan/arka girdi) ve Blender'da kontrol için yedek. 16:9 resimde boy sınırı aynı olduğu için uzun yaratıklarda 5 açı 3/4 görünümü pek küçültmüyor. Geniş yaratıkta (atlı Dullahan) küçültüyor, orada yalnız 3/4.
 Beğenmezsen aynı sohbette yeniden ürettir ya da neyi değiştirmek istediğini tek cümleyle yaz.
 
 ## Changeling
@@ -81,4 +85,18 @@ Style: stylized dark-fantasy game art, clean dark outlines, soft painted cel sha
 Layout: ONE wide 21:9 image at the highest resolution. Five full-body views of the same creature side by side with wide empty gaps between them (no view touching or overlapping another, ears, tails, cloth and flames included), all at the same scale, feet or lowest point on the same horizontal line, same neutral pose with limbs apart. From left to right: three-quarter front, front, exact right side profile (facing left), back, exact left side profile (facing right). Every view shows the identical design.
 
 Presentation: flat mid-grey background (#808080), no floor, no shadow, soft even light, no glow on the background, no smoke or particles, fully opaque crisp silhouettes (any flame, light, hair or cloth is drawn as solid stylized shapes, never transparent). No text, no labels, no frames, no dividing lines. Camera at chest height with a long lens, almost orthographic.
+```
+
+## Antigravity, aynı sohbet (kalan yaratıklar)
+
+Sırayla, her biri ayrı mesaj. Dullahan'ın parçalar mesajı yukarıda (Dullahan bölümü).
+
+**Kikimora**
+```
+Next creature, same style, presentation rules and five-view 16:9 layout as before, wide empty gaps between views, highest resolution: Kikimora, a night house spirit from Slavic folklore that spins thread and sits on sleepers' chests. A small, thin, hunched figure with a bird-like face and a long beak-like nose, long tangled grey hair full of knotted threads, very long spindly fingers holding a spindle. It wears a ragged dark grey-purple dress. Red thread is tangled around its hands and hair. Accent colour: thread red. Pale element: pale grey face and hands. Arms slightly away from the body.
+```
+
+**Wisp**
+```
+Next creature, same style, presentation rules and five-view 16:9 layout as before, wide empty gaps between views, highest resolution: Wisp, the marsh light of European folklore that lures travellers. A small floating creature: a pale cold blue-green glowing orb as its core, held inside a cage of thin dark twisted bog roots and reeds shaped vaguely like a lantern, with a few short root tendrils hanging below. No face, but two faint darker spots in the light suggest eyes. It floats above the ground. Accent colour: cold blue-green light. Pale element: the glowing core. The glow is drawn as a solid shape, no halo on the background.
 ```
