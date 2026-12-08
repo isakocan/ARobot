@@ -2,6 +2,8 @@
 
 Kaynak: "Tek Kameralı Mobil Robot AR Oyunu İçin Gerçek Zamanlı Örtme Araştırma Raporu" (Gemini, 41 sayfa PDF). Bu dosya raporun özetidir, PDF silinse de burada kalır. İçindekiler öneridir, karar değildir. Raporun kendisi de birçok süre değerini "kaynak dışı tahmin" diye işaretliyor, Exynos 2100 için ölçülmüş değer yok.
 
+Düzeltme (2026-12-08): İstemde yanlışlıkla "telefonda DA-V2 Small, XFeat ve DINOv2 zaten çalışıyor" yazıldı. Gerçekte karar MiDaS-V2'dir (`1-konum-harita.md` 1.5). DA-V2 S21+ GPU'sunda açılmıyor, CPU'da 158 ms. Raporun "DA-V2 çıktısını paylaş, 0 ms ek ağ" önerisi bizim için "MiDaS çıktısını kullan" demektir. Son işlemlerin telefonda ölçülen süreleri `tools/telefon_olcum/SONUC.md` içinde (JBU + örtme ~1,7 ms).
+
 ## Sorunun kökü (rapora göre)
 - Derinlik modelleri insan gözü yüksekliğinde çekilmiş verilerle eğitiliyor. 17 cm yükseklik eğitim dağılımının dışında, ölçek bu yüzden kayıyor.
 - Zemin satırıyla kıyaslamak uzakta çok hassas: 1 piksel hata 1 m'de ~2 cm, 2 m'de ~8 cm, 3 m'de ~18 cm, 5 m'de ~50 cm. Robotun 1–2° yalpalaması zemin referansını onlarca santim oynatıyor. Piksel kuralının titremesi buradan geliyor.
@@ -10,7 +12,7 @@ Kaynak: "Tek Kameralı Mobil Robot AR Oyunu İçin Gerçek Zamanlı Örtme Araş
 ## Önerilen üç yol (raporun öncelik sırası)
 
 ### Yol 1: yeni model eklemeden (tahmini +4–8 ms GPU)
-1. MiDaS yerine telefonda zaten çalışan Depth Anything V2 Small (252×252) çıktısını örtmede de kullanmak (ek ağ maliyeti yok).
+1. Telefonda zaten çalışan derinlik modelinin çıktısını örtmede de kullanmak (bizde MiDaS-V2, ek ağ maliyeti yok).
 2. Zemin bastırma: kamera yüksekliği ve eğiminden bilinen zemin düzlemini (y < 5 cm) örtmeden çıkarmak (bizim 2.4 kuralına benzer).
 3. Kenar oturtma: düşük çözünürlüklü derinliği 640×380 görüntünün parlaklık kenarlarına oturtmak. Seçenekler: derinlik kapılı Joint Bilateral Upsampling (5×5, ~1–2 ms) ya da Fast Guided Filter (~1,5–3 ms). Kılavuz olarak yalnız parlaklık (Y) kanalı, H.264 renk bloklaşması sızmasın diye. Yalnız derinliğin zaten sıçradığı kontur bandında uygulanır, düz yüzeylerdeki desen derinliği bölmesin diye. Sonra hafif Gauss ve dik sigmoid ile 2–4 piksellik hale temizlenir.
 4. Zamanda kararlılık: önceki karenin örtme olasılığını kamera hareketiyle (XFeat pozu) yeni kareye taşımak (geri-yansıtma), sonra piksel başına EMA ve çift eşikli histerezis (örtülü olmak için > 0,60, tekrar görünmek için < 0,40). Parlaklık ya da derinlik çok farklıysa (yeni açılan alan) geçmiş atılır. Rapora göre bu, bütün kipinin titreşimsizliğini kuyruğu kaybetmeden verir.

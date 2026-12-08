@@ -19,9 +19,25 @@ benchmark_model ile, telefon USB bağlı, şarjda. Değerler medyan.
 | Örtme + EMA + histerezis | 12,0 ms | 7,4 ms | ~4,5 ms |
 | JBU + örtme zinciri | 41,6 ms | 9,9 ms | ~32 ms |
 
-TFLite her küçük işlemi ayrı GPU geçişi yapıyor (JBU ~125 geçiş). Unity'de bunlar tek shader geçişi olacağı için bu değerler üst sınırdır. Gerçeğe yakın değer için `shader_olcum.html` (WebGL2 shader) hazır, Mac'te çalıştı, telefonda henüz çalıştırılamadı (ekran kilitliydi).
+TFLite her küçük işlemi ayrı GPU geçişi yapıyor (JBU ~125 geçiş), bu değerler üst sınır.
 
-Telefonda shader ölçümü:
+## Shader ölçümü (gerçeğe yakın, 2026-12-08)
+Aynı işlemler tek geçişli WebGL2 shader olarak telefonun Chrome'unda (ANGLE, Mali-G78, OpenGL ES 3.2) ölçüldü. Unity URP shader'ına en yakın vekil budur. 60 yineleme × 7 tur, medyan:
+
+| Geçiş | Süre |
+|---|---|
+| Boş tam ekran geçiş (taban) | 0,35 ms |
+| Büyütme 256² → 640×380 | 0,26 ms |
+| JBU 5×5, derinlik kapılı | 1,44 ms |
+| Örtme + EMA + histerezis | 0,26 ms |
+| Fast Guided Filter (6 geçiş) | 1,37 ms |
+| JBU + örtme zinciri | 1,68 ms |
+
+Sonuç: raporun Yol 1 son işlemleri MiDaS'ın 24 ms'sine ~2 ms ekliyor, 15 fps bütçesine (66,7 ms) rahat sığar. Zamanlayıcı sorgusu Chrome'da yoktu, süreler duvar saati.
+
+Ölçüm tuzağı: Mali GPU aynı hedefe art arda çizilen tam ekran geçişlerin öncekini atlıyor (Forward Pixel Kill). Tek geçişli testlerde çıkış hedefi her yinelemede değiştirilmeli, yoksa her şey boş geçiş kadar çıkar.
+
+## Yeniden çalıştırma
 ```
 python3 tools/telefon_olcum/sunucu.py
 adb reverse tcp:8767 tcp:8767

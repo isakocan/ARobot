@@ -63,7 +63,10 @@ const texD = doku(LW, LH, gl.R32F, gl.RED, gl.FLOAT, Dv);
 gl.bindTexture(gl.TEXTURE_2D, texD); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
 const texZ = doku(W, H, gl.R32F, gl.RED, gl.FLOAT, rnd(W * H).map((v) => 1 + v));
 gl.bindTexture(gl.TEXTURE_2D, texZ); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-const R1 = hedef(W, H), R2 = hedef(W, H), R3 = hedef(W, H);
+const R1 = hedef(W, H), R2 = hedef(W, H), R3 = hedef(W, H), R4 = hedef(W, H);
+// Mali "Forward Pixel Kill" aynı hedefe art arda çizilen tam ekran geçişlerin öncekini atlar.
+// Bu yüzden her yinelemede çıkış hedefi değiştirilir (render pass kapanır, her geçiş gerçekten işlenir).
+let sayac = 0; const sira = () => (sayac++ & 1);
 const K1 = hedef(HW, HH), K2 = hedef(HW, HH), K3 = hedef(HW, HH);
 
 // Derinliği elle çift-doğrusal örnekleme (R32F filtrelenemeyebilir)
@@ -110,10 +113,10 @@ function gecis(p, hed, dokular) {
   return hed;
 }
 const TESTLER = {
-  "Boş geçiş (taban)": () => gecis(P.bos, R1, {}),
-  "Büyütme 256²→640×380": () => gecis(P.yukselt, R1, { D: texD }),
-  "JBU 5×5, derinlik kapılı": () => gecis(P.jbu, R1, { Y: texY, D: texD }),
-  "Örtme + EMA + histerezis": () => gecis(P.ortme, R3, { Zr: R1.t, Zs: texZ, Op: R2.t }),
+  "Boş geçiş (taban)": () => gecis(P.bos, sira() ? R1 : R4, {}),
+  "Büyütme 256²→640×380": () => gecis(P.yukselt, sira() ? R1 : R4, { D: texD }),
+  "JBU 5×5, derinlik kapılı": () => gecis(P.jbu, sira() ? R1 : R4, { Y: texY, D: texD }),
+  "Örtme + EMA + histerezis": () => gecis(P.ortme, sira() ? R3 : R4, { Zr: R1.t, Zs: texZ, Op: R2.t }),
   "Fast Guided Filter (6 geçiş)": () => { gecis(P.fgfA, K1, { Y: texY, D: texD }); gecis(P.kutuH, K2, { S: K1.t }); gecis(P.kutuVab, K3, { S: K2.t });
     gecis(P.kutuH, K1, { S: K3.t }); gecis(P.kutuV, K2, { S: K1.t }); return gecis(P.fgfSon, R1, { Y: texY, AB: K2.t }); },
   "JBU + örtme (Yol 1 zinciri)": () => { gecis(P.jbu, R1, { Y: texY, D: texD }); return gecis(P.ortme, R3, { Zr: R1.t, Zs: texZ, Op: R2.t }); },
