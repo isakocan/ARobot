@@ -1,20 +1,25 @@
-# Görsel pilot (Barghest) durumu
+# Görsel pilot durumu
 
-Görev: CLAUDE.md, `docs/oyun-kararlar.md` "2B mi 3B mi", `docs/oyun-arastirmalari.md` §5. Her adımda kullanıcıya sor, kısa yaz.
+Yaratık görsellerinden oyuna 3B yaratık hattı. Karar ve araştırma: `docs/oyun-kararlar.md` "Sanat yönü", `docs/oyun-arastirmalari.md` bölüm 5 ve 6.
 
 ## Bitti
-1. **Stil:** F seçildi (şimdilik): neredeyse düz siyah gövde, geriye savrulan alev biçimli katı tutamlar, çatlak kemik köpek kafatası maskesi, kor turuncu göz. Oyunda karanlık, duman, kor ışığı, kül efekti istenir (model opak, efektler sonradan). İstemler `istemler/`.
-2. **4 açı:** `resimler/ham/{on,sag,arka,sol}.png` (Gemini, yeni sohbet). 4 açıda yele turuncuya döndü, çizgi film çizgisi var; kullanıcı itiraz etmedi.
-3. **Arka plan:** `arka_plan_sil.py` (rembg `birefnet-general`) → `resimler/alfa/`. Temiz.
+- **Stil:** F (stilize karanlık fantastik, koyu kontur, cel gölge). Hepsi kendi Gemini konseptlerimizden üretilecek, hazır model yalnız yedek.
+- **Görseller** (`resimler/<yaratik>/`): Barghest (`resimler/ham`, `resimler/alfa`), Karakoncolos, Kobold, Gremlin, Ifrit, Changeling, Lampad, Dullahan. Her birinde `ham/` gri fonlu, `alfa/` saydam 5 açı (capraz_on, on, sag, arka, sol). Dullahan'ın 3B girdisi `resimler/dullahan_parca/` (at, binici, baş ayrı), `resimler/dullahan/` yalnız tasarım referansı.
+- **Kalan:** Kikimora ve Wisp, istemleri `istemler/6_ai_studio.md`.
+- **Efekt dokuları:** `resimler/efekt/` (duman, kül, kor, göz parıltısı), `efekt_alfa.py`.
+- Eski istem dosyaları silindi, git geçmişinde duruyor (son hâlleri commit e742f55).
 
-## 3B denemeleri
-- HF ücretsiz Space'ler (`uc_boyut.py`): TRELLIS.2 iş başına 360 s GPU istiyor, Pixal3D GLB çıkarımı 240 s, ikisi de ücretsiz hesap sınırının üstünde (yalnız PRO). Pixal3D'nin üretim adımı ücretsiz hesapla geçti.
-- Kaggle (T4/P100 16 GB) TRELLIS.2 için zayıf, seçilmedi.
-- **Seçilen yol: Colab L4** (kullanıcının AI Pro planında ayda 200 hesaplama birimi).
-  - Yol A: Google `colab-mcp` (Claude Code'a yerel ayarla eklendi, 7 Ara). **Bağlanamadı, ertelendi.** İki hata yamalandı (uv önbelleğindeki kopyada, `.orig` yedekli): 60 s zaman aşımı sunucuyu bozuyordu (GitHub issue 121/122), `port=0` IPv4/IPv6'ya farklı port veriyordu (sabit 47123 + sabit jeton `~/.config/colab-mcp-jeton`). Yama sonrası deneme yarıda bırakıldı. Safari'nin `ws://localhost`'u engelleme ihtimali denenmedi.
-  - Yol B (yedek): `soundling/TRELLIS.2-Colab` not defteri + ngrok, Mac'ten `trellis_colab.py` ile iş gönder.
-  - TRELLIS.2 için HF'de DINOv3 ViT-L erişim koşulu kabul edilmeli, Colab'da `HF_TOKEN` gerekir.
-- 3/4 ön açı yeniden üretildi: `resimler/ham/capraz_on.png` (tek resimden 3B için ana girdi). Efekt dokuları `resimler/efekt/` (duman, kül, kor, göz parıltısı, saydam PNG, `efekt_alfa.py`).
+## Araçlar
+- `sayfa_bol.py <yaratik> [parça adları]`: tek resimdeki açıları böler, BiRefNet ile arka planı siler.
+- `arka_plan_sil.py [yaratik]`: ayrı ayrı gelen resimlerin arka planını siler.
+- `trellis_colab.py`: Colab'da çalışan TRELLIS.2 API'sine (soundling/TRELLIS.2-Colab + ngrok) iş gönderir.
+- `uc_boyut.py`: HF Spaces istemcisi. Ücretsiz hesapta GPU süre sınırına takılıyor, kullanılmıyor.
+
+## 3B üretim
+- İlk deneme tek resimle (3/4 ön, `capraz_on`). Diğer açılar model arkası bozuk çıkarsa çok açılı üretim ve kontrol için.
+- HF ücretsiz Space'ler süre sınırında takıldı. Seçenekler: TRELLIS.2 Colab L4 (24 GB ister, kullanıcının Colab AI Pro hesap birimi var), Pixal3D düşük VRAM modu T4'te (~10-12 GB, denenmedi).
+- `colab-mcp` bağlanamadı, bırakıldı. Not defterini kullanıcı çalıştırır.
+- TRELLIS.2 için HF'de DINOv3 ViT-L erişim koşulu kabul edilmeli, Colab'da `HF_TOKEN` gerekir.
 
 ## Sırada
-3B üret (TRELLIS.2, gerekirse Pixal3D) → Blender ile ≤4.500 üçgen + doku pişirme (Mac'te Blender kurulu değil) → Mesh2Motion iskelet + bekle/yürü/kovala/ısır → `oda_15fps` kaydı üstünde gösterim (`tools/yon_testi/yerlestir.py`, konum orada yalnız M0'dan, kayıyor).
+Barghest 3B denemesi → Blender (Mac'te kurulu değil) ile ≤4.500 üçgen + doku pişirme → iskelet (insansı Mixamo, dört ayaklı Mesh2Motion) + bekle/yürü/kovala/ısır → `oda_15fps` kaydı üstünde gösterim (`tools/yon_testi/yerlestir.py`).
