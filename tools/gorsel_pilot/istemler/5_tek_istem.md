@@ -31,7 +31,7 @@ Layout: ONE wide 21:9 image at the highest resolution. Five full-body views of t
 Presentation: flat mid-grey background (#808080), no floor, no shadow, soft even light, no glow on the background, no smoke or particles, fully opaque crisp silhouettes (any flame, light, hair or cloth is drawn as solid stylized shapes, never transparent). No text, no labels, no frames, no dividing lines. Camera at chest height with a long lens, almost orthographic.
 ```
 
-Düzeltme (ilk sonuç kukuletalı tarikatçıya benzedi, aynı sohbette):
+Düzeltme denemesi (ilk sonuç kukuletalı tarikatçıya benzedi). Denendi, ilk hâli daha iyi bulundu, kullanılan ilk hâl:
 ```
 Same layout and rules. Redesign her so she clearly reads as a graceful underworld nymph, not a hooded cultist or reaper: no hood, a slender elegant female figure with long flowing dark hair, a thin dark veil hanging over her face from a delicate circlet, bare pale slender arms, a long flowing dark robe with soft drapery whose ragged hem breaks into solid dark shapes, holding a long torch high with a bright golden flame. Ethereal and eerie, not cute. Highest resolution, at least 2000 px wide.
 ```
