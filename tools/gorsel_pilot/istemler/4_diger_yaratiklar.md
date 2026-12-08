@@ -46,6 +46,11 @@ Same creature, same pose, same rules. Only change the view: seen from directly B
 Same creature, same pose, same rules. Only change the view: exact side profile showing its LEFT side, its front pointing to the RIGHT edge of the image.
 ```
 
+**Tek resimde 5 açı (deneme, 4 mesaj yerine)**
+```
+I like this design. Now make a turnaround sheet of this exact creature for a 3D modeler, in ONE wide 21:9 image at the highest resolution: five full-body views side by side with clear gaps between them, all at the same scale, feet on the same horizontal line, same neutral pose. From left to right: three-quarter front, front, exact right side profile (facing left), back, exact left side profile (facing right). Keep everything identical to the design. Flat mid-grey background (#808080), no floor, no shadow, soft even light, no smoke or particles, fully opaque crisp silhouettes. No text, no labels, no frames, no dividing lines. Camera at chest height with a long lens, almost orthographic.
+```
+
 ## Yaratık satırları
 
 **1. Karakoncolos** (Türk, zemheri gecesi, soğuk)
