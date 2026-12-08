@@ -12,12 +12,13 @@ Yaratık görsellerinden oyuna 3B yaratık hattı. Karar ve araştırma: `docs/o
 ## Araçlar
 - `sayfa_bol.py <yaratik> [parça adları]`: tek resimdeki açıları böler, BiRefNet ile arka planı siler.
 - `arka_plan_sil.py [yaratik]`: ayrı ayrı gelen resimlerin arka planını siler.
-- `trellis_colab.ipynb`: Colab'da "Run all" ile çalışır. trellis.cpp (pwilkin, MIT, TRELLIS.2'nin C++ sürümü, izinsiz DINOv3 kopyası kullanır) + `ilintar/trellis2-gguf` q8 ağırlıkları. Her yaratık için tek resim (3/4) ve 4 açılı (ön/sağ/arka/sol) model, `--faces 4000 --atlas 1024`, sonuç `modeller.zip` olarak iner. Anahtar gerekmez. Açmak: `https://colab.research.google.com/github/isakocan/ARobot/blob/feat/derinlik-xfeat-mimari/tools/gorsel_pilot/trellis_colab.ipynb`
+- `kaggle/`: 3B üretim hattı, Kaggle API ile (hesap `sakoan`, token `~/.kaggle/access_token`). Üç iş: `derle` (trellis.cpp'yi CUDA 13 ile bir kez derler, T4), `agirlik` (`ilintar/trellis2-gguf` q8 ağırlıklarını bir kez indirip saklar, GPU'suz), `uret` (ikisini hazır alır, 2 T4'te paralel GLB üretir, `--res 1024 --faces 4000 --atlas 1024`). Üretimi başlatmak: `uret/uret.py` içinde `ISLER` listesini düzenle, `.venv/bin/kaggle kernels push -p kaggle/uret`. Sonuçları indirmek: `bash kaggle/indir.sh`.
+- `modeller/`: üretilen GLB'ler ve kayıtları. `bak.html` galeri (launch.json'da `model-bak`, localhost:8770/bak.html).
 
 ## 3B üretim
-- İlk deneme tek resimle (3/4 ön, `capraz_on`). Diğer açılar model arkası bozuk çıkarsa çok açılı üretim ve kontrol için.
-- Denenip bırakılanlar: HF ücretsiz Space'ler (GPU süre sınırı), `colab-mcp` (bağlanamadı), soundling/TRELLIS.2-Colab (Meta'nın DINOv3 onayını bekliyor, 9 Ara'da başvuruldu), Mac'te yerel çalıştırma (kullanıcı MacBook Air'i yormak istemiyor).
-- trellis.cpp çok açılı girdiyi de destekliyor (`--view yol:açı`, 90 = nesnenin sağ yanı), 5 açılı resimler bu yüzden işe yarıyor.
+- Barghest tek resimden (3/4) ve 4 açıdan üretildi. Tek resimli konsepte daha yakın çıktı (kafatası dişli, yele parlak), 4 açılıda kafatası yumuşadı. Tek resim 8,7 dk, 4 açı 17 dk (T4). Kullanıcı tek resmi seçti (9 Ara), `modeller/barghest.glb`, ~3.700 üçgen, 1024 doku. İkisinde de konseptteki turuncu parlak gözler yok.
+- 9 Ara gecesi kalan 8 yaratık + Dullahan'ın 3 parçası (at, binici, baş) Kaggle'da tek resimden üretime gönderildi. Sabah `bash kaggle/indir.sh` ile inecek.
+- Denenip bırakılanlar: HF ücretsiz Space'ler (GPU süre sınırı), `colab-mcp` (bağlanamadı), Colab (derleme sırasında GPU boşta diye oturum düştü), soundling/TRELLIS.2-Colab (DINOv3 onayı bekliyor), Mac'te yerel çalıştırma (MacBook Air yorulmasın), trellis.cpp v0.8.1 hazır sürümü (`--faces`/`--view` yok, kaynaktan derleniyor).
 
 ## Sırada
-Barghest 3B denemesi → Blender (Mac'te kurulu değil) ile ≤4.500 üçgen + doku pişirme → iskelet (insansı Mixamo, dört ayaklı Mesh2Motion) + bekle/yürü/kovala/ısır → `oda_15fps` kaydı üstünde gösterim (`tools/yon_testi/yerlestir.py`).
+Gece üretilen modellere bakış → Blender temizliği (çıktı zaten ≤4.000 üçgen ve dokulu, gerekmeyebilir) → iskelet (insansı Mixamo, dört ayaklı Mesh2Motion) + bekle/yürü/kovala/ısır → `oda_15fps` kaydı üstünde gösterim (`tools/yon_testi/yerlestir.py`).
