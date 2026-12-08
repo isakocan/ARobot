@@ -4,10 +4,10 @@ Yaratık görsellerinden oyuna 3B yaratık hattı. Karar ve araştırma: `docs/o
 
 ## Bitti
 - **Stil:** F (stilize karanlık fantastik, koyu kontur, cel gölge). Hepsi kendi Gemini konseptlerimizden üretilecek, hazır model yalnız yedek.
-- **Görseller** (`resimler/<yaratik>/`): Barghest (`resimler/ham`, `resimler/alfa`), Karakoncolos, Kobold, Gremlin, Ifrit, Changeling, Lampad, Dullahan. Her birinde `ham/` gri fonlu, `alfa/` saydam 5 açı (capraz_on, on, sag, arka, sol). Dullahan'ın 3B girdisi `resimler/dullahan_parca/` (at, binici, baş ayrı), `resimler/dullahan/` yalnız tasarım referansı.
-- **Kalan:** Kikimora ve Wisp, istemleri `istemler/6_ai_studio.md`.
+- **Görseller** (`resimler/<yaratik>/`): 10 yaratığın hepsi: Barghest (`resimler/ham`, `resimler/alfa`), Karakoncolos, Kobold, Gremlin, Ifrit, Changeling, Lampad, Dullahan, Kikimora, Wisp. Her birinde `ham/` gri fonlu, `alfa/` saydam 5 açı (capraz_on, on, sag, arka, sol). Dullahan'ın 3B girdisi `resimler/dullahan_parca/` (at, binici, baş ayrı), `resimler/dullahan/` yalnız tasarım referansı.
+- Kikimora'nın sağ yan açısında iğ görünmüyor (diğer açılarda var), 3B girdi olarak 3/4 kullanılacağı için bırakıldı.
 - **Efekt dokuları:** `resimler/efekt/` (duman, kül, kor, göz parıltısı), `efekt_alfa.py`.
-- Eski istem dosyaları silindi, git geçmişinde duruyor (son hâlleri commit e742f55).
+- Eski istem dosyaları silindi, git geçmişinde duruyor (son hâlleri commit e742f55, `istemler/` klasörü artık yok).
 
 ## Araçlar
 - `sayfa_bol.py <yaratik> [parça adları]`: tek resimdeki açıları böler, BiRefNet ile arka planı siler.
