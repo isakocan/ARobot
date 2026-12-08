@@ -1,0 +1,64 @@
+# Adım 2c: Diğer 9 yaratığın konsepti
+
+Önce yalnız konsept (3/4 ön, gri fon). Beğenilen tasarımın 4 açısı sonra aynı sohbette `2_dort_aci.md`'deki tek satırlarla.
+
+Her yaratık için **yeni sohbet**. Barghest'in 3/4 resmi (`resimler/ham/capraz_on.png`) eklenir, aşağıdaki ORTAK metin yapıştırılır, sonuna o yaratığın SUBJECT satırı eklenir.
+
+Renkler baskın enerjiden değil folklordan seçildi (renk baskın enerjiyi ele vermesin diye).
+
+## ORTAK metin
+
+```
+The attached image is the style reference for the creatures of my game. Make a NEW creature in exactly the same art style: stylized dark-fantasy game art, clean dark outlines, soft painted cel shading, matte, bold readable silhouette, a mostly dark body with one strong accent colour and one pale contrasting element. Eerie and unsettling, not cute, not chibi, not anime. It must be its own design and must not resemble the reference creature.
+
+Presentation exactly like the reference: flat mid-grey background (#808080), no floor, no shadow, soft even light, fully opaque crisp silhouette (any flame, light, smoke, hair or cloth is drawn as solid stylized shapes, never transparent), whole body in frame with a margin, true three-quarter front view at the creature's chest height, neutral standing pose with limbs apart. Square image.
+
+SUBJECT:
+```
+
+## SUBJECT satırları
+
+**1. Karakoncolos** (Türk, zemheri gecesi, soğuk)
+```
+Karakoncolos, a creature of the coldest winter nights in Turkish folklore. A hunched, tall, gaunt humanoid covered in long matted charcoal-grey fur, with frost-white tips and small icicles hanging from the fur. Very long thin arms with long bony fingers, small sunken pale icy-blue eyes in a dark furry face, a wide thin mouth. Accent colour: icy pale blue frost. Pale element: frost-white fur tips.
+```
+
+**2. Kobold** (Alman ev ruhu, parlak şeylere bayılır)
+```
+Kobold, a small mischievous house spirit from German folklore. A short, wiry, big-eared creature with leathery dark brown-grey skin, a long pointed nose, large glinting yellow eyes and a sly grin. It wears scavenged shiny trinkets tied to its body with string: cobalt-blue metal shards, buttons, a bent spoon, coins. Accent colour: cobalt blue. Pale element: the glinting silver trinkets.
+```
+
+**3. Gremlin** (makine bozan)
+```
+Gremlin, the small machine-wrecking creature from WWII airmen's tales. A lean, crouching creature with large bat-like ears, hairless leathery grey-green skin, a wide grin full of needle teeth, long clawed fingers. Copper wires are wrapped around its arms and tail, and it carries a bent bolt. Accent colour: copper orange-brown. Pale element: bright white teeth and eyes.
+```
+
+**4. Ifrit** (ateşten doğmuş, gururlu, ruhsal)
+```
+Ifrit, a proud and powerful being born of fire, from Arabian folklore (no religious symbols). A tall, broad-shouldered figure: the upper body is dark cracked obsidian-like stone with glowing molten orange-red cracks, arms crossed proudly, a stern face with burning eyes. Below the waist it has no legs, its body narrows into a solid column of stylized dark-red and orange flame shapes. Accent colour: molten orange-red. Pale element: white-hot eyes.
+```
+
+**6. Changeling** (perilerin bıraktığı sahte kopya)
+```
+Changeling, the false copy that the fae leave behind, from Celtic folklore. A thin, small, uncanny humanoid with too-long limbs and fingers, pale porcelain-like skin with fine cracks, a face that looks almost human but slightly wrong (eyes a little too far apart, a fixed small smile). It wears tattered dark moss-green rags. A faint iridescent sheen like a prism edge runs along its outline. Accent colour: moss green. Pale element: porcelain skin.
+```
+
+**7. Lampad** (Hekate'nin meşale taşıyan perisi, ruhsal)
+```
+Lampad, a torch-bearing nymph of the underworld goddess Hecate, from Greek mythology. A slender, graceful female figure in a long flowing dark robe, her face hidden behind a thin dark veil. She holds a long torch high with a bright golden flame. The hem of the robe ends in ragged solid shapes as if fading into darkness. Accent colour: warm gold. Pale element: pale hands and the veil's edge.
+```
+
+**8. Dullahan** (başsız atlı, sesle avlanır, ruhsal, soğuk)
+```
+Dullahan, the headless rider of Irish folklore. A headless horseman in dark tattered armour and cloak riding a gaunt black horse. The rider holds his own severed head under one arm: a pale, grinning head with cold glowing eyes. A faint cold teal glow comes from the rider's neck. The horse and rider stand still. Accent colour: cold teal glow. Pale element: the pale severed head.
+```
+
+**9. Kikimora** (gece ip eğiren, göğse çöken ev ruhu, ruhsal)
+```
+Kikimora, a night house spirit from Slavic folklore that spins thread and sits on sleepers' chests. A small, thin, hunched figure with a bird-like face and a long beak-like nose, long tangled grey hair full of knotted threads, very long spindly fingers holding a spindle. It wears a ragged dark grey-purple dress. Red thread is tangled around its hands and hair. Accent colour: thread red. Pale element: pale grey face and hands.
+```
+
+**10. Wisp** (bataklık ışığı, ruhsal, soğuk)
+```
+Wisp, the marsh light of European folklore that lures travellers. A small floating creature: a pale cold blue-green glowing orb as its core, held inside a cage of thin dark twisted bog roots and reeds shaped vaguely like a lantern, with a few short root tendrils hanging below. No face, but two faint darker spots in the light suggest eyes. It floats above the ground. Accent colour: cold blue-green light. Pale element: the glowing core.
+```
