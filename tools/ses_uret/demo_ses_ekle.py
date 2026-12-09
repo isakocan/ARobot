@@ -1,4 +1,4 @@
-"""Üretilen 50 parçalık Stillhouse ses paketini oynanış demo videosuna senkron miksler.
+"""Üretilen 50 parçalık Stillhouse ses paketini gerçek zamanlı oynanış demo videosuna miksler.
 
 Kullanım:
   tools/gorsel_pilot/.venv/bin/python tools/ses_uret/demo_ses_ekle.py
@@ -9,7 +9,6 @@ import tempfile
 import wave
 
 import numpy as np
-from scipy.signal import butter, sosfilt
 
 SR = 44100
 BURA = os.path.dirname(os.path.abspath(__file__))
@@ -39,40 +38,36 @@ def dongu_doldur(klip, n_ornek):
 
 
 def main():
-    sure = 221.0 / 15.0
+    # Gerçek zamanlı video süresi: 185 kare / 15 fps = 12.333 sn
+    sure = 185.0 / 15.0
     n = int(round(sure * SR))
     t = np.arange(n, dtype=np.float64) / SR
 
-    # 1) Ortam döngüsü (gündüz hafif -> karanlıkta derin -> ağır çekimde boğuk)
+    # 1) Ortam döngüsü (gündüz hafif -> karanlıkta derin, gerçek zamanlı kesintisiz)
     ortam = dongu_doldur(wav_oku("ortam_stillhouse_dongu"), n)
-    ortam_env = 0.25 + 0.75 * np.clip((t - 0.7) / 1.4, 0.0, 1.0)
-    yavas_maske = np.clip((t - 9.05) / 0.25, 0.0, 1.0) * np.clip((12.20 - t) / 0.25, 0.0, 1.0)
-    sos_lp = butter(2, 320.0 / (SR * 0.5), btype="low", output="sos")
-    ortam_boguk = sosfilt(sos_lp, ortam)
-    ortam_son = (ortam * (1.0 - 0.82 * yavas_maske) + ortam_boguk * (0.82 * yavas_maske)) * ortam_env * 0.72
+    ortam_env = (0.25 + 0.75 * np.clip((t - 0.7) / 1.3, 0.0, 1.0)) * 0.72
 
-    # 2) Hafif saha robotu elektrik motoru (sürüşte duyulur, ağır çekimde kısılır)
+    # 2) Hafif saha robotu elektrik motoru
     motor = dongu_doldur(wav_oku("motor_robot_dongu"), n)
-    motor_env = np.clip((t - 1.3) / 0.8, 0.0, 1.0) * (1.0 - 0.75 * yavas_maske) * 0.22
+    motor_env = np.clip((t - 1.3) / 0.8, 0.0, 1.0) * 0.22
 
     # 3) Tılsım uğultusu (belirmede yükselir, sondaki eriyişte söner)
     tilsim = dongu_doldur(wav_oku("tilsim_ugultu"), n)
-    erime_son = 1.0 - np.clip((t - 13.4) / 1.1, 0.0, 1.0)
-    tilsim_env = np.clip((t - 1.8) / 2.6, 0.0, 1.0) * (1.0 - 0.55 * yavas_maske) * erime_son * 0.56
+    erime_son = 1.0 - np.clip((t - 11.05) / 1.05, 0.0, 1.0)
+    tilsim_env = np.clip((t - 1.8) / 2.4, 0.0, 1.0) * erime_son * 0.56
 
-    miks = ortam_son + motor * motor_env + tilsim * tilsim_env
+    miks = ortam * ortam_env + motor * motor_env + tilsim * tilsim_env
 
-    # 4) Zaman çizelgesine senkron olay sesleri
-    ekle(miks, wav_oku("telsiz_cizirti_kisa"), 2.35, kazanc=0.38)
-    ekle(miks, wav_oku("far_ac"), 3.58, kazanc=0.85)
-    ekle(miks, wav_oku("termometre_soguk_uyari"), 4.45, kazanc=0.52)
-    ekle(miks, wav_oku("karakoncolos_nefes"), 5.15, kazanc=0.68)
-    ekle(miks, wav_oku("agir_cekim_gir"), 9.05, kazanc=0.78)
-    ekle(miks, wav_oku("cember_sec"), 9.70, kazanc=0.72)
-    ekle(miks, wav_oku("agir_cekim_cik"), 11.95, kazanc=0.75)
-    ekle(miks, wav_oku("termos_kapak"), 12.18, kazanc=0.45)
+    # 4) Zaman çizelgesine senkron olay sesleri (ağır çekim yok)
+    ekle(miks, wav_oku("telsiz_cizirti_kisa"), 2.25, kazanc=0.38)
+    ekle(miks, wav_oku("far_ac"), 3.38, kazanc=0.85)
+    ekle(miks, wav_oku("termometre_soguk_uyari"), 4.25, kazanc=0.52)
+    ekle(miks, wav_oku("karakoncolos_nefes"), 4.95, kazanc=0.68)
+    ekle(miks, wav_oku("cember_sec"), 7.62, kazanc=0.62)
+    ekle(miks, wav_oku("cember_sec"), 8.35, kazanc=0.72)
+    ekle(miks, wav_oku("termos_kapak"), 9.82, kazanc=0.50)
 
-    fade_out = int(0.45 * SR)
+    fade_out = int(0.40 * SR)
     miks[-fade_out:] *= 0.5 * (1.0 + np.cos(np.pi * np.arange(fade_out) / fade_out))
     peak = np.max(np.abs(miks))
     if peak > 0.88:

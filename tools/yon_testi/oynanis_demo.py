@@ -7,7 +7,7 @@ doğrudan oynanış demosuna bağlar:
    58 cm çarpışma freni kontrolü (`on_fren_kontrol`).
 3. Çok katmanlı gürültü dokusuyla yumuşak hayalet çözülmesi (duman kenarlı belirme / erime).
 4. Kenarlara kadar siyah yapay karanlık, far kapalıyken hafif görünürlük, far açıkken loş ışık.
-5. Buzlu cam (frosted-glass) sade telefon HUD'u ve 0.25x ağır çekim ALETLER çemberi.
+5. Buzlu cam (frosted-glass) sade telefon HUD'u ve gerçek zamanlı ALETLER çemberi (ağır çekim yok).
 
 Kullanım:
   taskpolicy -c background tools/gorsel_pilot/.venv/bin/python tools/yon_testi/oynanis_demo.py
@@ -553,20 +553,12 @@ def hud_ciz(
         d = ImageDraw.Draw(img, "RGBA")
         metin_ortala(d, OUT_W - 149, OUT_H - 33, "SEÇİLİ: TERMOS · ISI", f_kucuk, (254, 224, 158, 250))
 
-    # --- 5) AĞIR ÇEKİM ALETLER ÇEMBERİ (0.25x) ---
+    # --- 5) GERÇEK ZAMANLI ALETLER ÇEMBERİ (ağır çekim yok, oyun 1.0x akmaya devam eder) ---
     if cember_acik > 0.01:
-        karart = Image.new("RGBA", (OUT_W, OUT_H), (6, 8, 13, int(132 * cember_acik)))
+        karart = Image.new("RGBA", (OUT_W, OUT_H), (6, 8, 13, int(92 * cember_acik)))
         img = Image.alpha_composite(img, karart)
 
-        if cember_acik > 0.15:
-            buzlu_kapsul(img, bulanik, (OUT_W // 2 - 134, 82, OUT_W // 2 + 134, 118), 18,
-                         tint=(24, 19, 12, int(195 * cember_acik)),
-                         kenar=(246, 190, 92, int(180 * cember_acik)),
-                         ust_parlama=(255, 232, 178, int(90 * cember_acik)))
-            d = ImageDraw.Draw(img, "RGBA")
-            metin_ortala(d, OUT_W // 2, 100, "AĞIR ÇEKİM · 0.25x", f_btn, (254, 220, 146, int(250 * cember_acik)))
-
-        cx, cy = OUT_W // 2, OUT_H // 2 + 18
+        cx, cy = OUT_W // 2, OUT_H // 2 + 10
         olcek = 0.88 + 0.12 * cember_acik
         r_dis = int(206 * olcek)
         r_ic = int(76 * olcek)
@@ -725,16 +717,15 @@ def main():
         fren_say = min(fren_say + 1, 5) if fren_ham else max(fren_say - 1, 0)
         fren_list.append(d_eng if fren_say >= 2 else None)
 
+    # Gerçek zamanlı akış (185 kare @ 15 fps = 12.33 sn, ağır çekim yok!)
+    # j=114..147 (7.6s..9.8s) arasında ALETLER çemberi gerçek zamanlı açılırken yaratık hareketini sürdürür.
     zaman_cizelgesi = []
-    for j in range(0, 136):
-        zaman_cizelgesi.append((j, 0.0))
-    slow_len = 12 * 4
-    for k in range(slow_len):
-        j = 136 + k // 4
-        acik = min(k / 6.0, (slow_len - 1 - k) / 6.0, 1.0)
+    for j in range(len(plan)):
+        if 114 <= j <= 147:
+            acik = min((j - 114) / 4.0, (147 - j) / 4.0, 1.0)
+        else:
+            acik = 0.0
         zaman_cizelgesi.append((j, acik))
-    for j in range(148, len(plan)):
-        zaman_cizelgesi.append((j, 0.0))
 
     ikonlar = ikonlari_yukle()
     os.makedirs(os.path.dirname(CIKTI_MP4), exist_ok=True)
@@ -760,32 +751,32 @@ def main():
         g_mask = golge_maskesi(hat.PH, hat.PW, *yol["P"][src_i], yol["psi"][src_i], YARATIK_BOY, rx, rz, ryaw)
         dist_c = yaratik_dist[j]
 
-        # Hikâye akışı:
-        # 0.0..0.7s temiz gündüz -> 0.7..2.1s yapay karanlık -> 2.0..3.3s hayalet çözülmesiyle belirme
-        # -> 3.6s loş EMA derinlik farı -> 9.05..12.1s 0.25x ağır çekim -> 13.4..14.6s sis gibi eriyiş
-        karanlik = float(smoothstep(0.70, 2.10, t))
-        far_acik = float(smoothstep(3.55, 3.85, t))
-        far_buton = t >= 3.60
+        # Hikâye akışı (tamamı gerçek zamanlı 15 fps):
+        # 0.0..0.7s gündüz -> 0.7..2.0s karanlık -> 1.9..3.1s hayalet belirmesi
+        # -> 3.4s EMA derinlik farı -> 7.6..9.8s gerçek zamanlı ALETLER çemberi -> 11.1..12.2s sise eriyiş
+        karanlik = float(smoothstep(0.70, 2.00, t))
+        far_acik = float(smoothstep(3.35, 3.65, t))
+        far_buton = t >= 3.40
 
-        belirme = float(smoothstep(1.95, 3.25, t))
-        erime_son = float(1.0 - smoothstep(13.45, 14.55, t))
+        belirme = float(smoothstep(1.90, 3.10, t))
+        erime_son = float(1.0 - smoothstep(11.10, 12.15, t))
         gorunurluk_a = harita_alfa_list[j] * belirme * erime_son
 
-        sicaklik = float(np.clip(17.5 - 12.5 * smoothstep(0.8, 6.8, t) - (1.8 if dist_c < 1.0 else 0.4), 2.4, 18.0))
-        tilsim_parla = float(smoothstep(1.8, 4.5, t)) * erime_son
+        sicaklik = float(np.clip(17.5 - 12.5 * smoothstep(0.8, 6.4, t) - (1.8 if dist_c < 1.0 else 0.4), 2.4, 18.0))
+        tilsim_parla = float(smoothstep(1.8, 4.3, t)) * erime_son
         bugu = float(smoothstep(8.5, 2.5, sicaklik)) * 0.45
-        parazit = 0.06 if (3.55 < t < 3.88) else 0.0
+        parazit = 0.06 if (3.35 < t < 3.68) else 0.0
 
         faz_etiket = ""
         if t < 0.75:
             faz_etiket = "GERÇEK ODA KAYDI · GÜNDÜZ"
-        elif t < 2.05:
+        elif t < 1.95:
             faz_etiket = "YAPAY KARANLIK · GECEYE GEÇİŞ"
-        elif t < 3.55:
+        elif t < 3.35:
             faz_etiket = "YAPAY KARANLIK · HAYALET BELİRMESİ"
-        elif t < 5.8:
+        elif t < 5.5:
             faz_etiket = "EMA DERİNLİK FARI · KARAKONCOLOS"
-        elif t > 13.3:
+        elif t > 11.0:
             faz_etiket = "YUMUŞAK ÇÖZÜLME · SİSE ERİYİŞ"
 
         gece_bgr, sahne_isik = motor.uygula(
@@ -809,8 +800,8 @@ def main():
         buyuk = cv2.resize(sahne_bgr, (OUT_W, OUT_H), interpolation=cv2.INTER_CUBIC)
         joy_dx = math.sin(t * 1.1) * 0.35 if cember_acik < 0.2 else 0.0
         joy_dy = -0.45 if (t > 1.5 and cember_acik < 0.2) else 0.0
-        secili_dilim = 3 if t >= 9.7 else 0
-        termos_hazir = t >= 12.1
+        secili_dilim = 3 if t >= 8.35 else 0
+        termos_hazir = t >= 9.85
 
         son_kare = hud_ciz(
             buyuk,

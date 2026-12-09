@@ -28,7 +28,6 @@ namespace ARaki.Stillhouse
         [SerializeField] bool rastgeleYaratik = true;
         [SerializeField] YaratikId sabitYaratik = YaratikId.Karakoncolos;
         [SerializeField] float bolgeYaricapi = 1.8f;
-        [SerializeField, Range(0.1f, 0.5f)] float cemberAgirCekimOlcegi = 0.25f;
 
         public YaratikVerisi AktifYaratik { get; private set; }
         public RobotDurumu Robot { get; private set; }
@@ -37,11 +36,11 @@ namespace ARaki.Stillhouse
         public YakalamaSistemi Yakalama { get; private set; }
         public Vector2 BolgeMerkezi { get; private set; }
         public bool UyanikTur => asama >= OyunAsamasi.Tasma;
-        public bool AgirCekimAktif { get; private set; }
+        public bool AletCemberiAcik { get; private set; }
 
         public event Action<TepkiSonucu> AletTepkiVerdi;
         public event Action<TurRaporu> TurBitti;
-        public event Action<bool> AgirCekimDegisti;
+        public event Action<bool> AletCemberiDegisti;
 
         void Awake()
         {
@@ -50,17 +49,15 @@ namespace ARaki.Stillhouse
 
         void OnDisable()
         {
-            if (AgirCekimAktif) AgirCekimAyarla(false);
+            if (AletCemberiAcik) AletCemberiAyarla(false);
         }
 
-        /// <summary>ALETLER çemberi basılı tutulunca oyunu ağır çekime alır, bırakınca normale döndürür.</summary>
-        public void AgirCekimAyarla(bool acik)
+        /// <summary>ALETLER çemberini gerçek zamanlı açar/kapatır (ağır çekim yok, oyun 1.0x akmaya devam eder).</summary>
+        public void AletCemberiAyarla(bool acik)
         {
-            if (AgirCekimAktif == acik) return;
-            AgirCekimAktif = acik;
-            Time.timeScale = acik ? cemberAgirCekimOlcegi : 1.0f;
-            Time.fixedDeltaTime = 0.02f * Time.timeScale;
-            AgirCekimDegisti?.Invoke(acik);
+            if (AletCemberiAcik == acik) return;
+            AletCemberiAcik = acik;
+            AletCemberiDegisti?.Invoke(acik);
         }
 
         public void YeniTurBaslat(Vector2 bolgeMerkezi, int? tohum = null)

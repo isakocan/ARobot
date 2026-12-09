@@ -85,12 +85,10 @@ namespace ARaki.Stillhouse
         [SerializeField, Range(0f, 1f)] float maksMotorSes = 0.36f;
         [SerializeField, Range(0f, 1f)] float maksTilsimSes = 0.72f;
         [SerializeField, Range(0f, 1f)] float maksParazitSes = 0.50f;
-        [SerializeField, Range(0.4f, 1f)] float agirCekimPerde = 0.68f;
 
         float hedefTilsim;
         float hedefParazit;
         float hedefMotorHiz;
-        float hedefPerde = 1.0f;
 
         void Awake()
         {
@@ -105,7 +103,7 @@ namespace ARaki.Stillhouse
         void OnEnable()
         {
             if (yonetici != null)
-                yonetici.AgirCekimDegisti += AgirCekimDegisti;
+                yonetici.AletCemberiDegisti += AletCemberiDegisti;
 
             DonguBaslat(ortamKaynak, ortamStillhouseDongu, ortamSes);
             DonguBaslat(tilsimKaynak, tilsimUgultu, 0f);
@@ -116,25 +114,20 @@ namespace ARaki.Stillhouse
         void OnDisable()
         {
             if (yonetici != null)
-                yonetici.AgirCekimDegisti -= AgirCekimDegisti;
+                yonetici.AletCemberiDegisti -= AletCemberiDegisti;
         }
 
         void Update()
         {
             float k = 1f - Mathf.Exp(-6f * Time.unscaledDeltaTime);
             if (tilsimKaynak != null)
-            {
                 tilsimKaynak.volume = Mathf.Lerp(tilsimKaynak.volume, hedefTilsim * maksTilsimSes, k);
-                tilsimKaynak.pitch = Mathf.Lerp(tilsimKaynak.pitch, hedefPerde, k);
-            }
             if (parazitKaynak != null)
                 parazitKaynak.volume = Mathf.Lerp(parazitKaynak.volume, hedefParazit * maksParazitSes, k);
-            if (ortamKaynak != null)
-                ortamKaynak.pitch = Mathf.Lerp(ortamKaynak.pitch, hedefPerde, k);
             if (motorKaynak != null)
             {
                 float hedefSes = hedefMotorHiz > 0.02f ? Mathf.Lerp(0.25f, 1.0f, hedefMotorHiz) * maksMotorSes : 0f;
-                float motorPerde = Mathf.Lerp(0.75f, 1.45f, hedefMotorHiz) * hedefPerde;
+                float motorPerde = Mathf.Lerp(0.75f, 1.45f, hedefMotorHiz);
                 motorKaynak.volume = Mathf.Lerp(motorKaynak.volume, hedefSes, k);
                 motorKaynak.pitch = Mathf.Lerp(motorKaynak.pitch, motorPerde, k);
             }
@@ -161,10 +154,9 @@ namespace ARaki.Stillhouse
             hedefMotorHiz = Mathf.Clamp01(motorHiz01);
         }
 
-        void AgirCekimDegisti(bool acik)
+        void AletCemberiDegisti(bool acik)
         {
-            hedefPerde = acik ? agirCekimPerde : 1.0f;
-            TekCal(acik ? agirCekimGir : agirCekimCik, 0.85f);
+            TekCal(cemberSec, acik ? 0.65f : 0.45f);
         }
 
         public void YaratikSesiCal(YaratikId tur, float ses = 0.88f)
