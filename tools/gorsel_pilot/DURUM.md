@@ -25,3 +25,9 @@ Yaratık görsellerinden oyuna 3B yaratık hattı. Karar ve araştırma: `docs/o
 
 ## Sırada
 Gece üretilen modellere bakış → Blender temizliği (çıktı zaten ≤4.000 üçgen ve dokulu, gerekmeyebilir) → iskelet (insansı Mixamo, dört ayaklı Mesh2Motion) + bekle/yürü/kovala/ısır → `oda_15fps` kaydı üstünde gösterim (`tools/yon_testi/yerlestir.py`).
+
+## İskelet (Mixamo), 9 Ara
+- Girdi: `iskelet/mixamo_hazirla.py <adlar>` -> `iskelet/mixamo_girdi/<ad>.zip`. Kopuk kırıntıları siler, OBJ'yi dikişsiz yazar (konumlar ortak, UV ayrı), boy 1 birim (170 yapınca Mixamo kamerası kırpıyor).
+- Rig "Unknown error while generating motion" verirse neden çoğunlukla nokta yeri: dirsek ve bilek gerçekten dirsekte ve bilekte olmalı.
+- Çıktı: Mixamo'dan FBX Binary, T-pose, `iskelet/mixamo_cikti/<ad>.fbx` (57 kemik, doku gömülü). Hazır: kobold.
+- Animasyonlar yaratık başına indirilmez: Unity Humanoid ile Mixamo ve Quaternius UAL klipleri her insansıya uyar.

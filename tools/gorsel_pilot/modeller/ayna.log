@@ -1,0 +1,100 @@
+[trellis] generating model with seed 42
+[trellis] FlashAttention precision: auto (F16 fast on HTP; BF16/F32 otherwise)
+[1/6] preprocess /tmp/girdi/ayna.png (1024 cascade)
+[2/6] DINOv3 conditioning
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 14911 MiB):
+  Device 0: Tesla T4, compute capability 7.5, VMM: yes, VRAM: 14911 MiB
+      cond tokens=1029 / 1024-cond tokens=4101
+      [stats] cond_512 (DINOv3@512) n=1053696 mean=-0.0000 std=1.0000 min=-29.337 max=24.905 nan/inf=0
+      [stats] cond_1024 (DINOv3@1024) n=4199424 mean=-0.0000 std=1.0000 min=-29.333 max=24.936 nan/inf=0
+[3/6] sparse-structure flow + decode
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    3.7s  ~41s left   
+      [flow] [###.................]  2/12    7.5s  ~37s left   
+      [flow] [#####...............]  3/12   11.3s  ~34s left   
+      [flow] [######..............]  4/12   15.1s  ~30s left   
+      [flow] [########............]  5/12   19.0s  ~27s left   
+      [flow] [##########..........]  6/12   22.9s  ~23s left   
+      [flow] [###########.........]  7/12   26.7s  ~19s left   
+      [flow] [#############.......]  8/12   30.5s  ~15s left   
+      [flow] [###############.....]  9/12   34.2s  ~11s left   
+      [flow] [################....] 10/12   37.9s  ~8s left    
+      [flow] [##################..] 11/12   39.7s  ~4s left    
+      [flow] [####################] 12/12   41.6s  ~0s left    
+      [flow] 12 steps, 22 forwards, 41.6s
+      active voxels @res32 = 7197
+[4/7] shape SLAT flow (LR 512 -> upsample -> HR 1024 cascade, max_tok=49152)
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    7.8s  ~86s left   
+      [flow] [###.................]  2/12   15.6s  ~78s left   
+      [flow] [#####...............]  3/12   23.5s  ~70s left   
+      [flow] [######..............]  4/12   31.3s  ~63s left   
+      [flow] [########............]  5/12   39.2s  ~55s left   
+      [flow] [##########..........]  6/12   47.2s  ~47s left   
+      [flow] [###########.........]  7/12   55.2s  ~39s left   
+      [flow] [#############.......]  8/12   63.2s  ~32s left   
+      [flow] [###############.....]  9/12   67.2s  ~22s left   
+      [flow] [################....] 10/12   71.2s  ~14s left   
+      [flow] [##################..] 11/12   75.1s  ~7s left    
+      [flow] [####################] 12/12   79.1s  ~0s left    
+      [flow] 12 steps, 20 forwards, 79.1s
+      [stats] LR slat (res32, decodes OK via upsample) n=230304 mean=-0.0362 std=4.9342 min=-20.964 max=27.164 nan/inf=0
+      [c2s-subdiv-stream] blocks.2.8 N=128146 chunks=2x65536
+      [c2s-subdiv-stream] blocks.3.4 N=521735 chunks=8x65536
+      fine coords @res512=2109522 -> quantized @res1024 (grid 64) = 30480 tokens
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12   74.6s  ~820s left  
+      [flow] [###.................]  2/12  148.8s  ~744s left  
+      [flow] [#####...............]  3/12  223.0s  ~669s left  
+      [flow] [######..............]  4/12  297.1s  ~594s left  
+      [flow] [########............]  5/12  371.2s  ~520s left  
+      [flow] [##########..........]  6/12  445.5s  ~446s left  
+      [flow] [###########.........]  7/12  519.7s  ~371s left  
+      [flow] [#############.......]  8/12  593.8s  ~297s left  
+      [flow] [###############.....]  9/12  631.0s  ~210s left  
+      [flow] [################....] 10/12  668.2s  ~134s left  
+      [flow] [##################..] 11/12  705.4s  ~64s left   
+      [flow] [####################] 12/12  742.6s  ~0s left    
+      [flow] 12 steps, 20 forwards, 742.6s
+      [stats] HR slat n=975360 mean=-0.2276 std=4.5140 min=-24.994 max=21.130 nan/inf=0
+[5/7] FlexiDualGrid shape decode -> mesh @res1024
+      [c2s-subdiv-stream] blocks.1.16 N=129730 chunks=2x65536
+      [c2s-subdiv-stream] blocks.2.8 N=522962 chunks=8x65536
+      [c2s-subdiv-stream] blocks.3.4 N=2105750 chunks=33x65536
+      decoded voxels @res1024 = 8452293
+      [host-mem] released shape feats7 0.22 GiB before mesh postprocess
+      mesh V=8452293 F=16800040
+      filled 2500 small holes -> V=8454793 F=16819658
+[6/7] texture SLAT flow + PBR decode
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12   38.2s  ~420s left  
+      [flow] [###.................]  2/12   75.0s  ~375s left  
+      [flow] [#####...............]  3/12  112.2s  ~337s left  
+      [flow] [######..............]  4/12  149.2s  ~298s left  
+      [flow] [########............]  5/12  186.4s  ~261s left  
+      [flow] [##########..........]  6/12  223.6s  ~224s left  
+      [flow] [###########.........]  7/12  260.6s  ~186s left  
+      [flow] [#############.......]  8/12  297.6s  ~149s left  
+      [flow] [###############.....]  9/12  334.7s  ~112s left  
+      [flow] [################....] 10/12  371.9s  ~74s left   
+      [flow] [##################..] 11/12  409.0s  ~37s left   
+      [flow] [####################] 12/12  446.2s  ~0s left    
+      [flow] 12 steps, 12 forwards, 446.2s
+      PBR voxels=8452293 @res1024
+[7/7] write /kaggle/working/modeller/ayna.glb
+  weld: V 8454793->8426571 (28222 near-duplicates merged, eps=0.00012)
+  [fill-holes-stream] directed F=16819658 boundary=201034 (single edge map)
+  [fill-holes-stream] undirected F=16821618 boundary=198922 (single edge map)
+  fill_holes: 3114 boundary loops filled (+22644 faces)
+  [bvh-mem] F=16842302 nodes=8518779 build-working~0.50 GiB
+  remesh_dc: 24646801 active voxels -> V=16324446 F=32656140 (eps=0.001965, project_back=0.00)
+    [clean] faces=32656140, flipped 0 for consistent winding
+  remesh postproc: dropped 86 floater comps -> V=16048280 F=32103932
+  QEM simplify: F=32103932 -> target 4000 faces
+  decimate_qem_gpu(target=4000): V 16048280->1940, F 32103932->3974
+  decimated postproc: dropped 2 more comps -> F=3938
+  uv_bake: 3 components (0 tiny, 0 faces -> strip S=0), 0 duplicate faces dropped
+  uv_bake: 171 merge clusters
+  uv_bake: atlas 1024x1024 (xatlas 1032x1021), Vo=3647 Fo=3938
+      textured GLB (atlas 1024, +/kaggle/working/modeller/ayna_base.png)
+done in 1757.1s -> /kaggle/working/modeller/ayna.glb (+ /kaggle/working/modeller/ayna.ply)

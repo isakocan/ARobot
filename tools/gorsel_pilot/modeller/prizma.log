@@ -1,0 +1,96 @@
+[trellis] generating model with seed 42
+[trellis] FlashAttention precision: auto (F16 fast on HTP; BF16/F32 otherwise)
+[1/6] preprocess /tmp/girdi/prizma.png (1024 cascade)
+[2/6] DINOv3 conditioning
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 14911 MiB):
+  Device 0: Tesla T4, compute capability 7.5, VMM: yes, VRAM: 14911 MiB
+      cond tokens=1029 / 1024-cond tokens=4101
+      [stats] cond_512 (DINOv3@512) n=1053696 mean=0.0000 std=1.0000 min=-29.339 max=24.702 nan/inf=0
+      [stats] cond_1024 (DINOv3@1024) n=4199424 mean=0.0000 std=1.0000 min=-29.334 max=24.623 nan/inf=0
+[3/6] sparse-structure flow + decode
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    3.8s  ~41s left   
+      [flow] [###.................]  2/12    7.5s  ~38s left   
+      [flow] [#####...............]  3/12   11.4s  ~34s left   
+      [flow] [######..............]  4/12   15.2s  ~30s left   
+      [flow] [########............]  5/12   19.0s  ~27s left   
+      [flow] [##########..........]  6/12   22.9s  ~23s left   
+      [flow] [###########.........]  7/12   26.6s  ~19s left   
+      [flow] [#############.......]  8/12   30.4s  ~15s left   
+      [flow] [###############.....]  9/12   34.1s  ~11s left   
+      [flow] [################....] 10/12   37.7s  ~8s left    
+      [flow] [##################..] 11/12   39.6s  ~4s left    
+      [flow] [####################] 12/12   41.4s  ~0s left    
+      [flow] 12 steps, 22 forwards, 41.4s
+      active voxels @res32 = 2654
+[4/7] shape SLAT flow (LR 512 -> upsample -> HR 1024 cascade, max_tok=49152)
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    2.3s  ~25s left   
+      [flow] [###.................]  2/12    4.6s  ~23s left   
+      [flow] [#####...............]  3/12    6.8s  ~20s left   
+      [flow] [######..............]  4/12    9.1s  ~18s left   
+      [flow] [########............]  5/12   11.4s  ~16s left   
+      [flow] [##########..........]  6/12   13.7s  ~14s left   
+      [flow] [###########.........]  7/12   15.9s  ~11s left   
+      [flow] [#############.......]  8/12   18.2s  ~9s left    
+      [flow] [###############.....]  9/12   19.3s  ~6s left    
+      [flow] [################....] 10/12   20.5s  ~4s left    
+      [flow] [##################..] 11/12   21.6s  ~2s left    
+      [flow] [####################] 12/12   22.8s  ~0s left    
+      [flow] 12 steps, 20 forwards, 22.8s
+      [stats] LR slat (res32, decodes OK via upsample) n=84928 mean=-0.1033 std=5.4244 min=-27.300 max=22.514 nan/inf=0
+      [c2s-subdiv-stream] blocks.3.4 N=226789 chunks=4x65536
+      fine coords @res512=967526 -> quantized @res1024 (grid 64) = 11348 tokens
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12   16.6s  ~182s left  
+      [flow] [###.................]  2/12   33.5s  ~168s left  
+      [flow] [#####...............]  3/12   50.2s  ~151s left  
+      [flow] [######..............]  4/12   66.7s  ~133s left  
+      [flow] [########............]  5/12   83.3s  ~117s left  
+      [flow] [##########..........]  6/12  100.0s  ~100s left  
+      [flow] [###########.........]  7/12  116.6s  ~83s left   
+      [flow] [#############.......]  8/12  133.2s  ~67s left   
+      [flow] [###############.....]  9/12  141.5s  ~47s left   
+      [flow] [################....] 10/12  149.9s  ~30s left   
+      [flow] [##################..] 11/12  158.2s  ~14s left   
+      [flow] [####################] 12/12  166.5s  ~0s left    
+      [flow] 12 steps, 20 forwards, 166.5s
+      [stats] HR slat n=363136 mean=-0.1202 std=5.0498 min=-28.036 max=26.604 nan/inf=0
+[5/7] FlexiDualGrid shape decode -> mesh @res1024
+      [c2s-subdiv-stream] blocks.2.8 N=223839 chunks=4x65536
+      [c2s-subdiv-stream] blocks.3.4 N=973482 chunks=15x65536
+      decoded voxels @res1024 = 4028455
+      mesh V=4028455 F=8191916
+      filled 2541 small holes -> V=4030996 F=8207830
+[6/7] texture SLAT flow + PBR decode
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    8.6s  ~94s left   
+      [flow] [###.................]  2/12   17.3s  ~86s left   
+      [flow] [#####...............]  3/12   26.0s  ~78s left   
+      [flow] [######..............]  4/12   34.5s  ~69s left   
+      [flow] [########............]  5/12   42.9s  ~60s left   
+      [flow] [##########..........]  6/12   51.1s  ~51s left   
+      [flow] [###########.........]  7/12   59.4s  ~42s left   
+      [flow] [#############.......]  8/12   67.6s  ~34s left   
+      [flow] [###############.....]  9/12   75.9s  ~25s left   
+      [flow] [################....] 10/12   84.2s  ~17s left   
+      [flow] [##################..] 11/12   92.5s  ~8s left    
+      [flow] [####################] 12/12  100.9s  ~0s left    
+      [flow] 12 steps, 12 forwards, 100.9s
+      PBR voxels=4028455 @res1024
+[7/7] write /kaggle/working/modeller/prizma.glb
+  weld: V 4030996->4004858 (26138 near-duplicates merged, eps=0.00012)
+  [fill-holes-stream] directed F=8207830 boundary=58533 (single edge map)
+  [fill-holes-stream] undirected F=8208048 boundary=58281 (single edge map)
+  fill_holes: 2975 boundary loops filled (+13010 faces)
+  [bvh-mem] F=8220840 nodes=4194303 build-working~0.25 GiB
+  remesh_dc: 8362969 active voxels -> V=5941388 F=11983588 (eps=0.001965, project_back=0.00)
+    [clean] faces=11983588, flipped 0 for consistent winding
+  remesh postproc: dropped 1311 floater comps -> V=5726251 F=11552920
+  QEM simplify: F=11552920 -> target 4000 faces
+  decimate_qem_gpu(target=4000): V 5726251->1854, F 11552920->3904
+  uv_bake: 10 components (0 tiny, 0 faces -> strip S=0), 0 duplicate faces dropped
+  uv_bake: 386 merge clusters
+  uv_bake: atlas 1024x1024 (xatlas 1029x1055), Vo=3913 Fo=3904
+      textured GLB (atlas 1024, +/kaggle/working/modeller/prizma_base.png)
+done in 535.5s -> /kaggle/working/modeller/prizma.glb (+ /kaggle/working/modeller/prizma.ply)

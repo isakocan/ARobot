@@ -3,11 +3,12 @@
 import os, glob, shutil, subprocess, time, urllib.request, queue, threading
 
 # (cikti adi, depodaki saydam resim, tohum). Tek resimden uretim.
-# 9 Ara: Kikimora ve Wisp ilk turda arkasinda levha ile cikti (tohum 42), iki baska tohumla yeniden.
-ISLER = [(f"{y}_t{t}", f"{y}/alfa/capraz_on.png", t) for y in ["kikimora", "wisp"] for t in (7, 123)]
-# Aletler, Kule ve Kapi (resimler/aletler, tek sayfadan bolundu).
-ISLER += [(a, f"aletler/alfa/{a}.png", 42) for a in
-          ["tuz", "mum", "prizma", "ampul", "fanus", "gramofon", "termos", "ayna", "leyden", "kule", "kapi"]]
+# 9 Ara: mum ve ampul tohum 42'de levha cikti, tam cozunurluklu kesitten iki tohumla yeniden.
+# Ofisin 14 esyasi ilk kez. Tuz izleri model degil, 2B doku.
+OFIS = ["masa", "sandalye", "bilgisayar", "saha_kitabi", "dosya_dolabi", "posta_kutusu", "katalog",
+        "robot_standi", "belge", "floresan", "bitki", "poster", "kupa", "saat"]
+ISLER = ([(f"{a}_t{t}", f"aletler/alfa/{a}.png", t) for a in ["mum", "ampul"] for t in (7, 123)]
+         + [(a, f"ofis/alfa/{a}.png", 42) for a in OFIS])
 FACES, ATLAS, RES = 4000, 1024, 1024
 TABAN = ("https://raw.githubusercontent.com/isakocan/ARobot/feat/derinlik-xfeat-mimari/"
          "tools/gorsel_pilot/resimler/")

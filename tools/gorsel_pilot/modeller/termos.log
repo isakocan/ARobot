@@ -1,0 +1,96 @@
+[trellis] generating model with seed 42
+[trellis] FlashAttention precision: auto (F16 fast on HTP; BF16/F32 otherwise)
+[1/6] preprocess /tmp/girdi/termos.png (1024 cascade)
+[2/6] DINOv3 conditioning
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 14911 MiB):
+  Device 0: Tesla T4, compute capability 7.5, VMM: yes, VRAM: 14911 MiB
+      cond tokens=1029 / 1024-cond tokens=4101
+      [stats] cond_512 (DINOv3@512) n=1053696 mean=0.0000 std=1.0000 min=-29.338 max=24.606 nan/inf=0
+      [stats] cond_1024 (DINOv3@1024) n=4199424 mean=0.0000 std=1.0000 min=-29.334 max=24.779 nan/inf=0
+[3/6] sparse-structure flow + decode
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    3.8s  ~42s left   
+      [flow] [###.................]  2/12    7.6s  ~38s left   
+      [flow] [#####...............]  3/12   11.4s  ~34s left   
+      [flow] [######..............]  4/12   15.2s  ~30s left   
+      [flow] [########............]  5/12   19.0s  ~27s left   
+      [flow] [##########..........]  6/12   22.8s  ~23s left   
+      [flow] [###########.........]  7/12   26.6s  ~19s left   
+      [flow] [#############.......]  8/12   30.3s  ~15s left   
+      [flow] [###############.....]  9/12   33.9s  ~11s left   
+      [flow] [################....] 10/12   37.6s  ~8s left    
+      [flow] [##################..] 11/12   39.4s  ~4s left    
+      [flow] [####################] 12/12   41.2s  ~0s left    
+      [flow] 12 steps, 22 forwards, 41.2s
+      active voxels @res32 = 1587
+[4/7] shape SLAT flow (LR 512 -> upsample -> HR 1024 cascade, max_tok=49152)
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    1.3s  ~14s left   
+      [flow] [###.................]  2/12    2.6s  ~13s left   
+      [flow] [#####...............]  3/12    3.9s  ~12s left   
+      [flow] [######..............]  4/12    5.2s  ~10s left   
+      [flow] [########............]  5/12    6.5s  ~9s left    
+      [flow] [##########..........]  6/12    7.8s  ~8s left    
+      [flow] [###########.........]  7/12    9.2s  ~7s left    
+      [flow] [#############.......]  8/12   10.5s  ~5s left    
+      [flow] [###############.....]  9/12   11.1s  ~4s left    
+      [flow] [################....] 10/12   11.8s  ~2s left    
+      [flow] [##################..] 11/12   12.4s  ~1s left    
+      [flow] [####################] 12/12   13.1s  ~0s left    
+      [flow] 12 steps, 20 forwards, 13.1s
+      [stats] LR slat (res32, decodes OK via upsample) n=50784 mean=-0.5642 std=6.6238 min=-24.955 max=21.811 nan/inf=0
+      [c2s-subdiv-stream] blocks.3.4 N=111743 chunks=2x65536
+      fine coords @res512=453662 -> quantized @res1024 (grid 64) = 6617 tokens
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    8.2s  ~90s left   
+      [flow] [###.................]  2/12   16.4s  ~82s left   
+      [flow] [#####...............]  3/12   24.7s  ~74s left   
+      [flow] [######..............]  4/12   33.0s  ~66s left   
+      [flow] [########............]  5/12   41.3s  ~58s left   
+      [flow] [##########..........]  6/12   49.7s  ~50s left   
+      [flow] [###########.........]  7/12   58.0s  ~41s left   
+      [flow] [#############.......]  8/12   66.2s  ~33s left   
+      [flow] [###############.....]  9/12   70.4s  ~23s left   
+      [flow] [################....] 10/12   74.5s  ~15s left   
+      [flow] [##################..] 11/12   78.7s  ~7s left    
+      [flow] [####################] 12/12   82.8s  ~0s left    
+      [flow] 12 steps, 20 forwards, 82.8s
+      [stats] HR slat n=211744 mean=-0.0969 std=4.4202 min=-23.057 max=24.465 nan/inf=0
+[5/7] FlexiDualGrid shape decode -> mesh @res1024
+      [c2s-subdiv-stream] blocks.2.8 N=109642 chunks=2x65536
+      [c2s-subdiv-stream] blocks.3.4 N=439678 chunks=7x65536
+      decoded voxels @res1024 = 1760524
+      mesh V=1760524 F=3514946
+      filled 445 small holes -> V=1760969 F=3517938
+[6/7] texture SLAT flow + PBR decode
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    4.2s  ~46s left   
+      [flow] [###.................]  2/12    8.3s  ~42s left   
+      [flow] [#####...............]  3/12   12.5s  ~38s left   
+      [flow] [######..............]  4/12   16.8s  ~34s left   
+      [flow] [########............]  5/12   21.0s  ~29s left   
+      [flow] [##########..........]  6/12   25.3s  ~25s left   
+      [flow] [###########.........]  7/12   29.6s  ~21s left   
+      [flow] [#############.......]  8/12   33.8s  ~17s left   
+      [flow] [###############.....]  9/12   38.0s  ~13s left   
+      [flow] [################....] 10/12   42.2s  ~8s left    
+      [flow] [##################..] 11/12   46.4s  ~4s left    
+      [flow] [####################] 12/12   50.5s  ~0s left    
+      [flow] 12 steps, 12 forwards, 50.5s
+      PBR voxels=1760524 @res1024
+[7/7] write /kaggle/working/modeller/termos.glb
+  weld: V 1760969->1759450 (1519 near-duplicates merged, eps=0.00012)
+  [fill-holes-stream] directed F=3517938 boundary=12960 (single edge map)
+  [fill-holes-stream] undirected F=3518085 boundary=12805 (single edge map)
+  fill_holes: 585 boundary loops filled (+2889 faces)
+  [bvh-mem] F=3520827 nodes=2097151 build-working~0.11 GiB
+  remesh_dc: 3954316 active voxels -> V=3415988 F=6832256 (eps=0.001965, project_back=0.00)
+    [clean] faces=6832256, flipped 0 for consistent winding
+  remesh postproc: dropped 8 floater comps -> V=3309790 F=6619844
+  QEM simplify: F=6619844 -> target 4000 faces
+  decimate_qem_gpu(target=4000): V 3309790->1927, F 6619844->3862
+  uv_bake: 2 components (0 tiny, 0 faces -> strip S=0), 0 duplicate faces dropped
+  uv_bake: 57 merge clusters
+  uv_bake: atlas 1024x1024 (xatlas 1065x923), Vo=2951 Fo=3862
+      textured GLB (atlas 1024, +/kaggle/working/modeller/termos_base.png)
+done in 283.7s -> /kaggle/working/modeller/termos.glb (+ /kaggle/working/modeller/termos.ply)
