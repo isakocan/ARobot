@@ -1,0 +1,99 @@
+[trellis] generating model with seed 42
+[trellis] FlashAttention precision: auto (F16 fast on HTP; BF16/F32 otherwise)
+[1/6] preprocess /tmp/girdi/bitki_v2.png (1024 cascade)
+[2/6] DINOv3 conditioning
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 14911 MiB):
+  Device 0: Tesla T4, compute capability 7.5, VMM: yes, VRAM: 14911 MiB
+      cond tokens=1029 / 1024-cond tokens=4101
+      [stats] cond_512 (DINOv3@512) n=1053696 mean=-0.0000 std=1.0000 min=-29.337 max=24.705 nan/inf=0
+      [stats] cond_1024 (DINOv3@1024) n=4199424 mean=0.0000 std=1.0000 min=-29.333 max=24.945 nan/inf=0
+[3/6] sparse-structure flow + decode
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    3.8s  ~42s left   
+      [flow] [###.................]  2/12    7.7s  ~39s left   
+      [flow] [#####...............]  3/12   11.7s  ~35s left   
+      [flow] [######..............]  4/12   15.7s  ~31s left   
+      [flow] [########............]  5/12   19.7s  ~28s left   
+      [flow] [##########..........]  6/12   23.7s  ~24s left   
+      [flow] [###########.........]  7/12   27.5s  ~20s left   
+      [flow] [#############.......]  8/12   31.2s  ~16s left   
+      [flow] [###############.....]  9/12   34.9s  ~12s left   
+      [flow] [################....] 10/12   38.6s  ~8s left    
+      [flow] [##################..] 11/12   40.4s  ~4s left    
+      [flow] [####################] 12/12   42.2s  ~0s left    
+      [flow] 12 steps, 22 forwards, 42.2s
+      active voxels @res32 = 3164
+[4/7] shape SLAT flow (LR 512 -> upsample -> HR 1024 cascade, max_tok=49152)
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    2.7s  ~30s left   
+      [flow] [###.................]  2/12    5.4s  ~27s left   
+      [flow] [#####...............]  3/12    8.1s  ~24s left   
+      [flow] [######..............]  4/12   10.8s  ~22s left   
+      [flow] [########............]  5/12   13.5s  ~19s left   
+      [flow] [##########..........]  6/12   16.2s  ~16s left   
+      [flow] [###########.........]  7/12   18.9s  ~13s left   
+      [flow] [#############.......]  8/12   21.6s  ~11s left   
+      [flow] [###############.....]  9/12   22.9s  ~8s left    
+      [flow] [################....] 10/12   24.3s  ~5s left    
+      [flow] [##################..] 11/12   25.7s  ~2s left    
+      [flow] [####################] 12/12   27.1s  ~0s left    
+      [flow] 12 steps, 20 forwards, 27.1s
+      [stats] LR slat (res32, decodes OK via upsample) n=101248 mean=-0.0469 std=5.3277 min=-23.320 max=22.725 nan/inf=0
+      [c2s-subdiv-stream] blocks.2.8 N=67067 chunks=2x65536
+      [c2s-subdiv-stream] blocks.3.4 N=273349 chunks=5x65536
+      fine coords @res512=1105290 -> quantized @res1024 (grid 64) = 14482 tokens
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12   24.4s  ~268s left  
+      [flow] [###.................]  2/12   48.5s  ~242s left  
+      [flow] [#####...............]  3/12   72.0s  ~216s left  
+      [flow] [######..............]  4/12   95.8s  ~192s left  
+      [flow] [########............]  5/12  119.8s  ~168s left  
+      [flow] [##########..........]  6/12  143.7s  ~144s left  
+      [flow] [###########.........]  7/12  167.5s  ~120s left  
+      [flow] [#############.......]  8/12  191.3s  ~96s left   
+      [flow] [###############.....]  9/12  203.3s  ~68s left   
+      [flow] [################....] 10/12  215.3s  ~43s left   
+      [flow] [##################..] 11/12  227.3s  ~21s left   
+      [flow] [####################] 12/12  239.3s  ~0s left    
+      [flow] 12 steps, 20 forwards, 239.3s
+      [stats] HR slat n=463424 mean=-0.0910 std=5.4359 min=-25.183 max=26.246 nan/inf=0
+[5/7] FlexiDualGrid shape decode -> mesh @res1024
+      [c2s-subdiv-stream] blocks.1.16 N=66422 chunks=2x65536
+      [c2s-subdiv-stream] blocks.2.8 N=271626 chunks=5x65536
+      [c2s-subdiv-stream] blocks.3.4 N=1094164 chunks=17x65536
+      decoded voxels @res1024 = 4395790
+      mesh V=4395790 F=8789432
+      filled 4069 small holes -> V=4399859 F=8814514
+[6/7] texture SLAT flow + PBR decode
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12   11.6s  ~128s left  
+      [flow] [###.................]  2/12   23.3s  ~117s left  
+      [flow] [#####...............]  3/12   35.0s  ~105s left  
+      [flow] [######..............]  4/12   46.9s  ~94s left   
+      [flow] [########............]  5/12   58.9s  ~82s left   
+      [flow] [##########..........]  6/12   70.9s  ~71s left   
+      [flow] [###########.........]  7/12   82.8s  ~59s left   
+      [flow] [#############.......]  8/12   94.7s  ~47s left   
+      [flow] [###############.....]  9/12  106.5s  ~36s left   
+      [flow] [################....] 10/12  118.3s  ~24s left   
+      [flow] [##################..] 11/12  130.2s  ~12s left   
+      [flow] [####################] 12/12  142.0s  ~0s left    
+      [flow] 12 steps, 12 forwards, 142.0s
+      PBR voxels=4395790 @res1024
+[7/7] write /kaggle/working/modeller/bitki_v2.glb
+  weld: V 4399859->4389615 (10244 near-duplicates merged, eps=0.00012)
+  [fill-holes-stream] directed F=8814514 boundary=57334 (single edge map)
+  [fill-holes-stream] undirected F=8814579 boundary=57255 (single edge map)
+  fill_holes: 4679 boundary loops filled (+19481 faces)
+  [bvh-mem] F=8833995 nodes=5085077 build-working~0.28 GiB
+  remesh_dc: 10394142 active voxels -> V=8525035 F=17054784 (eps=0.001965, project_back=0.00)
+    [clean] faces=17054784, flipped 0 for consistent winding
+  remesh postproc: dropped 22 floater comps -> V=8333376 F=16671060
+  QEM simplify: F=16671060 -> target 4000 faces
+  decimate_qem_gpu(target=4000): V 8333376->1983, F 16671060->3892
+  decimated postproc: dropped 14 more comps -> F=3558
+  uv_bake: 7 components (0 tiny, 0 faces -> strip S=0), 0 duplicate faces dropped
+  uv_bake: 123 merge clusters
+  uv_bake: atlas 1024x1024 (xatlas 1146x1133), Vo=3216 Fo=3558
+      textured GLB (atlas 1024, +/kaggle/working/modeller/bitki_v2_base.png)
+done in 696.5s -> /kaggle/working/modeller/bitki_v2.glb (+ /kaggle/working/modeller/bitki_v2.ply)
