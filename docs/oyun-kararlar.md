@@ -1,6 +1,6 @@
 # Oyun kararları (konuşma günlüğü)
 
-Son güncelleme: 7 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `oyun-wiki.md` bu kararlara göre yazıldı. Çelişirse **bu dosya geçerli**.
+Son güncelleme: 9 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `oyun-wiki.md` bu kararlara göre yazıldı. Çelişirse **bu dosya geçerli**.
 
 ## Oyun türü
 - **Tek oyunculu** (7 Ara). Çok oyunculu yok.
@@ -334,6 +334,13 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 ### Prototipte yapılacaklar (unutma)
 - **Derinlikle çarpışma freni:** Derinlik modeli engele yaklaşıldığını görünce gerçek robotu durdurur. Genel güvenlik için de, Kör Uçuş için de gerekli.
 - **Uçtan uca görüntü gecikmesini ölç:** robotun kamerası bir kronometreye bakar, aynı kronometre telefon ekranıyla yan yana tek fotoğrafa çekilir, fark toplam gecikmedir. Robot hareket etmez. Sonuç gelince zamanlama pencereleri ayarlanır (pencere zorluğa göre daralır, kolay olmasın).
+
+## Yaratık ve eşya nerede görünür (9 Ara)
+Robotun derinlik modeli eşyaların tam yerini güvenilir veremediği için sanal şeyler açık zemine bağlandı (teknik ayrıntı `2-ar-sabitlik.md` 2.6).
+- Yaratıklar yalnız açık zeminde görünür. Bir duvardan ya da mobilyadan çıkar, açık zeminde yürür, başka bir duvara ya da mobilyaya girip kaybolur. Girerken ve çıkarken yavaşça solar, hayalet oldukları için bu doğal durur.
+- Yere bırakılan eşya açık zemine konur. Eşyanın arasına bırakmak isteyene oyun "buraya koymak iyi olmaz" gibi bir uyarı verir.
+- Eşyayı bırakıp uzaklaşınca eşya kaybolur. Oyun bunu "yaratık almış götürmüş" diye anlatır ve oyuncuya eşyasını yerde bırakmamasını söyler.
+- Sinyal kulesi yalnız ArUco işareti açıkça görünürken konur.
 
 ## Açık
 - Arayüz: sade yerleşimin ayrıntısı, renkler.

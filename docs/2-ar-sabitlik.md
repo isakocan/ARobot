@@ -1,6 +1,6 @@
 # Parça 2 — AR'nin görüntüde sabit durması (Telefonda birleştirme)
 
-Son güncelleme: 5 Aralık 2026. **Kararlar verildi — uygulama/kodlama aşamasına hazır.**
+Son güncelleme: 9 Aralık 2026. **Kararlar verildi — uygulama/kodlama aşamasına hazır.**
 
 Etiketler: **karar** · **çalışıyor** · **öneri** · **açık** · **bırakıldı**
 
@@ -33,28 +33,26 @@ Parça 1'de kanıtlanan hattı (15 fps ArUco + boşlukta ucuz CPU odometri + mes
   3. **Unity 6.3 URP:** 60 fps UI + yeni kare geldikçe kilitli **15 fps** AR dünya çizimi.
 
 ### 2.4 3D fener shader'ı (karar)
-- **Bırakıldı (9 Ara 2026):** Dikey engel örtmesi (`y > 9 cm`, piksel piksel kesme). MiDaS dik yüzeylerde güvenilir değil. Örtme yöntemi **açık**, öneri aşağıda (Açık zemin kuralı).
+- **Bırakıldı (9 Ara 2026):** Dikey engel örtmesi (`y > 9 cm`, piksel piksel kesme). MiDaS dik yüzeylerde güvenilir değil. Yerine 2.6 (açık zemin örtme kuralı).
 - **Yapay karanlık + 3D Fener / UV:** `MiDaS-V2` metrik derinliğinden beslenen dairesel fener hüzmesi ve UV mor yansıma + kontak gölge.
 
 ### 2.5 Kayıttan oynatma test tezgâhı — **Parça 2 bitti ölçütü** (karar)
-- Robotu açmadan `oda_15fps` kaydını Unity'de S21+ telefonda canlı akış gibi oynatıp üstüne sanal 3B küp + örtme + 3D fener oturtmak.
+- Robotu açmadan `oda_15fps` kaydını Unity'de S21+ telefonda canlı akış gibi oynatıp üstüne sanal 3B küp + açık zemin örtmesi (2.6) + 3D fener oturtmak.
 - Telefonda 15 fps akıcı, kaymasız ve ısınmadan çalıştığı görüldüğünde Parça 2 kapanır.
 
-## Öneriler (karar değil)
-
-### Açık zemin kuralı (öneri, 9 Ara 2026)
-- **Öneri:** Sanal nesne piksel piksel değil, bütün olarak örtülür. Bir eşyanın arkasında kalırsa 0,4 sn'de yavaşça solar, açığa çıkınca yine yavaşça belirir. 2.4'teki dikey engel örtmesi bırakıldı.
+### 2.6 Açık zemin örtme kuralı (karar, 9 Ara 2026)
+- **Karar:** Sanal nesne piksel piksel değil, bütün olarak örtülür. Bir eşyanın arkasında kalırsa 0,4 sn'de yavaşça solar, açığa çıkınca yine yavaşça belirir.
 - **Neden:** MiDaS-V2'nin sağlam verdiği tek şey ~2 m'ye kadar zemin (simde 0,94–1,02 kat). Dik yüzeylerde 0,4–8 kat yanılıyor. Gerçek kayıtta 1,9 m'deki forklift arkasındaki duvardan ayrılmıyor.
-- **Nasıl çalışıyor:**
-  - Zemin geometrisinden her karede güncellenen kuşbakışı harita var. Zemin boş, eşyanın zemine değdiği yer dolu sayılıyor (4 cm hücre).
-  - Harita ya da canlı görüntü (ayaktan derinlikli sıralama) "arkada" diyorsa nesne soluyor. Harita robot kımıldamadan altı boş eşyayı (kanepe) bilemediği için canlı görüntü de gerekiyor.
-  - Yaratık eşyaya yaklaştıkça soluyor, içine girip kayboluyor.
-  - Robottan 1,6 m'den uzaklaşan nesne soluyor, 2 m'de yok oluyor.
+- **Nasıl çalışır:**
+  - Zemin geometrisinden her karede güncellenen kuşbakışı harita tutulur. Zemin boş, eşyanın zemine değdiği yer dolu sayılır (4 cm hücre).
+  - Harita ya da canlı görüntü (ayaktan derinlikli sıralama) "arkada" diyorsa nesne solar. Harita robot kımıldamadan altı boş eşyayı (kanepe) bilemediği için canlı görüntü de kullanılır.
+  - Yaratık eşyaya yaklaştıkça solar, içine girip kaybolur.
+  - Robottan 1,6 m'den uzaklaşan nesne solar, 2 m'de yok olur.
+- **Oyundaki karşılığı (karar):** Yaratık yalnız açık zeminde dolaşır, eşyaya ya da duvara girip çıkar. Eşya yalnız açık zemine bırakılır, robot uzaklaşınca kaybolur ("yaratık almış"). Sinyal kulesi ArUco işareti açıkça görünürken konur. Ayrıntı `oyun-kararlar.md`.
 - **Ölçüm** (`tools/sim_ortme/SONUC.md` son bölüm, 1,6 m içi):
   - Simde bırakılan eşyalarda yanlış kare yok. Yaratıktaki yanlışların çoğu eşyaya girip çıkarken solmanın birkaç kare erken ya da geç olması.
   - Gerçek kayıtta (`oda_15fps`) 1088 karede yanlış solma yok. Bu kayıtta yakında bir eşyanın arkasına geçme örneği yok, o durum yalnız simde ölçüldü.
-  - Telefondaki işlem maliyeti ölçülmedi. Unity'ye eklenmedi.
-- **Oyuna yansıması** (öneri, `docs/3-oyun.md` ile birlikte karar verilir): Yaratık yalnız açık zeminde dolaşır, eşyaya ya da duvara girip çıkar. Eşya yalnız açık zemine bırakılır, robot uzaklaşınca kaybolur ("yaratık almış"). Sinyal kulesi ArUco işareti açıkça görünürken konur.
+- **Açık:** Telefondaki işlem maliyeti ölçülmedi. Unity'ye eklenmedi. Ayar değerleri (eşikler, süreler, 1,6–2 m) telefonda denenince değişebilir.
 
 ---
 
