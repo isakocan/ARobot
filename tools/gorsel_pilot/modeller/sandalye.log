@@ -1,0 +1,97 @@
+[trellis] generating model with seed 42
+[trellis] FlashAttention precision: auto (F16 fast on HTP; BF16/F32 otherwise)
+[1/6] preprocess /tmp/girdi/sandalye.png (1024 cascade)
+[2/6] DINOv3 conditioning
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 14911 MiB):
+  Device 0: Tesla T4, compute capability 7.5, VMM: yes, VRAM: 14911 MiB
+      cond tokens=1029 / 1024-cond tokens=4101
+      [stats] cond_512 (DINOv3@512) n=1053696 mean=0.0000 std=1.0000 min=-29.340 max=24.525 nan/inf=0
+      [stats] cond_1024 (DINOv3@1024) n=4199424 mean=-0.0000 std=1.0000 min=-29.336 max=24.551 nan/inf=0
+[3/6] sparse-structure flow + decode
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    3.5s  ~38s left   
+      [flow] [###.................]  2/12    7.0s  ~35s left   
+      [flow] [#####...............]  3/12   10.5s  ~32s left   
+      [flow] [######..............]  4/12   14.0s  ~28s left   
+      [flow] [########............]  5/12   17.6s  ~25s left   
+      [flow] [##########..........]  6/12   21.2s  ~21s left   
+      [flow] [###########.........]  7/12   24.7s  ~18s left   
+      [flow] [#############.......]  8/12   28.3s  ~14s left   
+      [flow] [###############.....]  9/12   31.8s  ~11s left   
+      [flow] [################....] 10/12   35.4s  ~7s left    
+      [flow] [##################..] 11/12   37.1s  ~3s left    
+      [flow] [####################] 12/12   38.9s  ~0s left    
+      [flow] 12 steps, 22 forwards, 38.9s
+      active voxels @res32 = 2270
+[4/7] shape SLAT flow (LR 512 -> upsample -> HR 1024 cascade, max_tok=49152)
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    1.8s  ~20s left   
+      [flow] [###.................]  2/12    3.6s  ~18s left   
+      [flow] [#####...............]  3/12    5.5s  ~16s left   
+      [flow] [######..............]  4/12    7.3s  ~15s left   
+      [flow] [########............]  5/12    9.1s  ~13s left   
+      [flow] [##########..........]  6/12   11.0s  ~11s left   
+      [flow] [###########.........]  7/12   12.8s  ~9s left    
+      [flow] [#############.......]  8/12   14.6s  ~7s left    
+      [flow] [###############.....]  9/12   15.5s  ~5s left    
+      [flow] [################....] 10/12   16.4s  ~3s left    
+      [flow] [##################..] 11/12   17.4s  ~2s left    
+      [flow] [####################] 12/12   18.3s  ~0s left    
+      [flow] 12 steps, 20 forwards, 18.3s
+      [stats] LR slat (res32, decodes OK via upsample) n=72640 mean=0.0051 std=5.6763 min=-22.043 max=25.402 nan/inf=0
+      [c2s-subdiv-stream] blocks.3.4 N=189337 chunks=3x65536
+      fine coords @res512=788260 -> quantized @res1024 (grid 64) = 10609 tokens
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12   14.5s  ~159s left  
+      [flow] [###.................]  2/12   29.0s  ~145s left  
+      [flow] [#####...............]  3/12   43.6s  ~131s left  
+      [flow] [######..............]  4/12   58.2s  ~116s left  
+      [flow] [########............]  5/12   72.8s  ~102s left  
+      [flow] [##########..........]  6/12   87.3s  ~87s left   
+      [flow] [###########.........]  7/12  101.9s  ~73s left   
+      [flow] [#############.......]  8/12  116.5s  ~58s left   
+      [flow] [###############.....]  9/12  123.8s  ~41s left   
+      [flow] [################....] 10/12  131.1s  ~26s left   
+      [flow] [##################..] 11/12  138.4s  ~13s left   
+      [flow] [####################] 12/12  145.7s  ~0s left    
+      [flow] 12 steps, 20 forwards, 145.7s
+      [stats] HR slat n=339488 mean=-0.1461 std=5.4273 min=-23.879 max=23.103 nan/inf=0
+[5/7] FlexiDualGrid shape decode -> mesh @res1024
+      [c2s-subdiv-stream] blocks.2.8 N=190812 chunks=3x65536
+      [c2s-subdiv-stream] blocks.3.4 N=792358 chunks=13x65536
+      decoded voxels @res1024 = 3208851
+      mesh V=3208851 F=6443524
+      filled 2304 small holes -> V=3211155 F=6458312
+[6/7] texture SLAT flow + PBR decode
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    7.3s  ~81s left   
+      [flow] [###.................]  2/12   14.7s  ~73s left   
+      [flow] [#####...............]  3/12   22.2s  ~66s left   
+      [flow] [######..............]  4/12   29.6s  ~59s left   
+      [flow] [########............]  5/12   37.0s  ~52s left   
+      [flow] [##########..........]  6/12   44.3s  ~44s left   
+      [flow] [###########.........]  7/12   51.6s  ~37s left   
+      [flow] [#############.......]  8/12   58.9s  ~29s left   
+      [flow] [###############.....]  9/12   66.1s  ~22s left   
+      [flow] [################....] 10/12   73.3s  ~15s left   
+      [flow] [##################..] 11/12   80.6s  ~7s left    
+      [flow] [####################] 12/12   87.8s  ~0s left    
+      [flow] 12 steps, 12 forwards, 87.8s
+      PBR voxels=3208851 @res1024
+[7/7] write /kaggle/working/modeller/sandalye.glb
+  weld: V 3211155->3204426 (6729 near-duplicates merged, eps=0.00012)
+  [fill-holes-stream] directed F=6458312 boundary=37811 (single edge map)
+  [fill-holes-stream] undirected F=6458356 boundary=37751 (single edge map)
+  fill_holes: 2443 boundary loops filled (+11067 faces)
+  [bvh-mem] F=6469379 nodes=4194303 build-working~0.22 GiB
+  remesh_dc: 8152141 active voxels -> V=5645290 F=11292328 (eps=0.001965, project_back=0.00)
+    [clean] faces=11292328, flipped 0 for consistent winding
+  remesh postproc: dropped 25 floater comps -> V=5468063 F=10937452
+  QEM simplify: F=10937452 -> target 4000 faces
+  decimate_qem_gpu(target=4000): V 5468063->1991, F 10937452->3936
+  decimated postproc: dropped 1 more comps -> F=3910
+  uv_bake: 12 components (0 tiny, 0 faces -> strip S=0), 0 duplicate faces dropped
+  uv_bake: 117 merge clusters
+  uv_bake: atlas 1024x1024 (xatlas 1050x1062), Vo=3447 Fo=3910
+      textured GLB (atlas 1024, +/kaggle/working/modeller/sandalye_base.png)
+done in 468.5s -> /kaggle/working/modeller/sandalye.glb (+ /kaggle/working/modeller/sandalye.ply)

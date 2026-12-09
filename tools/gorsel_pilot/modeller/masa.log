@@ -1,0 +1,97 @@
+[trellis] generating model with seed 42
+[trellis] FlashAttention precision: auto (F16 fast on HTP; BF16/F32 otherwise)
+[1/6] preprocess /tmp/girdi/masa.png (1024 cascade)
+[2/6] DINOv3 conditioning
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 14911 MiB):
+  Device 0: Tesla T4, compute capability 7.5, VMM: yes, VRAM: 14911 MiB
+      cond tokens=1029 / 1024-cond tokens=4101
+      [stats] cond_512 (DINOv3@512) n=1053696 mean=0.0000 std=1.0000 min=-29.339 max=25.016 nan/inf=0
+      [stats] cond_1024 (DINOv3@1024) n=4199424 mean=0.0000 std=1.0000 min=-29.335 max=25.158 nan/inf=0
+[3/6] sparse-structure flow + decode
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    3.4s  ~37s left   
+      [flow] [###.................]  2/12    6.8s  ~34s left   
+      [flow] [#####...............]  3/12   10.2s  ~30s left   
+      [flow] [######..............]  4/12   13.6s  ~27s left   
+      [flow] [########............]  5/12   17.0s  ~24s left   
+      [flow] [##########..........]  6/12   20.5s  ~20s left   
+      [flow] [###########.........]  7/12   23.9s  ~17s left   
+      [flow] [#############.......]  8/12   27.4s  ~14s left   
+      [flow] [###############.....]  9/12   31.0s  ~10s left   
+      [flow] [################....] 10/12   34.5s  ~7s left    
+      [flow] [##################..] 11/12   36.3s  ~3s left    
+      [flow] [####################] 12/12   38.0s  ~0s left    
+      [flow] 12 steps, 22 forwards, 38.0s
+      active voxels @res32 = 2817
+[4/7] shape SLAT flow (LR 512 -> upsample -> HR 1024 cascade, max_tok=49152)
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    2.4s  ~26s left   
+      [flow] [###.................]  2/12    4.8s  ~24s left   
+      [flow] [#####...............]  3/12    7.3s  ~22s left   
+      [flow] [######..............]  4/12    9.7s  ~19s left   
+      [flow] [########............]  5/12   12.2s  ~17s left   
+      [flow] [##########..........]  6/12   14.6s  ~15s left   
+      [flow] [###########.........]  7/12   17.0s  ~12s left   
+      [flow] [#############.......]  8/12   19.5s  ~10s left   
+      [flow] [###############.....]  9/12   20.7s  ~7s left    
+      [flow] [################....] 10/12   21.9s  ~4s left    
+      [flow] [##################..] 11/12   23.1s  ~2s left    
+      [flow] [####################] 12/12   24.3s  ~0s left    
+      [flow] 12 steps, 20 forwards, 24.3s
+      [stats] LR slat (res32, decodes OK via upsample) n=90144 mean=-0.1589 std=5.0495 min=-24.749 max=24.550 nan/inf=0
+      [c2s-subdiv-stream] blocks.3.4 N=191933 chunks=3x65536
+      fine coords @res512=765824 -> quantized @res1024 (grid 64) = 11890 tokens
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12   17.1s  ~188s left  
+      [flow] [###.................]  2/12   34.2s  ~171s left  
+      [flow] [#####...............]  3/12   51.4s  ~154s left  
+      [flow] [######..............]  4/12   68.7s  ~137s left  
+      [flow] [########............]  5/12   85.9s  ~120s left  
+      [flow] [##########..........]  6/12  103.1s  ~103s left  
+      [flow] [###########.........]  7/12  120.2s  ~86s left   
+      [flow] [#############.......]  8/12  137.3s  ~69s left   
+      [flow] [###############.....]  9/12  145.9s  ~49s left   
+      [flow] [################....] 10/12  154.4s  ~31s left   
+      [flow] [##################..] 11/12  163.0s  ~15s left   
+      [flow] [####################] 12/12  171.6s  ~0s left    
+      [flow] 12 steps, 20 forwards, 171.6s
+      [stats] HR slat n=380480 mean=0.2037 std=5.3768 min=-24.596 max=24.108 nan/inf=0
+[5/7] FlexiDualGrid shape decode -> mesh @res1024
+      [c2s-subdiv-stream] blocks.2.8 N=280458 chunks=5x65536
+      [c2s-subdiv-stream] blocks.3.4 N=1226664 chunks=19x65536
+      decoded voxels @res1024 = 5732060
+      [host-mem] released shape feats7 0.15 GiB before mesh postprocess
+      mesh V=5732060 F=11539334
+      filled 134 small holes -> V=5732194 F=11540540
+[6/7] texture SLAT flow + PBR decode
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    8.6s  ~94s left   
+      [flow] [###.................]  2/12   17.2s  ~86s left   
+      [flow] [#####...............]  3/12   25.7s  ~77s left   
+      [flow] [######..............]  4/12   34.1s  ~68s left   
+      [flow] [########............]  5/12   42.5s  ~60s left   
+      [flow] [##########..........]  6/12   50.9s  ~51s left   
+      [flow] [###########.........]  7/12   59.3s  ~42s left   
+      [flow] [#############.......]  8/12   67.7s  ~34s left   
+      [flow] [###############.....]  9/12   76.1s  ~25s left   
+      [flow] [################....] 10/12   84.6s  ~17s left   
+      [flow] [##################..] 11/12   93.1s  ~8s left    
+      [flow] [####################] 12/12  101.6s  ~0s left    
+      [flow] 12 steps, 12 forwards, 101.6s
+      PBR voxels=5732060 @res1024
+[7/7] write /kaggle/working/modeller/masa.glb
+  weld: V 5732194->5731094 (1100 near-duplicates merged, eps=0.00012)
+  [fill-holes-stream] directed F=11540540 boundary=35491 (single edge map)
+  [fill-holes-stream] undirected F=11540786 boundary=35233 (single edge map)
+  fill_holes: 164 boundary loops filled (+1546 faces)
+  [bvh-mem] F=11542086 nodes=8388607 build-working~0.42 GiB
+  remesh_dc: 12213051 active voxels -> V=6164742 F=12329464 (eps=0.001965, project_back=0.00)
+    [clean] faces=12329464, flipped 0 for consistent winding
+  remesh postproc: dropped 38 floater comps -> V=6109639 F=12219356
+  QEM simplify: F=12219356 -> target 4000 faces
+  decimate_qem_gpu(target=4000): V 6109639->1938, F 12219356->3894
+  uv_bake: 1 components (0 tiny, 0 faces -> strip S=0), 0 duplicate faces dropped
+  uv_bake: 59 merge clusters
+  uv_bake: atlas 1024x1024 (xatlas 1138x1116), Vo=3050 Fo=3894
+      textured GLB (atlas 1024, +/kaggle/working/modeller/masa_base.png)
+done in 563.7s -> /kaggle/working/modeller/masa.glb (+ /kaggle/working/modeller/masa.ply)

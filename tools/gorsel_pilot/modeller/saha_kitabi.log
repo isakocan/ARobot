@@ -1,0 +1,96 @@
+[trellis] generating model with seed 42
+[trellis] FlashAttention precision: auto (F16 fast on HTP; BF16/F32 otherwise)
+[1/6] preprocess /tmp/girdi/saha_kitabi.png (1024 cascade)
+[2/6] DINOv3 conditioning
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 14911 MiB):
+  Device 0: Tesla T4, compute capability 7.5, VMM: yes, VRAM: 14911 MiB
+      cond tokens=1029 / 1024-cond tokens=4101
+      [stats] cond_512 (DINOv3@512) n=1053696 mean=-0.0000 std=1.0000 min=-29.337 max=24.832 nan/inf=0
+      [stats] cond_1024 (DINOv3@1024) n=4199424 mean=-0.0000 std=1.0000 min=-29.334 max=24.915 nan/inf=0
+[3/6] sparse-structure flow + decode
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    3.4s  ~37s left   
+      [flow] [###.................]  2/12    6.8s  ~34s left   
+      [flow] [#####...............]  3/12   10.1s  ~30s left   
+      [flow] [######..............]  4/12   13.5s  ~27s left   
+      [flow] [########............]  5/12   16.9s  ~24s left   
+      [flow] [##########..........]  6/12   20.3s  ~20s left   
+      [flow] [###########.........]  7/12   23.7s  ~17s left   
+      [flow] [#############.......]  8/12   27.1s  ~14s left   
+      [flow] [###############.....]  9/12   30.5s  ~10s left   
+      [flow] [################....] 10/12   34.0s  ~7s left    
+      [flow] [##################..] 11/12   35.7s  ~3s left    
+      [flow] [####################] 12/12   37.4s  ~0s left    
+      [flow] 12 steps, 22 forwards, 37.4s
+      active voxels @res32 = 1479
+[4/7] shape SLAT flow (LR 512 -> upsample -> HR 1024 cascade, max_tok=49152)
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    1.2s  ~13s left   
+      [flow] [###.................]  2/12    2.3s  ~12s left   
+      [flow] [#####...............]  3/12    3.5s  ~10s left   
+      [flow] [######..............]  4/12    4.6s  ~9s left    
+      [flow] [########............]  5/12    5.8s  ~8s left    
+      [flow] [##########..........]  6/12    7.0s  ~7s left    
+      [flow] [###########.........]  7/12    8.1s  ~6s left    
+      [flow] [#############.......]  8/12    9.3s  ~5s left    
+      [flow] [###############.....]  9/12    9.9s  ~3s left    
+      [flow] [################....] 10/12   10.5s  ~2s left    
+      [flow] [##################..] 11/12   11.0s  ~1s left    
+      [flow] [####################] 12/12   11.6s  ~0s left    
+      [flow] 12 steps, 20 forwards, 11.6s
+      [stats] LR slat (res32, decodes OK via upsample) n=47328 mean=-0.0481 std=5.6396 min=-24.024 max=20.086 nan/inf=0
+      [c2s-subdiv-stream] blocks.3.4 N=219648 chunks=4x65536
+      fine coords @res512=1019322 -> quantized @res1024 (grid 64) = 7914 tokens
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    9.6s  ~106s left  
+      [flow] [###.................]  2/12   19.3s  ~97s left   
+      [flow] [#####...............]  3/12   29.0s  ~87s left   
+      [flow] [######..............]  4/12   38.6s  ~77s left   
+      [flow] [########............]  5/12   48.3s  ~68s left   
+      [flow] [##########..........]  6/12   58.0s  ~58s left   
+      [flow] [###########.........]  7/12   67.7s  ~48s left   
+      [flow] [#############.......]  8/12   77.4s  ~39s left   
+      [flow] [###############.....]  9/12   82.2s  ~27s left   
+      [flow] [################....] 10/12   87.1s  ~17s left   
+      [flow] [##################..] 11/12   92.0s  ~8s left    
+      [flow] [####################] 12/12   96.9s  ~0s left    
+      [flow] 12 steps, 20 forwards, 96.9s
+      [stats] HR slat n=253248 mean=-0.1277 std=4.6436 min=-22.342 max=19.872 nan/inf=0
+[5/7] FlexiDualGrid shape decode -> mesh @res1024
+      [c2s-subdiv-stream] blocks.2.8 N=236231 chunks=4x65536
+      [c2s-subdiv-stream] blocks.3.4 N=1055249 chunks=17x65536
+      decoded voxels @res1024 = 4283571
+      mesh V=4283571 F=8488612
+      filled 968 small holes -> V=4284539 F=8498418
+[6/7] texture SLAT flow + PBR decode
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    4.9s  ~54s left   
+      [flow] [###.................]  2/12    9.7s  ~49s left   
+      [flow] [#####...............]  3/12   14.5s  ~44s left   
+      [flow] [######..............]  4/12   19.3s  ~39s left   
+      [flow] [########............]  5/12   24.1s  ~34s left   
+      [flow] [##########..........]  6/12   28.9s  ~29s left   
+      [flow] [###########.........]  7/12   33.7s  ~24s left   
+      [flow] [#############.......]  8/12   38.5s  ~19s left   
+      [flow] [###############.....]  9/12   43.3s  ~14s left   
+      [flow] [################....] 10/12   48.1s  ~10s left   
+      [flow] [##################..] 11/12   53.0s  ~5s left    
+      [flow] [####################] 12/12   57.8s  ~0s left    
+      [flow] 12 steps, 12 forwards, 57.8s
+      PBR voxels=4283571 @res1024
+[7/7] write /kaggle/working/modeller/saha_kitabi.glb
+  weld: V 4284539->4278735 (5804 near-duplicates merged, eps=0.00012)
+  [fill-holes-stream] directed F=8498418 boundary=98302 (single edge map)
+  [fill-holes-stream] undirected F=8500348 boundary=96250 (single edge map)
+  fill_holes: 1000 boundary loops filled (+10466 faces)
+  [bvh-mem] F=8508884 nodes=4434855 build-working~0.26 GiB
+  remesh_dc: 8819278 active voxels -> V=3943647 F=7890964 (eps=0.001965, project_back=0.00)
+    [clean] faces=7890964, flipped 0 for consistent winding
+  remesh postproc: dropped 413 floater comps -> V=3915589 F=7836092
+  QEM simplify: F=7836092 -> target 4000 faces
+  decimate_qem_gpu(target=4000): V 3915589->1931, F 7836092->3960
+  uv_bake: 2 components (0 tiny, 0 faces -> strip S=0), 0 duplicate faces dropped
+  uv_bake: 191 merge clusters
+  uv_bake: atlas 1024x1024 (xatlas 1017x963), Vo=3322 Fo=3960
+      textured GLB (atlas 1024, +/kaggle/working/modeller/saha_kitabi_base.png)
+done in 396.0s -> /kaggle/working/modeller/saha_kitabi.glb (+ /kaggle/working/modeller/saha_kitabi.ply)
