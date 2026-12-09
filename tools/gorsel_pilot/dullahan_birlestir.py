@@ -42,8 +42,14 @@ binici_olcek = (BINICI_BOY / m) / binici.extents[1]
 binici = tasi(binici, binici_olcek, [0, eyer_y - KALCA * BINICI_BOY / m, eyer_z])
 
 bas_olcek = (BAS_BOY / m) / bas.extents[1]
-bb = binici.bounds
-bas = tasi(bas, bas_olcek, [bb[1, 0] + 0.02, bb[0, 1] + 0.5 * (bb[1, 1] - bb[0, 1]), eyer_z])
+# El: binicinin boyunun %45-55 bandındaki en dış (sağ) noktalar. Baş, eli üst kısmından kavranıyormuş
+# gibi el noktasına oturtulur (biraz iç içe, arada boşluk kalmasın).
+bv = binici.to_mesh().vertices
+by0, by1 = bv[:, 1].min(), bv[:, 1].max()
+bant = (bv[:, 1] > by0 + 0.45 * (by1 - by0)) & (bv[:, 1] < by0 + 0.55 * (by1 - by0))
+el = bv[bant][bv[bant, 0] > np.percentile(bv[bant, 0], 97)].mean(axis=0)
+bas_y = bas.extents[1] * bas_olcek
+bas = tasi(bas, bas_olcek, [el[0] + 0.25 * bas_y, el[1] - 0.75 * bas_y, el[2]])
 
 birlesik = trimesh.Scene()
 for s in (at, binici, bas):
