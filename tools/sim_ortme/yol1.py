@@ -98,6 +98,11 @@ class Yol1:
         pj = jbu(p_full.astype(np.float32), Y.astype(np.float32))
         z = Ors.esdeger_dogru(pj, ab).astype(np.float32)
         z = np.where(np.isfinite(z) & (z > 0), z, 12.0).astype(np.float32)
+        return self.adim_z(Y, z, z_sanal, rb)
+
+    def adim_z(self, Y, z, z_sanal, rb):
+        """adim'in JBU ve cetvelden sonraki kısmı. z: kenara oturtulmuş zemin-eşdeğer uzaklık (m)."""
+        import ortme_sirali as Ors
         var = np.isfinite(z_sanal)
         p_ort = np.where(var, 1.0 - Ors.gor_sirali(z, z_sanal, self.pay), 0.0).astype(np.float32)
         kam = kamera(self._poz(rb))

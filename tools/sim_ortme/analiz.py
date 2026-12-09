@@ -8,6 +8,8 @@ Kurallar (hareketli_nesne ile aynı kod):
 - Hat: MiDaS 0,24-0,84 m zemine oturtulur (0,8/0,2 süzgeç), y > 9 cm ve 10 cm pay (2.4 kuralı).
 - Sıralama, piksel: zemin doğrusu cetveli (0,25-2,2 m), piksel yaratıktan %10 açıkça öndeyse örter.
 - Sıralama, bütün: aynı kural, 3 kare >%50 gizlenirse 0,33 sn'de kaybolur, 3 kare <%20 olunca belirir.
+- Yol 1 (yol1.py): JBU + taşınan EMA + histerezis.
+- Harita (harita.py): zemin ayağından kurulan yükseklik haritası, sınır şeridinde ve bilinmeyen yerde Yol 1.
 Gerçek: sahne derinliği < sanal derinlik olan sanal pikseller gizlidir.
 
 Çıktı: cikti/<senaryo>/sonuc.json, cikti/<senaryo>/sim_karsilastirma.mp4
@@ -29,6 +31,7 @@ import hat  # noqa: E402
 import yaratik as Y  # noqa: E402
 import ortme_sirali as O  # noqa: E402
 import yol1  # noqa: E402
+import harita as HR  # noqa: E402
 
 SENARYO = sys.argv[1] if len(sys.argv) > 1 else "ilk"
 CIKTI = os.path.join(BURASI, "cikti", SENARYO)
@@ -37,7 +40,7 @@ PW, PH = hat.PW, hat.PH
 PAY = 0.10
 ESIK = 0.10  # kare sayımı: nesne piksellerinin %10'undan fazlası yanlışsa
 NESNE = {1: "Yaratık", 2: "Küp 1 (sandık önünde)", 3: "Küp 2 (açık alanda)"}
-KURALLAR = ["Hat kuralı", "Sıralama, piksel", "Sıralama, bütün", "Yol 1"]
+KURALLAR = ["Hat kuralı", "Sıralama, piksel", "Sıralama, bütün", "Yol 1", "Harita"]
 BANTLAR = [("0-1", 0.25, 1.0), ("1-2", 1.0, 2.0), ("2-3", 2.0, 3.0)]
 
 
@@ -75,6 +78,32 @@ def renkli_derinlik(z, kontur):
     return r
 
 
+ESYALAR = [(1.5, 0.9, 0.6, 0.45, 0), (0, -2.5, 1.8, 1.0, 0), (1.3, -2.25, 0.55, 0.5, 0), (1.95, -2.1, 0.34, 0.34, 0),
+           (-2.3, -0.4, 0.75, 1.3, 0.35), (3.0, 0.6, 0.95, 0.7, -0.5), (-2.4, -4.2, 1.2, 0.5, 0)]  # sahne.js engelleri (x, z, en, derinlik, dönüş)
+
+
+def kusbakisi(hr, poz, pw, ph, x0=-1.0, x1=3.6, z0=-1.0, z1=3.0):
+    """Haritanın robot çevresindeki kısmı, gerçek eşya hatları, robot ve yaratık."""
+    r = hr.resim(1)
+    j0, j1 = int((x0 - HR.X0) / HR.HUCRE), int((x1 - HR.X0) / HR.HUCRE)
+    i0, i1 = int((z0 - HR.Z0) / HR.HUCRE), int((z1 - HR.Z0) / HR.HUCRE)
+    k = min(pw / (j1 - j0), ph / (i1 - i0))
+    img = cv2.resize(r[i0:i1, j0:j1], (int((j1 - j0) * k), int((i1 - i0) * k)), interpolation=cv2.INTER_NEAREST)
+    pk = lambda x, z: (int((x - x0) / HR.HUCRE * k), int((z - z0) / HR.HUCRE * k))
+    for x, z, w, d, ry in ESYALAR:
+        c, s_ = np.cos(ry), np.sin(ry)
+        kos = [(x + c * a + s_ * b, z - s_ * a + c * b) for a, b in [(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)]]
+        cv2.polylines(img, [np.array([pk(*q) for q in kos], np.int32)], True, (235, 235, 235), 1, cv2.LINE_AA)
+    rb, ya = poz["robot"], poz["yaratik"]
+    cv2.circle(img, pk(ya["x"], ya["z"]), 4, (180, 120, 255), -1, cv2.LINE_AA)
+    p = pk(rb["x"], rb["z"])
+    cv2.circle(img, p, 5, (40, 210, 250), -1, cv2.LINE_AA)
+    cv2.line(img, p, (int(p[0] - 14 * np.sin(rb["th"])), int(p[1] - 14 * np.cos(rb["th"]))), (40, 210, 250), 2, cv2.LINE_AA)
+    out = np.full((ph, pw, 3), (24, 22, 21), np.uint8)
+    out[:img.shape[0], :img.shape[1]] = img
+    return out
+
+
 def main():
     meta = json.load(open(os.path.join(CIKTI, "meta.json")))
     N = meta["N"]
@@ -84,7 +113,9 @@ def main():
     rs = np.random.default_rng(0)
     prev_ab = None
     butun = {k: O.Butun() for k in NESNE}
-    y1 = yol1.Yol1(poz_gurultu=(float(os.environ.get("POZ_CM", 0)) / 100, float(os.environ.get("POZ_DER", 0))))
+    poz = (float(os.environ.get("POZ_CM", 0)) / 100, float(os.environ.get("POZ_DER", 0)))
+    y1 = yol1.Yol1(poz_gurultu=poz)
+    hr = HR.Harita()
     onceki_vis, onceki_vk = None, None
     titreme = {r: [] for r in ["Gerçek"] + KURALLAR}
     sayac = {k: {"cizilen_kare": 0, "gercek_gizli_kare": 0, "kurallar": {r: dict(yanlis_gizli_kare=0, kacan_kare=0, _yg=[], _kc=[]) for r in KURALLAR}} for k in NESNE}
@@ -94,7 +125,7 @@ def main():
     from olc_ve_ciz import Yazici, font  # noqa: E402
     s = 0.6
     pw, ph = int(PW * s), int(PH * s)
-    OW, OH = 8 + 3 * (pw + 8), 44 + 2 * (ph + 8) + 26
+    OW, OH = 8 + 4 * (pw + 8), 44 + 2 * (ph + 8) + 26
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}", "-r", "15",
                            "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "23", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
                            os.path.join(CIKTI, "sim_karsilastirma.mp4")], stdin=subprocess.PIPE)
@@ -129,6 +160,8 @@ def main():
                "Hat kuralı": Y.gorunurluk(z_hat, vz), "Sıralama, piksel": O.gor_sirali(z_dog, vz, PAY),
                "Yol 1": y1.adim(cv2.cvtColor(front, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0, p_full, ab, vz,
                                 meta["pozlar"][i]["robot"])}
+        hr.isle(y1.z, kam=y1.kam)  # Yol 1 ile aynı (gürültülü) poz
+        vis["Harita"], _ = hr.ortme(vz, vis["Yol 1"])
         vis_butun = np.ones((PH, PW), np.float32)
         kare_kayit = {"kare": i}
         for kim, ad in NESNE.items():
@@ -145,7 +178,8 @@ def main():
             gfrac = float(gg.mean())
             c["gercek_gizli_kare"] += int(gfrac > 0.5)
             tahmin = {"Hat kuralı": vis["Hat kuralı"][m] < 0.5, "Sıralama, piksel": vis["Sıralama, piksel"][m] < 0.5,
-                      "Sıralama, bütün": np.full(n, alfa < 0.5), "Yol 1": vis["Yol 1"][m] < 0.5}
+                      "Sıralama, bütün": np.full(n, alfa < 0.5), "Yol 1": vis["Yol 1"][m] < 0.5,
+                      "Harita": vis["Harita"][m] < 0.5}
             kare_kayit[ad] = {"gercek": round(gfrac, 3)}
             for r, t in tahmin.items():
                 yg = float((t & ~gg).mean())
@@ -173,25 +207,27 @@ def main():
                 kare_kayit["titreme"] = kare_tit
         onceki_vis, onceki_vk = {r: vis[r].copy() for r in titreme}, vk.copy()
 
-        # video: üst sıra gerçek örtme + iki derinlik haritası, alt sıra üç kural
+        # video: üst sıra gerçek örtme, iki derinlik, kuşbakışı harita. Alt sıra dört kural
         paneller = [("Gerçek örtme (z-tampon)", bindir(front.astype(np.float32), vr, vis["Gerçek"])),
                     ("MiDaS derinliği (cetvelle metre)", renkli_derinlik(z_dog, vk > 0)),
                     ("Gerçek derinlik", renkli_derinlik(sz, vk > 0)),
+                    ("Harita, kuşbakışı (MiDaS'tan)", kusbakisi(hr, meta["pozlar"][i], pw, ph)),
                     ("Sıralama, piksel (%10 pay)", bindir(front.astype(np.float32), vr, vis["Sıralama, piksel"])),
                     ("Sıralama, bütün + geçiş", bindir(front.astype(np.float32), vr, vis["Sıralama, bütün"])),
-                    ("Yol 1: JBU + taşınan EMA + histerezis", bindir(front.astype(np.float32), vr, vis["Yol 1"]))]
+                    ("Yol 1: JBU + taşınan EMA + histerezis", bindir(front.astype(np.float32), vr, vis["Yol 1"])),
+                    ("Harita + Yol 1 (eşya kenarında canlı)", bindir(front.astype(np.float32), vr, vis["Harita"]))]
         tuval = np.full((OH, OW, 3), (24, 22, 21), np.uint8)
         for k, (_, img) in enumerate(paneller):
-            x, y = 8 + (k % 3) * (pw + 8), 44 + (k // 3) * (ph + 8)
+            x, y = 8 + (k % 4) * (pw + 8), 44 + (k // 4) * (ph + 8)
             tuval[y:y + ph, x:x + pw] = cv2.resize(img, (pw, ph), interpolation=cv2.INTER_AREA)
         yz = Yazici(tuval)
         yz.yaz((8, 10), "Örtme simülasyonu · kurallar ve gerçek", font(16, True))
         asama = next((a["ad"] for a in meta["asamalar"] if a["t0"] <= i / 15 < a["t1"]), meta["asamalar"][-1]["ad"])
         yz.yaz((OW - 8, 12), f"{asama} · kare {i} · {i / 15:.1f} sn", font(12), (190, 190, 190), "ra")
         for k, (ad, _) in enumerate(paneller):
-            x, y = 8 + (k % 3) * (pw + 8), 44 + (k // 3) * (ph + 8)
+            x, y = 8 + (k % 4) * (pw + 8), 44 + (k // 4) * (ph + 8)
             yz.rozet((x + 8, y + 10), ad, font(12), (0, 0, 0, 170), (239, 239, 239))
-        yz.yaz((8, OH - 20), "Görüntüye Theta benzeri bulanıklık, gürültü ve JPEG uygulandı, MiDaS bu görüntüde çalıştı. Renk: kırmızı yakın, mavi uzak (0,25–4 m). Beyaz hat: sanal nesneler.", font(11), (160, 160, 160))
+        yz.yaz((8, OH - 20), "Görüntüye Theta benzeri bulanıklık, gürültü ve JPEG uygulandı, MiDaS bu görüntüde çalıştı. Derinlik: kırmızı yakın, mavi uzak (0,25–4 m), beyaz hat sanal nesneler. Harita: renk eşya yüksekliği, koyu boş, gri bilinmiyor, ince çizgi gerçek eşya, sarı robot.", font(11), (160, 160, 160))
         ff.stdin.write(yz.bgr().tobytes())
         if i % 25 == 0:
             print(f"kare {i}/{N}", flush=True)
