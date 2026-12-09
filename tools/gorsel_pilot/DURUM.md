@@ -14,18 +14,37 @@ Yaratık görsellerinden oyuna 3B yaratık hattı. Karar ve araştırma: `docs/o
 - `arka_plan_sil.py [yaratik]`: ayrı ayrı gelen resimlerin arka planını siler.
 - `zemin_kes.py <ad>`: TRELLIS'in bazı eşyaların altına ürettiği düz plakayı keser (termos, tuz yapıldı).
 - `kaggle/`: 3B üretim hattı, Kaggle API ile (hesap `sakoan`, token `~/.kaggle/access_token`). Üç iş: `derle` (trellis.cpp'yi CUDA 13 ile bir kez derler, T4), `agirlik` (`ilintar/trellis2-gguf` q8 ağırlıklarını bir kez indirip saklar, GPU'suz), `uret` (ikisini hazır alır, 2 T4'te paralel GLB üretir, `--res 1024 --faces 4000 --atlas 1024`). Üretimi başlatmak: `uret/uret.py` içinde `ISLER` listesini düzenle, `.venv/bin/kaggle kernels push -p kaggle/uret`. Sonuçları indirmek: `bash kaggle/indir.sh`. Parçalı (her 8 iş bitince indirir, çökmede yalnız o parça gider): `bash kaggle/parcali.sh [N]`.
+- `iskelet/insansi_iskelet.py` (A-pozlu insansıya otomatik iskelet + ağırlık), `iskelet/insansi_hareket.py` (insansı kodla hareket), `iskelet/iskelet_aktar.py` (dört ayaklıya iskelet aktarma), `iskelet/hareket_kod.py` (dört ayaklı kodla hareket). Kullanımları dosyaların ilk satırlarında.
 - `modeller/`: üretilen GLB'ler ve kayıtları. `bak.html` galeri (launch.json'da `model-bak`, localhost:8770/bak.html).
 
 ## 3B üretim
 - Barghest tek resimden (3/4) ve 4 açıdan üretildi. Tek resimli konsepte daha yakın çıktı (kafatası dişli, yele parlak), 4 açılıda kafatası yumuşadı. Tek resim 8,7 dk, 4 açı 17 dk (T4). Kullanıcı tek resmi seçti (9 Ara), `modeller/barghest.glb`, ~3.700 üçgen, 1024 doku. İkisinde de konseptteki turuncu parlak gözler yok.
-- 9 Ara gecesi kalan 8 yaratık + Dullahan'ın 3 parçası (at, binici, baş) Kaggle'da tek resimden üretime gönderildi. Sabah `bash kaggle/indir.sh` ile inecek.
 - Denenip bırakılanlar: HF ücretsiz Space'ler (GPU süre sınırı), `colab-mcp` (bağlanamadı), Colab (derleme sırasında GPU boşta diye oturum düştü), soundling/TRELLIS.2-Colab (DINOv3 onayı bekliyor), Mac'te yerel çalıştırma (MacBook Air yorulmasın), trellis.cpp v0.8.1 hazır sürümü (`--faces`/`--view` yok, kaynaktan derleniyor).
 
 - Dullahan: parçalar `dullahan_birlestir.py` ile önizleme için birleştirildi (`modeller/dullahan_birlesik.glb`). Kullanıcı (9 Ara): baş oyunda **kucağında** tutulmalı, saçından sarkıtılmamalı. Binici ayakta üretildiği için bu iskelet aşamasında yapılacak: binici ata oturtulur, kolu bükülüp baş kucağa alınır, baş el kemiğine bağlanır.
 - Sabun köpüğü yerine diyapazon (9 Ara, `docs/oyun-kararlar.md`). Alet sayfasındaki köpük makinesi kullanılmıyor, diyapazon sonraki toplu sayfada.
 
-## Sırada
-Gece üretilen modellere bakış → Blender temizliği (çıktı zaten ≤4.000 üçgen ve dokulu, gerekmeyebilir) → iskelet (insansı Mixamo, dört ayaklı Mesh2Motion) + bekle/yürü/kovala/ısır → `oda_15fps` kaydı üstünde gösterim (`tools/yon_testi/yerlestir.py`).
+## Sırada (9 Ara gece, devir notu)
+Bu bölüm başka bir ajanın (Antigravity) işi devralabilmesi için yazıldı. Kurallar: dal `feat/derinlik-xfeat-mimari`, main'e push yok, `docs/2-ar-sabitlik.md` ve `docs/oyun-wiki.md` dosyalarına dokunma. MacBook Air ısınıyor: Blender'ı hep `taskpolicy -c background` ile ve yalnız Workbench ile çalıştır, Cycles/Eevee yok, ağır iş Kaggle'a.
+
+**Hazır olanlar**
+- Kodla iskelet + kodla hareket: Barghest ve at (`iskelet/m2m_cikti/barghest_yatay_kod.glb`, `dullahan_at_kod.glb`), Gremlin, Karakoncolos, Lampad, Kikimora, binici (`iskelet/insansi_cikti/<ad>_kod.glb` ve `_onizleme.mp4`).
+- v2 eşyalar Kaggle'dan iyi çıktı: `modeller/{kupa,saat,posta_kutusu,bitki,mum}_v2.glb`. Ifrit v2 de çıktı (`modeller/ifrit_v2.glb`).
+- Yumak (iplik makarası) TRELLIS'te iki kez levha çıktı (1056 voksel), kodla yapıldı: `kodla_makara.py` -> `modeller/yumak_kod.glb`.
+
+**Yapılacaklar**
+1. Kobold ve Changeling: `iskelet/insansi_iskelet.py` ile iskelet (modeller/kobold.glb, changeling.glb), sonra `iskelet/insansi_hareket.py`'ye profil ekle (hareketler aşağıdaki "Animasyon kodla" listesinde). Model A-pozunda değilse (kollar gövdeye yapışık) iskelet yanlış çıkar, eklem çizimine bak.
+2. Ifrit v2: kuyruklu ve havada duran bir gövde, insansi_iskelet bacak bulamayabilir. Bacak yerine kuyruk zinciri olan kendi iskeletini yaz (omurga, kollar, baş, alttan aşağı kuyruk). Hareketler: süzülme, öfkeyle büyüme (ölçek), itme saldırısı, meydan okuma. Alev ve parlama Unity efekti, modelde yok.
+3. Dullahan: atın şaha kalkması (`iskelet/hareket_kod.py` at profiline Rear), binici ata oturtulur ve baş el kemiğine bağlanıp kucağa alınır (`modeller/dullahan_bas.glb`).
+4. Eşyalar: yeni eşya TRELLIS'te levha çıkarsa (kayıtta `res32 = 1056`) kodla yapılır, örnek `kodla_makara.py`.
+5. Unity: hiçbir GLB Unity'de denenmedi. Humanoid olarak içe al, eylemlerin oynadığını kontrol et.
+
+**Kaggle nasıl kullanılır**
+- Hesap `sakoan`, token `~/.kaggle/access_token` (kullanıcıda, sohbete yazılmaz). Komutlar `tools/gorsel_pilot` içinden, `.venv/bin/kaggle`.
+- Girdi resmi GitHub'dan ham URL ile okunur, yani resim önce commit ve push edilmeli. Saydam PNG `resimler/<klasor>/alfa/` altında.
+- `kaggle/uret/uret.py` içinde `ISLER` listesine `(ad, "klasor/alfa/x.png", tohum)` ekle, sonra `bash kaggle/parcali.sh 8`. Sıraya alır, bitince `modeller/<ad>.glb` ve `.log` iner. Sırada (QUEUED) saatlerce bekleyebilir, iptal edip yeniden göndermek hızlandırmaz.
+- Kontrol: `grep 'res32 =' modeller/<ad>.log`. 1056 çıktıysa model düz levhadır, resim 3/4 ve yukarıdan yeniden çizilir ya da eşya kodla yapılır. Görsel kontrol: `.venv/bin/python model_onizle.py <ad> ...` -> `modeller/onizleme.jpg`.
+- Altında düz plaka kalırsa `.venv/bin/python zemin_kes.py <ad>`.
 
 ## İskelet (Mixamo), 9 Ara
 - Girdi: `iskelet/mixamo_hazirla.py <adlar>` -> `iskelet/mixamo_girdi/<ad>.zip`. Kopuk kırıntıları siler, OBJ'yi dikişsiz yazar (konumlar ortak, UV ayrı), boy 1 birim (170 yapınca Mixamo kamerası kırpıyor).
