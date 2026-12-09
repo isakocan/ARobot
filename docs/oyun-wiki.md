@@ -63,13 +63,13 @@ Sensörler hemen ipucu vermez. Bazen susar, bazen boşuna öter. Bedava ipucu yo
 
 ## 6. Tür aletleri (slot kaplar)
 
-| Enerji | Alet | Tepki | Bitiyor mu |
-|---|---|---|---|
-| Madde | **Tuz** | Dökülen tuzda iz, dağılma | Sınırlı, dikkatli dök |
-| Ses | **Sabun köpüğü** | Köpük titrer, ritimle patlar | Şişe biter |
-| Isı | **Mum** | Sıcak türde harlar, soğuk türde söner | Zamanla kendiliğinden erir ve söner. Bazı yaratıklar söndürür. Arada boşuna titrer, irkiltir. |
-| Işık | **Prizma** | Yere konur. Far ona tutulunca renklerde fazladan bant çıkar. | Bitmez, ama far pil yer |
-| Elektrik | **Ampul** | Titrer, kendiliğinden yanar, patlar | Patlarsa yenisi gerekir. Patlama da ipucu. |
+| Enerji   | Alet             | Tepki                                                        | Bitiyor mu                                                                                    |
+| -------- | ---------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Madde    | **Tuz**          | Dökülen tuzda iz, dağılma                                    | Sınırlı, dikkatli dök                                                                         |
+| Ses      | **Diyapazon**    | Yere konur. Kendiliğinden çınlar, çatalları titrer.          | Bitmez, ama çınlaması da sestir. Sese gelen yaratıklar onu duyar.                             |
+| Isı      | **Mum**          | Sıcak türde harlar, soğuk türde söner                        | Zamanla kendiliğinden erir ve söner. Bazı yaratıklar söndürür. Arada boşuna titrer, irkiltir. |
+| Işık     | **Prizma**       | Yere konur. Far ona tutulunca renklerde fazladan bant çıkar. | Bitmez, ama far pil yer                                                                       |
+| Elektrik | **Ampul**        | Titrer, kendiliğinden yanar, patlar                          | Patlarsa yenisi gerekir. Patlama da ipucu.                                                    |
 
 **Tepkiler olasılıklı.** Alet her denemede tepki vermez. Tepki yoksa ya o enerji yok, ya yaratık o an orada değil, ya da şans tutmadı. Aletler çoğunlukla yaratığın bölgesinde tepki verir, ama arada başka yerde de yanıltabilir. Robot aletin dibinde beklerse yaratık yaklaşmaz. Aleti bırak, biraz uzaklaş ve izle. Aletler ve sensörler arada boşuna tepki verir, ama sahte tepki tekrar etmez. Emin olmak için aynı yerde tekrar dene.
 
@@ -136,7 +136,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 *Türk folkloru. Zemheri denen en soğuk kış gecelerinde dışarıda dolaşan kıllı bir yaratık. Yolculara adlarıyla seslenir.*
 
 - **Enerji:** Madde · Ses · **Isı** (soğuk)
-- **İzleri:** Bölgesinde termometre 10°C'nin altına düşer. Yakılan mum söner. Dökülen tuzun üstünde kırağı oluşur. Sabun köpükleri donar ve havada yavaşça düşer.
+- **İzleri:** Bölgesinde termometre 10°C'nin altına düşer. Yakılan mum söner. Dökülen tuzun üstünde kırağı oluşur. Diyapazon buz tutar, çınlaması boğuklaşıp kesilir.
 - **Huyu:** Sakinken bir köşede bekler. Sinirlenirse robotun önüne geçip yolunu keser. Robot bir süre hiç kıpırdamazsa soğuk nefesi kamerada buğu olarak görünür.
 - **Dikkat:** Yaklaştığında telsizdeki cızırtı tamamen kesilir. Telsiz susarsa Karakoncolos çok yakındadır.
 - **Yakalama:** Termos ile yakalanır. Termos açılınca ağır bedeniyle robotu kendine doğru çeker. Telsizden adınla seslendiğinde robotu kıpırdatma, yoksa kaçar.
@@ -145,7 +145,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 *Alman folkloru. Küçük ve yaramaz bir ev ruhu. Parlak şeylere bayılır. Kobalt metalinin adı ondan gelir.*
 
 - **Enerji:** **Madde** · Ses · Işık
-- **İzleri:** Dökülen tuzda minik ayak izleri çıkar. Sabun köpükleri kıkırdar gibi titrer. Prizmaya ışık tutulunca kısa bir kıvılcım parlar.
+- **İzleri:** Dökülen tuzda minik ayak izleri çıkar. Diyapazon kesik kesik, kıkırtı gibi titrer. Prizmaya ışık tutulunca kısa bir kıvılcım parlar.
 - **Huyu:** Çok hızlıdır ve hemen kaçar. Robota pek zarar vermez ama işi uzatır. Yeni dökülmüş tuza dayanamaz, gelip karıştırırken görünür olur.
 - **Dikkat:** Dökülen tuzu dağıtıp başka bir yere taşır. Bu yüzden tuzda iz bulduğun yer onun asıl bölgesi olmayabilir.
 - **Yakalama:** Cam Fanus ile yakalanır. Kıkırdarken dikkati dağınıktır, yaklaşmak için en iyi an budur. Farın kısa kısa yanıp sönmesi onu meraklandırır, ama far sürekli açık kalırsa gözü kamaşır ve kaçar.
@@ -154,7 +154,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 *İngiliz folkloru. İkinci Dünya Savaşı'nda pilotlar, uçaklarını bozduğuna inandıkları küçük yaratıklara Gremlin derdi.*
 
 - **Enerji:** Madde · Ses · **Elektrik**
-- **İzleri:** Ampul titrer ve sık sık patlar. Dökülen tuzda tırnak izleri kalır. Sabun köpüklerinden metal tıkırtısı gelir.
+- **İzleri:** Ampul titrer ve sık sık patlar. Dökülen tuzda tırnak izleri kalır. Diyapazon, biri çatalına vuruyormuş gibi metalik tıkırdar.
 - **Huyu:** Makinelere bayılır, bu yüzden robota ilgi duyar ve motor sesine gelir. Robota yaklaşırsa farı söndürebilir, kamerayı parazitlendirebilir.
 - **Dikkat:** Isı türü değildir ama yanındayken termometre anlamsız değerler gösterir. Termometreye bakıp Isı işaretleme.
 - **Yakalama:** Leyden Şişesi ile yakalanır. Elektriği şişeyi çok hızlı doldurur, geç kapatılırsa şişe patlar. Robot durursa ilgisini kaybedip uzaklaşır. Yanındayken robotun üstüne atlayıp onu savurabilir.
@@ -190,7 +190,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 *Yunan mitolojisi. Yeraltı tanrıçası Hekate'nin meşale taşıyan perileri. Karanlıkta kaybolanlara yol gösterirler.*
 
 - **Enerji:** Ses · Isı (sıcak) · **Işık**
-- **İzleri:** Prizmaya ışık tutulunca parlak, altın renkli bir bant çıkar. Mum hafifçe harlar. Sabun köpükleri uzaktan gelen bir şarkıyla titrer.
+- **İzleri:** Prizmaya ışık tutulunca parlak, altın renkli bir bant çıkar. Mum hafifçe harlar. Diyapazon uzaktan gelen bir ezgiyle aynı notada çınlar.
 - **Huyu:** Uzakta yanıp sönen bir ışık olarak görünür ve robotu yanına çağırır. Far kapatılıp karanlıkta beklenirse kendisi yaklaşır.
 - **Dikkat:** Işığının peşine düşen robotu bölgesinin dışına, boş bir köşeye götürür. Işığı takip etmek zaman ve pil kaybettirir.
 - **Yakalama:** Ayna ile yakalanır. Meşalesinin ışığı aynalar arasında kendiliğinden yansır, far açmaya gerek kalmaz. Şarkısına telsizden aynı ezgiyle karşılık verilirse yaklaşır. Meşalesi aynaları hızla ısıtır, yakalama uzarsa aynalar çatlar.
@@ -199,7 +199,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 *İrlanda folkloru. Kesik başını elinde taşıyan, kara atlı bir süvari. Atını durdurduğu evde birinin öleceğine inanılır.*
 
 - **Enerji:** **Ses** · Isı (soğuk) · Elektrik
-- **İzleri:** Sabun köpükleri nal sesi ritmiyle patlar. Mum söner. Uzaktaki ampul titreyerek yanıp söner.
+- **İzleri:** Diyapazon nal sesi ritmiyle, vuruş vuruş çınlar. Mum söner. Uzaktaki ampul titreyerek yanıp söner.
 - **Huyu:** Gözleri yoktur, sesle avlanır ve robotun motor sesine yönelir. Robot durup beklerse nal sesi yaklaşır ve kamerada başsız bir gölge belirir.
 - **Dikkat:** Telsizin cızırtısı da bir sestir. Telsiz açık kaldıkça Dullahan robotu daha kolay bulur, kapatırsan da uyarıları duyamazsın.
 - **Yakalama:** Gramofon ile yakalanır. Telsizin sesiyle kışkırtılınca kırbacını şaklatır ve bu ses plağa kaydedilir. Soğuğu gramofonun iğnesini dondurur, kayıt uzarsa iğne takılır. Kayıt sırasında kamera kararır, olanları yalnızca seslerden anlarsın.
@@ -208,7 +208,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 *Slav folkloru. Geceleri evde ip eğiren, tıkırdayan küçük bir ev ruhu. Uyuyanların göğsüne çöküp kâbus gördürdüğüne inanılır.*
 
 - **Enerji:** **Ses** · Işık · Elektrik
-- **İzleri:** Sabun köpükleri düzenli bir tık tık ritmiyle titrer. Prizmaya ışık tutulunca koyu bir gölge bandı çıkar. Ampul kısa kısa yanıp söner.
+- **İzleri:** Diyapazon düzenli bir tık tık ritmiyle titrer. Prizmaya ışık tutulunca koyu bir gölge bandı çıkar. Ampul kısa kısa yanıp söner.
 - **Huyu:** Sinsidir. Robot dururken sessizce yaklaşır, robot hareket edince olduğu yerde donar. Uzun süre kıpırdamayan robotun yanında tıkırdamaya başlar.
 - **Dikkat:** Başka yaratıkların seslerini taklit eder. Telsizde nal sesi ya da hırlama duyarsan bunun Kikimora olabileceğini unutma.
 - **Yakalama:** Gramofon ile yakalanır. Karanlıkta sabırla beklenirse tıkırtısı ritme döner ve plağa kaydedilir. Kayıt sırasında robotun farını kendi kendine yakar, far yanınca susar, bu yüzden farı hemen yeniden kapatmak gerekir.

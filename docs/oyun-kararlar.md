@@ -21,7 +21,7 @@ Son güncelleme: 7 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - Taşma, seviye yükselince gelen 3. aşamadır (bkz. İş yapısı ve ilerleme).
 
 ### Uyanık hâller (yaratık yaratık)
-- **Karakoncolos:** Daha güçlü, termos açılınca robotu çok daha sert çeker. **Uyanık olayı, Zemheri:** Tur içinde bir kez bölgeye ani ayaz çöker. Ekran kenarları buz tutar, robot birkaç saniye ağırlaşıp yavaşlar, bölgedeki bütün mumlar söner ve köpükler donar (bırakılan aletler boşa gider).
+- **Karakoncolos:** Daha güçlü, termos açılınca robotu çok daha sert çeker. **Uyanık olayı, Zemheri:** Tur içinde bir kez bölgeye ani ayaz çöker. Ekran kenarları buz tutar, robot birkaç saniye ağırlaşıp yavaşlar, bölgedeki bütün mumlar söner ve diyapazonlar buz tutup susar (bırakılan aletler boşa gider).
 - **Kobold:** Daha hızlı ve daha gizli, tuzu karıştırırken bile daha kısa görünür. **Uyanık olayı, Hırsızlık:** Tur içinde bir kez robotun taşıdığı aletlerden birini kapar, kıkırdayarak kaçar ve bölgede bir yere bırakır. Alet AR'da parıldar, yanına gelince geçici "Al" tuşu çıkar.
 - **Gremlin:** Daha saldırgan, farı ve kamerayı daha sık bozar, robota daha sık atlar. **Uyanık olayı, Kör Uçuş:** Tur içinde bir kez oyuncunun ekranındaki görüntü birkaç saniye kesilir, yalnız parazit kalır. Sürmeye devam eden robota Gremlin motor sesiyle gelir ve saldırır. Doğru hamle durmaktır (wikide: robot durursa ilgisini kaybeder). Görüntü yalnız oyunda kesilir, arka planda derinlik modeli çalışmaya devam eder ve çarpışma freni robotu korur.
 - **Ifrit:** Daha çabuk öfkelenir, robotu daha sert iter. **Uyanık olayı, Alev Duvarı:** Tur içinde bir kez bölgede AR ateş duvarı çekip yolu keser (bazen Kapı'ya dönüş yolunu). Duvardan geçen robot hasar alıp yavaşlar. Far kapatılınca duvarın sönük, zayıf yeri görünür ve oradan geçilir (wikide: far kapalıyken alevi parlar).
@@ -147,7 +147,7 @@ Son güncelleme: 7 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 ## Enerjiler ve tür aletleri
 - 5 enerji, her birini bir tür aleti ölçer (slot kaplar):
   - Madde → **Tuz**
-  - Ses → **Sabun köpüğü**
+  - Ses → **Diyapazon** (değişiklik 9 Ara, önce sabun köpüğüydü)
   - Isı → **Mum**
   - Işık → **Prizma**
   - Elektrik → **Ampul**
@@ -236,7 +236,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 - **Arkadan gelen tehlike için ekranda ipucu yok** (kenar parlaması da yok, şimdilik). Uyarıyı telsiz, Tılsım titreşimi ve gerçek buzzer verir, ama bunlar her zaman gelmez ve yaratık da sahte uyarı verebilir. Oyuncu sürekli etrafını kontrol eder, gerilim buradan gelir. Prototipte çok zor gelirse yeniden bakılır.
 - **Çember menünün tuşları büyük** olmalı, gerilimli anda rahat basılmalı (Android'in en küçük önerisi 48 dp, oyunda daha büyük).
 - **Kullan tuşu, karma düzen (7 Ara):**
-  - Basılı tut, kaydır, bırak: çember menüden seçilir. Far, fotoğraf, telsiz ve yere bırakılan tür aletleri (tuz, köpük, mum, prizma, ampul) bırakınca hemen çalışır.
+  - Basılı tut, kaydır, bırak: çember menüden seçilir. Far, fotoğraf, telsiz ve yere bırakılan tür aletleri (tuz, diyapazon, mum, prizma, ampul) bırakınca hemen çalışır.
   - Yakalama aletleri seçilince önce hazırlanır, sonra Kullan tuşu o aletin tuşu olur (basılı tut, bırak, zamanlama). Hazırlanan alet AR'da robotun **ön kancasında** görünür (7 Ara): ön görüntünün alt ortasında, ağzı öne bakar, yanında dolma göstergesi. Robotu yaratığa çevirmek nişan almaktır. Görüntüde kendi robotumuzun ön kısmı **3B model** olarak görünür (Mario Kart'taki gibi), kanca ve alet bu modelin üstünde durur. Model kameraya sabit bağlı olduğu için kaymaz. Gövde maskesi (ego mask) zaten var. Gerçek gövde + kanca ile stilize modelin gövdeyi kaplaması **ikisi de prototipte denenir**, hangisi güzel durursa o seçilir. Kullan tuşu o aletin adını ve tutma biçimini gösterir.
   - Hazırda alet yoksa Kullan tuşu menüyü açar.
   - Kule ve Kapı Kullan tuşuna bağlanmaz. Yanlarına gelince geçici bir tuş çıkar ("Saklan", "Portal").
@@ -293,7 +293,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - Tüm tür aletleri: sahte tepki aynı yerde tekrar etmez. Şans koruması sayacı (gerçek enerji N denemede mutlaka tepki verir, N zorlukla artar).
 - Mum: zamanla kendiliğinden erir ve söner (süre göstergesi). Soğuk türler söndürür, sıcaklar harlatır. Arada boşuna titrer. Ifrit'in yanında eriyip sönerse Ifrit öfkelenir.
 - Tuz: dökülen yerde iz türü yaratığa göre (kırağı, minik ayak izi, tırnak izi, isle kararma, iri pençe).
-- Köpük: yaratığa göre donup yavaş düşer, kıkırdar gibi titrer, metal tıkırtısı çıkarır.
+- Diyapazon: yere bırakılır, normalde sessiz. Ses enerjili yaratık yakındaysa kendiliğinden çınlar: çatallar titreyip bulanıklaşır, çınlama kulaklıkta geldiği yönden duyulur. Bitmez, ama çınlaması da sestir ve sese gelen yaratıkları çeker. Yaratığa göre: buz tutup boğuklaşarak kesilir (Karakoncolos), kesik kesik kıkırtı gibi titrer (Kobold), metalik tıkırdar (Gremlin), uzak bir ezgiyle aynı notada çınlar (Lampad), nal ritmiyle vuruş vuruş çınlar (Dullahan), düzenli tık tık ritmiyle titrer (Kikimora).
 - Prizma: farla tutulunca yaratığa göre bant (kıvılcım, turuncu).
 - Ampul: titrer, sık patlar, hırlamayla aynı anda titrer.
 - Termometre: bölgede düşer ya da yükselir. Yaratık onu saçmalatabilir ya da normal gösterebilir.
