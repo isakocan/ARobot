@@ -1,0 +1,453 @@
+using System;
+using UnityEngine;
+
+namespace ARaki.AR
+{
+    /// <summary>
+    /// MiDaS-V2 derinliği + bilinen düz zemin geometrisinden 4 cm hücreli kuşbakışı açık zemin haritası kurar.
+    /// Aynı haritadan üç iş birden çıkar:
+    /// 1) Eşya arkası bütün hâlde gizlenme (ışın yürütme),
+    /// 2) Robotun önündeki 28-58 cm şeritte çarpışma freni,
+    /// 3) Yere eşya bırakırken "burası açık zemin mi" kontrolü.
+    /// Kare başına bellek ayırmaz (zero-GC), 256x256 derinlik üstünde mobilde <1 ms hedefler.
+    /// </summary>
+    public sealed class AcikZeminHaritasi
+    {
+        public readonly float HucreBoyutu;
+        public readonly float X0;
+        public readonly float Z0;
+        public readonly int Nx;
+        public readonly int Nz;
+
+        readonly float[] _lo;     // log-olasılık: negatif = açık zemin, pozitif = engel ayağı
+        readonly float[] _hTop;   // gözlenen engel yükseklik toplamı
+        readonly float[] _hSay;   // gözlenen engel sayacı
+        readonly int[] _isaret;   // kare içi tekrar yazmayı önlemek için damga
+        int _kareDamga;
+
+        // Kamera geometrisi ön tabloları (derinlik dokusu boyutuna göre bir kez kurulur)
+        int _gw;
+        int _gh;
+        float _kameraYukseklik;
+        float _egimRad;
+        float _dikeyFovRad;
+        float _yatayFovRad;
+        float[] _zeminDerinlik;   // [satır]: o satırdaki düz zeminin kamera z derinliği (m)
+        Vector3[] _isinlar;       // [satır * gw + sütun]: kamera ekseninde birim z=1 ışın yönü
+        int _vUzak;               // harita menzili (2,5 m) içindeki en üst satır
+
+        // Doğrulanmış parametreler (tools/sim_ortme/acik_zemin.py + harita.py)
+        public float HaritaMenzili = 2.5f;
+        public float ZeminToleransi = 0.20f;
+        public float DoluKanit = 0.25f;
+        public float BosKanit = 0.15f;
+        public float DoluEsik = 0.50f;
+        public float LoAltSinir = -3.0f;
+        public float LoUstSinir = 4.0f;
+        public float MerkezOrani = 0.90f;
+        public float IsinBaslangic = 0.30f;
+        public int AyakArdisikPiksel = 4;
+        public float SicramaOrani = 1.60f;
+        public int SutunAdimi = 2;
+
+        // Işın yürütme için sabit 15 nokta (merkez + 4 yan, 3 yükseklik)
+        static readonly Vector2[] NoktaOfset =
+        {
+            new Vector2(0f, 0f),
+            new Vector2(1f, 0f),
+            new Vector2(-1f, 0f),
+            new Vector2(0f, 1f),
+            new Vector2(0f, -1f),
+        };
+
+        static readonly float[] NoktaYukseklik = { 0.08f, 0.16f, 0.24f };
+
+        public AcikZeminHaritasi(
+            float genislikM = 9.0f,
+            float derinlikM = 8.0f,
+            float x0 = -4.5f,
+            float z0 = -4.5f,
+            float hucreBoyutu = 0.04f)
+        {
+            HucreBoyutu = hucreBoyutu;
+            X0 = x0;
+            Z0 = z0;
+            Nx = Mathf.RoundToInt(genislikM / hucreBoyutu);
+            Nz = Mathf.RoundToInt(derinlikM / hucreBoyutu);
+
+            int toplam = Nx * Nz;
+            _lo = new float[toplam];
+            _hTop = new float[toplam];
+            _hSay = new float[toplam];
+            _isaret = new int[toplam];
+        }
+
+        public void Sifirla()
+        {
+            Array.Clear(_lo, 0, _lo.Length);
+            Array.Clear(_hTop, 0, _hTop.Length);
+            Array.Clear(_hSay, 0, _hSay.Length);
+            Array.Clear(_isaret, 0, _isaret.Length);
+            _kareDamga = 0;
+        }
+
+        /// <summary>
+        /// Kamera yüksekliği, eğimi ve derinlik dokusu boyutu için ışın/zemin tablosunu kurar.
+        /// Unity kamera ekseni: +X sağ, +Y yukarı, +Z ileri.
+        /// </summary>
+        public void KameraHazirla(int genislik, int yukseklik, float kameraYukseklikM, float egimDerece, float yatayFovDerece)
+        {
+            if (_gw == genislik && _gh == yukseklik
+                && Mathf.Approximately(_kameraYukseklik, kameraYukseklikM)
+                && Mathf.Approximately(_egimRad, egimDerece * Mathf.Deg2Rad)
+                && Mathf.Approximately(_yatayFovRad, yatayFovDerece * Mathf.Deg2Rad))
+            {
+                return;
+            }
+
+            _gw = genislik;
+            _gh = yukseklik;
+            _kameraYukseklik = kameraYukseklikM;
+            _egimRad = egimDerece * Mathf.Deg2Rad;
+            _yatayFovRad = yatayFovDerece * Mathf.Deg2Rad;
+
+            float fx = (genislik * 0.5f) / Mathf.Tan(_yatayFovRad * 0.5f);
+            float fy = fx;
+            _dikeyFovRad = 2f * Mathf.Atan((yukseklik * 0.5f) / fy);
+            float cx = genislik * 0.5f;
+            float cy = yukseklik * 0.5f;
+
+            _zeminDerinlik = new float[yukseklik];
+            _isinlar = new Vector3[genislik * yukseklik];
+
+            float cosE = Mathf.Cos(_egimRad);
+            float sinE = Mathf.Sin(_egimRad);
+
+            _vUzak = yukseklik - 1;
+            for (int v = 0; v < yukseklik; v++)
+            {
+                // Görüntü satırı v=0 üst kenar, v=yukseklik-1 alt kenar (Unity UV'den farklı, standart görüntü sırası)
+                float ny = (cy - (v + 0.5f)) / fy;
+                // Eğimli ışının dünya Y bileşeni (egimPozitif = aşağı eğik)
+                float dy = cosE * ny - sinE;
+                float zf = dy < -1e-4f ? kameraYukseklikM / (-dy) : float.PositiveInfinity;
+                _zeminDerinlik[v] = zf;
+                if (zf < HaritaMenzili && v < _vUzak)
+                {
+                    _vUzak = v;
+                }
+
+                int satirBas = v * genislik;
+                for (int u = 0; u < genislik; u++)
+                {
+                    float nx = ((u + 0.5f) - cx) / fx;
+                    _isinlar[satirBas + u] = new Vector3(nx, ny, 1f);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Zemin-kalibreli MiDaS derinlik dizisini (satır-öncelikli, üstten alta, metre) haritaya işler.
+        /// kameraDonus: kameranın dünya yönelimi (ileri = +Z).
+        /// </summary>
+        public void KareIsle(float[] derinlikMetre, int genislik, int yukseklik, Vector3 kameraKonum, Quaternion kameraDonus)
+        {
+            if (derinlikMetre == null || derinlikMetre.Length < genislik * yukseklik)
+            {
+                return;
+            }
+            if (_gw != genislik || _gh != yukseklik)
+            {
+                KameraHazirla(genislik, yukseklik, kameraKonum.y > 0.05f ? kameraKonum.y : 0.18f, 0f, 95f);
+            }
+
+            _kareDamga += 2;
+            int damgaBos = _kareDamga - 1;
+            int damgaDolu = _kareDamga;
+
+            int yari = Mathf.RoundToInt(MerkezOrani * genislik * 0.5f);
+            int uBas = Mathf.Max(0, (genislik / 2) - yari);
+            int uSon = Mathf.Min(genislik, (genislik / 2) + yari);
+
+            for (int u = uBas; u < uSon; u += SutunAdimi)
+            {
+                int ardisikEngel = 0;
+                int ayakSatir = -1;
+
+                // Aşağıdan yukarı tara: zemine değen ilk engel satırını (ayak) bul
+                for (int v = yukseklik - 1; v >= _vUzak; v--)
+                {
+                    float zf = _zeminDerinlik[v];
+                    if (float.IsInfinity(zf))
+                    {
+                        break;
+                    }
+
+                    float zm = derinlikMetre[v * genislik + u];
+                    bool zeminMi = zm > 0.1f && Mathf.Abs(zm / zf - 1f) < ZeminToleransi;
+
+                    if (zeminMi)
+                    {
+                        ardisikEngel = 0;
+                        // Boş kanıt: henüz engel ayağı görülmediyse bu zemin hücresi boştur
+                        Vector3 dDunya = kameraDonus * _isinlar[v * genislik + u];
+                        Vector3 p = kameraKonum + dDunya * zf;
+                        if (HucreIndeks(p.x, p.z, out int idx) && _isaret[idx] < damgaBos)
+                        {
+                            _isaret[idx] = damgaBos;
+                            _lo[idx] = Mathf.Max(LoAltSinir, _lo[idx] - BosKanit);
+                        }
+                    }
+                    else
+                    {
+                        ardisikEngel++;
+                        if (ardisikEngel >= AyakArdisikPiksel)
+                        {
+                            ayakSatir = v + AyakArdisikPiksel - 1;
+                            break;
+                        }
+                    }
+                }
+
+                if (ayakSatir < 0)
+                {
+                    continue;
+                }
+
+                // Ayak noktası (zemin geometrisinden) ve engelin yaklaşık yüksekliği
+                float zAyak = _zeminDerinlik[ayakSatir];
+                float zRef = derinlikMetre[ayakSatir * genislik + u];
+                int tepeSatir = ayakSatir;
+                for (int v = ayakSatir - 1; v >= 0; v--)
+                {
+                    float zm = derinlikMetre[v * genislik + u];
+                    if (zm <= 0.1f || zm >= SicramaOrani * zRef)
+                    {
+                        break;
+                    }
+                    tepeSatir = v;
+                }
+
+                Vector3 dAyak = kameraDonus * _isinlar[ayakSatir * genislik + u];
+                Vector3 pAyak = kameraKonum + dAyak * zAyak;
+
+                Vector3 dTepe = kameraDonus * _isinlar[tepeSatir * genislik + u];
+                float yatayAyak = Mathf.Sqrt((pAyak.x - kameraKonum.x) * (pAyak.x - kameraKonum.x)
+                                           + (pAyak.z - kameraKonum.z) * (pAyak.z - kameraKonum.z));
+                float yatayTepe = Mathf.Sqrt(dTepe.x * dTepe.x + dTepe.z * dTepe.z);
+                float h = Mathf.Max(0.05f, kameraKonum.y + dTepe.y * (yatayAyak / Mathf.Max(yatayTepe, 1e-5f)));
+
+                if (HucreIndeks(pAyak.x, pAyak.z, out int idxDolu))
+                {
+                    _hTop[idxDolu] += h;
+                    _hSay[idxDolu] += 1f;
+                    if (_isaret[idxDolu] != damgaDolu)
+                    {
+                        // Aynı karede önce boş yazıldıysa geri al, dolu kanıtı baskındır
+                        if (_isaret[idxDolu] == damgaBos)
+                        {
+                            _lo[idxDolu] = Mathf.Min(LoUstSinir, _lo[idxDolu] + BosKanit);
+                        }
+                        _isaret[idxDolu] = damgaDolu;
+                        _lo[idxDolu] = Mathf.Min(LoUstSinir, _lo[idxDolu] + DoluKanit);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Nesnenin 15 noktasından kameraya ışın yürütür, eşya arkasında kalan payı [0..1] döndürür.
+        /// </summary>
+        public float EngelOrani(Vector3 nesneTabanKonum, Vector3 kameraKonum, float yaricap = 0.10f, float pay = 0.08f)
+        {
+            int gizli = 0;
+            int toplam = NoktaOfset.Length * NoktaYukseklik.Length;
+
+            for (int o = 0; o < NoktaOfset.Length; o++)
+            {
+                float px = nesneTabanKonum.x + NoktaOfset[o].x * yaricap;
+                float pz = nesneTabanKonum.z + NoktaOfset[o].y * yaricap;
+
+                for (int h = 0; h < NoktaYukseklik.Length; h++)
+                {
+                    Vector3 hedef = new Vector3(px, NoktaYukseklik[h], pz);
+                    Vector3 fark = hedef - kameraKonum;
+                    float mesafe = fark.magnitude;
+                    if (mesafe <= IsinBaslangic + pay)
+                    {
+                        continue;
+                    }
+
+                    Vector3 yon = fark / mesafe;
+                    if (IsinEngelGorurMu(kameraKonum, yon, mesafe - pay))
+                    {
+                        gizli++;
+                    }
+                }
+            }
+
+            return (float)gizli / toplam;
+        }
+
+        /// <summary>
+        /// Merkeze en yakın dolu engel hücresinin yatay uzaklığını (m) döndürür (yoksa aramaYaricapi).
+        /// </summary>
+        public float EnYakinEngelMesafesi(float x, float z, float aramaYaricapi = 0.40f)
+        {
+            if (!HucreKoordinat(x, z, out int ci, out int cj))
+            {
+                return aramaYaricapi;
+            }
+
+            int n = Mathf.CeilToInt(aramaYaricapi / HucreBoyutu);
+            int i0 = Mathf.Max(0, ci - n);
+            int i1 = Mathf.Min(Nz - 1, ci + n);
+            int j0 = Mathf.Max(0, cj - n);
+            int j1 = Mathf.Min(Nx - 1, cj + n);
+
+            float enKucuk = aramaYaricapi;
+            for (int i = i0; i <= i1; i++)
+            {
+                float cz = Z0 + (i + 0.5f) * HucreBoyutu;
+                int satir = i * Nx;
+                for (int j = j0; j <= j1; j++)
+                {
+                    if (_lo[satir + j] <= DoluEsik)
+                    {
+                        continue;
+                    }
+                    float cx = X0 + (j + 0.5f) * HucreBoyutu;
+                    float d = Mathf.Max(0f, Mathf.Sqrt((cx - x) * (cx - x) + (cz - z) * (cz - z)) - HucreBoyutu * 0.5f);
+                    if (d < enKucuk)
+                    {
+                        enKucuk = d;
+                    }
+                }
+            }
+            return enKucuk;
+        }
+
+        /// <summary>
+        /// Robotun hemen önündeki şeritte engel ayağı var mı kontrol eder (çarpışma freni için).
+        /// </summary>
+        public bool OnFrenKontrol(
+            Vector3 kameraKonum,
+            Vector3 ileriYon,
+            out float enYakinEngelM,
+            float dMin = 0.28f,
+            float dMax = 0.58f,
+            float yariEn = 0.16f,
+            int minHucre = 3)
+        {
+            enYakinEngelM = 9.9f;
+            Vector2 f = new Vector2(ileriYon.x, ileriYon.z);
+            float fLen = f.magnitude;
+            if (fLen < 1e-5f)
+            {
+                return false;
+            }
+            f /= fLen;
+            Vector2 s = new Vector2(f.y, -f.x);
+
+            int dolu = 0;
+            for (float d = dMin; d <= dMax + 1e-4f; d += HucreBoyutu)
+            {
+                for (float l = -yariEn; l <= yariEn + 1e-4f; l += HucreBoyutu)
+                {
+                    float wx = kameraKonum.x + d * f.x + l * s.x;
+                    float wz = kameraKonum.z + d * f.y + l * s.y;
+                    if (HucreIndeks(wx, wz, out int idx) && _lo[idx] > DoluEsik)
+                    {
+                        dolu++;
+                        if (d < enYakinEngelM)
+                        {
+                            enYakinEngelM = d;
+                        }
+                    }
+                }
+            }
+
+            return dolu >= minHucre;
+        }
+
+        /// <summary>
+        /// Yere bırakılacak eşya için hedefin açık ve çevresinin temiz zemin olduğunu doğrular.
+        /// </summary>
+        public bool EsyaBirakilabilirMi(Vector3 hedefKonum, float temizYaricap = 0.16f)
+        {
+            if (!HucreKoordinat(hedefKonum.x, hedefKonum.z, out int ci, out int cj))
+            {
+                return false;
+            }
+
+            int n = Mathf.CeilToInt(temizYaricap / HucreBoyutu);
+            int i0 = Mathf.Max(0, ci - n);
+            int i1 = Mathf.Min(Nz - 1, ci + n);
+            int j0 = Mathf.Max(0, cj - n);
+            int j1 = Mathf.Min(Nx - 1, cj + n);
+
+            int toplam = 0;
+            int acik = 0;
+            for (int i = i0; i <= i1; i++)
+            {
+                int satir = i * Nx;
+                for (int j = j0; j <= j1; j++)
+                {
+                    float v = _lo[satir + j];
+                    if (v > DoluEsik)
+                    {
+                        return false;
+                    }
+                    if (v < -0.10f)
+                    {
+                        acik++;
+                    }
+                    toplam++;
+                }
+            }
+            return toplam > 0 && ((float)acik / toplam) > 0.55f;
+        }
+
+        bool IsinEngelGorurMu(Vector3 baslangic, Vector3 yon, float bitisMesafe, float adim = 0.02f)
+        {
+            for (float t = IsinBaslangic; t < bitisMesafe; t += adim)
+            {
+                float px = baslangic.x + yon.x * t;
+                float py = baslangic.y + yon.y * t;
+                float pz = baslangic.z + yon.z * t;
+
+                if (!HucreIndeks(px, pz, out int idx))
+                {
+                    continue;
+                }
+                if (_lo[idx] > DoluEsik && _hSay[idx] > 0f)
+                {
+                    float yuk = _hTop[idx] / _hSay[idx];
+                    if (py < yuk)
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        bool HucreKoordinat(float x, float z, out int i, out int j)
+        {
+            i = Mathf.FloorToInt((z - Z0) / HucreBoyutu);
+            j = Mathf.FloorToInt((x - X0) / HucreBoyutu);
+            return i >= 0 && i < Nz && j >= 0 && j < Nx;
+        }
+
+        bool HucreIndeks(float x, float z, out int idx)
+        {
+            if (HucreKoordinat(x, z, out int i, out int j))
+            {
+                idx = i * Nx + j;
+                return true;
+            }
+            idx = -1;
+            return false;
+        }
+    }
+}

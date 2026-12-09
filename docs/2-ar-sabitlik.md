@@ -1,6 +1,6 @@
 # Parça 2 — AR'nin görüntüde sabit durması (Telefonda birleştirme)
 
-Son güncelleme: 9 Aralık 2026. **Kararlar verildi — uygulama/kodlama aşamasına hazır.**
+Son güncelleme: 10 Aralık 2026. **Kararlar ve derinlik/örtme/fener/fren Unity kodları hazır — diğer parçalarla toplu Unity + S21+ testine geçilecek.**
 
 Etiketler: **karar** · **çalışıyor** · **öneri** · **açık** · **bırakıldı**
 
@@ -32,27 +32,33 @@ Parça 1'de kanıtlanan hattı (15 fps ArUco + boşlukta ucuz CPU odometri + mes
   2. **LiteRT Mali-G78 GPU:** `MiDaS-V2` (`256×256` FP16, ~22–24 ms; hareketli/bakış değişince 15 fps, durgun 0 fps).
   3. **Unity 6.3 URP:** 60 fps UI + yeni kare geldikçe kilitli **15 fps** AR dünya çizimi.
 
-### 2.4 3D fener shader'ı (karar)
+### 2.4 3D fener, yapay karanlık ve derinlik sisi (karar, 10 Ara 2026)
 - **Bırakıldı (9 Ara 2026):** Dikey engel örtmesi (`y > 9 cm`, piksel piksel kesme). MiDaS dik yüzeylerde güvenilir değil. Yerine 2.6 (açık zemin örtme kuralı).
-- **Yapay karanlık + 3D Fener / UV:** `MiDaS-V2` metrik derinliğinden beslenen dairesel fener hüzmesi ve UV mor yansıma + kontak gölge.
+- **Yapay karanlık + yumuşatılmış 3D fener (karar, 10 Ara 2026):** Fener ham MiDaS derinliğine bağlanmaz (dik yüzeylerde titrer). Bunun yerine 64×64'e indirilip iki geçişli bulanıklaştırılmış ve bir önceki kareyle harmanlanmış (`EMA = 0,25`) yumuşak MiDaS yakınlığı kullanılır. Fenerin keskin konisi bakış açımızdan gelir, yumuşak derinlik yalnız mesafe sönümünü (yakın eşya parlak, uzak duvar loş) ve `1,45–2,55 m` karanlık sisini sürer. Bu hem korku atmosferi verir hem de MiDaS'ın bozulduğu 2 m ötesini doğal olarak kapatır.
 
 ### 2.5 Kayıttan oynatma test tezgâhı — **Parça 2 bitti ölçütü** (karar)
-- Robotu açmadan `oda_15fps` kaydını Unity'de S21+ telefonda canlı akış gibi oynatıp üstüne sanal 3B küp + açık zemin örtmesi (2.6) + 3D fener oturtmak.
-- Telefonda 15 fps akıcı, kaymasız ve ısınmadan çalıştığı görüldüğünde Parça 2 kapanır.
+- Robotu açmadan `oda_15fps` kaydını Unity'de S21+ telefonda canlı akış gibi oynatıp üstüne sanal 3B nesne + açık zemin örtmesi (2.6) + 3D fener oturtmak.
+- Telefonda 15 fps akıcı, kaymasız ve ısınmadan çalıştığı görüldüğünde Parça 2 kapanır (diğer oyun parçalarıyla toplu Unity testinde yapılacak).
 
-### 2.6 Açık zemin örtme kuralı (karar, 9 Ara 2026)
-- **Karar:** Sanal nesne piksel piksel değil, bütün olarak örtülür. Bir eşyanın arkasında kalırsa 0,4 sn'de yavaşça solar, açığa çıkınca yine yavaşça belirir.
-- **Neden:** MiDaS-V2'nin sağlam verdiği tek şey ~2 m'ye kadar zemin (simde 0,94–1,02 kat). Dik yüzeylerde 0,4–8 kat yanılıyor. Gerçek kayıtta 1,9 m'deki forklift arkasındaki duvardan ayrılmıyor.
+### 2.6 Açık zemin örtme, temas gölgesi ve çarpışma freni (karar, 9–10 Ara 2026)
+- **Karar:** AR nesneleri zor yerlere (koltuk altı, sandalye bacakları, 2 m ötesi) sokulmaz. Piksel piksel kesme yapılmaz. Bir eşyanın arkasında kalınca nesne altındaki temas gölgesiyle birlikte **0,4 sn'de yumuşak duman çözülmesiyle** komple kaybolur, açığa çıkınca geri belirir.
+- **Neden:** `MiDaS-V2` S21+ GPU'da 22–24 ms ile serin ve stabil çalışır ama sağlam verdiği tek şey ~2 m'ye kadar zemin (0–2 m'de 0,94–1,02 kat). Dik yüzeylerde 0,4–8 kat yanılıyor. `Depth Anything V2 Small` ise S21+ GPU'sunda açılmıyor (CPU 158–222 ms) ve alçak 17 cm kamera açısında duvar mesafesinde yine sapma veriyor.
 - **Nasıl çalışır:**
-  - Zemin geometrisinden her karede güncellenen kuşbakışı harita tutulur. Zemin boş, eşyanın zemine değdiği yer dolu sayılır (4 cm hücre).
-  - Harita ya da canlı görüntü (ayaktan derinlikli sıralama) "arkada" diyorsa nesne solar. Harita robot kımıldamadan altı boş eşyayı (kanepe) bilemediği için canlı görüntü de kullanılır.
-  - Yaratık eşyaya yaklaştıkça solar, içine girip kaybolur.
-  - Robottan 1,6 m'den uzaklaşan nesne solar, 2 m'de yok olur.
-- **Oyundaki karşılığı (karar):** Yaratık yalnız açık zeminde dolaşır, eşyaya ya da duvara girip çıkar. Eşya yalnız açık zemine bırakılır, robot uzaklaşınca kaybolur ("yaratık almış"). Sinyal kulesi ArUco işareti açıkça görünürken konur. Ayrıntı `oyun-kararlar.md`.
-- **Ölçüm** (`tools/sim_ortme/SONUC.md` son bölüm, 1,6 m içi):
-  - Simde bırakılan eşyalarda yanlış kare yok. Yaratıktaki yanlışların çoğu eşyaya girip çıkarken solmanın birkaç kare erken ya da geç olması.
-  - Gerçek kayıtta (`oda_15fps`) 1088 karede yanlış solma yok. Bu kayıtta yakında bir eşyanın arkasına geçme örneği yok, o durum yalnız simde ölçüldü.
-- **Açık:** Telefondaki işlem maliyeti ölçülmedi. Unity'ye eklenmedi. Ayar değerleri (eşikler, süreler, 1,6–2 m) telefonda denenince değişebilir.
+  - Zemin geometrisi + MiDaS ile her karede 4 cm hücreli kuşbakışı açık/dolu haritası güncellenir (zemin boş, eşya tabanı dolu).
+  - Nesnenin 15 noktasından kameraya ışın yürütülür, %60'ı eşya arkasında kalırsa solar, %30'un altına inince belirir (3 kare tutma). Haritanın robot kımıldamadan göremediği altı boş eşyalar için canlı bütün kipi yedek olarak kullanılabilir.
+  - Yaratık eşyaya yaklaştıkça son 20 cm'de yumuşakça erir, içine girip kaybolur.
+  - Robottan 1,6 m'den uzaklaşan nesne karanlıkta solar, 2 m'de yok olur.
+  - **Çarpışma freni ve eşya bırakma (10 Ara 2026):** Aynı 4 cm haritanın robotun hemen önündeki `28–58 cm` şeridinde (genişlik `±16 cm`) ≥3 dolu hücre üst üste 2 kare görülünce çarpışma freni tetiklenir. Yere alet bırakılırken de hedefin açık ve çevresi temiz zemin olduğu aynı haritadan doğrulanır.
+- **Oyundaki karşılığı (karar):** Yaratık yalnız açık zeminde dolaşır, eşyaya ya da duvara girip çıkar. Eşya yalnız açık zemine bırakılır, robot 2 m uzaklaşınca kaybolur ("yaratık almış"). Sinyal kulesi ArUco işareti açıkça görünürken konur. Ayrıntı `oyun-kararlar.md`.
+- **Görsel doğrulama ve ölçüm (10 Ara 2026):**
+  - Önizleme kodu: `tools/sim_ortme/recete_onizleme.py`, 4'lü özet kart: `tools/sim_ortme/sonuc/recete_ozet.png`, videolar: `recete_gercek.mp4` ve `recete_sim.mp4`.
+  - Sayısal ölçüm (`tools/sim_ortme/SONUC.md` son bölüm, 1,6 m içi): simde bırakılan eşyalarda 0 yanlış, gerçek kayıtta (`oda_15fps`) 1088 karede 0 yanlış solma.
+- **Unity kodu (hazır, 10 Ara 2026):**
+  - `unity/Assets/_Project/Scripts/AR/AcikZeminHaritasi.cs`: 4 cm kuşbakışı harita, ışın yürütme, çarpışma freni, eşya koyma kontrolü (sıfır bellek ayırmalı).
+  - `unity/Assets/_Project/Scripts/AR/DerinlikGorunurlukSistemi.cs`: harita güncelleme, 64×64 bulanık+EMA derinlik dokusu, fener/sis global shader parametreleri, nesne görünürlük ve fren yöneticisi.
+  - `unity/Assets/_Project/Scripts/AR/DerinlikliARObjesi.cs`: yaratık/alet prefab bileşeni (`MaterialPropertyBlock` ile nesne ve temas gölgesini birlikte eritir).
+  - `unity/Assets/_Project/Shaders/ARakiFenerKaranlik.shader`, `ARakiHayaletCozulme.shader`, `ARakiTemasGolgesi.shader`: URP gölgelendiricileri.
+- **Açık (sonraki toplu testte):** Diğer oyun parçalarıyla birlikte Windows PC'de Unity'ye bağlanıp S21+ telefonda canlı/kayıtlı test edilecek, robot elde olunca yakın engel (55 cm fren) ve eşya arkası geçiş eşikleri son kez ayarlanacak.
 
 ---
 
