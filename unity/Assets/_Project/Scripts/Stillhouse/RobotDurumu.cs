@@ -1,0 +1,155 @@
+using System;
+using UnityEngine;
+
+namespace ARaki.Stillhouse
+{
+    /// <summary>
+    /// 3 vitesli saha robotu durumu: hız, motor ses yarıçapı, batarya (tur süresi),
+    /// 3 eşya slotu, hasar, kulede saklanma/tamir ve otomatik sigorta hesabı.
+    /// Sayılar: docs/oyun-kararlar.md "Arayüz (3 vites)".
+    /// </summary>
+    public sealed class RobotDurumu
+    {
+        public const int MaksSlot = 3;
+
+        public Vites AktifVites { get; private set; } = Vites.Normal;
+        public bool FarAcik { get; set; }
+        public bool TelsizAcik { get; set; } = true;
+        public bool KuledeSaklaniyor { get; set; }
+
+        /// <summary>0..1 arası kalan batarya (başlangıçta normal sürüşte ~8 dk = 480 sn).</summary>
+        public float Batarya { get; private set; } = 1.0f;
+        public float MaksBataryaSaniye { get; set; } = 480f;
+
+        public int Hasar { get; private set; }
+        public int MaksHasar { get; set; } = 3;
+        public bool Bozuldu => Hasar >= MaksHasar || Batarya <= 0f;
+
+        public int BozulmaSayisi { get; private set; }
+        public int CekilenFotografSayisi { get; private set; }
+        public int AcilanPortalSayisi { get; private set; }
+
+        public string[] Slotlar { get; } = new string[MaksSlot];
+
+        // Yükseltme bayrakları
+        public bool SessizDisli { get; set; }
+        public bool GucluFar { get; set; }
+        public bool ZirhliTampon { get; set; }
+
+        public event Action DurumDegisti;
+
+        public Vites SonrakiVites()
+        {
+            AktifVites = AktifVites switch
+            {
+                Vites.Yavas => Vites.Normal,
+                Vites.Normal => Vites.Hizli,
+                _ => Vites.Yavas
+            };
+            DurumDegisti?.Invoke();
+            return AktifVites;
+        }
+
+        public void VitesAyarla(Vites vites)
+        {
+            AktifVites = vites;
+            DurumDegisti?.Invoke();
+        }
+
+        public float HedefHizMsn(bool hareketEdiyor)
+        {
+            if (Bozuldu) return hareketEdiyor ? 0.10f : 0f; // Bozuk robot yavaşça Kapı'ya döner
+            if (!hareketEdiyor) return 0f;
+            float hiz = AktifVites switch
+            {
+                Vites.Yavas => 0.15f,
+                Vites.Normal => 0.30f,
+                Vites.Hizli => 0.45f,
+                _ => 0f
+            };
+            if (SessizDisli) hiz *= 0.85f;
+            if (ZirhliTampon) hiz *= 0.90f;
+            return hiz;
+        }
+
+        public float MotorSesYaricapi(bool hareketEdiyor, bool uyanikDullahan = false)
+        {
+            if (!hareketEdiyor) return TelsizAcik ? 0.4f : 0f;
+            float r = AktifVites switch
+            {
+                Vites.Yavas => 0.5f,
+                Vites.Normal => 1.5f,
+                Vites.Hizli => 3.0f,
+                _ => 0f
+            };
+            if (SessizDisli) r *= 0.65f;
+            if (uyanikDullahan) r *= 1.5f;
+            return r;
+        }
+
+        public void Guncelle(float dt, bool hareketEdiyor)
+        {
+            if (Bozuldu) return;
+            float tuketim = !hareketEdiyor ? 0.5f : AktifVites switch
+            {
+                Vites.Yavas => 0.8f,
+                Vites.Normal => 1.0f,
+                Vites.Hizli => 1.5f,
+                _ => 0.5f
+            };
+            if (FarAcik) tuketim += GucluFar ? 0.45f : 0.30f;
+            if (ZirhliTampon) tuketim += 0.10f;
+
+            Batarya = Mathf.Clamp01(Batarya - (tuketim * dt) / Mathf.Max(MaksBataryaSaniye, 1f));
+            if (Batarya <= 0f)
+            {
+                BozulmaSayisi++;
+                DurumDegisti?.Invoke();
+            }
+        }
+
+        public void HasarAl(int miktar = 1)
+        {
+            if (Bozuldu) return;
+            Hasar = Mathf.Min(Hasar + miktar, MaksHasar + (ZirhliTampon ? 1 : 0));
+            if (Hasar >= MaksHasar + (ZirhliTampon ? 1 : 0))
+            {
+                BozulmaSayisi++;
+                FarAcik = false;
+                TelsizAcik = false;
+            }
+            DurumDegisti?.Invoke();
+        }
+
+        public int PortalAc(OyunAsamasi asama, int bazPortalUcreti = 25)
+        {
+            AcilanPortalSayisi++;
+            DurumDegisti?.Invoke();
+            // Taşma'dan sonra şirket korktuğu için portal ücretsiz
+            return asama >= OyunAsamasi.Tasma ? 0 : bazPortalUcreti;
+        }
+
+        public void PilYenile()
+        {
+            Batarya = 1.0f;
+            DurumDegisti?.Invoke();
+        }
+
+        public void FotografCek()
+        {
+            CekilenFotografSayisi++;
+            DurumDegisti?.Invoke();
+        }
+
+        public int OtomatikSigortaKesintisi(int bazPrim = 40) =>
+            Bozuldu ? bazPrim + (BozulmaSayisi - 1) * 15 : 0;
+
+        public bool SlotaKoy(int indeks, string esyaAdi)
+        {
+            if (indeks < 0 || indeks >= MaksSlot) return false;
+            Slotlar[indeks] = esyaAdi;
+            DurumDegisti?.Invoke();
+            return true;
+        }
+    }
+}

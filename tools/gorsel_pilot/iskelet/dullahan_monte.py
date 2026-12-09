@@ -292,15 +292,29 @@ for a in bpy.data.actions:
                     for fc in [fc for fc in cb.fcurves if '"ik_' in fc.data_path]:
                         cb.fcurves.remove(fc)
 
-# Idle aktif, baş zaten binici Spine kemiğine bağlı
-at_arm.animation_data.action = at_eylemler["Idle"]
-b_arm.animation_data.action = bpy.data.actions["Binici_Idle"]
+# Her iki armatürde aynı adlı NLA şeritleri kur -> glTF NLA_TRACKS modunda At+Binici tek klipte birleşir!
+at_arm.animation_data.action = None
+b_arm.animation_data.action = None
+for ad in ("Idle", "Walk", "Trot", "Run", "Rear"):
+    if ad not in at_eylemler or f"Binici_{ad}" not in bpy.data.actions:
+        continue
+    at_a = at_eylemler[ad]
+    bi_a = bpy.data.actions[f"Binici_{ad}"]
+    tr_a = at_arm.animation_data.nla_tracks.new()
+    tr_a.name = ad
+    tr_a.strips.new(ad, int(at_a.frame_range[0]), at_a)
+    tr_a.mute = (ad != "Idle")
+    tr_b = b_arm.animation_data.nla_tracks.new()
+    tr_b.name = ad
+    tr_b.strips.new(ad, int(bi_a.frame_range[0]), bi_a)
+    tr_b.mute = (ad != "Idle")
+
 sahne.frame_set(0)
 bpy.context.view_layer.update()
 
-# glTF çıktısı (Idle aktif, tüm eylemler ACTIONS olarak gömülü)
+# glTF çıktısı: 5 birleşik klip (Idle, Walk, Trot, Run, Rear) - her klipte at ve binici birlikte oynar!
 os.makedirs(os.path.dirname(CIKTI), exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=CIKTI, export_animations=True, export_animation_mode="ACTIONS")
+bpy.ops.export_scene.gltf(filepath=CIKTI, export_animations=True, export_animation_mode="NLA_TRACKS")
 print("YAZILDI", CIKTI)
 
 if ONIZ:

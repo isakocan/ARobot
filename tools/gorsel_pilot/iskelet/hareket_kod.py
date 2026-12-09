@@ -40,7 +40,7 @@ else:  # tilki şablonu (Barghest)
                     "on_sag": ("front_leg_lower_r", 2, "front_leg_ankle_r"),
                     "arka_sol": ("back_leg_ankle_l", 3, "back_leg_foot_l"),
                     "arka_sag": ("back_leg_ankle_r", 3, "back_leg_foot_r")})
-    AYAK_BUK = {"on": -50, "arka": 40}
+    AYAK_BUK = {"on": 24, "arka": 18}
 KUYRUK = [f"tail_{i}" for i in range(1, 5)]
 
 
