@@ -2,11 +2,10 @@
 # Makinede 2 T4 var, isler iki GPU'ya paylastirilir (her GPU'da bir is).
 import os, glob, shutil, subprocess, time, urllib.request, queue, threading
 
-# (cikti adi, depodaki saydam resim). Tek resimden uretim (Barghest karsilastirmasinda daha iyi, 2 kat hizli).
-ISLER = [(y, f"{y}/alfa/capraz_on.png") for y in
-         ["karakoncolos", "kobold", "gremlin", "ifrit", "changeling", "lampad", "kikimora", "wisp"]]
-ISLER += [(f"dullahan_{p}", f"dullahan_parca/alfa/{p}.png") for p in ["at", "binici", "bas"]]
-FACES, ATLAS, RES, SEED = 4000, 1024, 1024, 42
+# (cikti adi, depodaki saydam resim, tohum). Tek resimden uretim.
+# 9 Ara: ilk turda Kikimora ve Wisp arkasinda levha ile cikti (tohum 42), iki baska tohumla yeniden.
+ISLER = [(f"{y}_t{t}", f"{y}/alfa/capraz_on.png", t) for y in ["kikimora", "wisp"] for t in (7, 123)]
+FACES, ATLAS, RES = 4000, 1024, 1024
 TABAN = ("https://raw.githubusercontent.com/isakocan/ARobot/feat/derinlik-xfeat-mimari/"
          "tools/gorsel_pilot/resimler/")
 OUT = "/kaggle/working/modeller"
@@ -22,14 +21,14 @@ GPU_SAYISI = int(subprocess.run("nvidia-smi -L | wc -l", shell=True, capture_out
                                 text=True).stdout.strip() or 1)
 print("cli:", CLI, "agirlik:", MODELS, "gpu:", GPU_SAYISI, flush=True)
 
-ortak = ["--models", MODELS, "--res", str(RES), "--atlas", str(ATLAS), "--seed", str(SEED),
+ortak = ["--models", MODELS, "--res", str(RES), "--atlas", str(ATLAS),
          "--faces", str(FACES), "--require-gpu"]
 isler = queue.Queue()
 os.makedirs("/tmp/girdi", exist_ok=True)
-for ad, yol in ISLER:
+for ad, yol, tohum in ISLER:
     resim = f"/tmp/girdi/{ad}.png"
     urllib.request.urlretrieve(TABAN + yol, resim)
-    isler.put((ad, [CLI, resim, f"{OUT}/{ad}.glb"] + ortak))
+    isler.put((ad, [CLI, resim, f"{OUT}/{ad}.glb", "--seed", str(tohum)] + ortak))
 
 
 def isci(gpu):

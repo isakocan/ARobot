@@ -1,0 +1,97 @@
+[trellis] generating model with seed 42
+[trellis] FlashAttention precision: auto (F16 fast on HTP; BF16/F32 otherwise)
+[1/6] preprocess /tmp/girdi/gremlin.png (1024 cascade)
+[2/6] DINOv3 conditioning
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 14911 MiB):
+  Device 0: Tesla T4, compute capability 7.5, VMM: yes, VRAM: 14911 MiB
+      cond tokens=1029 / 1024-cond tokens=4101
+      [stats] cond_512 (DINOv3@512) n=1053696 mean=0.0000 std=1.0000 min=-29.339 max=24.637 nan/inf=0
+      [stats] cond_1024 (DINOv3@1024) n=4199424 mean=-0.0000 std=1.0000 min=-29.334 max=24.606 nan/inf=0
+[3/6] sparse-structure flow + decode
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    3.4s  ~37s left   
+      [flow] [###.................]  2/12    6.7s  ~34s left   
+      [flow] [#####...............]  3/12   10.1s  ~30s left   
+      [flow] [######..............]  4/12   13.5s  ~27s left   
+      [flow] [########............]  5/12   16.9s  ~24s left   
+      [flow] [##########..........]  6/12   20.3s  ~20s left   
+      [flow] [###########.........]  7/12   23.8s  ~17s left   
+      [flow] [#############.......]  8/12   27.2s  ~14s left   
+      [flow] [###############.....]  9/12   30.7s  ~10s left   
+      [flow] [################....] 10/12   34.2s  ~7s left    
+      [flow] [##################..] 11/12   35.9s  ~3s left    
+      [flow] [####################] 12/12   37.6s  ~0s left    
+      [flow] 12 steps, 22 forwards, 37.6s
+      active voxels @res32 = 1163
+[4/7] shape SLAT flow (LR 512 -> upsample -> HR 1024 cascade, max_tok=49152)
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    0.9s  ~10s left   
+      [flow] [###.................]  2/12    1.8s  ~9s left    
+      [flow] [#####...............]  3/12    2.7s  ~8s left    
+      [flow] [######..............]  4/12    3.7s  ~7s left    
+      [flow] [########............]  5/12    4.6s  ~6s left    
+      [flow] [##########..........]  6/12    5.5s  ~5s left    
+      [flow] [###########.........]  7/12    6.4s  ~5s left    
+      [flow] [#############.......]  8/12    7.3s  ~4s left    
+      [flow] [###############.....]  9/12    7.8s  ~3s left    
+      [flow] [################....] 10/12    8.2s  ~2s left    
+      [flow] [##################..] 11/12    8.7s  ~1s left    
+      [flow] [####################] 12/12    9.1s  ~0s left    
+      [flow] 12 steps, 20 forwards, 9.1s
+      [stats] LR slat (res32, decodes OK via upsample) n=37216 mean=0.0495 std=5.6752 min=-23.444 max=26.189 nan/inf=0
+      [c2s-subdiv-stream] blocks.3.4 N=86322 chunks=2x65536
+      fine coords @res512=365346 -> quantized @res1024 (grid 64) = 4894 tokens
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    5.3s  ~58s left   
+      [flow] [###.................]  2/12   10.6s  ~53s left   
+      [flow] [#####...............]  3/12   15.9s  ~48s left   
+      [flow] [######..............]  4/12   21.2s  ~42s left   
+      [flow] [########............]  5/12   26.5s  ~37s left   
+      [flow] [##########..........]  6/12   31.8s  ~32s left   
+      [flow] [###########.........]  7/12   37.2s  ~27s left   
+      [flow] [#############.......]  8/12   42.5s  ~21s left   
+      [flow] [###############.....]  9/12   45.1s  ~15s left   
+      [flow] [################....] 10/12   47.8s  ~10s left   
+      [flow] [##################..] 11/12   50.5s  ~5s left    
+      [flow] [####################] 12/12   53.2s  ~0s left    
+      [flow] 12 steps, 20 forwards, 53.2s
+      [stats] HR slat n=156608 mean=0.0000 std=5.4376 min=-25.430 max=23.721 nan/inf=0
+[5/7] FlexiDualGrid shape decode -> mesh @res1024
+      [c2s-subdiv-stream] blocks.2.8 N=86456 chunks=2x65536
+      [c2s-subdiv-stream] blocks.3.4 N=361892 chunks=6x65536
+      decoded voxels @res1024 = 1504078
+      mesh V=1504078 F=3099760
+      filled 2237 small holes -> V=1506315 F=3113408
+[6/7] texture SLAT flow + PBR decode
+      [flow] [....................]  0/12    0.0s  starting    
+      [flow] [#...................]  1/12    2.7s  ~30s left   
+      [flow] [###.................]  2/12    5.4s  ~27s left   
+      [flow] [#####...............]  3/12    8.0s  ~24s left   
+      [flow] [######..............]  4/12   10.7s  ~21s left   
+      [flow] [########............]  5/12   13.4s  ~19s left   
+      [flow] [##########..........]  6/12   16.0s  ~16s left   
+      [flow] [###########.........]  7/12   18.7s  ~13s left   
+      [flow] [#############.......]  8/12   21.4s  ~11s left   
+      [flow] [###############.....]  9/12   24.1s  ~8s left    
+      [flow] [################....] 10/12   26.8s  ~5s left    
+      [flow] [##################..] 11/12   29.5s  ~3s left    
+      [flow] [####################] 12/12   32.2s  ~0s left    
+      [flow] 12 steps, 12 forwards, 32.2s
+      PBR voxels=1504078 @res1024
+[7/7] write /kaggle/working/modeller/gremlin.glb
+  weld: V 1506315->1501241 (5074 near-duplicates merged, eps=0.00012)
+  [fill-holes-stream] directed F=3113408 boundary=69721 (single edge map)
+  [fill-holes-stream] undirected F=3113423 boundary=69696 (single edge map)
+  fill_holes: 2696 boundary loops filled (+11127 faces)
+  [bvh-mem] F=3124535 nodes=2097151 build-working~0.11 GiB
+  remesh_dc: 3089927 active voxels -> V=2630173 F=5263692 (eps=0.001965, project_back=0.00)
+    [clean] faces=5263692, flipped 0 for consistent winding
+  remesh postproc: dropped 176 floater comps -> V=2600694 F=5204964
+  QEM simplify: F=5204964 -> target 4000 faces
+  decimate_qem_gpu(target=4000): V 2600694->1992, F 5204964->3992
+  decimated postproc: dropped 1 more comps -> F=3964
+  uv_bake: 1 components (0 tiny, 0 faces -> strip S=0), 0 duplicate faces dropped
+  uv_bake: 151 merge clusters
+  uv_bake: atlas 1024x1024 (xatlas 1238x1269), Vo=3971 Fo=3964
+      textured GLB (atlas 1024, +/kaggle/working/modeller/gremlin_base.png)
+done in 219.0s -> /kaggle/working/modeller/gremlin.glb (+ /kaggle/working/modeller/gremlin.ply)
