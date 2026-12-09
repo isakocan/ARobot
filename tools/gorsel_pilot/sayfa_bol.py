@@ -1,12 +1,13 @@
-"""Tek resimdeki 5 açılık sayfayı (turnaround) ayrı açılara böler.
+"""Tek resimdeki parçaları (5 açılık sayfa ya da ızgaradaki nesneler) ayrı resimlere böler.
 
 Kullanım: .venv/bin/python sayfa_bol.py <yaratik> [parça adları...]
   (parça adı verilmezse 5 açı: capraz_on on sag arka sol, verilirse o sayıda parça, örn. at binici bas)
-  girdi : resimler/<yaratik>/sayfa/sayfa.png  (soldan sağa: 3/4 ön, ön, sağ, arka, sol)
+  girdi : resimler/<yaratik>/sayfa/sayfa.png  (okuma sırası: satır satır, soldan sağa)
   çıktı : resimler/<yaratik>/ham/<aci>.png   (kare, gri fon)
           resimler/<yaratik>/alfa/<aci>.png  (kare, saydam fon) + onizleme_<aci>.jpg
-Arka planı BiRefNet (rembg birefnet-general, MIT) siler. Birbirine değmeyen parçaları
-bulur, en büyük 5 parçayı açı sayar, küçük parçaları (kopuk kuyruk ucu vb.) en yakın açıya ekler.
+Girdi saydamsa (Nano Banana 3 saydam PNG verebiliyor) kendi alfası kullanılır, değilse arka planı
+BiRefNet (rembg birefnet-general, MIT) siler. Birbirine değmeyen parçaları bulur, en büyük N parçayı
+asıl parça sayar, küçük parçaları (kopuk kuyruk ucu vb.) en yakın asıl parçaya ekler.
 """
 import os
 import sys
@@ -34,23 +35,39 @@ def kare_yap(resim, kutu, fon):
 def main():
     klasor = os.path.join(KOK, "resimler", sys.argv[1])
     acilar = sys.argv[2:] or ACILAR
-    sayfa = Image.open(os.path.join(klasor, "sayfa", "sayfa.png")).convert("RGB")
-    rgba = remove(sayfa, session=new_session("birefnet-general"), post_process_mask=True)
+    sayfa = Image.open(os.path.join(klasor, "sayfa", "sayfa.png"))
+    alfa0 = np.array(sayfa.convert("RGBA"))[..., 3]
+    if (alfa0 < 128).mean() > 0.05:  # gerçekten saydam fonlu
+        rgba = sayfa.convert("RGBA")
+    else:
+        rgba = remove(sayfa.convert("RGB"), session=new_session("birefnet-general"), post_process_mask=True)
     maske = np.array(rgba)[..., 3] > 128
 
     etiket, n = ndimage.label(maske)
     boyut = ndimage.sum(maske, etiket, range(1, n + 1))
-    merkez_x = [c[1] for c in ndimage.center_of_mass(maske, etiket, range(1, n + 1))]
-    buyukler = sorted(np.argsort(boyut)[-len(acilar):], key=lambda i: merkez_x[i])
+    merkez = np.array(ndimage.center_of_mass(maske, etiket, range(1, n + 1)))  # (y, x)
+    buyukler = list(np.argsort(boyut)[-len(acilar):])
     if len(buyukler) < len(acilar):
         sys.exit("%d ayrı parça bulunamadı, parçalar birbirine değiyor olabilir" % len(acilar))
+    # Okuma sırası: merkezleri y'ye göre satırlara ayır (aradaki boşluk parça boyunun yarısından büyükse
+    # yeni satır), her satırı x'e göre sırala. Tek satırlı sayfada soldan sağa sıra olur.
+    yukseklik = np.median([np.ptp(np.nonzero(etiket == i + 1)[0]) for i in buyukler])
+    buyukler.sort(key=lambda i: merkez[i, 0])
+    satirlar, satir = [], [buyukler[0]]
+    for i in buyukler[1:]:
+        if merkez[i, 0] - merkez[satir[-1], 0] > 0.5 * yukseklik:
+            satirlar.append(satir)
+            satir = []
+        satir.append(i)
+    satirlar.append(satir)
+    buyukler = [i for s in satirlar for i in sorted(s, key=lambda i: merkez[i, 1])]
 
     for k in ("ham", "alfa"):
         os.makedirs(os.path.join(klasor, k), exist_ok=True)
 
     for sira, ana in enumerate(buyukler):
         uyeler = [i for i in range(n)
-                  if min(buyukler, key=lambda b: abs(merkez_x[b] - merkez_x[i])) == ana]
+                  if min(buyukler, key=lambda b: np.hypot(*(merkez[b] - merkez[i]))) == ana]
         bolge = np.isin(etiket, [i + 1 for i in uyeler])
         ys, xs = np.nonzero(bolge)
         kutu = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
