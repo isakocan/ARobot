@@ -695,6 +695,208 @@ def binici_cirpin():  # oturur hâlde çırpınma
     return n
 
 
+# ---- Kobold ----
+def kobold_bekle():  # küçük, çömelik, huzursuz ve meraklı bekleme
+    n = round(3.5 * FPS)
+    for f in range(n + 1):
+        t = (f % n) / n
+        w = 2 * math.pi * t
+        nefes = math.sin(2 * w)
+        sifirla()
+        ayak("Left", 0.0, 0.0, x=0.015)
+        ayak("Right", 0.0, 0.0, x=-0.015)
+        konum_ver("Hips", (0.01 * math.sin(w), 0, -0.02 + 0.005 * nefes))
+        egil(14 + 2 * nefes, burk=6 * math.sin(w))
+        don_ver("Head", X, -10)
+        don_ver("Head", Z, 22 * math.sin(w))
+        don_ver("Head", Y, 8 * math.sin(2 * w))
+        kol("Left", ileri=16 + 4 * nefes, ac=8, dirsek=38)
+        kol("Right", ileri=16 + 4 * nefes, ac=8, dirsek=38)
+        kare_yaz(f)
+    return n
+
+
+def kobold_tuz_esele():  # çömelip dökülen tuzu iki elle heyecanla eşeler
+    n = 2 * FPS
+    for f in range(n + 1):
+        t = (f % n) / n
+        w = 2 * math.pi * t
+        es = math.sin(4 * w)
+        sifirla()
+        ayak("Left", -0.03, 0.0, x=0.03)
+        ayak("Right", 0.03, 0.0, x=-0.03)
+        konum_ver("Hips", (0.012 * math.sin(2 * w), -0.02, -0.095 + 0.008 * math.cos(4 * w)))
+        egil(36 + 4 * math.cos(4 * w), burk=10 * es)
+        don_ver("Neck", X, -8)
+        don_ver("Head", X, -10 + 4 * math.sin(4 * w))
+        don_ver("Head", Z, 12 * math.sin(2 * w))
+        kol("Left", ileri=58 + 20 * es, ac=10 - 6 * es, dirsek=32 - 14 * es, ic=14)
+        kol("Right", ileri=58 - 20 * es, ac=10 + 6 * es, dirsek=32 + 14 * es, ic=14)
+        kare_yaz(f)
+    return n
+
+
+def kobold_kikirda():  # omuzları ve gövdesi sarsılarak kıkırdar, dikkati dağınık
+    n = 2 * FPS
+    for f in range(n + 1):
+        t = (f % n) / n
+        w = 2 * math.pi * t
+        kik = math.sin(6 * w)
+        sifirla()
+        ayak("Left", 0.0, 0.0, x=0.02)
+        ayak("Right", 0.0, 0.0, x=-0.02)
+        konum_ver("Hips", (0.015 * math.sin(w), 0, -0.035 + 0.012 * kik))
+        egil(16 + 7 * kik, burk=12 * math.sin(w))
+        don_ver("Head", X, -14 + 8 * kik)
+        don_ver("Head", Y, 14 * math.sin(w))
+        don_ver("Head", Z, 16 * math.sin(w))
+        kol("Left", ileri=48 + 8 * kik, ac=6, dirsek=78 + 10 * kik, ic=14, dirsek_ic=24)
+        kol("Right", ileri=48 - 8 * kik, ac=6, dirsek=78 - 10 * kik, ic=14, dirsek_ic=24)
+        kare_yaz(f)
+    return n
+
+
+def kobold_merak():  # far yanıp sönünce başı sağa sola yatarak merakla bakar
+    n = 3 * FPS
+    for f in range(n + 1):
+        t = (f % n) / n
+        w = 2 * math.pi * t
+        # sola eğil -> tut -> sağa eğil -> tut
+        yat = 26 * math.sin(w)
+        sifirla()
+        ayak("Left", -0.02, 0.0, x=0.02)
+        ayak("Right", 0.02, 0.0, x=-0.02)
+        konum_ver("Hips", (0.015 * math.sin(w), -0.02, -0.04))
+        egil(22, burk=8 * math.sin(w))
+        don_ver("Neck", X, -10)
+        don_ver("Head", X, -14)
+        don_ver("Head", Y, yat)
+        don_ver("Head", Z, 10 * math.sin(w))
+        kol("Left", ileri=34 + 6 * math.sin(w), ac=8, dirsek=58, dirsek_ic=12)
+        kol("Right", ileri=34 - 6 * math.sin(w), ac=8, dirsek=58, dirsek_ic=12)
+        kare_yaz(f)
+    return n
+
+
+def kobold_kamas():  # sürekli far ışığından gözü kamaşır, kollarla yüzünü kapatıp geri çekilir
+    n = round(2.2 * FPS)
+    for f in range(n + 1):
+        t = (f % n) / n
+        k = tepe(t, 0.05, 0.90)
+        sifirla()
+        ayak("Left", 0.04 * k, 0.0, x=0.03)
+        ayak("Right", 0.07 * k, 0.0, x=-0.03)
+        konum_ver("Hips", (0.02 * k, 0.065 * k, -0.035 - 0.025 * k))
+        egil(12 - 20 * k, burk=-22 * k)
+        don_ver("Head", X, -16 * k)
+        don_ver("Head", Z, -24 * k)
+        kol("Left", ileri=20 + 78 * k, ac=10 + 12 * k, dirsek=36 + 56 * k, ic=22 * k, dirsek_ic=34 * k)
+        kol("Right", ileri=20 + 72 * k, ac=10 + 14 * k, dirsek=36 + 52 * k, ic=20 * k, dirsek_ic=30 * k)
+        kare_yaz(f)
+    return n
+
+
+# ---- Changeling ----
+def changeling_bekle():  # ürkütücü durgunluk, doğal olmayan yavaş baş eğmesi
+    n = 4 * FPS
+    for f in range(n + 1):
+        t = (f % n) / n
+        w = 2 * math.pi * t
+        nefes = math.sin(2 * w)
+        sifirla()
+        ayak("Left", 0.0, 0.0)
+        ayak("Right", 0.0, 0.0)
+        konum_ver("Hips", (0.005 * math.sin(w), 0, -0.01 + 0.003 * nefes))
+        egil(5 + 1.5 * nefes)
+        don_ver("Head", Y, 16 * math.sin(w))
+        don_ver("Head", Z, 8 * math.sin(w))
+        don_ver("Head", X, -4 + 2 * nefes)
+        kol("Left", ileri=6 + 2 * nefes, ac=4, dirsek=16)
+        kol("Right", ileri=6 + 2 * nefes, ac=4, dirsek=16)
+        kare_yaz(f)
+    return n
+
+
+def changeling_sinsi():  # düşük ve sessiz arkadan yaklaşma yürüyüşü
+    n = round(1.5 * FPS)
+    for f in range(n + 1):
+        t = (f % n) / n
+        w = 2 * math.pi * t
+        adim, kalk = 0.22, 0.065
+        sifirla()
+        for yan, faz in (("Left", 0.0), ("Right", 0.5)):
+            u = (t - faz) % 1.0
+            yer = 0.62
+            if u < yer:
+                ayak(yan, -adim / 2 + adim * u / yer, 0.0)
+            else:
+                s = (u - yer) / (1 - yer)
+                ayak(yan, adim / 2 - adim * yumusak(s), kalk * math.sin(math.pi * s), -18 * math.sin(math.pi * s))
+        tek, iki = math.sin(w), math.cos(2 * w)
+        konum_ver("Hips", (0.01 * tek, 0, -0.075 - 0.012 * (0.5 + 0.5 * iki)))
+        don_ver("Hips", Z, 6 * tek)
+        egil(24, burk=-8 * tek)
+        don_ver("Head", X, -18)
+        kol("Left", ileri=24 + 10 * tek, ac=6, dirsek=48)
+        kol("Right", ileri=24 - 10 * tek, ac=6, dirsek=48)
+        kare_yaz(f)
+    return n
+
+
+def changeling_saldir():  # arkadan ani atılım ve iki pençeyle savurma
+    n = round(1.6 * FPS)
+    for f in range(n + 1):
+        t = (f % n) / n
+        if t < 0.28:
+            p = yumusak(t / 0.28)
+            ileri_h, cok, eg, bk = 0.05 * p, 0.07 * p, 14 + 12 * p, -20 * p
+            kol_i, kol_a, dir_b, ic_a = 15 - 30 * p, 12 + 16 * p, 45 + 25 * p, 0.0
+        elif t < 0.52:
+            p = yumusak((t - 0.28) / 0.24)
+            ileri_h, cok, eg, bk = 0.05 - 0.15 * p, 0.07 - 0.02 * p, 26 + 10 * p, -20 + 48 * p
+            kol_i, kol_a, dir_b, ic_a = -15 + 110 * p, 28 - 18 * p, 70 - 52 * p, 26 * p
+        else:
+            p = yumusak((t - 0.52) / 0.48)
+            ileri_h, cok, eg, bk = -0.10 * (1 - p), 0.05 * (1 - p), 36 - 22 * p, 28 * (1 - p)
+            kol_i, kol_a, dir_b, ic_a = 95 - 80 * p, 10 + 2 * p, 18 + 27 * p, 26 * (1 - p)
+        sifirla()
+        ayak("Left", -0.06, 0.0, x=0.02)
+        ayak("Right", 0.06, 0.0, x=-0.02)
+        konum_ver("Hips", (0, ileri_h, -0.02 - cok))
+        egil(eg, burk=bk)
+        don_ver("Head", X, -eg * 0.6)
+        kol("Left", ileri=kol_i, ac=kol_a, dirsek=dir_b, ic=ic_a)
+        kol("Right", ileri=kol_i * 0.9, ac=kol_a, dirsek=dir_b, ic=ic_a)
+        kare_yaz(f)
+    return n
+
+
+def changeling_ayna_don():  # aynada gerçek yüzünü görünce irkilip donar
+    n = round(2.6 * FPS)
+    for f in range(n + 1):
+        t = (f % n) / n
+        if t < 0.18:
+            p = yumusak(t / 0.18)
+        elif t < 0.86:
+            p = 1.0
+        else:
+            p = 1.0 - yumusak((t - 0.86) / 0.14)
+        donuk = 1.0 if 0.18 <= t <= 0.86 else 0.0
+        tit = 2.0 * math.sin(2 * math.pi * 18 * t) * donuk
+        sifirla()
+        ayak("Left", 0.02 * p, 0.0)
+        ayak("Right", -0.03 * p, 0.0)
+        konum_ver("Hips", (0, 0.045 * p, -0.03 * p))
+        egil(6 - 14 * p, burk=8 * p)
+        don_ver("Head", X, -10 * p + tit * 0.6)
+        don_ver("Head", Y, 12 * p)
+        don_ver("Head", Z, tit)
+        kol("Left", ileri=12 + 52 * p, ac=10 + 10 * p, dirsek=24 + 54 * p, dirsek_ic=16 * p)
+        kol("Right", ileri=12 + 56 * p, ac=10 + 8 * p, dirsek=24 + 50 * p, dirsek_ic=14 * p)
+        kare_yaz(f)
+    return n
+
+
 def pisir(ad, uretici):
     kaynak = bpy.data.actions.new(ad + "_kaynak")
     arm.animation_data.action = kaynak
@@ -756,6 +958,27 @@ elif TUR == "binici":  # Dullahan başsız atlı, tüm hareketler eyerde oturur 
         "Whip": binici_kirbac,
         "Turn": binici_don,
         "Struggle": binici_cirpin,
+    }
+elif TUR == "kobold":  # küçük, çok hızlı, yaramaz
+    HAREKET = {
+        "Idle": kobold_bekle,
+        "Walk": lambda: yuruyus(0.78, 0.18, 0.055, 16, 24, 0.015, cokme=0.025, ac=6),
+        "Run": lambda: yuruyus(0.42, 0.30, 0.10, 28, 46, 0.028, cokme=0.04, ac=8),
+        "Struggle": cirpin,
+        "DigSalt": kobold_tuz_esele,
+        "Giggle": kobold_kikirda,
+        "Curious": kobold_merak,
+        "Dazzled": kobold_kamas,
+    }
+elif TUR == "changeling":  # sinsi, ince, taklitçi
+    HAREKET = {
+        "Idle": changeling_bekle,
+        "Walk": lambda: yuruyus(1.1, 0.20, 0.05, 6, 14, 0.008, ac=4),
+        "Run": lambda: yuruyus(0.55, 0.36, 0.11, 20, 40, 0.022, cokme=0.03, ac=6),
+        "Struggle": cirpin,
+        "Sneak": changeling_sinsi,
+        "Backstab": changeling_saldir,
+        "MirrorFreeze": changeling_ayna_don,
     }
 else:
     HAREKET.update({"Walk": lambda: yuruyus(1.0, 0.22, 0.06, 4, 20, 0.012),
