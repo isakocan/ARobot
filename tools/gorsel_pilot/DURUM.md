@@ -33,11 +33,11 @@ Bu bölüm başka bir ajanın (Antigravity) işi devralabilmesi için yazıldı.
 - Yumak (iplik makarası) TRELLIS'te iki kez levha çıktı (1056 voksel), kodla yapıldı: `kodla_makara.py` -> `modeller/yumak_kod.glb`.
 
 **Yapılacaklar**
-1. Kobold ve Changeling: `iskelet/insansi_iskelet.py` ile iskelet (modeller/kobold.glb, changeling.glb), sonra `iskelet/insansi_hareket.py`'ye profil ekle (hareketler aşağıdaki "Animasyon kodla" listesinde). Model A-pozunda değilse (kollar gövdeye yapışık) iskelet yanlış çıkar, eklem çizimine bak.
-2. Ifrit v2: kuyruklu ve havada duran bir gövde, insansi_iskelet bacak bulamayabilir. Bacak yerine kuyruk zinciri olan kendi iskeletini yaz (omurga, kollar, baş, alttan aşağı kuyruk). Hareketler: süzülme, öfkeyle büyüme (ölçek), itme saldırısı, meydan okuma. Alev ve parlama Unity efekti, modelde yok.
-3. Dullahan: atın şaha kalkması (`iskelet/hareket_kod.py` at profiline Rear), binici ata oturtulur ve baş el kemiğine bağlanıp kucağa alınır (`modeller/dullahan_bas.glb`).
-4. Eşyalar: yeni eşya TRELLIS'te levha çıkarsa (kayıtta `res32 = 1056`) kodla yapılır, örnek `kodla_makara.py`.
-5. Unity: hiçbir GLB Unity'de denenmedi. Humanoid olarak içe al, eylemlerin oynadığını kontrol et.
+1. ~~Kobold ve Changeling~~: **Bitti** (`iskelet/insansi_cikti/{kobold,changeling}_kod.glb` ve `_onizleme.mp4`).
+2. ~~Ifrit v2~~: **Bitti** (`iskelet/ifrit_hareket.py` -> açık kollu + eğri alev kuyruklu iskelet, `insansi_cikti/ifrit_v2_kod.glb`, `_onizleme.mp4`, `ifrit_v2_acilar.png`).
+3. ~~Dullahan~~: **Bitti** (`hareket_kod.py` at profiline `Rear` eklendi -> `m2m_cikti/dullahan_at_kod.glb`, `at_kod_onizleme.mp4`; binici + at + kucakta baş birleşik animasyonlu sahne `iskelet/dullahan_monte.py` -> `insansi_cikti/dullahan_binmis.glb` ve `_onizleme.mp4`).
+4. ~~Eşyalar~~: **Bitti** (16 oyun aleti ve eşyası `iskelet/kodla_esyalar.py` -> `modeller_kod/*.glb` ve `esya_galeri.png`; ayrıca `modeller/yumak_kod.glb`). `kaggle/uret/uret.py` kuyruğu yalnız organik modeller için temizlendi.
+5. Unity: hiçbir GLB Unity'de denenmedi. Humanoid olarak içe al, eylemlerin oynadığını kontrol et (sıradaki ana adım). İsteğe bağlı ek küçük 3B parçalar: robotun üstündeki Tılsım/Termometre, ofisteki robot 3B modeli ve Dullahan kırbacı/Kikimora iği.
 
 **Kaggle nasıl kullanılır**
 - Hesap `sakoan`, token `~/.kaggle/access_token` (kullanıcıda, sohbete yazılmaz). Komutlar `tools/gorsel_pilot` içinden, `.venv/bin/kaggle`.

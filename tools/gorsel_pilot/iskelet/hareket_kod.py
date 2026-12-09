@@ -305,6 +305,37 @@ def cirpin():  # yakalanınca: gövde kıvranır, bacaklar debelenir, baş salla
     return n
 
 
+def saha_kalk():  # Dullahan atı: arka ayaklar yerde sabit, ön gövde şaha kalkar, ön toynaklar havada eşinir
+    n = round(2.2 * FPS)
+    for f in range(n + 1):
+        t = f / n
+        w = 2 * math.pi * t
+        # 0..0.18 hafif çökme, 0.14..0.82 şaha kalkış + havada tutuş, 0.82..1.0 yere iniş
+        cok = 0.045 * yumusak(t / 0.16) * (1.0 - yumusak((t - 0.16) / 0.10))
+        kalk = yumusak((t - 0.12) / 0.22) * (1.0 - yumusak((t - 0.68) / 0.24))
+        kon = 0.03 * yumusak((t - 0.86) / 0.07) * (1.0 - yumusak((t - 0.93) / 0.07))
+        sifirla()
+        konum_ver("hips", (0, 0.08 * kalk + 0.03 * (cok / 0.045), -0.055 * kalk - cok - kon))
+        don_ver("hips", X, math.radians(-42) * kalk)
+        for s_ad in K["sirt"]:
+            don_ver(s_ad, X, math.radians(-6) * kalk)
+        # Arka ayaklar yere sağlam basar
+        for b in ("arka_sol", "arka_sag"):
+            ayak(b, 0.015 * kalk, 0.0, 0.0)
+        # Ön ayaklar havaya kalkar, dizler kıvrılıp sırayla havayı eşeler
+        for b, faz in (("on_sol", 0.0), ("on_sag", math.pi)):
+            es = math.sin(4 * w + faz) * kalk
+            ayak(b, 0.12 * kalk - 0.08 * es, 0.44 * kalk + 0.07 * es, 0.92 * kalk)
+        don_ver(K["boyun"], X, math.radians(16) * kalk)
+        don_ver("head", X, math.radians(12) * kalk)
+        don_ver(K["agiz"], X, math.radians(16) * kalk)
+        for k in K["kulak"]:
+            don_ver(k, X, math.radians(-22) * kalk)
+        kuyruk(math.radians(8), aci_dik=math.radians(-10) * kalk, faz=2 * w)
+        kare_yaz(f)
+    return n
+
+
 def pisir(ad, uretici):
     kaynak = bpy.data.actions.new(ad + "_kaynak")
     arm.animation_data.action = kaynak
@@ -325,6 +356,8 @@ def pisir(ad, uretici):
 for ad, p in YURUYUS.items():
     pisir(ad, lambda ad=ad, p=p: yuruyus(ad, p))
 pisir("Idle", bekle)
+if TUR == "at":
+    pisir("Rear", saha_kalk)
 if TUR == "barghest":
     pisir("Growl", hirla)
     pisir("Sniff", kokla)

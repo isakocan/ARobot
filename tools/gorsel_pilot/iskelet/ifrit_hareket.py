@@ -1,6 +1,6 @@
-# Ifrit: bacak yerine süzülen alev kuyruklu ve göğsünde bağlı kollu ateş ruhu için iskelet + kodla animasyon.
+# Ifrit v2: açık A-pozu kollu + kor çatlaklı katı alev kuyruklu Ifrit için otomatik iskelet + kodla animasyon.
 # Kullanım:
-#   blender -b -P ifrit_hareket.py -- ../modeller/ifrit.glb insansi_cikti/ifrit_kod.glb [onizleme_klasoru]
+#   blender -b -P ifrit_hareket.py -- ../modeller/ifrit_v2.glb insansi_cikti/ifrit_v2_kod.glb [onizleme_klasoru]
 import bpy, bmesh, sys, os, math
 import numpy as np
 from mathutils import Matrix, Vector
@@ -38,7 +38,57 @@ mesh.data.transform(Matrix.Translation(Vector((-(lo[0] + hi[0]) / 2, -V[:, 1].me
 V = np.array([tuple(v.co) for v in mesh.data.vertices])
 H = float(V[:, 2].max())
 
-# Süzülen alev kuyruğu + gururlu üst gövde + boynuzlu baş iskeleti
+
+def dilim(z, t=0.015, maske=None):
+    m = np.abs(V[:, 2] - z) < t * H
+    if maske is not None:
+        m &= maske
+    return V[m]
+
+
+def govde_merkez(z, x_lim=0.11):
+    s = dilim(z, 0.02, np.abs(V[:, 0]) < x_lim * H)
+    if len(s):
+        return Vector((float(s[:, 0].mean()), float(s[:, 1].mean()), z))
+    return Vector((0.0, 0.0, z))
+
+
+# Kolları gövde şeklinden çıkar (insansi_iskelet.py yöntemi)
+def kol_bul(isaret):
+    yan = V[:, 0] * isaret > 0
+    ust = V[(V[:, 2] > 0.30 * H) & (V[:, 2] < 0.85 * H) & yan]
+    uc = ust[np.argmax(ust[:, 0] * isaret)]
+    el = V[yan & (np.linalg.norm(V - uc, axis=1) < 0.055 * H)].mean(0)
+    koltuk_z, bosluk_x = el[2], abs(el[0]) * 0.55
+    for z in np.arange(el[2], 0.88 * H, 0.01 * H):
+        s = dilim(z, 0.012, yan)
+        if len(s) < 4:
+            continue
+        xs = np.sort(np.abs(s[:, 0]))
+        araliklar = np.diff(xs)
+        i = int(np.argmax(araliklar))
+        if araliklar[i] > 0.025 * H and xs[i] > 0.03 * H:
+            koltuk_z, bosluk_x = z, (xs[i] + xs[i + 1]) / 2
+        elif z > el[2] + 0.05 * H:
+            break
+    omuz_z = min(koltuk_z + 0.06 * H, 0.78 * H)
+    s = dilim(omuz_z, 0.025, yan & (np.abs(V[:, 0]) > bosluk_x * 0.75) & (np.abs(V[:, 0]) < bosluk_x * 1.45))
+    omuz = np.array([isaret * max(bosluk_x, 0.13 * H), float(s[:, 1].mean()) if len(s) else 0.02 * H, omuz_z])
+    bilek = omuz + (el - omuz) * 0.84
+    orta = (omuz + bilek) / 2
+    yakin = V[yan & (np.linalg.norm(V - orta, axis=1) < 0.06 * H)]
+    dirsek = yakin.mean(0) if len(yakin) > 5 else orta
+    dirsek[1] += 0.015 * H
+    return Vector(omuz), Vector(dirsek), Vector(bilek), Vector(el + (el - bilek) * 0.55)
+
+
+omuzL, dirsekL, bilekL, elucL = kol_bul(1)
+omuzR, dirsekR, bilekR, elucR = kol_bul(-1)
+omuz_z = (omuzL.z + omuzR.z) / 2
+print("KOL L:", tuple(round(v, 3) for v in omuzL), "->", tuple(round(v, 3) for v in elucL))
+print("KOL R:", tuple(round(v, 3) for v in omuzR), "->", tuple(round(v, 3) for v in elucR))
+
+# Armatür kur: Omurga + Baş + İki açık kol + Eğri alev kuyruğu
 arm = bpy.data.objects.new("Armature", bpy.data.armatures.new("Armature"))
 bpy.context.scene.collection.objects.link(arm)
 bpy.context.view_layer.objects.active = arm
@@ -46,10 +96,11 @@ bpy.ops.object.mode_set(mode="EDIT")
 eb = arm.data.edit_bones
 
 
-def kemik(ad, z0, z1, ebeveyn=None, bagli=False, deform=True):
+def kemik(ad, bas, son, ebeveyn=None, bagli=False, deform=True):
     b = eb.new(ad)
-    b.head = Vector((0.0, 0.0, z0 * H))
-    b.tail = Vector((0.0, 0.0, z1 * H))
+    b.head, b.tail = Vector(bas), Vector(son)
+    if (b.tail - b.head).length < 1e-4:
+        b.tail = b.head + Vector((0, 0, 0.02 * H))
     if ebeveyn:
         b.parent = eb[ebeveyn]
         b.use_connect = bagli
@@ -57,20 +108,38 @@ def kemik(ad, z0, z1, ebeveyn=None, bagli=False, deform=True):
     return b
 
 
-b_root = eb.new("Root")
-b_root.head, b_root.tail = Vector((0, 0, 0)), Vector((0, 0.1 * H, 0))
-b_root.use_deform = False
+kemik("Root", (0, 0, 0), (0, 0.1 * H, 0), deform=False)
+p_hips = govde_merkez(0.42 * H)
+p_spine = govde_merkez(0.52 * H)
+p_chest = govde_merkez(0.63 * H)
+p_uch = govde_merkez(0.73 * H)
+p_neck = govde_merkez(0.81 * H, 0.07)
+p_head = govde_merkez(0.87 * H, 0.07)
+p_htop = Vector((0.0, p_head.y, H))
 
-# Hips gövdenin belinde; kuyruk aşağı doğru, gövde yukarı doğru dallanır
-kemik("Hips", 0.42, 0.52, "Root", False)
-kemik("Spine", 0.52, 0.64, "Hips", True)
-kemik("Chest", 0.64, 0.78, "Spine", True)
-kemik("Neck", 0.78, 0.85, "Chest", True)
-kemik("Head", 0.85, 1.00, "Neck", True)
-# Aşağı sarkan alev kuyruğu kemikleri
-kemik("Flame1", 0.42, 0.28, "Hips", False)
-kemik("Flame2", 0.28, 0.14, "Flame1", True)
-kemik("Flame3", 0.14, 0.00, "Flame2", True)
+kemik("Hips", p_hips, p_spine, "Root", False)
+kemik("Spine", p_spine, p_chest, "Hips", True)
+kemik("Chest", p_chest, p_uch, "Spine", True)
+kemik("UpperChest", p_uch, p_neck, "Chest", True)
+kemik("Neck", p_neck, p_head, "UpperChest", True)
+kemik("Head", p_head, p_htop, "Neck", True)
+
+# İki açık kol
+for yan, (omuz, dirsek, bilek, eluc) in (("Left", (omuzL, dirsekL, bilekL, elucL)),
+                                         ("Right", (omuzR, dirsekR, bilekR, elucR))):
+    kok = Vector((omuz.x * 0.35, p_uch.y, omuz.z))
+    kemik(yan + "Shoulder", kok, omuz, "UpperChest", False)
+    kemik(yan + "UpperArm", omuz, dirsek, yan + "Shoulder", True)
+    kemik(yan + "LowerArm", dirsek, bilek, yan + "UpperArm", True)
+    kemik(yan + "Hand", bilek, eluc, yan + "LowerArm", True)
+
+# Alev kuyruğu (gerçek eğri kuyruk merkezini 4 kemikle izler)
+k_z = [0.42, 0.31, 0.20, 0.10, 0.015]
+k_pts = [govde_merkez(z * H, 0.18) for z in k_z]
+ust = "Hips"
+for i in range(4):
+    kemik(f"Flame{i + 1}", k_pts[i], k_pts[i + 1], ust, i > 0)
+    ust = f"Flame{i + 1}"
 
 bpy.ops.object.mode_set(mode="OBJECT")
 bpy.ops.object.select_all(action="DESELECT")
@@ -78,6 +147,8 @@ mesh.select_set(True)
 arm.select_set(True)
 bpy.context.view_layer.objects.active = arm
 bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+bos = sum(1 for v in mesh.data.vertices if not v.groups)
+print("AGIRLIKSIZ", bos, "/", len(mesh.data.vertices))
 
 arm.animation_data_create()
 sahne = bpy.context.scene
@@ -94,6 +165,8 @@ def konum_ver(ad, delta):
 
 
 def don_ver(ad, eksen, derece):
+    if ad not in PB:
+        return
     r = R(ad)
     q = (r.inverted() @ Matrix.Rotation(math.radians(derece), 3, eksen) @ r).to_quaternion()
     PB[ad].rotation_quaternion = PB[ad].rotation_quaternion @ q
@@ -123,118 +196,145 @@ def tepe(t, a, b):
     return math.sin(math.pi * min(max((t - a) / (b - a), 0.0), 1.0))
 
 
+def egil(derece, burk=0.0):
+    for k, pay in (("Spine", 0.35), ("Chest", 0.40), ("UpperChest", 0.25)):
+        don_ver(k, X, derece * pay)
+        don_ver(k, Z, burk * pay)
+
+
+def kol(yan, ileri=0.0, ac=0.0, dirsek=0.0, ic=0.0, dirsek_ic=0.0, bilek=0.0):
+    if ic:
+        don_ver(yan + "UpperArm", Z, -ic if yan == "Left" else ic)
+    don_ver(yan + "UpperArm", X, -ileri)
+    don_ver(yan + "UpperArm", Y, -ac if yan == "Left" else ac)
+    if dirsek_ic:
+        don_ver(yan + "LowerArm", Z, -dirsek_ic if yan == "Left" else dirsek_ic)
+    don_ver(yan + "LowerArm", X, -dirsek)
+    if bilek:
+        don_ver(yan + "Hand", X, -bilek)
+
+
 def alev_kuyruk(faz, yan=10.0, geri=6.0):
-    for i, k in enumerate(("Flame1", "Flame2", "Flame3")):
-        don_ver(k, Y, yan * math.sin(faz - 0.9 * i))
-        don_ver(k, X, geri + 5 * math.cos(faz - 0.7 * i))
+    for i, k in enumerate(("Flame1", "Flame2", "Flame3", "Flame4")):
+        don_ver(k, Y, yan * math.sin(faz - 0.85 * i))
+        don_ver(k, X, geri + 4 * math.cos(faz - 0.7 * i))
 
 
-def bekle():  # gururlu süzülme
+def bekle():  # gururlu süzülme, kollar güçlü ve rahat açık
     n = round(3.5 * FPS)
     for f in range(n + 1):
         t = (f % n) / n
         w = 2 * math.pi * t
+        nefes = math.sin(2 * w)
         sifirla()
-        konum_ver("Hips", (0.012 * math.sin(w), 0, 0.09 + 0.025 * math.sin(w)))
+        konum_ver("Hips", (0.012 * math.sin(w), 0, 0.10 + 0.024 * math.sin(w)))
         don_ver("Hips", Y, 3 * math.sin(w))
-        don_ver("Chest", X, -3 + 2 * math.sin(2 * w))
+        egil(-2 + 2.5 * nefes, burk=4 * math.sin(w))
         don_ver("Head", Z, 12 * math.sin(w))
         don_ver("Head", X, 4)
+        kol("Left", ileri=10 + 4 * nefes, ac=8 + 3 * nefes, dirsek=28 + 4 * nefes)
+        kol("Right", ileri=10 + 4 * nefes, ac=8 + 3 * nefes, dirsek=28 + 4 * nefes)
         alev_kuyruk(2 * w, yan=9, geri=4)
         kare_yaz(f)
     return n
 
 
-def suzul():  # öne eğilerek ateş gibi süzülme
+def suzul():  # öne eğilerek ateş gibi süzülme, kollar geriye/yana açık
     n = round(2.0 * FPS)
     for f in range(n + 1):
         t = (f % n) / n
         w = 2 * math.pi * t
         sifirla()
-        konum_ver("Hips", (0.015 * math.sin(w), 0, 0.11 + 0.028 * math.sin(w)))
-        don_ver("Spine", X, 8)
-        don_ver("Chest", X, 8 + 2 * math.cos(w))
-        don_ver("Head", X, -12)
+        konum_ver("Hips", (0.015 * math.sin(w), 0, 0.12 + 0.028 * math.sin(w)))
+        egil(16 + 3 * math.cos(w), burk=4 * math.sin(w))
+        don_ver("Head", X, -14)
+        kol("Left", ileri=-20 + 6 * math.sin(w), ac=20 + 4 * math.cos(w), dirsek=24)
+        kol("Right", ileri=-20 - 6 * math.sin(w), ac=20 + 4 * math.cos(w), dirsek=24)
         alev_kuyruk(2 * w, yan=12, geri=20)
         kare_yaz(f)
     return n
 
 
-def parla():  # öfkeyle büyüyüp parlama (Flare)
+def parla():  # öfkeyle büyüyüp parlama (Flare): iki kol göğe/yana açılır, gövde şişer, baş kükreyerek geri atılır
     n = round(2.6 * FPS)
     for f in range(n + 1):
         t = (f % n) / n
         w = 2 * math.pi * t
-        kab = tepe(t, 0.12, 0.88)
+        kab = tepe(t, 0.10, 0.90)
         tit = math.sin(14 * w) * kab
         sifirla()
-        konum_ver("Hips", (0, 0, 0.09 + 0.09 * kab))
-        sc = 1.0 + 0.22 * kab
-        PB["Hips"].scale = (sc, sc, 1.0 + 0.14 * kab)
-        don_ver("Spine", X, -8 * kab)
-        don_ver("Chest", X, -14 * kab + 2 * tit)
+        konum_ver("Hips", (0, 0, 0.10 + 0.09 * kab))
+        sc = 1.0 + 0.18 * kab
+        PB["Hips"].scale = (sc, sc, 1.0 + 0.12 * kab)
+        egil(-22 * kab + 2 * tit)
+        don_ver("Neck", X, -10 * kab)
         don_ver("Head", X, -22 * kab + 3 * tit)
-        don_ver("Head", Z, 6 * tit)
-        alev_kuyruk(4 * w, yan=18 * (0.5 + kab), geri=-8 * kab)
+        kol("Left", ileri=10 + 42 * kab, ac=10 + 62 * kab, dirsek=28 + 16 * kab + 4 * tit)
+        kol("Right", ileri=10 + 42 * kab, ac=10 + 62 * kab, dirsek=28 + 16 * kab - 4 * tit)
+        alev_kuyruk(4 * w, yan=18 * (0.4 + kab), geri=-6 * kab)
         kare_yaz(f)
     return n
 
 
-def itme():  # itme saldırısı (Push)
+def itme():  # itme saldırısı (Push): iki el göğüste toplanır, sonra öne patlayıcı itiş!
     n = round(1.8 * FPS)
     for f in range(n + 1):
         t = (f % n) / n
         w = 2 * math.pi * t
         if t < 0.34:
             p = yumusak(t / 0.34)
-            hy, hz, eg, sc = 0.09 * p, 0.10 + 0.04 * p, -16 * p, 1.0 + 0.08 * p
+            hy, hz, eg = 0.08 * p, 0.10 + 0.04 * p, -14 * p
+            ki, ka, kd, kic, kdic = 12 + 34 * p, 8 + 14 * p, 28 + 64 * p, 14 * p, 22 * p
         elif t < 0.56:
             p = yumusak((t - 0.34) / 0.22)
-            hy, hz, eg, sc = 0.09 - 0.25 * p, 0.14 - 0.03 * p, -16 + 44 * p, 1.08 + 0.08 * p
+            hy, hz, eg = 0.08 - 0.24 * p, 0.14 - 0.03 * p, -14 + 42 * p
+            ki, ka, kd, kic, kdic = 46 + 48 * p, 22 - 14 * p, 92 - 80 * p, 14 - 8 * p, 22 * (1 - p)
         else:
             p = yumusak((t - 0.56) / 0.44)
-            hy, hz, eg, sc = -0.16 * (1 - p), 0.11 - 0.01 * p, 28 * (1 - p), 1.16 - 0.16 * p
+            hy, hz, eg = -0.16 * (1 - p), 0.11 - 0.01 * p, 28 * (1 - p)
+            ki, ka, kd, kic, kdic = 94 - 82 * p, 8, 12 + 16 * p, 6 * (1 - p), 0.0
         sifirla()
         konum_ver("Hips", (0, hy, hz))
-        PB["Chest"].scale = (sc, sc, sc)
-        don_ver("Spine", X, eg * 0.5)
-        don_ver("Chest", X, eg * 0.5)
-        don_ver("Head", X, -eg * 0.45)
-        alev_kuyruk(3 * w, yan=12, geri=22 * max(0.0, -hy / 0.16))
+        egil(eg)
+        don_ver("Head", X, -eg * 0.5)
+        kol("Left", ileri=ki, ac=ka, dirsek=kd, ic=kic, dirsek_ic=kdic, bilek=-35 * max(0.0, -hy / 0.16))
+        kol("Right", ileri=ki, ac=ka, dirsek=kd, ic=kic, dirsek_ic=kdic, bilek=-35 * max(0.0, -hy / 0.16))
+        alev_kuyruk(3 * w, yan=12, geri=24 * max(0.0, -hy / 0.16))
         kare_yaz(f)
     return n
 
 
-def meydan_oku():  # far yakılınca yükselip üstten bakarak meydan okuma (Challenge)
+def meydan_oku():  # far yakılınca yükselip kolları göğüste/yanda kibirle açarak üstten bakar (Challenge)
     n = round(3.0 * FPS)
     for f in range(n + 1):
         t = (f % n) / n
         w = 2 * math.pi * t
         yuk = tepe(t, 0.05, 0.92)
         sifirla()
-        konum_ver("Hips", (0, 0.02 * yuk, 0.10 + 0.10 * yuk + 0.015 * math.sin(2 * w)))
-        sc = 1.0 + 0.10 * yuk
+        konum_ver("Hips", (0, 0.02 * yuk, 0.10 + 0.11 * yuk + 0.014 * math.sin(2 * w)))
+        sc = 1.0 + 0.08 * yuk
         PB["Chest"].scale = (sc, sc, sc)
-        don_ver("Spine", X, -8 * yuk)
-        don_ver("Chest", X, -8 * yuk)
-        don_ver("Chest", Z, 12 * math.sin(w))
-        don_ver("Head", X, 18 * yuk)  # çene hafif aşağı, üstten sert bakış
+        egil(-14 * yuk, burk=10 * math.sin(w))
+        don_ver("Head", X, 20 * yuk)  # üstten sert bakış
         don_ver("Head", Z, -8 * math.sin(w))
+        kol("Left", ileri=10 + 14 * yuk, ac=10 + 36 * yuk, dirsek=28 + 26 * yuk)
+        kol("Right", ileri=10 + 14 * yuk, ac=10 + 36 * yuk, dirsek=28 + 26 * yuk)
         alev_kuyruk(2 * w, yan=14, geri=6)
         kare_yaz(f)
     return n
 
 
-def cirpin():  # Termos'a çekilirken şiddetli kıvranma
+def cirpin():  # Termos'a çekilirken şiddetli kıvranma ve kol savurma
     n = round(1.5 * FPS)
     for f in range(n + 1):
         w = 2 * math.pi * (f % n) / n
         sifirla()
-        konum_ver("Hips", (0.03 * math.sin(3 * w), 0, 0.08 + 0.025 * math.sin(4 * w)))
-        don_ver("Hips", Z, 26 * math.sin(3 * w))
-        don_ver("Spine", X, 10 + 12 * math.sin(2 * w))
-        don_ver("Chest", Z, -22 * math.sin(4 * w))
-        don_ver("Head", Z, 28 * math.sin(5 * w))
+        konum_ver("Hips", (0.03 * math.sin(3 * w), 0, 0.09 + 0.025 * math.sin(4 * w)))
+        don_ver("Hips", Z, 24 * math.sin(3 * w))
+        egil(10 + 10 * math.sin(2 * w), burk=-22 * math.sin(4 * w))
+        don_ver("Head", Z, 26 * math.sin(5 * w))
+        kol("Left", ileri=58 + 42 * math.sin(5 * w), ac=28, dirsek=38 + 28 * math.sin(6 * w))
+        kol("Right", ileri=58 + 42 * math.sin(5 * w + 2), ac=28, dirsek=38 + 28 * math.sin(6 * w + 1))
         alev_kuyruk(5 * w, yan=28, geri=14)
         kare_yaz(f)
     return n
@@ -263,14 +363,14 @@ if ONIZ:
     kam = bpy.data.objects.new("kam", bpy.data.cameras.new("kam"))
     sahne.collection.objects.link(kam)
     kam.data.type = "ORTHO"
-    kam.data.ortho_scale = 1.75 * H
-    a = math.radians(48)
+    kam.data.ortho_scale = 1.85 * H
+    a = math.radians(46)
     kam.location = (3.0 * math.sin(a), -3.0 * math.cos(a), 0.72 * H + 0.4)
     kam.rotation_euler = (math.radians(82), 0, a)
     sahne.camera = kam
     bpy.ops.mesh.primitive_plane_add(size=6, location=(0, 0, 0))
     dunya = bpy.data.worlds.new("fon")
-    dunya.color = (0.55, 0.55, 0.58)
+    dunya.color = (0.52, 0.52, 0.56)
     sahne.world = dunya
     sahne.render.engine = "BLENDER_WORKBENCH"
     sahne.display.shading.light = "STUDIO"
