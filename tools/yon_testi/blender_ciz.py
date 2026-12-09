@@ -91,6 +91,7 @@ for j, k in enumerate(P["kareler"]):
     kam.matrix_world = Matrix((
         (sag.x, -asagi.x, -ileri.x, 0), (sag.y, -asagi.y, -ileri.y, 0),
         (sag.z, -asagi.z, -ileri.z, 0), (0, 0, 0, 1)))
+    kam.location = k.get("kam_konum", (0, 0, 0))
     kok.location = k["konum"]
     kok.rotation_euler = (0, 0, k["donus"])
     if zemin:
@@ -100,6 +101,11 @@ for j, k in enumerate(P["kareler"]):
     bas, son = eylem.frame_range
     f = bas + (k["anim_t"] * sahne.render.fps) % max(son - bas, 1)
     sahne.frame_set(int(f), subframe=f - int(f))
+    # en alttaki nokta yere değsin (koşuda kalça yükselip model havada kalmasın)
+    dg = bpy.context.evaluated_depsgraph_get()
+    em = mesh.evaluated_get(dg)
+    alt = min((em.matrix_world @ v.co).z for v in em.data.vertices)
+    kok.location.z += k["konum"][2] - alt
     sahne.render.filepath = os.path.join(cikti, f"{j:04d}.png")
     bpy.ops.render.render(write_still=True)
 print("bitti", len(P["kareler"]))
