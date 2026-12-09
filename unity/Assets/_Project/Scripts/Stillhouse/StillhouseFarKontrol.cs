@@ -20,11 +20,11 @@ namespace ARaki.Stillhouse
         [SerializeField] Material karanlikMalzemesi;
 
         [Header("Far Ayarlari")]
-        [SerializeField, Range(0f, 1f)] float temelKaranlik = 0.92f;
-        [SerializeField] float normalMenzil = 2.8f;
-        [SerializeField] float gucluFarMenzil = 4.2f;
-        [SerializeField] float normalSiddet = 1.65f;
-        [SerializeField] float gucluFarSiddet = 2.15f;
+        [SerializeField, Range(0f, 1f)] float temelKaranlik = 0.94f;
+        [SerializeField] float normalMenzil = 3.2f;
+        [SerializeField] float gucluFarMenzil = 4.6f;
+        [SerializeField] float normalSiddet = 1.02f;
+        [SerializeField] float gucluFarSiddet = 1.45f;
         [SerializeField] float gecisHizi = 8.0f;
 
         float anlikFar;
