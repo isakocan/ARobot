@@ -42,3 +42,12 @@ Gece üretilen modellere bakış → Blender temizliği (çıktı zaten ≤4.000
 - Animasyon kutuları JS ile değil gerçek tıklamayla seçilir. İndirme GLB.
 - Hazır: `iskelet/m2m_cikti/barghest` (11 animasyon), `dullahan_at` (14 animasyon). `*_ham.glb` Mesh2Motion'ın ham çıktısı.
 - Barghest'in kuyruğu modelde bacağa yapışık, kalkık kuyruk için yeniden çizildi (`resimler/barghest_kuyruk/`, yatay ve kalkık), Kaggle'da üretilecek.
+
+## 3B'ye uygun görsel (dersler, 9 Ara)
+Raporun hattı değişmez değil, karşılaşılan sorunlara göre güncellenir.
+- **Önden düz çizilen eşya levha çıkıyor.** Kupa, saat, mum, bitki, posta kutusu ve Ifrit'in A-pozu tohumdan bağımsız tam 1056 voksellik düz levhaya kilitlendi. Resim boyutu sebep değil (388 px ayna iyi çıktı). İyi çıkanlar (masa, sandalye, dosya dolabı) 3/4 ve üstten. Eski istemlerdeki "göğüs hizası, neredeyse ortografik kamera" eşyada hacmi saklıyor. Eşya 3/4 açıdan, ~30° yukarıdan, üst yüzü görünür çizilir.
+- **Yerde gölge zemin plakası yapıyor.** Gölgesiz, zeminsiz çizilir, kalan plakayı `zemin_kes.py` keser.
+- **Bacağa değen kuyruk bacağa kaynıyor** (Barghest). Kuyruk, kanat ve kollar gövdeden ve bacaklardan boşlukla ayrı çizilir.
+- **Alev, duman, parlama modelde iyi durmuyor.** Ifrit'in alevli alt gövdesi levhaya döndü. Alev ve ışık Unity efekti olur, modelde yalnız katı biçim ve dokudaki kor rengi kalır.
+- **İskelet için A-pozu** (Mixamo çömelik ve kuyruklu modelde başarısız). Dört ayaklıda bacaklar ayrık, yandan bakınca dört bacak da görünür.
+- trellis.cpp çok açılı girişi (`--view on.png:0 --view yan.png:90 ...`) destekliyor, tek resimde arkası bozulanlarda denenecek. Derlenen sürümde bayrağın varlığı kontrol edilmeli.

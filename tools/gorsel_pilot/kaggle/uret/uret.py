@@ -2,11 +2,11 @@
 # Makinede 2 T4 var, isler iki GPU'ya paylastirilir (her GPU'da bir is).
 import os, glob, shutil, subprocess, time, urllib.request, queue, threading
 
-# (cikti adi, depodaki saydam resim, tohum). Tek resimden uretim.
+# (cikti adi, depodaki saydam resim, tohum[, ek bayraklar]). Tek resimden uretim.
 # Gecmis turlar git gecmisinde. 9 Ara aksam: Barghest kuyrugu bacaktan ayri (yatay ve kalkik).
 ISLER = [(f"barghest_{a}", f"barghest_kuyruk/alfa/{a}.png", 42) for a in ["yatay", "kalkik"]]
 # kaggle/parcali.sh her turda bu satiri doldurur (None = hepsi). Biten parca hemen indirilir.
-PARCA = None
+PARCA = ["barghest_yatay", "barghest_kalkik"]
 if PARCA is not None:
     ISLER = [i for i in ISLER if i[0] in PARCA]
 # --- ISLER SONU ---
@@ -30,10 +30,10 @@ ortak = ["--models", MODELS, "--res", str(RES), "--atlas", str(ATLAS),
          "--faces", str(FACES), "--require-gpu"]
 isler = queue.Queue()
 os.makedirs("/tmp/girdi", exist_ok=True)
-for ad, yol, tohum in ISLER:
+for ad, yol, tohum, *ek in ISLER:
     resim = f"/tmp/girdi/{ad}.png"
     urllib.request.urlretrieve(TABAN + yol, resim)
-    isler.put((ad, [CLI, resim, f"{OUT}/{ad}.glb", "--seed", str(tohum)] + ortak))
+    isler.put((ad, [CLI, resim, f"{OUT}/{ad}.glb", "--seed", str(tohum)] + ortak + (ek[0] if ek else [])))
 
 
 def isci(gpu):
