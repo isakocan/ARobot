@@ -29,5 +29,15 @@ Gece üretilen modellere bakış → Blender temizliği (çıktı zaten ≤4.000
 ## İskelet (Mixamo), 9 Ara
 - Girdi: `iskelet/mixamo_hazirla.py <adlar>` -> `iskelet/mixamo_girdi/<ad>.zip`. Kopuk kırıntıları siler, OBJ'yi dikişsiz yazar (konumlar ortak, UV ayrı), boy 1 birim (170 yapınca Mixamo kamerası kırpıyor).
 - Rig "Unknown error while generating motion" verirse neden çoğunlukla nokta yeri: dirsek ve bilek gerçekten dirsekte ve bilekte olmalı.
-- Çıktı: Mixamo'dan FBX Binary, T-pose, `iskelet/mixamo_cikti/<ad>.fbx` (57 kemik, doku gömülü). Hazır: kobold.
+- Çıktı: Mixamo'dan FBX Binary, T-pose, `iskelet/mixamo_cikti/<ad>.fbx` (57-65 kemik, doku gömülü). Hazır: kobold, changeling.
+- Noktalar aşağı kayıyorsa tarayıcı penceresi dar: yükleme penceresini geniş görünümde (1280x800) aç.
+- Çömelik, kambur ya da kuyruklu modeller (Gremlin, Karakoncolos) riglenmedi, dik A-pozuyla yeniden çizildi (`resimler/apoz/`).
 - Animasyonlar yaratık başına indirilmez: Unity Humanoid ile Mixamo ve Quaternius UAL klipleri her insansıya uyar.
+
+## İskelet (Mesh2Motion, dört ayaklılar), 9 Ara
+- app.mesh2motion.org/create. Model kutuya tıklanıp seçilir (sürükle-bırak çalışmadı). Şablon: Barghest tilki (%70), at Horse.
+- Noktalar yalnız yandan, kabaca konur. "Mesh volume" derinliği kendi seçtiği için kuyruk ve bacak noktaları yana kayar, kuyruk bacağı sürükler.
+- Bunu `iskelet/m2m_duzelt.py` düzeltir: orta çizgi kemiklerini x=0'a, sağ-sol çiftlerini simetriğe alır, dikişleri kaynaştırıp Blender otomatik ağırlığıyla yeniden bağlar. Sonra `iskelet/m2m_fbx.py` ile Unity FBX'i.
+- Animasyon kutuları JS ile değil gerçek tıklamayla seçilir. İndirme GLB.
+- Hazır: `iskelet/m2m_cikti/barghest` (11 animasyon), `dullahan_at` (14 animasyon). `*_ham.glb` Mesh2Motion'ın ham çıktısı.
+- Barghest'in kuyruğu modelde bacağa yapışık, kalkık kuyruk için yeniden çizildi (`resimler/barghest_kuyruk/`, yatay ve kalkık), Kaggle'da üretilecek.
