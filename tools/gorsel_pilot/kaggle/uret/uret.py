@@ -3,8 +3,10 @@
 import os, glob, shutil, subprocess, time, urllib.request, queue, threading
 
 # (cikti adi, depodaki saydam resim, tohum[, ek bayraklar]). Tek resimden uretim.
-# Gecmis turlar git gecmisinde. 9 Ara aksam: Barghest kuyrugu bacaktan ayri (yatay ve kalkik).
-ISLER = [(f"barghest_{a}", f"barghest_kuyruk/alfa/{a}.png", 42) for a in ["yatay", "kalkik"]]
+# Gecmis turlar git gecmisinde.
+# 9 Ara gece: levha cikan esyalar 3/4 ustten yeniden cizildi, Ifrit kor catlakli katı kuyrukla.
+ISLER = [(f"{a}_v2", f"esya_v2/alfa/{a}.png", 42) for a in
+         ["kupa", "saat", "posta_kutusu", "bitki", "mum", "yumak"]] + [("ifrit_v2", "ifrit_v2/alfa/ifrit.png", 42)]
 # kaggle/parcali.sh her turda bu satiri doldurur (None = hepsi). Biten parca hemen indirilir.
 PARCA = None
 if PARCA is not None:
