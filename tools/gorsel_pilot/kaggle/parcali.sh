@@ -20,7 +20,7 @@ while [ $# -gt 0 ]; do
   .venv/bin/kaggle kernels push -p kaggle/uret >/dev/null
   sleep 30; bas=$(date +%s)
   while true; do
-    d=$(.venv/bin/kaggle kernels status sakoan/arobot-trellis-uret 2>&1)
+    d=$(.venv/bin/kaggle kernels status sakoan/arobot-trellis-uret 2>&1 || true)  # gecici ag hatasi betigi oldurmesin
     case "$d" in
       *COMPLETE*) break;;
       *ERROR*|*CANCEL*) echo "HATA: $d"; exit 1;;

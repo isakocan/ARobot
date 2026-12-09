@@ -6,7 +6,7 @@ import os, glob, shutil, subprocess, time, urllib.request, queue, threading
 # Gecmis turlar git gecmisinde. 9 Ara aksam: Barghest kuyrugu bacaktan ayri (yatay ve kalkik).
 ISLER = [(f"barghest_{a}", f"barghest_kuyruk/alfa/{a}.png", 42) for a in ["yatay", "kalkik"]]
 # kaggle/parcali.sh her turda bu satiri doldurur (None = hepsi). Biten parca hemen indirilir.
-PARCA = ["barghest_yatay", "barghest_kalkik"]
+PARCA = None
 if PARCA is not None:
     ISLER = [i for i in ISLER if i[0] in PARCA]
 # --- ISLER SONU ---
