@@ -3,8 +3,11 @@ using UnityEngine;
 namespace ARaki.Stillhouse
 {
     /// <summary>
-    /// Stillhouse ses yöneticisi: ortam döngüsü, yaklaşma şiddetine göre tılsım uğultusu,
-    /// elektrik paraziti, ağır çekim perde düşüşü (0.25x) ve tek seferlik alet/arayüz sesleri.
+    /// Stillhouse tam ses ve müzik yöneticisi (50 WAV klip):
+    /// - Saha: ortam döngüsü, yaklaşmaya bağlı tılsım uğultusu, hızla perdesi yükselen robot motoru,
+    ///   elektrik paraziti, ağır çekim (0.25x) perde düşüşü, çarpışma freni ve 10 yaratığın tamamı.
+    /// - Ofis: Lumon tarzı soğuk kurumsal fon müziği (Taşma'dan sonra bozuk kaset sürümü),
+    ///   floresan uğultusu, daktilo/damga ve e-posta bildirimleri.
     /// Klipler: unity/Assets/_Project/Audio/Stillhouse/*.wav
     /// </summary>
     public sealed class StillhouseSesKontrol : MonoBehaviour
@@ -15,8 +18,18 @@ namespace ARaki.Stillhouse
         [SerializeField] AudioSource ortamKaynak;
         [SerializeField] AudioSource tilsimKaynak;
         [SerializeField] AudioSource parazitKaynak;
+        [SerializeField] AudioSource motorKaynak;
+        [SerializeField] AudioSource ofisMuzikKaynak;
 
-        [Header("Robot ve Arayuz")]
+        [Header("Ofis Muzigi ve Ortam")]
+        [SerializeField] AudioClip muzikOfisNormalDongu;
+        [SerializeField] AudioClip muzikOfisTasmaDongu;
+        [SerializeField] AudioClip ofisFloresanDongu;
+        [SerializeField] AudioClip ortamStillhouseDongu;
+        [SerializeField] AudioClip motorRobotDongu;
+        [SerializeField] AudioClip elektrikParazitDongu;
+
+        [Header("Robot, Arayuz ve Ofis Efektleri")]
         [SerializeField] AudioClip farAc;
         [SerializeField] AudioClip farKapat;
         [SerializeField] AudioClip vitesDegis;
@@ -25,32 +38,58 @@ namespace ARaki.Stillhouse
         [SerializeField] AudioClip cemberSec;
         [SerializeField] AudioClip defterSayfa;
         [SerializeField] AudioClip fotografDeklansor;
+        [SerializeField] AudioClip raporDaktiloTus;
+        [SerializeField] AudioClip raporDamga;
+        [SerializeField] AudioClip epostaBildirim;
+        [SerializeField] AudioClip portalAcilis;
+        [SerializeField] AudioClip kuleSaklan;
+        [SerializeField] AudioClip kuleTamirDongu;
+        [SerializeField] AudioClip donanimUyariBip;
+        [SerializeField] AudioClip frenUyari;
+        [SerializeField] AudioClip bataryaDusuk;
+        [SerializeField] AudioClip telsizCizirtiKisa;
+        [SerializeField] AudioClip hasarCarpisma;
+        [SerializeField] AudioClip tasmaUyari;
 
-        [Header("Alet ve Sensor")]
+        [Header("Alet ve Yakalama")]
         [SerializeField] AudioClip tilsimUgultu;
         [SerializeField] AudioClip termometreSogukUyari;
         [SerializeField] AudioClip diyapazonTini;
         [SerializeField] AudioClip tuzDokme;
         [SerializeField] AudioClip mumSonme;
+        [SerializeField] AudioClip ampulPatlama;
+        [SerializeField] AudioClip prizmaIsikYansima;
         [SerializeField] AudioClip termosKapak;
+        [SerializeField] AudioClip fanusKapanma;
+        [SerializeField] AudioClip gramofonKayitDongu;
+        [SerializeField] AudioClip aynaParlama;
+        [SerializeField] AudioClip leydenSarjDongu;
         [SerializeField] AudioClip yakalamaBasarili;
+        [SerializeField] AudioClip yakalamaBasarisiz;
 
-        [Header("Yaratik ve Atmosfer")]
-        [SerializeField] AudioClip ortamStillhouseDongu;
+        [Header("10 Yaratik Ses Imzalari")]
         [SerializeField] AudioClip karakoncolosNefes;
+        [SerializeField] AudioClip koboldKikirdama;
+        [SerializeField] AudioClip gremlinMekanikTirmik;
+        [SerializeField] AudioClip ifritAlevHarlama;
+        [SerializeField] AudioClip barghestUluma;
+        [SerializeField] AudioClip changelingFisilti;
+        [SerializeField] AudioClip lampadEzgi;
         [SerializeField] AudioClip dullahanNalUzak;
-        [SerializeField] AudioClip elektrikParazitDongu;
-        [SerializeField] AudioClip hasarCarpisma;
-        [SerializeField] AudioClip tasmaUyari;
+        [SerializeField] AudioClip kikimoraTikirtilar;
+        [SerializeField] AudioClip wispTitresim;
 
         [Header("Denge")]
         [SerializeField, Range(0f, 1f)] float ortamSes = 0.55f;
+        [SerializeField, Range(0f, 1f)] float ofisMuzikSes = 0.42f;
+        [SerializeField, Range(0f, 1f)] float maksMotorSes = 0.36f;
         [SerializeField, Range(0f, 1f)] float maksTilsimSes = 0.72f;
         [SerializeField, Range(0f, 1f)] float maksParazitSes = 0.50f;
         [SerializeField, Range(0.4f, 1f)] float agirCekimPerde = 0.68f;
 
         float hedefTilsim;
         float hedefParazit;
+        float hedefMotorHiz;
         float hedefPerde = 1.0f;
 
         void Awake()
@@ -59,6 +98,8 @@ namespace ARaki.Stillhouse
             if (ortamKaynak == null) ortamKaynak = KaynakEkle("Ortam", true);
             if (tilsimKaynak == null) tilsimKaynak = KaynakEkle("Tilsim", true);
             if (parazitKaynak == null) parazitKaynak = KaynakEkle("Parazit", true);
+            if (motorKaynak == null) motorKaynak = KaynakEkle("Motor", true);
+            if (ofisMuzikKaynak == null) ofisMuzikKaynak = KaynakEkle("OfisMuzik", true);
         }
 
         void OnEnable()
@@ -69,6 +110,7 @@ namespace ARaki.Stillhouse
             DonguBaslat(ortamKaynak, ortamStillhouseDongu, ortamSes);
             DonguBaslat(tilsimKaynak, tilsimUgultu, 0f);
             DonguBaslat(parazitKaynak, elektrikParazitDongu, 0f);
+            DonguBaslat(motorKaynak, motorRobotDongu, 0f);
         }
 
         void OnDisable()
@@ -81,19 +123,42 @@ namespace ARaki.Stillhouse
         {
             float k = 1f - Mathf.Exp(-6f * Time.unscaledDeltaTime);
             if (tilsimKaynak != null)
+            {
                 tilsimKaynak.volume = Mathf.Lerp(tilsimKaynak.volume, hedefTilsim * maksTilsimSes, k);
+                tilsimKaynak.pitch = Mathf.Lerp(tilsimKaynak.pitch, hedefPerde, k);
+            }
             if (parazitKaynak != null)
                 parazitKaynak.volume = Mathf.Lerp(parazitKaynak.volume, hedefParazit * maksParazitSes, k);
             if (ortamKaynak != null)
                 ortamKaynak.pitch = Mathf.Lerp(ortamKaynak.pitch, hedefPerde, k);
-            if (tilsimKaynak != null)
-                tilsimKaynak.pitch = Mathf.Lerp(tilsimKaynak.pitch, hedefPerde, k);
+            if (motorKaynak != null)
+            {
+                float hedefSes = hedefMotorHiz > 0.02f ? Mathf.Lerp(0.25f, 1.0f, hedefMotorHiz) * maksMotorSes : 0f;
+                float motorPerde = Mathf.Lerp(0.75f, 1.45f, hedefMotorHiz) * hedefPerde;
+                motorKaynak.volume = Mathf.Lerp(motorKaynak.volume, hedefSes, k);
+                motorKaynak.pitch = Mathf.Lerp(motorKaynak.pitch, motorPerde, k);
+            }
         }
 
-        public void CevreSiddetiGuncelle(float tilsimYakinlik01, float elektrikParazit01)
+        /// <summary>Ofis sahnesinde Lumon tarzı fon müziğini açar; sürüşte (acik=false) kapatır.</summary>
+        public void OfisMuzigiAyarla(bool acik, bool tasmaSonrasi = false)
+        {
+            if (ofisMuzikKaynak == null) return;
+            if (!acik)
+            {
+                ofisMuzikKaynak.Stop();
+                return;
+            }
+            var klip = tasmaSonrasi ? muzikOfisTasmaDongu : muzikOfisNormalDongu;
+            if (klip != null && (ofisMuzikKaynak.clip != klip || !ofisMuzikKaynak.isPlaying))
+                DonguBaslat(ofisMuzikKaynak, klip, ofisMuzikSes);
+        }
+
+        public void CevreSiddetiGuncelle(float tilsimYakinlik01, float elektrikParazit01, float motorHiz01 = 0f)
         {
             hedefTilsim = Mathf.Clamp01(tilsimYakinlik01);
             hedefParazit = Mathf.Clamp01(elektrikParazit01);
+            hedefMotorHiz = Mathf.Clamp01(motorHiz01);
         }
 
         void AgirCekimDegisti(bool acik)
@@ -102,19 +167,50 @@ namespace ARaki.Stillhouse
             TekCal(acik ? agirCekimGir : agirCekimCik, 0.85f);
         }
 
+        public void YaratikSesiCal(YaratikId tur, float ses = 0.88f)
+        {
+            AudioClip klip = tur switch
+            {
+                YaratikId.Karakoncolos => karakoncolosNefes,
+                YaratikId.Kobold => koboldKikirdama,
+                YaratikId.Gremlin => gremlinMekanikTirmik,
+                YaratikId.Ifrit => ifritAlevHarlama,
+                YaratikId.Barghest => barghestUluma,
+                YaratikId.Changeling => changelingFisilti,
+                YaratikId.Lampad => lampadEzgi,
+                YaratikId.Dullahan => dullahanNalUzak,
+                YaratikId.Kikimora => kikimoraTikirtilar,
+                YaratikId.Wisp => wispTitresim,
+                _ => null
+            };
+            TekCal(klip, ses);
+        }
+
         public void FarDegisti(bool acik) => TekCal(acik ? farAc : farKapat, 0.9f);
         public void VitesDegisti() => TekCal(vitesDegis, 0.75f);
         public void CemberSecildi() => TekCal(cemberSec, 0.7f);
         public void DefterAcildi() => TekCal(defterSayfa, 0.8f);
         public void FotografCekildi() => TekCal(fotografDeklansor, 0.9f);
+        public void DaktiloTusCal() => TekCal(raporDaktiloTus, 0.65f);
+        public void RaporDamgaCal() => TekCal(raporDamga, 0.9f);
+        public void EpostaGeldi() => TekCal(epostaBildirim, 0.75f);
+        public void PortalAcildi() => TekCal(portalAcilis, 0.9f);
+        public void KuleyeSaklandi() => TekCal(kuleSaklan, 0.85f);
+        public void DonanimUyariCal() => TekCal(donanimUyariBip, 0.7f);
+        public void FrenUyarisiCal() => TekCal(frenUyari, 0.8f);
+        public void BataryaDusukCal() => TekCal(bataryaDusuk, 0.8f);
+        public void TelsizCizirtiCal() => TekCal(telsizCizirtiKisa, 0.8f);
         public void SogukUyariCal() => TekCal(termometreSogukUyari, 0.75f);
         public void DiyapazonCal() => TekCal(diyapazonTini, 0.85f);
         public void TuzDokuldu() => TekCal(tuzDokme, 0.8f);
         public void MumSondu() => TekCal(mumSonme, 0.85f);
+        public void AmpulPatladi() => TekCal(ampulPatlama, 0.9f);
+        public void PrizmaYansidi() => TekCal(prizmaIsikYansima, 0.8f);
         public void TermosKapandi() => TekCal(termosKapak, 0.9f);
+        public void FanusKapandi() => TekCal(fanusKapanma, 0.9f);
+        public void AynaParladi() => TekCal(aynaParlama, 0.85f);
         public void YakalamaBasariliCal() => TekCal(yakalamaBasarili, 0.9f);
-        public void KarakoncolosNefesCal() => TekCal(karakoncolosNefes, 0.9f);
-        public void DullahanNalCal() => TekCal(dullahanNalUzak, 0.85f);
+        public void YakalamaBasarisizCal() => TekCal(yakalamaBasarisiz, 0.9f);
         public void HasarCal() => TekCal(hasarCarpisma, 0.95f);
         public void TasmaUyariCal() => TekCal(tasmaUyari, 0.9f);
 

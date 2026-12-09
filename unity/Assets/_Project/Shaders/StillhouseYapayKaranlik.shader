@@ -2,6 +2,8 @@
 // Gündüz çekilmiş oda görüntüsünü (_MainTex) metre cinsinden derinlik haritasıyla (_DepthTex)
 // geceye çevirir: far kapalıyken ortam hafifçe seçilebilir, kenarlar doğal biçimde derin siyaha
 // kararır, far açıldığında ise loşluğu bozmadan derinliğe göre zayıflayan yumuşak ışık konisi verir.
+// Not (tools/sim_ortme/recete_onizleme.py): _DepthTex olarak bulanıklaştırılmış ve zamanda EMA (0.25)
+// ile yumuşatılmış MiDaS derinliği beslenirse far hüzmesi hiç titremeden kararlı çalışır.
 Shader "ARaki/StillhouseYapayKaranlik"
 {
     Properties
