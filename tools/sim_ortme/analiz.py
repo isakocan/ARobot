@@ -78,8 +78,8 @@ def renkli_derinlik(z, kontur):
     return r
 
 
-ESYALAR_EK = {"esya": [(-0.2, 0.925, 1.6, 0.75, 0)]}
-KUS_SINIR = {"esya": (-2.0, 2.6, -0.4, 3.2)}  # kuşbakışı pencere (x0, x1, z0, z1), yoksa varsayılan
+ESYALAR_EK = {"esya": [(-0.2, 0.925, 1.6, 0.75, 0)], "acik": [(-0.2, 0.925, 1.6, 0.75, 0)]}
+KUS_SINIR = {"esya": (-2.0, 2.6, -0.4, 3.2), "acik": (-1.6, 2.8, -1.0, 3.0)}  # kuşbakışı pencere (x0, x1, z0, z1), yoksa varsayılan
 ESYALAR = [(1.5, 0.9, 0.6, 0.45, 0), (0, -2.5, 1.8, 1.0, 0), (1.3, -2.25, 0.55, 0.5, 0), (1.95, -2.1, 0.34, 0.34, 0),
            (-2.3, -0.4, 0.75, 1.3, 0.35), (3.0, 0.6, 0.95, 0.7, -0.5), (-2.4, -4.2, 1.2, 0.5, 0)]  # sahne.js engelleri (x, z, en, derinlik, dönüş)
 

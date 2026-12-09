@@ -9,6 +9,7 @@ Simülasyon iyimserdir. Dokular sade, balıkgözü dikişi ve hareket bulanıkl�
 ```
 python3 tools/sim_ortme/sunucu.py        # http://localhost:8766/?senaryo=donbak
 ```
+Açık zemin kuralı: `<venv>/bin/python tools/sim_ortme/acik_sim.py acik` (sim, `donbak` ve `esya` da olur), `acik_gercek.py` (gerçek kayıt oda_15fps).
 "Kaydet ve analiz et" her kareyi sunucuya yazar, sonra `analiz.py` MiDaS'ı çalıştırır. Yarıda kalan kayıt `&bas=<kare>` ile sürdürülür. Çıktılar `cikti/<senaryo>/` altında (git'e girmez), seçilenler `sonuc/` altında.
 
 ## Dön-bak senaryosu (2026-12-07)
@@ -129,3 +130,34 @@ Yaratık piksellerinin yanlış sınıflanan payı (kare ortalaması, gürültü
 1 cm ve 0,5° poz gürültüsüyle donbak %4,2, eşya %12,9. Yersiz titreme donbak'ta %1,7'den %1,2'ye indi, eşya sahnesinde %0,5'ten %3,1'e çıktı (ayak satırı kareden kareye oynuyor).
 
 Kalan: kedi aşamasındaki %19 hatanın çoğu, kedi ekrana girince MiDaS'ın tüm ölçeğinin kayması ve kanepenin ayağının bulunamaması. Altı boş eşyanın gerçek uzaklığı için öneriler (karar değil): robot hareket ederken ayağın dünyada kayması (gerçek ayak sabit kalır, boşluktan görülen ayak robotla birlikte kayar), eşyaya yapıştırılmış ArUco işaretinden yüz düzlemi, oyunda yaratığın alçak eşya arkasına girmemesi.
+
+
+## Açık zemin kuralı (2026-12-09)
+Piksel düzeyinde doğru örtme bu kamera ve MiDaS ile mümkün görünmediği için hedef değişti: en iyi görüneni değil, en sağlam çalışanı bulmak. Kod `acik_zemin.py`, ölçüm `acik_sim.py` (sim) ve `acik_gercek.py` (gerçek kayıt).
+
+**MiDaS'ın sağlam verdiği şey.** Yalnız yakın zemin. Simde zemin 0–1 m'de 1,00 kat, 1–2 m'de 0,94–1,02 kat, 2–3 m'de 0,56–1,10 kat doğru. Dik yüzeyler her uzaklıkta yanlış: duvar 2,5–8 kat uzak, kasa 0,4–0,5 kat, kanepe 0,6 kat, araba 0,8 kat yakın. Gerçek kayıtta 1,9 m'deki forklift MiDaS'ta arkasındaki duvardan hiç ayrılmıyor. Kamera 17 cm'de olduğu için 1,5 m'den uzak her şey ufka yakın birkaç satıra sıkışıyor.
+
+**Kural.** Karar piksel piksel değil, nesnenin tamamı için verilir ve geçiş yumuşaktır (0,4 sn).
+- Harita sürekli güncellenir: zemin boş, eşyanın zemine değdiği yer dolu. Nesnenin 15 noktasından kameraya ışın çekilir, %60'ı eşya arkasında kalırsa solar, %30'un altına inince belirir (3 kare tutma).
+- Canlı bütün kipi (ayaktan derinlikli sıralama) da bakar. İkisinden biri gizli diyorsa nesne solar. Harita robot kımıldamadan kanepeyi bilemiyor (alttan zemin görünüyor), canlı kip de bunu kapatıyor.
+- Yaratık haritadaki eşyaya yaklaştıkça solar, içine girip kaybolur (son 20 cm).
+- Robottan 1,6 m'den uzaklaşan nesne solar, 2 m'de yok olur.
+Harita ayarı değişti: boş kanıtı 0,15 (0,3 iken kanepe alttan görünen zemin yüzünden siliniyordu), ayak çarpanı 1,0 (1,1 kasayı 10–15 cm geri itiyordu), görüntünün %90'ı işleniyor.
+
+**Sim, `acik` senaryosu.** Yaratık kanepeden çıkıp açık zeminden kasaya giriyor. Robot kanepeyle kasanın arasından geçip arkaya dönüyor, yere bırakılan iki eşya o noktadan kanepe ve kasanın arkasında kalıyor. Bırakılan eşyalarda hiç yanlış kare yok (uzaklık sınırı olmadan 151 ve 312 kare). Yaratıkta yanlışların hemen hepsi eşyaya girip çıkarken solmanın birkaç kare erken ya da geç olması. Oyunda giriş ve çıkışı oyun yönettiği için bu kısım sorun değil.
+
+**Gerçek kayıt (oda_15fps, 72 sn).** Yaratık hep açık zeminde dolaşıyor, iki küp açık zeminde duruyor. 1,6 m içindeki 1088 nesne karesinde hiç yanlış solma yok. Yanlışların hepsi 2 m'nin ötesinde çıktı: forkliftin arkasına girme testi (yaratık 2,0–2,9 m'de, harita forklifti bilmiyor) ve canlı kipin 2,15 m'deki küpü 1,3 sn gizlemesi. Uzaklık solmasıyla ikisi de anlamsızlaşıyor. Gerçek kayıtta 1,6 m içinde bir eşyanın arkasına geçme örneği yok, o durum yalnız simde ölçüldü.
+
+1,6 m içindeki karelerde yanlış kare (birleşik kural):
+
+| Senaryo | Nesne | Kare | Yanlış |
+|---|---|---|---|
+| Sim `acik` | yaratık | 305 | 36 (30'u eşyaya girişte geç solma) |
+| Sim `acik` | bırakılan eşya | 172 | 0 |
+| Sim `donbak` | yaratık | 33 | 0 |
+| Sim `esya` | yaratık | 177 | 13 |
+| Gerçek kayıt | yaratık + iki küp | 1088 | 0 |
+
+Videolar: `sonuc/acik_zemin_sim.mp4` (gerçek z-tampon, birleşik kural, yalnız harita, kuşbakışı), `sonuc/acik_zemin_gercek.mp4`.
+
+Oyun için çıkan öneriler (karar değil): yaratık yalnız açık zeminde dolaşır ve eşyaya ya da duvara girip çıkarken solar. Eşya yalnız açık zemine bırakılır (harita boş, yakında ayak yok). Robot 2 m'den uzaklaşınca bırakılan eşya kaybolur ("yaratık almış"). Sinyal kulesi ArUco açıkça görünürken konur.
