@@ -69,7 +69,8 @@ Raporun hattı değişmez değil, karşılaşılan sorunlara göre güncellenir.
 - **Bacağa değen kuyruk bacağa kaynıyor** (Barghest). Kuyruk, kanat ve kollar gövdeden ve bacaklardan boşlukla ayrı çizilir.
 - **Alev, duman, parlama modelde iyi durmuyor.** Ifrit'in alevli alt gövdesi levhaya döndü. Alev ve ışık Unity efekti olur, modelde yalnız katı biçim ve dokudaki kor rengi kalır.
 - **İskelet için A-pozu** (Mixamo çömelik ve kuyruklu modelde başarısız). Dört ayaklıda bacaklar ayrık, yandan bakınca dört bacak da görünür.
-- trellis.cpp çok açılı girişi (`--view on.png:0 --view yan.png:90 ...`) destekliyor, tek resimde arkası bozulanlarda denenecek. Derlenen sürümde bayrağın varlığı kontrol edilmeli.
+- **Sert yüzeyli eşya ve aletler kodla üretilir (karar 9 Ara).** Kupa, saat, mum, diyapazon, meşale, fanus, termos, ayna, leyden, gramofon, prizma, ampul, tuz, posta kutusu, bitki ve yumak `iskelet/kodla_esyalar.py` ile Blender Python'da düşük poligonlu GLB olarak üretiliyor (`modeller_kod/`). Kaggle GPU bütçesi yalnız zor organik yaratıklara ayrılır.
+- **Tüm yaratık animasyonları kodla hazır (9 Ara):** Gremlin, Karakoncolos, Lampad, Kikimora, Dullahan (at + binici + binmiş hâli `dullahan_binmis.glb`), Barghest, Kobold, Changeling ve Ifrit (Wisp iskeletsiz). Kaggle'dan `ifrit_v2.glb` (açık kollu, kor çatlaklı katı kuyruklu) da indi.
 
 ## Animasyon kodla (karar 9 Ara)
 Hazır animasyon kullanılmıyor, hepsi `iskelet/hareket_kod.py` tarzında Blender Python ile yazılıyor (IK ile yere basan ayaklar, sinüs döngüleri). Hazır araçlar (Mesh2Motion, Mixamo) yalnız iskelet için. At: bekle, yürü, tırıs, dörtnal hazır (`m2m_cikti/dullahan_at_kod.glb`).
