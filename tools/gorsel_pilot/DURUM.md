@@ -20,5 +20,8 @@ Yaratık görsellerinden oyuna 3B yaratık hattı. Karar ve araştırma: `docs/o
 - 9 Ara gecesi kalan 8 yaratık + Dullahan'ın 3 parçası (at, binici, baş) Kaggle'da tek resimden üretime gönderildi. Sabah `bash kaggle/indir.sh` ile inecek.
 - Denenip bırakılanlar: HF ücretsiz Space'ler (GPU süre sınırı), `colab-mcp` (bağlanamadı), Colab (derleme sırasında GPU boşta diye oturum düştü), soundling/TRELLIS.2-Colab (DINOv3 onayı bekliyor), Mac'te yerel çalıştırma (MacBook Air yorulmasın), trellis.cpp v0.8.1 hazır sürümü (`--faces`/`--view` yok, kaynaktan derleniyor).
 
+- Dullahan: parçalar `dullahan_birlestir.py` ile önizleme için birleştirildi (`modeller/dullahan_birlesik.glb`). Kullanıcı (9 Ara): baş oyunda **kucağında** tutulmalı, saçından sarkıtılmamalı. Binici ayakta üretildiği için bu iskelet aşamasında yapılacak: binici ata oturtulur, kolu bükülüp baş kucağa alınır, baş el kemiğine bağlanır.
+- Sabun köpüğü yerine diyapazon (9 Ara, `docs/oyun-kararlar.md`). Alet sayfasındaki köpük makinesi kullanılmıyor, diyapazon sonraki toplu sayfada.
+
 ## Sırada
 Gece üretilen modellere bakış → Blender temizliği (çıktı zaten ≤4.000 üçgen ve dokulu, gerekmeyebilir) → iskelet (insansı Mixamo, dört ayaklı Mesh2Motion) + bekle/yürü/kovala/ısır → `oda_15fps` kaydı üstünde gösterim (`tools/yon_testi/yerlestir.py`).
