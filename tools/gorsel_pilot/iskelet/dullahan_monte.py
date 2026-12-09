@@ -231,10 +231,11 @@ BINICI_PARAM = {
     "Walk": (0.012, 4.0, 3.0, 2.0),
     "Trot": (0.020, 6.0, 2.5, 2.5),
     "Run": (0.028, 12.0, 2.0, 2.0),
+    "Rear": (0.010, 24.0, 2.0, 1.0),
 }
 
 # Binici için her at eylemine karşılık gelen kucakta baş sürüş eylemini pişir
-for ad in ("Idle", "Walk", "Trot", "Run"):
+for ad in ("Idle", "Walk", "Trot", "Run", "Rear"):
     if ad not in at_eylemler:
         continue
     at_a = at_eylemler[ad]
@@ -253,7 +254,7 @@ for ad in ("Idle", "Walk", "Trot", "Run"):
         w = 2 * math.pi * t
         binici_pozu(
             bob=-bob_amp * (0.5 + 0.5 * math.cos(2 * w)),
-            egim_ek=egim_amp * (0.5 + 0.5 * math.sin(2 * w)),
+            egim_ek=(egim_amp * math.sin(math.pi * t) if ad == "Rear" else egim_amp * (0.5 + 0.5 * math.sin(2 * w))),
             burk=burk_amp * math.sin(w),
             salla=sal_amp * math.sin(w),
         )
@@ -306,7 +307,7 @@ print("YAZILDI", CIKTI)
 if ONIZ:
     os.makedirs(ONIZ, exist_ok=True)
     kam = kamera_hazirla((480, 480))
-    for ad in ("Idle", "Walk", "Trot", "Run"):
+    for ad in ("Idle", "Walk", "Trot", "Run", "Rear"):
         if ad not in at_eylemler:
             continue
         at_a = at_eylemler[ad]

@@ -36,8 +36,8 @@ Bu bölüm başka bir ajanın (Antigravity) işi devralabilmesi için yazıldı.
 1. ~~Kobold ve Changeling~~: **Bitti** (`iskelet/insansi_cikti/{kobold,changeling}_kod.glb` ve `_onizleme.mp4`).
 2. ~~Ifrit v2~~: **Bitti** (`iskelet/ifrit_hareket.py` -> açık kollu + eğri alev kuyruklu iskelet, `insansi_cikti/ifrit_v2_kod.glb`, `_onizleme.mp4`, `ifrit_v2_acilar.png`).
 3. ~~Dullahan~~: **Bitti** (`hareket_kod.py` at profiline `Rear` eklendi -> `m2m_cikti/dullahan_at_kod.glb`, `at_kod_onizleme.mp4`; binici + at + kucakta baş birleşik animasyonlu sahne `iskelet/dullahan_monte.py` -> `insansi_cikti/dullahan_binmis.glb` ve `_onizleme.mp4`).
-4. ~~Eşyalar~~: **Bitti** (16 oyun aleti ve eşyası `iskelet/kodla_esyalar.py` -> `modeller_kod/*.glb` ve `esya_galeri.png`; ayrıca `modeller/yumak_kod.glb`). `kaggle/uret/uret.py` kuyruğu yalnız organik modeller için temizlendi.
-5. Unity: hiçbir GLB Unity'de denenmedi. Humanoid olarak içe al, eylemlerin oynadığını kontrol et (sıradaki ana adım). İsteğe bağlı ek küçük 3B parçalar: robotun üstündeki Tılsım/Termometre, ofisteki robot 3B modeli ve Dullahan kırbacı/Kikimora iği.
+4. ~~Eşyalar~~: **Bitti** (21 oyun aleti, eşyası ve ek parça — 16 ana eşya `iskelet/kodla_esyalar.py` + 5 ek parça `iskelet/kodla_ek_parcalar.py`: Tılsım, Termometre, Kırbaç, İğ, Saha Robotu -> `modeller_kod/*.glb`, `esya_galeri.png`, `ek_parcalar.png`). `kaggle/uret/uret.py` kuyruğu temiz, Kaggle'da bekleyen model kalmadı.
+5. **Unity (sıradaki adım, Windows oyun PC'sinde yapılacak):** `feat/derinlik-xfeat-mimari` dalını çekip GLB'leri `unity/` projesine aktar, Humanoid eşlemesini, animasyon oynatımını ve efektleri (Ifrit alev/parlama, Lampad meşale ışığı) test et. MacBook Air'de Unity derlemesi yapılmayacak.
 
 **Kaggle nasıl kullanılır**
 - Hesap `sakoan`, token `~/.kaggle/access_token` (kullanıcıda, sohbete yazılmaz). Komutlar `tools/gorsel_pilot` içinden, `.venv/bin/kaggle`.

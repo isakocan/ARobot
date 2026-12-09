@@ -33,7 +33,7 @@ if TUR == "at":
                     "on_sag": ("front_leg_ankle_r", 3, "front_leg_foot_r"),
                     "arka_sol": ("back_leg_ankle_l", 3, "back_leg_foot_l"),
                     "arka_sag": ("back_leg_ankle_r", 3, "back_leg_foot_r")})
-    AYAK_BUK = {"on": -55, "arka": 35}
+    AYAK_BUK = {"on": 24, "arka": 18}
 else:  # tilki şablonu (Barghest)
     K = dict(boyun="spine_4", sirt=["spine_1", "spine_2"], kulak=["ear_1_l", "ear_1_r"], agiz="mouth",
              bacak={"on_sol": ("front_leg_lower_l", 2, "front_leg_ankle_l"),
@@ -151,6 +151,13 @@ def ayak(bacak, y, z, buk, yy=0.0):
     """IK hedefini koy. y: öne (-) arkaya (+), z: yerden yükseklik, buk: 0-1 ayak bükümü."""
     konum_ver("ik_" + bacak, (yy, y, z))
     on = "on" if bacak.startswith("on") else "arka"
+    if TUR == "at" and on == "on" and z > 0.002:
+        # Atın ön dizi (karpus) öne (-Y) kırılır, alt kemik ve toynak geriye (+Y) katlanır
+        yan = "_l" if bacak.endswith("_sol") else "_r"
+        p = min(z / 0.12, 1.0)
+        don_ver("front_leg_upper" + yan, X, math.radians(-28) * p)
+        don_ver("front_leg_lower" + yan, X, math.radians(-18) * p)
+        don_ver("front_leg_ankle" + yan, X, math.radians(62) * p)
     don_ver(K["bacak"][bacak][2], X, math.radians(AYAK_BUK[on]) * buk)
 
 
@@ -163,11 +170,11 @@ def kuyruk(aci_yan, aci_dik=0.0, faz=0.0, gecikme=0.6):
 # Yürüyüşler: faz (bacağın döngüde kalktığı an), yer (yerde kalma oranı), adım boyu, kaldırma, süre (s)
 YURUYUS = {
     "Walk": dict(faz={"arka_sol": 0.0, "on_sol": 0.25, "arka_sag": 0.5, "on_sag": 0.75}, yer=0.66,
-                 adim=0.26, kalk=0.07, sure=1.0, zipla=0.008, egim=1.5, bas=4.0, kuyruk=6.0, omurga=0.0),
-    "Trot": dict(faz={"arka_sol": 0.0, "on_sag": 0.0, "arka_sag": 0.5, "on_sol": 0.5}, yer=0.45,
-                 adim=0.36, kalk=0.10, sure=0.62, zipla=0.018, egim=2.0, bas=3.0, kuyruk=8.0, omurga=0.0),
-    "Run": dict(faz={"arka_sol": 0.0, "arka_sag": 0.1, "on_sol": 0.45, "on_sag": 0.55}, yer=0.34,
-                adim=0.55, kalk=0.13, sure=0.46, zipla=0.035, egim=6.0, bas=8.0, kuyruk=14.0, omurga=0.0),
+                 adim=0.25, kalk=0.06, sure=1.0, zipla=0.008, egim=1.5, bas=4.0, kuyruk=6.0, omurga=0.0),
+    "Trot": dict(faz={"arka_sol": 0.0, "on_sag": 0.0, "arka_sag": 0.5, "on_sol": 0.5}, yer=0.48,
+                 adim=0.33, kalk=0.085, sure=0.62, zipla=0.016, egim=2.0, bas=3.0, kuyruk=8.0, omurga=0.0),
+    "Run": dict(faz={"arka_sol": 0.0, "arka_sag": 0.1, "on_sol": 0.45, "on_sag": 0.55}, yer=0.38,
+                adim=0.46, kalk=0.105, sure=0.46, zipla=0.030, egim=5.5, bas=7.0, kuyruk=14.0, omurga=0.0),
 }
 if TUR == "barghest":  # köpek: daha kısa döngü, dörtnalda omurga esner
     YURUYUS["Walk"].update(sure=0.9, adim=0.24)
@@ -322,10 +329,10 @@ def saha_kalk():  # Dullahan atı: arka ayaklar yerde sabit, ön gövde şaha ka
         # Arka ayaklar yere sağlam basar
         for b in ("arka_sol", "arka_sag"):
             ayak(b, 0.015 * kalk, 0.0, 0.0)
-        # Ön ayaklar havaya kalkar, dizler kıvrılıp sırayla havayı eşeler
+        # Ön ayaklar havaya kalkar, toynaklar doğal geriye bükülü şekilde havayı eşeler
         for b, faz in (("on_sol", 0.0), ("on_sag", math.pi)):
             es = math.sin(4 * w + faz) * kalk
-            ayak(b, 0.12 * kalk - 0.08 * es, 0.44 * kalk + 0.07 * es, 0.92 * kalk)
+            ayak(b, 0.14 * kalk - 0.06 * es, 0.36 * kalk + 0.05 * es, 0.85 * kalk)
         don_ver(K["boyun"], X, math.radians(16) * kalk)
         don_ver("head", X, math.radians(12) * kalk)
         don_ver(K["agiz"], X, math.radians(16) * kalk)
