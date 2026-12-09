@@ -158,33 +158,32 @@ def binici_pozu(bob=0.0, egim_ek=0.0, burk=0.0, salla=0.0):
         don_ver(yan + "LowerLeg", X, 66)
         konum_ver("ik_" + yan, (0.115 * sgn, -0.04, 0.095 + bob * 0.3))
         don_ver(yan + "Foot", X, -14)
-    egil(10 + egim_ek, burk=burk)
-    # İki el kucakta, eyer kaşının hemen üstünde başın iki yanını kavrar
-    kol("Left", ileri=15 + 0.3 * egim_ek, ac=-12, dirsek=43, ic=14, dirsek_ic=34, bilek=12)
-    kol("Right", ileri=15 + 0.3 * egim_ek, ac=-12, dirsek=43, ic=14, dirsek_ic=34, bilek=12)
+    egil(8 + egim_ek, burk=burk)
+    # Sol kol bükülüp kesik başı sol yanda (kalça/kaburga hizasında, at boynundan uzak) kucaklar
+    # Sağ el önde dizginleri tutar
+    kol("Left", ileri=16 + 0.3 * egim_ek, ac=8, dirsek=72, ic=-4, dirsek_ic=22, bilek=16)
+    kol("Right", ileri=24 + 0.3 * egim_ek, ac=-10, dirsek=46, ic=10, dirsek_ic=20, bilek=6)
 
 
-# İlk pozu uygula ve başı ellerin tam arasına yerleştir
+# İlk pozu uygula ve başı sol kolun kıvrımına (atın boynundan net şekilde yana) yerleştir
 binici_pozu()
 bpy.context.view_layer.update()
 
 lh = b_arm.matrix_world @ PB["LeftHand"].tail
-rh = b_arm.matrix_world @ PB["RightHand"].tail
 lh_h = b_arm.matrix_world @ PB["LeftHand"].head
-rh_h = b_arm.matrix_world @ PB["RightHand"].head
-el_orta = (lh + rh + lh_h + rh_h) * 0.25
-print("ELLER L:", tuple(round(v, 3) for v in lh), "R:", tuple(round(v, 3) for v in rh),
-      "ORTA:", tuple(round(v, 3) for v in el_orta))
+le = b_arm.matrix_world @ PB["LeftLowerArm"].head
+el_sol = (lh * 0.45 + lh_h * 0.40 + le * 0.15)
+print("SOL KOL BAS KONUM:", tuple(round(v, 3) for v in el_sol), "EL_UC:", tuple(round(v, 3) for v in lh))
 
-# Başı iki elin tam arasına, eyer kaşının hemen üstünde hafif öne/yukarı bakacak şekilde yerleştir
-bas_mesh.location = Vector((0.0, el_orta.y - 0.005, el_orta.z + 0.04))
-bas_mesh.rotation_euler = (math.radians(-12), 0.0, math.radians(12))
+# Başı sol kol kıvrımında, yan/öne doğru tutar hâlde yerleştir (at şaha kalksa da boyna değmez!)
+bas_mesh.location = Vector((el_sol.x + 0.015, el_sol.y - 0.015, el_sol.z + 0.045))
+bas_mesh.rotation_euler = (math.radians(-6), math.radians(-8), math.radians(24))
 bpy.context.view_layer.update()
 bas_mw0 = bas_mesh.matrix_world.copy()
 bas_mesh.parent = b_arm
 bas_mesh.parent_type = "BONE"
-bas_mesh.parent_bone = "Spine"
-bas_mesh.matrix_parent_inverse = (b_arm.matrix_world @ PB["Spine"].matrix).inverted()
+bas_mesh.parent_bone = "LeftLowerArm"
+bas_mesh.matrix_parent_inverse = (b_arm.matrix_world @ PB["LeftLowerArm"].matrix).inverted()
 bas_mesh.matrix_world = bas_mw0
 bpy.context.view_layer.update()
 
@@ -230,8 +229,8 @@ BINICI_PARAM = {
     "Idle": (0.005, 2.0, 2.5, 0.8),
     "Walk": (0.012, 4.0, 3.0, 2.0),
     "Trot": (0.020, 6.0, 2.5, 2.5),
-    "Run": (0.028, 12.0, 2.0, 2.0),
-    "Rear": (0.010, 24.0, 2.0, 1.0),
+    "Run": (0.028, 10.0, 2.0, 2.0),
+    "Rear": (0.012, 10.0, 2.0, 1.0),
 }
 
 # Binici için her at eylemine karşılık gelen kucakta baş sürüş eylemini pişir

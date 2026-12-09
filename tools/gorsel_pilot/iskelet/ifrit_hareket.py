@@ -147,12 +147,55 @@ mesh.select_set(True)
 arm.select_set(True)
 bpy.context.view_layer.objects.active = arm
 bpy.ops.object.parent_set(type="ARMATURE_AUTO")
-# Karın-kuyruk ve gövde geçişlerini yumuşat (keskin bel kırılması olmasın)
+
+# Ağırlık temizliği: ARMATURE_AUTO'nun Flame4'ü karına ve kolları bele bulaştırmasını engelle
+vg_by_name = {g.name: g for g in mesh.vertex_groups}
+vg_name = {g.index: g.name for g in mesh.vertex_groups}
+kol_kemikler = {f"{y}{p}" for y in ("Left", "Right") for p in ("UpperArm", "LowerArm", "Hand")}
+kuyruk_lim = {"Flame1": 0.44 * H, "Flame2": 0.34 * H, "Flame3": 0.24 * H, "Flame4": 0.15 * H}
+kuyruk_merkez = [("Hips", 0.40 * H), ("Flame1", 0.30 * H), ("Flame2", 0.21 * H), ("Flame3", 0.12 * H), ("Flame4", 0.04 * H)]
+
+for v in mesh.data.vertices:
+    x, y, z = v.co.x, v.co.y, v.co.z
+    # Alt kuyruk (z < 0.38H ve kollar hariç): yumuşak Gauss yükseklik ağırlığı ver -> sıfır kırılma, tek parça akış
+    if z < 0.38 * H and abs(x) < 0.17 * H:
+        for g in list(v.groups):
+            vg_by_name[vg_name[g.group]].remove([v.index])
+        w_raw = [(nm, math.exp(-((z - zm) / (0.095 * H)) ** 2)) for nm, zm in kuyruk_merkez]
+        top_w = sum(w for _, w in w_raw)
+        for nm, w in w_raw:
+            if w / top_w > 0.01:
+                vg_by_name[nm].add([v.index], w / top_w, "REPLACE")
+        continue
+
+    # Üst gövde ve bel: kuyruk kemiklerinin yukarı sızmasını ve kolların gövde/bele bulaşmasını kes
+    sil = []
+    for g in v.groups:
+        nm = vg_name[g.group]
+        if nm in kuyruk_lim and z > kuyruk_lim[nm]:
+            sil.append(nm)
+        elif nm in kol_kemikler and abs(x) < 0.145 * H and z < 0.68 * H:
+            sil.append(nm)
+    for nm in sil:
+        vg_by_name[nm].remove([v.index])
+    # Kalan ağırlıkları normalize et
+    kalan = [(vg_name[g.group], g.weight) for g in v.groups]
+    if not kalan:
+        # Çok nadir boş kalan köşeyi yüksekliğe göre omurgaya bağla
+        hedef = "Hips" if z < 0.46 * H else ("Spine" if z < 0.59 * H else ("Chest" if z < 0.72 * H else "UpperChest"))
+        vg_by_name[hedef].add([v.index], 1.0, "REPLACE")
+    else:
+        s = sum(w for _, w in kalan)
+        if s > 1e-6:
+            for nm, w in kalan:
+                vg_by_name[nm].add([v.index], w / s, "REPLACE")
+
+# Sınır geçişlerini hafifçe yumuşat (2 geçiş yeterli, bulaşma yapmaz)
 bpy.ops.object.select_all(action="DESELECT")
 mesh.select_set(True)
 bpy.context.view_layer.objects.active = mesh
 bpy.ops.object.mode_set(mode="WEIGHT_PAINT")
-bpy.ops.object.vertex_group_smooth(group_select_mode="ALL", factor=0.6, repeat=6)
+bpy.ops.object.vertex_group_smooth(group_select_mode="ALL", factor=0.45, repeat=2)
 bpy.ops.object.mode_set(mode="OBJECT")
 bos = sum(1 for v in mesh.data.vertices if not v.groups)
 print("AGIRLIKSIZ", bos, "/", len(mesh.data.vertices))
