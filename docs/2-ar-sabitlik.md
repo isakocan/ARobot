@@ -1,46 +1,49 @@
-# Parça 2 — AR'nin görüntüde sabit durması
+# Parça 2 — AR'nin görüntüde sabit durması (Telefonda birleştirme)
 
-Son güncelleme: 3 Aralık 2026. **Sıra henüz bu parçaya gelmedi.** 1. parça bitince ele alınacak.
+Son güncelleme: 5 Aralık 2026. **Kararlar verildi — uygulama/kodlama aşamasına hazır.**
 
-Etiketler: **karar** · **çalışıyor** · **öneri** (araştırmadan geldi, karar değil) · **açık** · **bırakıldı**
+Etiketler: **karar** · **çalışıyor** · **öneri** · **açık** · **bırakıldı**
 
 ## Amaç
 
-Sanal nesne, robot dururken de hareket ederken de robotun videosunda olması gereken yerde durmalı. Telefonun kamerası kullanılmıyor. Ekranda robotun görüntüsü var ve nesneler o görüntüye çiziliyor.
+Parça 1'de kanıtlanan hattı (15 fps ArUco + boşlukta ucuz CPU odometri + mesafe-ağırlıklı SE(2) birleştirici + `MiDaS-V2` Mali-G78 GPU derinlik) **Samsung S21+ Unity 6.3 URP** içinde tek bir kilitli akışta birleştirmek.
 
-## Alt adımlar
+> Poz ve derinlik doğrudan telefonda, çözülen o video karesinin üstünde hesaplanacağı için ağ kaynaklı video–poz senkron sorunu ortadan kalktı (**karar**).
 
-### 2.1 Unity kamerasını ön merceğe eşlemek
-- **Bırakıldı:** eşdikdörtgen + skybox çizimi (iki mercek arası paralaks).
-- **Öneri (Gemini):** AR kamerası ön merceğin optik merkezine sabitlenir, OpenCV → Unity eksen dönüşümü.
-- **Açık:** ekranda nasıl bir görüntü gösterilecek (düzeltilmiş ön görüş, görüş açısı).
+---
 
-### 2.2 Görüntü ile pozu aynı kareye eşlemek
-- **Çalışıyor:** Jetson karelere numara ekliyor.
-- **Yazıldı, telefonda denenmedi:** AR kare-konum eşleme (Ara Rapor 2 dönemindeki kayıt).
-- **Öneri (Gemini):** Android'de MediaCodec zaman damgasıyla kare numarasını taşımak, Unity'de 3-4 yuvalı halka tampon, AR dünyasını yalnız yeni kare geldiğinde çizmek.
+## Verilen kararlar (5 Ara 2026)
 
-### 2.3 Gecikme ve Wi-Fi'a uyum
-- **Ölçülmedi:** uçtan uca görüntü gecikmesi, Wi-Fi menzili.
-- **Çalışıyor:** komut gidip gelme 3 ms. H.264 ~3,5-4 Mbit/sn. Kopunca yeniden bağlanma, görüntü bekçisi.
-- **Açık:** kare düşerse ya da poz geç gelirse ne yapılacak.
+### 2.1 Kamera görünümü ve 360° bakış (karar)
+- **Bırakıldı:** Equirectangular + skybox çizimi, küçük ekranda dikiz aynası.
+- **Karar:** Ana ekran düzleştirilmiş geniş **ön görüş (~95–100°)**.
+- **360° kamera avantajı (karar):**
+  - Telefon **jiroskobu** ile telefonu sağa/sola/yukarı çevirince 360° etrafa bakma (VR hissi).
+  - Ekranda **kaydırma** ve **tek tuş arkaya bak** desteği.
+  - **Bluetooth Gamepad (Xbox kumandası + telefon klipsi)** desteği (Sol analog = robot sürüşü, Sağ analog = 360° bakış, tetikler = fener/UV/eylem; dokunmatik kontrolle de oynanabilir).
+  - Kullanıcı hangi yöne bakıyorsa `MiDaS-V2` derinliği de yalnızca o baktığı tek düz yüzde (`256×256`, 22 ms GPU) çalışır → sıfır ek yük.
 
-### 2.4 Hareket hâlinde sabitlik
-- **Öneri (Gemini):** SE(2) EKF, durgunken titremeyi sıfırlama, ani düzeltmeleri birkaç yüz ms'de eritme, dönüş hızını ≤ 75-90 °/sn sınırlama (rolling shutter).
-- **Açık:** ekranda kabul edilen kayma toleransı. **1. parçanın bitti ölçütü buna bağlı.**
+### 2.2 Kamera kalibrasyonu (karar)
+- **Karar:** Mevcut `teta_geometri.py` eşit uzaklıklı lens modeli 72 sn küp doğrulamasında temiz oturduğu için baştan ağır dama tahtası / Kalibr (Double Sphere) yapılmayacak. Mevcut model + tek seferlik düz zemin eğim ayarıyla başlanır; yalnızca gerçek telefonda kenar kayması görülürse dama tahtasına geçilir.
 
-### 2.5 Örtme (nesnenin eşya arkasında kalması)
-- **Çalışıyor:** DAv2 derinliği (1 m'de ortanca hata 3,5 cm).
-- **Yok:** Unity tarafı.
-- **Öneri (Gemini):** derinliği metrik ölçeğe oturtmak, kenar koruyan büyütme, yumuşak geçiş.
+### 2.3 Aynı kareye kilitli akış & Native köprü (karar)
+- **Akış (S21+):** Jetson 4 Mbit H.264 → Android `c2.exynos.h264.decoder` (`KEY_LOW_LATENCY = 1`, **`KEY_OPERATING_RATE` yasak**) → çözülen kare üzerinde:
+  1. **Native C++ (OpenCV Android):** 15 fps ArUco (`M0–M7`, temporal IPPE) + boşlukta ucuz CPU odometri (Faz Korelasyonu + BEV LK + 4 satır anten maskesi) + mesafe-ağırlıklı SE(2) birleştirici.
+  2. **LiteRT Mali-G78 GPU:** `MiDaS-V2` (`256×256` FP16, ~22–24 ms; hareketli/bakış değişince 15 fps, durgun 0 fps).
+  3. **Unity 6.3 URP:** 60 fps UI + yeni kare geldikçe kilitli **15 fps** AR dünya çizimi.
 
-### 2.6 Kayıttan oynatma test tezgâhı
-- **Yok.** `datasets-v1` kayıtlarını Unity'de canlıymış gibi oynatmak, robot sürmeden test etmek için.
+### 2.4 3D fener shader'ı (karar)
+- **Bırakıldı (9 Ara 2026):** Dikey engel örtmesi (`y > 9 cm`, piksel piksel kesme). MiDaS dik yüzeylerde güvenilir değil. Örtme yöntemi **açık**, öneri aşağıda (Açık zemin kuralı).
+- **Yapay karanlık + 3D Fener / UV:** `MiDaS-V2` metrik derinliğinden beslenen dairesel fener hüzmesi ve UV mor yansıma + kontak gölge.
+
+### 2.5 Kayıttan oynatma test tezgâhı — **Parça 2 bitti ölçütü** (karar)
+- Robotu açmadan `oda_15fps` kaydını Unity'de S21+ telefonda canlı akış gibi oynatıp üstüne sanal 3B küp + örtme + 3D fener oturtmak.
+- Telefonda 15 fps akıcı, kaymasız ve ısınmadan çalıştığı görüldüğünde Parça 2 kapanır.
 
 ## Öneriler (karar değil)
 
 ### Açık zemin kuralı (öneri, 9 Ara 2026)
-- **Öneri:** Sanal nesne piksel piksel değil, bütün olarak örtülür. Bir eşyanın arkasında kalırsa 0,4 sn'de yavaşça solar, açığa çıkınca yine yavaşça belirir. 2.4'teki dikey engel örtmesinin yerine mi yanında mı kullanılacağı **açık**.
+- **Öneri:** Sanal nesne piksel piksel değil, bütün olarak örtülür. Bir eşyanın arkasında kalırsa 0,4 sn'de yavaşça solar, açığa çıkınca yine yavaşça belirir. 2.4'teki dikey engel örtmesi bırakıldı.
 - **Neden:** MiDaS-V2'nin sağlam verdiği tek şey ~2 m'ye kadar zemin (simde 0,94–1,02 kat). Dik yüzeylerde 0,4–8 kat yanılıyor. Gerçek kayıtta 1,9 m'deki forklift arkasındaki duvardan ayrılmıyor.
 - **Nasıl çalışıyor:**
   - Zemin geometrisinden her karede güncellenen kuşbakışı harita var. Zemin boş, eşyanın zemine değdiği yer dolu sayılıyor (4 cm hücre).
@@ -53,5 +56,7 @@ Sanal nesne, robot dururken de hareket ederken de robotun videosunda olması ger
   - Telefondaki işlem maliyeti ölçülmedi. Unity'ye eklenmedi.
 - **Oyuna yansıması** (öneri, `docs/3-oyun.md` ile birlikte karar verilir): Yaratık yalnız açık zeminde dolaşır, eşyaya ya da duvara girip çıkar. Eşya yalnız açık zemine bırakılır, robot uzaklaşınca kaybolur ("yaratık almış"). Sinyal kulesi ArUco işareti açıkça görünürken konur.
 
+---
+
 ## Ayrıntı kaynağı
-- `arsiv/ar-world-locked-mimari.md`: Gemini, 1-2 Ara (kare eşleme, kalibrasyon, filtre, örtme). Hepsi öneri.
+- `arsiv/ar-world-locked-mimari.md`: Exynos 2100 MediaCodec bayrakları, Unity 6.3 URP RenderGraph (`AddRasterRenderPass`), OpenCV → Unity eksen dönüşümü ayrıntıları.
