@@ -44,9 +44,97 @@ def egim(z_eq, w=6):
     return s
 
 
+_YATAY = np.hypot(yol1.ISIN[..., 0], _sx * yol1.ISIN[..., 1] + _cx * yol1.ISIN[..., 2]).astype(np.float32)  # kamera z başına yatay yol
+
+
+def zemin_maskesi(z_eq, zemin_tol=0.20, egim_esik=0.6):
+    """Zemin pikseli: uzaklık o satırdaki zemine yakın ya da sütun boyunca eğim zemininki gibi."""
+    zemin = np.abs(z_eq / ZF - 1.0) < zemin_tol
+    if egim_esik is not None:
+        zemin |= egim(z_eq) > egim_esik
+    return zemin & np.isfinite(ZF)
+
+
+def ayak_tepe(z_eq, zemin, sut, v_uzak, ayak_n=10, sicrama=1.6):
+    """Seçilen sütunlarda aşağıdan yukarı: zemin olmayan ilk ayak_n'lik dizinin alt ucu (ayak) ve tepesi.
+    Dönüş: [(sütun indeksi, ayak satırı, tepe satırı)], her satırın ayak indeksi, satırlar, ayak var mı."""
+    satirlar = np.arange(H - 1, v_uzak - 1, -1)
+    zs = z_eq[np.ix_(satirlar, sut)]
+    zm = zemin[np.ix_(satirlar, sut)]
+    k = np.cumsum((~zm).astype(np.int32), 0)
+    k_n = np.vstack([np.zeros((ayak_n, len(sut)), np.int32), k[:-ayak_n]])
+    dizi = (k - k_n) >= ayak_n
+    var = dizi.any(0)
+    ayak_i = np.where(var, np.argmax(dizi, 0) - ayak_n + 1, len(satirlar))
+    out = []
+    for c in np.nonzero(var)[0]:
+        a = ayak_i[c]
+        z_ref = np.median(zs[a:a + ayak_n, c])
+        t = a
+        while t + 1 < len(satirlar) and not zm[t + 1, c] and zs[t + 1, c] < sicrama * z_ref:
+            t += 1
+        ust_v = satirlar[t]
+        if t + 1 >= len(satirlar):                                # menzil sınırına dek sürdüyse görüntü üstüne bak
+            col = z_eq[:satirlar[-1], sut[c]][::-1]
+            kes = np.nonzero(col >= sicrama * z_ref)[0]
+            ust_v = satirlar[-1] - 1 - (kes[0] if len(kes) else len(col) - 1)
+        out.append((c, int(satirlar[a]), int(ust_v)))
+    return out, ayak_i, satirlar, var
+
+
+def ayak_yay(z_eq, sonuc, sut, dh, ortusme=0.5, benzer=1.15, eps=0.005):
+    """Altı boş eşya (kanepe, bacaklı kedi): gövdenin altından arkadaki zemin görünür, o sütunun ayağı fazla uzak
+    çıkar (zemin geometrisi yalnız üst sınır verir). Bacak sütunlarının ayağı ise doğrudur. Yan yana sütunlar
+    aynı eşyaysa (satır aralıkları örtüşüyor ve MiDaS değerleri benzer) yakın ayak komşuya yayılır.
+    Sütun başına en fazla eps oranında uzaklaşmaya izin verilir (eğik yüzey). dh: sütun başına ayak yatay uzaklığı."""
+    n = len(sut)
+    va = np.full(n, -1); ust = np.full(n, -1)
+    for c, a, u_ in sonuc:
+        va[c], ust[c] = a, u_
+    bag = np.zeros(n - 1, bool)
+    for c in range(n - 1):
+        if va[c] < 0 or va[c + 1] < 0:
+            continue
+        lo, hi = max(ust[c], ust[c + 1]), min(va[c], va[c + 1])
+        if hi - lo < ortusme * min(va[c] - ust[c], va[c + 1] - ust[c + 1]):
+            continue
+        m0, m1 = np.median(z_eq[lo:hi + 1, sut[c]]), np.median(z_eq[lo:hi + 1, sut[c + 1]])
+        bag[c] = max(m0, m1) < benzer * min(m0, m1)
+    d = dh.copy()
+    for c in range(n - 1):                      # soldan sağa
+        if bag[c]:
+            d[c + 1] = min(d[c + 1], d[c] * (1 + eps))
+    for c in range(n - 2, -1, -1):              # sağdan sola
+        if bag[c]:
+            d[c] = min(d[c], d[c + 1] * (1 + eps))
+    return d
+
+
+def ayak_duzelt(z_eq, menzil=3.0, ayak_carpan=1.1, adim_sut=1, zemin_tol=0.20, egim_esik=0.6, ayak_n=10, sicrama=1.6,
+                sadece_uzat=False, yay=False, yay_kw=None):
+    """Dik yüzeylerin uzaklığını MiDaS'tan değil ayaktan alır (stixel): her sütunda ayak ile tepe arasındaki
+    piksellere, ayağın yatay uzaklığındaki dik düzlemin kamera derinliği yazılır. Ayak bulunmayan yer değişmez.
+    yay: aynı eşyanın sütunları arasında en yakın ayak yayılır (bkz. ayak_yay)."""
+    v_uzak = int(np.argmax(ZF_SATIR < menzil))
+    zemin = zemin_maskesi(z_eq, zemin_tol, egim_esik)
+    sut = np.arange(0, W, adim_sut)
+    sonuc, _, _, _ = ayak_tepe(z_eq, zemin, sut, v_uzak, ayak_n, sicrama)
+    dh = np.full(len(sut), np.inf, np.float32)
+    for c, va, _ in sonuc:
+        dh[c] = ZF[va, sut[c]] * ayak_carpan * _YATAY[va, sut[c]]
+    if yay:
+        dh = ayak_yay(z_eq, sonuc, sut, dh, **(yay_kw or {}))
+    z = z_eq.copy()
+    for c, va, ust_v in sonuc:
+        for u in range(sut[c], min(sut[c] + adim_sut, W)):
+            zy = dh[c] / _YATAY[ust_v:va + 1, u]
+            z[ust_v:va + 1, u] = np.maximum(zy, z[ust_v:va + 1, u]) if sadece_uzat else zy
+    return z
+
+
 class Harita:
     def __init__(self, menzil=2.5, zemin_tol=0.20, egim_esik=0.6, ayak_n=10, sicrama=1.6, dolu=0.25, bos=0.3, esik=0.5, ayak_carpan=1.1, sinir=(-3.0, 4.0),
-                 adim_sut=2, merkez=0.6, poz_gurultu=(0.0, 0.0), tohum=2):
+                 adim_sut=2, merkez=0.6, poz_gurultu=(0.0, 0.0), tohum=2, temizle_n=None, t0=0.15):
         self.menzil, self.zemin_tol, self.ayak_n, self.sicrama = menzil, zemin_tol, ayak_n, sicrama
         self.egim_esik, self.esik, self.ayak_carpan = egim_esik, esik, ayak_carpan
         self.dolu, self.bos, self.sinir, self.adim_sut = dolu, bos, sinir, adim_sut
@@ -58,6 +146,10 @@ class Harita:
         self.rs = np.random.default_rng(tohum)
         self.v_uzak = int(np.argmax(ZF_SATIR < menzil))  # menzil içindeki en üst satır
         self.son_ayak = None
+        # hareketli eşya: üst üste temizle_n karede boş görülen dolu hücre hemen boşaltılır (None: kapalı)
+        self.temizle_n = temizle_n
+        self.t0 = t0
+        self.bos_say = np.zeros((NZ, NX), np.int16)
 
     def _poz(self, rb):
         return {"x": rb["x"] + self.rs.normal(0, self.gm), "z": rb["z"] + self.rs.normal(0, self.gm),
@@ -147,6 +239,14 @@ class Harita:
             bos_h = np.setdiff1d(bos_h, u_idx) if len(bos_h) else bos_h
         if len(bos_h):
             self.lo.reshape(-1)[bos_h] -= self.bos
+        if self.temizle_n:
+            bs = self.bos_say.reshape(-1)
+            if dolu_h:
+                bs[u_idx] = 0
+            if len(bos_h):
+                bs[bos_h] += 1
+                hiz = bos_h[bs[bos_h] >= self.temizle_n]
+                self.lo.reshape(-1)[hiz] = np.minimum(self.lo.reshape(-1)[hiz], -0.3)
         np.clip(self.lo, *self.sinir, out=self.lo)
 
     def _yuru(self, C, d, son, adim=0.02):
@@ -157,7 +257,7 @@ class Harita:
         dolu = self.lo > self.esik
         gozlu = np.abs(self.lo) > 0.25
         h = np.where(self.h_n > 0, self.h_top / np.maximum(self.h_n, 1), 0.0)
-        t = 0.15
+        t = self.t0   # görüntünün alt kenarındaki zeminden (~0,23 m) yakını hiç görülmez, oradaki eşya zaten görüntüde
         tmax = float(son.max())
         while t < tmax:
             akt = t < son
@@ -171,10 +271,13 @@ class Harita:
             t += adim
         return gizli, bilinmez
 
-    def ortme(self, z_sanal, canli_vis, pay=0.06, kenar=0.04):
+    def ortme(self, z_sanal, canli_vis, pay=0.06, kenar=0.04, canli_z=None, yakin=None, yalniz_gizle=False):
         """Dönüş: (görünürlük, haritanın karar verdiği piksel maskesi).
         Karar haritanın olması için ışın, sağa, sola ve yukarı kenar (m) kaydırılınca da aynı sonucu vermeli.
-        Eşyanın kenarına yakın ışınlarda (hücre 4 cm, ayak birkaç cm kayık) ve bilinmeyen yerde canlı kural kalır."""
+        Eşyanın kenarına yakın ışınlarda (hücre 4 cm, ayak birkaç cm kayık) ve bilinmeyen yerde canlı kural kalır.
+        yakin verilirse: canlı kural gizli diyor ve canlı uzaklık sanalın yakin katından da yakınsa harita "görünür"
+        diyemez (hareketli ya da yeni eşya haritada yok ama görüntüde açıkça önde).
+        yalniz_gizle: harita yalnız gizli kararı verir."""
         vis = canli_vis.copy()
         karar = np.zeros((H, W), bool)
         vv, uu = np.nonzero(np.isfinite(z_sanal))
@@ -187,6 +290,11 @@ class Harita:
         C0 = np.broadcast_to(C, d.shape)
         gizli, bilinmez = self._yuru(C0, d, son)
         karar_p = gizli | ~bilinmez
+        if yakin is not None and canli_z is not None:
+            onde = (canli_z[vv, uu] < yakin * zs) & (canli_vis[vv, uu] < 0.5)
+            karar_p &= ~(onde & ~gizli)
+        if yalniz_gizle:                 # harita yalnız hatırladığı eşyayla gizler, "görünür" kararı canlı kuralda kalır
+            karar_p &= gizli
         if kenar > 0:
             sag = R[:, 0] * kenar                                    # kameranın sağı ve yukarısı (dünya)
             yuk = R[:, 1] * kenar

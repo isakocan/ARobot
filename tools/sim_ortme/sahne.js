@@ -72,7 +72,7 @@ function duvar(g, n) {
 }
 
 // ---------------------------------------------------------------- dünya
-export const KIM = { zemin: 1, duvar: 2, tavan: 3, sandik: 4, koli: 5, kova: 6, forklift: 7, araba: 8, masa: 9, dolap: 10, kasa: 11 };
+export const KIM = { zemin: 1, duvar: 2, tavan: 3, sandik: 4, koli: 5, kova: 6, forklift: 7, araba: 8, masa: 9, dolap: 10, kasa: 11, kanepe: 12, kedi: 13 };
 export const SANAL_KIM = { yaratik: 1, kup1: 2, kup2: 3 };
 
 function mesh(geo, mat, kim, katman = 0) {
@@ -80,7 +80,7 @@ function mesh(geo, mat, kim, katman = 0) {
   m.layers.set(katman); return m;
 }
 
-export function dunyaKur() {
+export function dunyaKur(ad = "ilk") {
   const sahne = new THREE.Scene();
   sahne.background = new THREE.Color("#cfd4d3");
   const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.0, ...o });
@@ -160,12 +160,33 @@ export function dunyaKur() {
   const nok = new THREE.PointLight("#ffffff", 6, 9); nok.position.set(-1.5, 2.6, -1.0);
   for (const l of [hemi, gun, nok]) { l.layers.enableAll(); sahne.add(l); }
 
+  // eşya senaryosu: altı 10 cm boş kanepe ve yürüyen kedi (gerçek, hareketli)
+  let kedi = null;
+  if (ad === "esya") {
+    const kumas = std({ map: doku(256, boya("#7a4f3a", 14, 61)), roughness: 0.9 });
+    const kp = new THREE.Group();
+    const oturak = mesh(new THREE.BoxGeometry(1.6, 0.35, 0.75), kumas, KIM.kanepe); oturak.position.y = 0.275; kp.add(oturak);
+    const sirt = mesh(new THREE.BoxGeometry(1.6, 0.4, 0.2), kumas, KIM.kanepe); sirt.position.set(0, 0.65, -0.275); kp.add(sirt);
+    for (const sx of [-1, 1]) { const k = mesh(new THREE.BoxGeometry(0.18, 0.25, 0.75), kumas, KIM.kanepe); k.position.set(sx * 0.71, 0.575, 0); kp.add(k); }
+    const ayakM = std({ color: "#2a211c" });
+    for (const [x, z] of [[-0.74, -0.33], [0.74, -0.33], [-0.74, 0.33], [0.74, 0.33]]) { const a = mesh(new THREE.BoxGeometry(0.05, 0.1, 0.05), ayakM, KIM.kanepe); a.position.set(x, 0.05, z); kp.add(a); }
+    kp.position.set(-0.2, 0, 0.925); sahne.add(kp);
+    engeller.push({ ad: "kanepe", tip: "kutu", x: -0.2, z: 0.925, w: 1.6, d: 0.75 });
+    const tuy = std({ map: doku(256, boya("#8c8378", 16, 71)), roughness: 0.95 });
+    kedi = new THREE.Group();
+    const gv = mesh(new THREE.BoxGeometry(0.36, 0.14, 0.14), tuy, KIM.kedi); gv.position.y = 0.17; kedi.add(gv);
+    const bs = mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), tuy, KIM.kedi); bs.position.set(0.21, 0.25, 0); kedi.add(bs);
+    const kk = mesh(new THREE.BoxGeometry(0.2, 0.03, 0.03), tuy, KIM.kedi); kk.position.set(-0.26, 0.24, 0); kk.rotation.z = 0.6; kedi.add(kk);
+    for (const [x, z] of [[-0.13, -0.05], [0.13, -0.05], [-0.13, 0.05], [0.13, 0.05]]) { const b = mesh(new THREE.BoxGeometry(0.03, 0.1, 0.03), tuy, KIM.kedi); b.position.set(x, 0.05, z); kedi.add(b); }
+    kedi.position.set(-3, 0, 2.0); sahne.add(kedi);
+  }
+
   // sanal nesneler (katman 1)
   const yaratik = yaratikKur(); sahne.add(yaratik);
   const kup = (renk, kim, x, z) => { const m = mesh(new THREE.BoxGeometry(0.26, 0.26, 0.26), std({ color: renk, roughness: 0.5 }), kim, 1); m.position.set(x, 0.13, z); sahne.add(m); return m; };
   const kup1 = kup("#0b9ef5", SANAL_KIM.kup1, 0.2, -1.6);  // sandığın 40 cm önünde
   const kup2 = kup("#9948ec", SANAL_KIM.kup2, 0.4, -0.5);  // açık alanda
-  return { sahne, yaratik, kup1, kup2, engeller };
+  return { sahne, yaratik, kup1, kup2, engeller, kedi };
 }
 
 // ---------------------------------------------------------------- yaratık (~25 cm, dört ayaklı)
@@ -291,9 +312,44 @@ function donBakPlani() {
     { ad: "Geri dönüş", t0: t2, t1: t3 }, { ad: "2. bakış: aynı yer, aynı yön", t0: t3, t1: son().t }] };
 }
 
-export const SENARYOLAR = { ilk: "Forklift + sandık + yan bakış", donbak: "Dön-bak: aynı yere tekrar bakış" };
+// Eşya: robot kanepeye bakıyor. Yaratık kanepenin arkasından geçer (bacakları alttaki boşluktan görünür), sonra
+// açığa çıkar. Kedi yaratığın önünden geçip durur. Robot başka yana bakarken kedi gider, robot geri bakar.
+function esyaPlani() {
+  const DON = 60 * D2R;
+  const k = [{ t: 0, x: 0.0, z: 2.5, th: 0 }];
+  const son = () => k[k.length - 1];
+  const bekle = (t) => k.push({ ...son(), t });
+  const don = (th) => { let d = th - son().th; d = Math.atan2(Math.sin(d), Math.cos(d)); k.push({ ...son(), t: son().t + Math.abs(d) / DON, th: son().th + d }); };
+  bekle(18.5); don(75 * D2R); bekle(22.0); don(0); const tGeri = son().t; bekle(tGeri + 4);
+  const yk = [{ t: 0, x: -1.5, z: 0.35, yon: yaratikYon(1, 0), s: 0, yuruyor: false }];
+  const ys = () => yk[yk.length - 1];
+  const ydon = (yon) => { let d = yon - ys().yon; d = Math.atan2(Math.sin(d), Math.cos(d)); yk.push({ ...ys(), t: ys().t + Math.abs(d) / (200 * D2R) + 0.05, yon: ys().yon + d, yuruyor: false }); };
+  const ygit = (x, z, v = 0.35) => { ydon(yaratikYon(x - ys().x, z - ys().z)); const L = Math.hypot(x - ys().x, z - ys().z); yk.push({ ...ys(), t: ys().t + L / v, x, z, s: ys().s + L, yuruyor: true }); };
+  const ybek = (t) => yk.push({ ...ys(), t, yuruyor: false });
+  ybek(0.5); ygit(0.9, 0.35); ybek(9.0); ygit(0.5, 1.5); ydon(yaratikYon(-1, 0));
+  const kd = [{ t: 0, x: -1.8, z: 2.0 }, { t: 13.0, x: -1.8, z: 2.0 }, { t: 17.0, x: 0.25, z: 2.0 }, { t: 18.5, x: 0.25, z: 2.0 }, { t: 21.9, x: 2.2, z: 2.0 }];
+  return { k, yk, kd, asamalar: [{ ad: "Kanepe arkası: yaratığın bacakları alttan görünür", t0: 0, t1: 9.0 },
+    { ad: "Yaratık açıkta, kedi önüne gelip duruyor", t0: 9.0, t1: 18.5 }, { ad: "Robot başka yana bakarken kedi gidiyor", t0: 18.5, t1: tGeri },
+    { ad: "Geri bakış: kedi yok", t0: tGeri, t1: son().t }] };
+}
+
+function kediAradeger(kd, t) {
+  if (t <= kd[0].t) return { ...kd[0], yuruyor: false };
+  for (let i = 1; i < kd.length; i++) if (t <= kd[i].t) {
+    const a = kd[i - 1], b = kd[i], u = (t - a.t) / Math.max(b.t - a.t, 1e-6);
+    return { x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u, yuruyor: b.x !== a.x || b.z !== a.z };
+  }
+  return { ...kd[kd.length - 1], yuruyor: false };
+}
+
+export const SENARYOLAR = { ilk: "Forklift + sandık + yan bakış", donbak: "Dön-bak: aynı yere tekrar bakış", esya: "Kanepe + yürüyen kedi" };
 
 export function senaryo(ad = "ilk") {
+  if (ad === "esya") {
+    const p = esyaPlani(); const sure = p.k[p.k.length - 1].t;
+    return { ad, sure, N: Math.floor(sure * FPS), robot: (t) => aradeger(p.k, t), yaratik: (t) => yaratikAradeger(p.yk, t),
+      kedi: (t) => kediAradeger(p.kd, t), asamalar: p.asamalar };
+  }
   if (ad === "donbak") {
     const p = donBakPlani(); const sure = p.k[p.k.length - 1].t;
     return { ad, sure, N: Math.floor(sure * FPS), robot: (t) => aradeger(p.k, t), yaratik: (t) => yaratikAradeger(p.yk, t), asamalar: p.asamalar };

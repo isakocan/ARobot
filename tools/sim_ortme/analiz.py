@@ -78,6 +78,8 @@ def renkli_derinlik(z, kontur):
     return r
 
 
+ESYALAR_EK = {"esya": [(-0.2, 0.925, 1.6, 0.75, 0)]}
+KUS_SINIR = {"esya": (-2.0, 2.6, -0.4, 3.2)}  # kuşbakışı pencere (x0, x1, z0, z1), yoksa varsayılan
 ESYALAR = [(1.5, 0.9, 0.6, 0.45, 0), (0, -2.5, 1.8, 1.0, 0), (1.3, -2.25, 0.55, 0.5, 0), (1.95, -2.1, 0.34, 0.34, 0),
            (-2.3, -0.4, 0.75, 1.3, 0.35), (3.0, 0.6, 0.95, 0.7, -0.5), (-2.4, -4.2, 1.2, 0.5, 0)]  # sahne.js engelleri (x, z, en, derinlik, dönüş)
 
@@ -90,12 +92,14 @@ def kusbakisi(hr, poz, pw, ph, x0=-1.0, x1=3.6, z0=-1.0, z1=3.0):
     k = min(pw / (j1 - j0), ph / (i1 - i0))
     img = cv2.resize(r[i0:i1, j0:j1], (int((j1 - j0) * k), int((i1 - i0) * k)), interpolation=cv2.INTER_NEAREST)
     pk = lambda x, z: (int((x - x0) / HR.HUCRE * k), int((z - z0) / HR.HUCRE * k))
-    for x, z, w, d, ry in ESYALAR:
+    for x, z, w, d, ry in ESYALAR + ESYALAR_EK.get(SENARYO, []):
         c, s_ = np.cos(ry), np.sin(ry)
         kos = [(x + c * a + s_ * b, z - s_ * a + c * b) for a, b in [(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)]]
         cv2.polylines(img, [np.array([pk(*q) for q in kos], np.int32)], True, (235, 235, 235), 1, cv2.LINE_AA)
     rb, ya = poz["robot"], poz["yaratik"]
     cv2.circle(img, pk(ya["x"], ya["z"]), 4, (180, 120, 255), -1, cv2.LINE_AA)
+    if "kedi" in poz:  # hareketli gerçek eşya
+        cv2.circle(img, pk(poz["kedi"]["x"], poz["kedi"]["z"]), 4, (60, 140, 240), -1, cv2.LINE_AA)
     p = pk(rb["x"], rb["z"])
     cv2.circle(img, p, 5, (40, 210, 250), -1, cv2.LINE_AA)
     cv2.line(img, p, (int(p[0] - 14 * np.sin(rb["th"])), int(p[1] - 14 * np.cos(rb["th"]))), (40, 210, 250), 2, cv2.LINE_AA)
@@ -114,8 +118,8 @@ def main():
     prev_ab = None
     butun = {k: O.Butun() for k in NESNE}
     poz = (float(os.environ.get("POZ_CM", 0)) / 100, float(os.environ.get("POZ_DER", 0)))
-    y1 = yol1.Yol1(poz_gurultu=poz)
-    hr = HR.Harita()
+    y1 = yol1.Yol1(poz_gurultu=poz, duzelt=lambda z: HR.ayak_duzelt(z, ayak_carpan=1.0, sadece_uzat=True, menzil=4.0, yay=True))
+    hr = HR.Harita(t0=0.3, temizle_n=3)
     onceki_vis, onceki_vk = None, None
     titreme = {r: [] for r in ["Gerçek"] + KURALLAR}
     sayac = {k: {"cizilen_kare": 0, "gercek_gizli_kare": 0, "kurallar": {r: dict(yanlis_gizli_kare=0, kacan_kare=0, _yg=[], _kc=[]) for r in KURALLAR}} for k in NESNE}
@@ -160,8 +164,8 @@ def main():
                "Hat kuralı": Y.gorunurluk(z_hat, vz), "Sıralama, piksel": O.gor_sirali(z_dog, vz, PAY),
                "Yol 1": y1.adim(cv2.cvtColor(front, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0, p_full, ab, vz,
                                 meta["pozlar"][i]["robot"])}
-        hr.isle(y1.z, kam=y1.kam)  # Yol 1 ile aynı (gürültülü) poz
-        vis["Harita"], _ = hr.ortme(vz, vis["Yol 1"])
+        hr.isle(y1.z_ham, kam=y1.kam)  # Yol 1 ile aynı (gürültülü) poz
+        vis["Harita"], _ = hr.ortme(vz, vis["Yol 1"], yalniz_gizle=True)
         vis_butun = np.ones((PH, PW), np.float32)
         kare_kayit = {"kare": i}
         for kim, ad in NESNE.items():
@@ -211,11 +215,11 @@ def main():
         paneller = [("Gerçek örtme (z-tampon)", bindir(front.astype(np.float32), vr, vis["Gerçek"])),
                     ("MiDaS derinliği (cetvelle metre)", renkli_derinlik(z_dog, vk > 0)),
                     ("Gerçek derinlik", renkli_derinlik(sz, vk > 0)),
-                    ("Harita, kuşbakışı (MiDaS'tan)", kusbakisi(hr, meta["pozlar"][i], pw, ph)),
+                    ("Harita, kuşbakışı (MiDaS'tan)", kusbakisi(hr, meta["pozlar"][i], pw, ph, *KUS_SINIR.get(SENARYO, ()))),
                     ("Sıralama, piksel (%10 pay)", bindir(front.astype(np.float32), vr, vis["Sıralama, piksel"])),
                     ("Sıralama, bütün + geçiş", bindir(front.astype(np.float32), vr, vis["Sıralama, bütün"])),
-                    ("Yol 1: JBU + taşınan EMA + histerezis", bindir(front.astype(np.float32), vr, vis["Yol 1"])),
-                    ("Harita + Yol 1 (eşya kenarında canlı)", bindir(front.astype(np.float32), vr, vis["Harita"]))]
+                    ("Yol 1 + ayaktan derinlik", bindir(front.astype(np.float32), vr, vis["Yol 1"])),
+                    ("Harita yalnız gizler, gerisi Yol 1", bindir(front.astype(np.float32), vr, vis["Harita"]))]
         tuval = np.full((OH, OW, 3), (24, 22, 21), np.uint8)
         for k, (_, img) in enumerate(paneller):
             x, y = 8 + (k % 4) * (pw + 8), 44 + (k // 4) * (ph + 8)

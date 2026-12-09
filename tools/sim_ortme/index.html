@@ -88,7 +88,7 @@ r.setPixelRatio(1); r.setSize(S.W, S.H, false);
 r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
 r.outputColorSpace = THREE.SRGBColorSpace;
 const SEN = new URLSearchParams(location.search).get("senaryo") || "donbak";
-const dunya = S.dunyaKur(); const kam = S.kameraKur(); const sen = S.senaryo(SEN); const gec = new S.Gecisler(r);
+const dunya = S.dunyaKur(SEN); const kam = S.kameraKur(); const sen = S.senaryo(SEN); const gec = new S.Gecisler(r);
 const secim = document.getElementById("senaryolar");
 for (const [k, ad] of Object.entries(S.SENARYOLAR)) { const a = document.createElement("a"); a.href = "?senaryo=" + k; a.textContent = ad; a.className = "cip" + (k === SEN ? " vurgu" : ""); secim.append(a); }
 window.__sim = { sen, dunya };
@@ -100,7 +100,9 @@ sen.asamalar.forEach((a, i) => { const d = document.createElement("div"); d.clas
 
 function pozla(tt) {
   const rb = sen.robot(tt); S.kameraPozla(kam, rb);
-  S.yaratikPozla(dunya.yaratik, sen.yaratik(tt)); return rb;
+  S.yaratikPozla(dunya.yaratik, sen.yaratik(tt));
+  if (sen.kedi && dunya.kedi) { const c = sen.kedi(tt); dunya.kedi.position.set(c.x, 0, c.z); }
+  return rb;
 }
 function ciz() {
   const rb = pozla(t);
@@ -163,7 +165,7 @@ async function kaydet() {
     const bas = +(new URLSearchParams(location.search).get("bas") || 0);  // yarıda kalan kaydı sürdürmek için
     for (let i = 0; i < sen.N; i++) {
       const tt = i / S.FPS; const rb = pozla(tt); const y = sen.yaratik(tt);
-      pozlar.push({ robot: rb, yaratik: { x: y.x, z: y.z } });
+      pozlar.push({ robot: rb, yaratik: { x: y.x, z: y.z }, ...(sen.kedi ? { kedi: sen.kedi(tt) } : {}) });
       if (i < bas) continue;
       kam.layers.set(0); r.setRenderTarget(null); r.render(dunya.sahne, kam);
       const rgb = await jpg();

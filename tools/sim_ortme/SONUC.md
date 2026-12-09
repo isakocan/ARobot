@@ -89,7 +89,7 @@ Karar şöyle verilir. Sanal pikselin ışını haritada yürütülür, sanal ne
 - Düzelen hata geri dönüşteki ~10 kare: yaratık ekranın kenarında ve kasanın arkasında. Kenarda MiDaS kasayı kaçırıyor, harita ise kasayı önceki bakışlardan hatırlıyor (`sonuc/donbak_harita_geri_donus.png`).
 - Poz gürültüsüyle (0,5 cm ve 0,2° ya da 1 cm ve 0,5°) geri dönüş %11–12 görünür kalıyor, titreme %3,3 (Yol 1 %3,0–3,4).
 - Kuyruk gibi ince kısımları harita tek başına veremiyor. Kuyruğun görünen kısmı ~13 cm, kasa kenarının hemen yanından geçiyor. Hücre 4 cm ve ayak birkaç cm kayık. Bu yüzden eşya kenarında karar canlı görüntüde kalıyor.
-- 1. bakıştaki fazla gizleme (%44, gerçek %61) çözülmedi. O sırada harita henüz kurulmamış, karar Yol 1'de.
+- 1. bakıştaki fazla gizleme (%44, gerçek %61) bu bölümde çözülmedi, sonraki bölümde ayaktan derinlikle %58'e çıktı.
 
 Yolda bulunup düzeltilen sorunlar:
 - Zemin ayrımı yalnız oranla (MiDaS uzaklığı / zemin uzaklığı) yapılınca farklı aydınlanmış zemin "engel" sanılıyordu. Sütun boyunca derinlik eğimi testi eklendi (zeminde eğim zemin geometrisine uyar, dik yüzeyde düzdür).
@@ -97,4 +97,35 @@ Yolda bulunup düzeltilen sorunlar:
 - Dönerken kenarda kalan bir kare tek başına kalıcı hücre yazıyordu. Hücre ancak birkaç kare onaylayınca dolu sayılıyor.
 - Ayak ortalama %10 yakın bulunuyor (MiDaS eşyayı zemine doğru bulanıklaştırıyor). Uzaklık 1,1 ile çarpılıyor.
 
-Sınırlar: masa gibi altı boş eşyalar bu haritada duvar gibi görünür. İnsan, kedi gibi hareketli gerçek nesneler haritada iz bırakır, gerçekte unutma (sönümleme) gerekir. Telefonda maliyeti ölçülmedi (bir yükseklik dokusunda ışın yürütme, shader'da ucuz olması beklenir).
+Sınırlar: altı boş ve hareketli eşyalar için sonraki bölüme bakın. Telefonda maliyeti ölçülmedi (bir yükseklik dokusunda ışın yürütme, shader'da ucuz olması beklenir).
+
+## Ayaktan derinlik, kanepe ve kedi (2026-12-09)
+Önceki bölümün iki açık sorunu ele alındı: 1. bakıştaki fazla gizleme, altı boş ve hareketli eşyalar.
+
+**1. bakıştaki fazla gizleme.** Yanlış gizlenen piksellerin %85'inin arkasında kasa değil araba vardı. MiDaS arabanın dik yüzünü gerçekte olduğunun ~0,55 katı yakın görüyor, yaratık arabanın önünden geçerken gizleniyor. Araba görüntünün kenarında, harita yalnız orta %60'ı işlediği için onu görmüyordu.
+Çözüm `harita.ayak_duzelt` (stixel): her sütunda eşyanın zemine değdiği satır (ayak) bulunur, ayakla tepesi arasındaki piksellere ayağın uzaklığındaki dik düzlemin derinliği yazılır. Ayak zemin geometrisinden geldiği için MiDaS'ın dik yüzey hatası kalkar. Yalnız uzağa itilir (MiDaS dik yüzeyi hep yakın görüyor, ayak bazen yanlış yakın çıkıyor). Bu düzeltilmiş derinlik Yol 1'in girdisi oldu. 1. bakışta görünen %44'ten %58'e çıktı (gerçek %61), bu aşamanın titremesi %4,6'dan %0,6'ya indi.
+
+**Kanepe ve kedi senaryosu (`esya`).** Robot kanepeye bakıyor (altı 10 cm boş). Yaratık kanepenin arkasından geçiyor, sonra kanepenin 20 cm önünde duruyor. Kedi (bacaklı, gerçek, hareketli) yaratığın önüne gelip duruyor. Robot başka yana bakarken kedi gidiyor, robot geri bakıyor.
+Masa denenmedi: kamera 17 cm yüksekte olduğu için masanın altını hep görür, masa tablası yerdeki yaratığı hiçbir açıdan gizleyemez. Tehlikeli olan altı alçak boş eşya (kanepe, yatak, araba) ve bacaklı canlılar.
+
+Bulgular:
+- Altı boş eşyada zemin geometrisi yalnız üst sınır verir. Kamera alttaki boşluktan arkadaki zemini görür, ayak gerçekte olduğundan uzak çıkar (kanepe 1,2 m'de, ayak 1,6–2,3 m). Kedi de bacaklı olduğu için aynı durumda.
+- MiDaS bu ayrımı yapamıyor: ayağın hemen üstündeki değer zemine değen kasada 0,47–0,75, kanepede 0,67 kat. Kamera alçak olduğu için 1,5 m'den uzak her şey ufka yakın birkaç satıra sıkışıyor, orada zemin geometrisi de zayıf.
+- Kısmi çare `ayak_yay`: yan yana sütunlar aynı eşyaysa (satırları örtüşüyor, MiDaS değerleri yakın) bacak sütunlarındaki doğru ayak komşulara yayılır. Küçük katkı verdi (kedi aşamasında %19,7'den %19,1'e).
+- Harita kediyi uzakta sandığı için, kedi yaratığı gerçekten gizlerken "görünür" deyip canlı kuralı bozuyordu. Harita yalnız gizleme yönünde karar verecek şekilde değiştirildi (`yalniz_gizle`). Donbak'taki faydası (geri dönüşte unutulan kasayı hatırlamak) aynen kaldı.
+- Robot hiç kımıldamayınca kameranın dibindeki, görüntüye girmeyen ~25 cm zemin haritada "bilinmiyor" kalıyor ve harita hiç karar vermiyordu. Işın yürütme 0,3 m'den başlıyor (`t0`).
+- Hareketli eşya için üst üste 3 karede boş görülen dolu hücre hemen boşaltılıyor (`temizle_n`). Bu sahnede etkisi küçük, çünkü harita artık yalnız gizliyor.
+
+Yaratık piksellerinin yanlış sınıflanan payı (kare ortalaması, gürültüsüz poz):
+
+| Senaryo | Eski (Yol 1 + harita) | Yeni (ayaktan derinlik + yalnız gizleyen harita) |
+|---|---|---|
+| Donbak toplam | %8,5 | %4,3 |
+| Donbak 1. bakış | %18,3 | %4,0 |
+| Eşya toplam | %21,1 | %12,5 |
+| Eşya kedi aşaması | %23,9 | %19,1 |
+| Eşya geri bakış (kedi yok) | %45,2 | %6,3 |
+
+1 cm ve 0,5° poz gürültüsüyle donbak %4,2, eşya %12,9. Yersiz titreme donbak'ta %1,7'den %1,2'ye indi, eşya sahnesinde %0,5'ten %3,1'e çıktı (ayak satırı kareden kareye oynuyor).
+
+Kalan: kedi aşamasındaki %19 hatanın çoğu, kedi ekrana girince MiDaS'ın tüm ölçeğinin kayması ve kanepenin ayağının bulunamaması. Altı boş eşyanın gerçek uzaklığı için öneriler (karar değil): robot hareket ederken ayağın dünyada kayması (gerçek ayak sabit kalır, boşluktan görülen ayak robotla birlikte kayar), eşyaya yapıştırılmış ArUco işaretinden yüz düzlemi, oyunda yaratığın alçak eşya arkasına girmemesi.

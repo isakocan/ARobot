@@ -57,12 +57,13 @@ def jbu(p, Y, sig_y=0.08, sig_s=1.5, kapi_oran=0.03):
 
 class Yol1:
     def __init__(self, alfa=0.35, pay=0.10, gecis=0.10, ust=0.60, alt=0.40, poz_gurultu=(0.01, 0.5), tohum=1,
-                 y_esik=0.08, z_esik=0.40):
+                 y_esik=0.08, z_esik=0.40, duzelt=None):
         self.alfa, self.pay, self.gecis, self.ust, self.alt = alfa, pay, gecis, ust, alt
         self.y_esik, self.z_esik = y_esik, z_esik
         self.gm, self.gd = poz_gurultu[0], math.radians(poz_gurultu[1])
         self.rs = np.random.default_rng(tohum)
-        self.O = self.gizli = self.z = self.kam = None
+        self.duzelt = duzelt  # z_eq düzeltici (ör. harita.ayak_duzelt), None ise yok
+        self.O = self.gizli = self.z = self.z_ham = self.kam = None
 
     def _poz(self, rb):
         return {"x": rb["x"] + self.rs.normal(0, self.gm), "z": rb["z"] + self.rs.normal(0, self.gm),
@@ -98,7 +99,8 @@ class Yol1:
         pj = jbu(p_full.astype(np.float32), Y.astype(np.float32))
         z = Ors.esdeger_dogru(pj, ab).astype(np.float32)
         z = np.where(np.isfinite(z) & (z > 0), z, 12.0).astype(np.float32)
-        return self.adim_z(Y, z, z_sanal, rb)
+        self.z_ham = z
+        return self.adim_z(Y, self.duzelt(z) if self.duzelt else z, z_sanal, rb)
 
     def adim_z(self, Y, z, z_sanal, rb):
         """adim'in JBU ve cetvelden sonraki kısmı. z: kenara oturtulmuş zemin-eşdeğer uzaklık (m)."""
