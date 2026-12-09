@@ -235,13 +235,13 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 - **Dikiz şeridi yok.** Arkada ne olduğunu görmek için oyuncu görüntüyü kendisi çevirip bakar, bu daha heyecanlı.
 - **Arkadan gelen tehlike için ekranda ipucu yok** (kenar parlaması da yok, şimdilik). Uyarıyı telsiz, Tılsım titreşimi ve gerçek buzzer verir, ama bunlar her zaman gelmez ve yaratık da sahte uyarı verebilir. Oyuncu sürekli etrafını kontrol eder, gerilim buradan gelir. Prototipte çok zor gelirse yeniden bakılır.
 - **Çember menünün tuşları büyük** olmalı, gerilimli anda rahat basılmalı (Android'in en küçük önerisi 48 dp, oyunda daha büyük).
-- **Kullan tuşu, karma düzen (7 Ara):**
-  - Basılı tut, kaydır, bırak: çember menüden seçilir. Far, fotoğraf, telsiz ve yere bırakılan tür aletleri (tuz, diyapazon, mum, prizma, ampul) bırakınca hemen çalışır.
-  - Yakalama aletleri seçilince önce hazırlanır, sonra Kullan tuşu o aletin tuşu olur (basılı tut, bırak, zamanlama). Hazırlanan alet AR'da robotun **ön kancasında** görünür (7 Ara): ön görüntünün alt ortasında, ağzı öne bakar, yanında dolma göstergesi. Robotu yaratığa çevirmek nişan almaktır. Görüntüde kendi robotumuzun ön kısmı **3B model** olarak görünür (Mario Kart'taki gibi), kanca ve alet bu modelin üstünde durur. Model kameraya sabit bağlı olduğu için kaymaz. Gövde maskesi (ego mask) zaten var. Gerçek gövde + kanca ile stilize modelin gövdeyi kaplaması **ikisi de prototipte denenir**, hangisi güzel durursa o seçilir. Kullan tuşu o aletin adını ve tutma biçimini gösterir.
-  - Hazırda alet yoksa Kullan tuşu menüyü açar.
-  - Kule ve Kapı Kullan tuşuna bağlanmaz. Yanlarına gelince geçici bir tuş çıkar ("Saklan", "Portal").
-  - Defter, Saha Kitabı ve duraklatma köşede tek küçük tuşta.
-  - Menüde hemen çalışan dilimlerle hazırlanan dilimler farklı görünür.
+- **Kullan (`ALETLER`) tuşu, ağır çekimli sade düzen (7 Ara, 10 Ara güncellendi):**
+  - Normal sürüşte ekran ultra sadedir: ağır kutular ve açık çemberler yok, her tuşun altında net Türkçe etiketi yazar (`ALETLER`, `FAR`, `DEFTER`, `MENÜ`, `VİTES`). Sol üstte çerçevesiz tek şeritte Pil, Sinyal, `°C` ve Tılsım simgesi durur.
+  - `ALETLER` basılı tutulunca oyun **ağır çekime (`0.25×`)** girer ve çember menü açılır. Her dilimde hem ikon hem altında açık isim yazar, ortada tek satır kısa ipucu görünür. Far, fotoğraf, telsiz ve tür aletleri bırakınca hemen çalışır.
+  - Yakalama aletleri seçilince önce hazırlanır, sonra `ALETLER` tuşu o aletin adını gösterip tutma/kapatma tuşuna dönüşür. Hazırlanan alet AR'da robotun **ön kancasında** görünür (7 Ara): ön görüntünün alt ortasında, ağzı öne bakar, yanında dolma göstergesi. Robotu yaratığa çevirmek nişan almaktır. Görüntüde kendi robotumuzun ön kısmı **3B model** olarak görünür (Mario Kart'taki gibi), kanca ve alet bu modelin üstünde durur. Model kameraya sabit bağlı olduğu için kaymaz. Gövde maskesi (ego mask) zaten var. Gerçek gövde + kanca ile stilize modelin gövdeyi kaplaması **ikisi de prototipte denenir**, hangisi güzel durursa o seçilir.
+  - Kule ve Kapı `ALETLER` tuşuna bağlanmaz. Yanlarına gelince geçici etiketli bir tuş çıkar (`SAKLAN`, `TAMİR`, `PORTAL`, `AL`).
+  - Defter ve Saha Kitabı sağ üstte tek `DEFTER` tuşu altında iki sekme olarak birleşir, yanında `MENÜ` (duraklatma) vardır.
+  - Menüde hemen çalışan dilimlerle hazırlanan yakalama dilimleri kenar rengiyle ayrılır.
 - **Sanat yönü: F stili, stilize karanlık fantastik** (8 Ara, yukarıdaki "Sanat yönü" maddesine bak). Kurumsal arayüzle uyum açık.
 - Görsel tasarımın ayrıntısı ve assetler sonraki aşama.
 

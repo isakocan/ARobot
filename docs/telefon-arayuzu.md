@@ -1,26 +1,36 @@
 # Telefon arayüzü ve kontrol tasarımı (Parça 3)
 
 Kararların kaynağı: `docs/oyun-kararlar.md` ("Arayüz", "Yakalama", "Ses ve müzik") ve `docs/oyun-wiki.md`.
-Görsel taslaklar (Nano Banana, Stil F koyu çelik + eskitilmiş pirinç):
-- HUD maketi: `tools/gorsel_pilot/resimler/arayuz/telefon_hud_taslak.png` (Unity kopyası: `unity/Assets/_Project/UI/Stillhouse/telefon_hud_taslak.png`)
-- 15 ikon seti: `tools/gorsel_pilot/resimler/arayuz/ikon_seti.png` (bölünmüş şeffaf ikonlar: `unity/Assets/_Project/UI/Stillhouse/Ikonlar/`)
-- Ofis posteri: `tools/gorsel_pilot/resimler/arayuz/stillhouse_poster.png`
+Görsel taslaklar (sadeleştirilmiş iki durumlu tasarım, Stil F koyu çelik + eskitilmiş pirinç):
+- Normal sürüş HUD'u: `tools/gorsel_pilot/resimler/arayuz/telefon_hud_surus.png` (Unity: `unity/Assets/_Project/UI/Stillhouse/telefon_hud_surus.png`)
+- Ağır çekim alet çemberi: `tools/gorsel_pilot/resimler/arayuz/telefon_hud_cember.png` (Unity: `unity/Assets/_Project/UI/Stillhouse/telefon_hud_cember.png`)
+- 15'li ikon seti ve şeffaf PNG'ler: `unity/Assets/_Project/UI/Stillhouse/Ikonlar/`
+- Ofis posteri: `unity/Assets/_Project/UI/Stillhouse/stillhouse_poster.png`
 
-## 1. Ekran yerleşimi (yatay, iki başparmak, sade ekran)
-Ekrana gereksiz bilgi yığılmaz, dikiz aynası ve arka tehlike kenar parlaması yoktur. Oyuncu çevreyi 360° kaydırarak ya da jiroskopla kendisi tarar, tek dokunuşla kamerayı öne sıfırlar.
+## Temel ilke: tek bakışta anlaşılır, sıfır kalabalık
+İlk tasarım fazla kalabalık bulunduğu için arayüz **iki temiz duruma** ayrıldı (10 Ara kararı):
+1. **Normal sürüşte ekranın %85'i boş kalır.** Ağır metal çerçeveler, sabit sensör kutuları ve açık menüler yoktur. Her tuşun altında ne olduğu açıkça Türkçe yazar.
+2. **`ALETLER` tuşuna basılı tutulunca oyun ağır çekime (`0.25×`) girer** ve sade çember menü açılır. Gerilimli anda paniklemeden seçim yapılır, parmak bırakılınca normal hıza (`1.0×`) dönülür.
 
+## 1. Normal sürüş ekranı (ultra sade)
 | Bölge | Öğeler | Davranış |
 |---|---|---|
-| Sol alt | Sürüş joystick'i + 3 vites düğmesi (`1 / 2 / 3`) | Tek parmak ileri-geri ve dönüş. Sağ üst kenardaki küçük vites düğmesi dokununca Yavaş → Normal → Hızlı döner, halka çentikleri ve kısa titreşimle bildirir. |
-| Alt orta | 3B robot ön kaputu + pirinç kanca + dolma göstergesi | Hazırlanan yakalama aleti (Fanus, Gramofon, Termos, Ayna, Leyden) burada görünür, robotu yaratığa çevirmek nişan almaktır. |
-| Sağ alt | Büyük `USE` (Kullan) tuşu + 6 dilimli çember menü | Basılı tut-kaydır-bırak: far, fotoğraf, telsiz ve yere bırakılan tür aletleri hemen çalışır. Yakalama aleti seçilince ön kancaya alınır, `USE` o aletin basılı tut/kapat tuşuna dönüşür. |
-| Sol üst | Batarya çubuğu + Sinyal Kulesi gücü | Kuleden uzaklaşınca sinyal düşer ve kenarlarda hafif analog parazit artar. |
-| Sağ üst | 3 kompakt tuş (Defter, Saha Kitabı, Duraklat) + açılır sensör çekmecesi | Çekmece dokununca açılır: Tılsım (titreşimli madalyon), Termometre (°C), Telsiz dalga göstergesi ve aç/kapat. |
-| Geçici bağlam tuşu | `Saklan` / `Tamir` / `Portal` / `Al` | Yalnız kule, Kapı ya da Kobold'un çaldığı aletin yanına gelince sağ orta kenarda belirir. |
+| Sol üst | Çerçevesiz tek ince şerit: Pil `%` · Sinyal çubuğu · `11°C` · küçük Tılsım simgesi | Kutu/çekmece yok, tek bakışta okunur. Tılsım bölgeye yaklaşınca hafif titreyip parlar. |
+| Sağ üst | Yalnız 2 sade etiketli tuş: `DEFTER` ve `MENÜ` | Defter tek dokunuşla açılır, Saha Kitabı Defter'in ikinci sekmesindedir. |
+| Sol alt | İnce dairesel joystick + üstünde tek etiketli vites hapı (`VİTES: YAVAŞ / NORMAL / HIZLI`) | Dokununca vites değişir, kısa titreşim verir. |
+| Sağ alt | Yalnız 2 tuş: büyük `ALETLER` (altında `BASILI TUT`) + solunda küçük `FAR` | Yakalama aleti kancada hazırsa büyük tuş o aletin adını gösterir (örn. `TERMOS`). |
+| Alt orta | Hafif 3B robot burnu ve kanca (yalnız yakalama aleti hazırlanmışsa dolma çubuğu) | Normal sürüşte ekranı kapatmaz. |
+| Geçici bağlam tuşu | `SAKLAN` / `TAMİR` / `PORTAL` / `AL` | Yalnız kule, Kapı ya da düşen aletin dibine gelince sağ ortada belirir. |
 
-## 2. Çekirdek C# bağlantısı
-Arayüz düğmeleri doğrudan `unity/Assets/_Project/Scripts/Stillhouse/` altındaki sınıflara bağlanır:
+## 2. Ağır çekim çember menü (`ALETLER` basılı tutulunca)
+- Arka plan hafif kararır, oyun **ağır çekime (`0.25×`)** geçer (üst ortada sade `AĞIR ÇEKİM` etiketi).
+- Yalnız o an robotta bulunan **3 eşya slotu** + `FOTOĞRAF` + `TELSİZ` (+ varsa 6. dilim) ferah dilimlerde açılır.
+- **Her dilimde hem ikon hem altında net isim yazar** (`TUZ`, `MUM`, `DİYAPAZON`, `TERMOS`, `FOTOĞRAF`, `TELSİZ`).
+- Dilim rengi işlevi ayırır: kehribar kenar = bırakınca hemen çalışır (tür aleti/foto/telsiz), bakır-kırmızı kenar = ön kancaya hazırlanır (yakalama aleti).
+- Çemberin ortasında seçili aletin adı ve tek satırlık kısa açıklaması görünür (örn. `MUM — Yere bırak · Isı ölçer`).
+
+## 3. Çekirdek C# bağlantısı
+- `StillhouseOyunYonetici.AgirCekimAyarla(bool acik)`: `ALETLER` basılı tutulunca `Time.timeScale = 0.25f`, bırakılınca `1.0f` yapar (`DeltaZaman` ve yaratık hızları otomatik yavaşlar).
 - Sol alt joystick + vites → `RobotDurumu.SonrakiVites()`, `HedefHizMsn()`, `MotorSesYaricapi()`
-- Sağ alt `USE` + çember menü → `StillhouseOyunYonetici.TurAletiDene()`, `Yakalama.AletHazirla()`, `YakalamaGuncelle()`
-- Sağ üst Defter → `DefterMantigi.IsaretCevir()`, `UyanYaratiklar()`, `TeshisSec()`
-- Sağ üst sensör çekmecesi → `StillhouseOyunYonetici.TermometreOku()`, `Robot.TelsizAcik`
+- Sağ alt `ALETLER` çemberi → `StillhouseOyunYonetici.TurAletiDene()`, `Yakalama.AletHazirla()`, `YakalamaGuncelle()`
+- Sağ üst `DEFTER` → `DefterMantigi.IsaretCevir()`, `UyanYaratiklar()`, `TeshisSec()`
