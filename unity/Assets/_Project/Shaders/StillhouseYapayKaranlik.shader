@@ -29,6 +29,7 @@ Shader "ARaki/StillhouseYapayKaranlik"
         _FarMerkez ("Far Merkez UV", Vector) = (0.5, 0.49, 0, 0)
         _FarRenk ("Far Rengi", Color) = (1.0, 0.91, 0.76, 1)
         _GolgeSiddet ("Derinlik Golge Siddeti", Range(0, 1)) = 0.52
+        _FarTitreme ("Korku / Elektrik Far Titremesi", Range(0, 1)) = 0.0
 
         [Header(Kamera ve Atmosfer)]
         _FovDerece ("Yatay FOV (derece)", Float) = 95.0
@@ -72,6 +73,7 @@ Shader "ARaki/StillhouseYapayKaranlik"
                 float4 _FarMerkez;
                 half4 _FarRenk;
                 float _GolgeSiddet;
+                float _FarTitreme;
 
                 float _FovDerece;
                 float _EnBoy;
@@ -133,13 +135,27 @@ Shader "ARaki/StillhouseYapayKaranlik"
                 float uzakKararma = exp(-0.24 * max(d - 0.5, 0.0));
                 half3 karanlik = geceBaz * (_OrtamIsik * (0.42 + 0.58 * uzakKararma));
 
-                // 2) Derinlik farkinda los robot fari (yumusak genis koni, parlama yok)
+                // 2) Derinlik farkinda los robot fari (normalde sabit; korku/elektrik aninda _FarTitreme ile titrer)
                 half3 farKatki = half3(0, 0, 0);
                 if (_FarAcik > 0.001)
                 {
+                    float2 farMerkez = _FarMerkez.xy;
+                    float titremeCarpani = 1.0;
+                    float menzilCarpani = 1.0;
+                    if (_FarTitreme > 0.005)
+                    {
+                        float t = _Time.y;
+                        // Tungsten ampul kesik titremesi + hafif huzme nefeslenmesi (Gremlin/Kikimora/Dullahan/korku)
+                        float dalga = sin(t * 23.0) * 0.45 + sin(t * 53.0 + 1.3) * 0.35 + sin(t * 11.0 + 2.7) * 0.20;
+                        float kirpik = step(0.78, frac(sin(floor(t * 18.0) * 91.7) * 43758.5453));
+                        titremeCarpani = saturate(1.0 - _FarTitreme * (0.28 * (0.5 - 0.5 * dalga) + 0.42 * kirpik));
+                        menzilCarpani = 1.0 + _FarTitreme * 0.14 * sin(t * 14.5);
+                        farMerkez += float2(sin(t * 19.0), cos(t * 16.0)) * (0.014 * _FarTitreme);
+                    }
+
                     float yarimX = tan(radians(_FovDerece * 0.5));
                     float yarimY = yarimX / max(_EnBoy, 0.5);
-                    float2 fark = uv - _FarMerkez.xy;
+                    float2 fark = uv - farMerkez;
                     float3 isin = normalize(float3(fark.x * 2.0 * yarimX, fark.y * 2.0 * yarimY, 1.0));
                     float cosAci = isin.z;
 
@@ -149,12 +165,12 @@ Shader "ARaki/StillhouseYapayKaranlik"
                     // Genis yumusak cevre sacilimi (sert daire sinirini kirar)
                     float sacilim = smoothstep(cos(radians(62.0)), cos(radians(20.0)), cosAci) * 0.34;
 
-                    float menzil = max(_FarMenzil, 0.5);
+                    float menzil = max(_FarMenzil * menzilCarpani, 0.5);
                     float mesafeZayif = 1.0 / (1.0 + 0.46 * d * d);
                     float menzilMaske = 1.0 - smoothstep(menzil * 0.60, menzil * 1.30, d);
 
                     // Ekran-uzayi derinlik golgesi (ondeki cisim arkaya golge dusurur)
-                    float2 merkeze = _FarMerkez.xy - uv;
+                    float2 merkeze = farMerkez - uv;
                     float golge = 1.0;
                     [unroll]
                     for (int k = 1; k <= 3; k++)
@@ -170,7 +186,7 @@ Shader "ARaki/StillhouseYapayKaranlik"
                     float egim = saturate(1.0 / (1.0 + 4.5 * (dx * dx + dy * dy)));
                     float yuzey = 0.76 + 0.24 * egim;
 
-                    float toplamIsik = (koni + sacilim) * mesafeZayif * menzilMaske * golge * yuzey * _FarSiddet * _FarAcik;
+                    float toplamIsik = (koni + sacilim) * mesafeZayif * menzilMaske * golge * yuzey * _FarSiddet * _FarAcik * titremeCarpani;
                     farKatki = gunduz * _FarRenk.rgb * toplamIsik;
                 }
 

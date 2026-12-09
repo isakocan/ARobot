@@ -299,6 +299,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 - Termometre: bölgede düşer ya da yükselir. Yaratık onu saçmalatabilir ya da normal gösterebilir.
 - Telsiz: tamamen susabilir. Adınla seslenen çağrı çalabilir.
 - Kamera: buğu görüntüsü, parazit ve karıncalanma.
+- Far titremesi (10 Ara): normal sürüşte derinlik farı tamamen sabit ve kararlı durur. Yalnızca elektrikli yaratık etkileşiminde (Gremlin, Kikimora, Dullahan, Barghest, Wisp), düşük bataryada veya ani korku/saldırı anlarında kontrollü far titremesi (`_FarTitreme`) devreye girerek gerilim verir.
 
 **Yaratık davranışları**
 - Robotun yolunu kesmek, peşinden kovalamak, robotu çekmek, itmek, üstüne atlayıp savurmak.
