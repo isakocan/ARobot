@@ -152,7 +152,7 @@ dirsekR[1] += 0.015 * H
 arka = V[:, 1] > np.percentile(V[(V[:, 2] > kasik) & (V[:, 2] < omuz_z)][:, 1], 97) + 0.03 * H
 kuyruk_noktalari = V[arka & (V[:, 2] < kalca_z + 0.05 * H)]
 kuyruk = None
-if len(kuyruk_noktalari) > 40:
+if len(kuyruk_noktalari) > 80:  # binicinin pelerini (42) kuyruk sayılmasın
     bas = Vector((0.0, govde_y(kasik) + 0.03 * H, kasik + 0.02 * H))
     d = np.linalg.norm(kuyruk_noktalari - np.array(bas), axis=1)
     sira = kuyruk_noktalari[np.argsort(d)]
