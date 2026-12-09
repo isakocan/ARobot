@@ -3,17 +3,13 @@
 import os, glob, shutil, subprocess, time, urllib.request, queue, threading
 
 # (cikti adi, depodaki saydam resim, tohum). Tek resimden uretim.
-# 9 Ara: Kikimora/Wisp yeni gorselden, diyapazon. Mum ve ampul tohum 42'de levha cikti, tam cozunurluklu kesitten iki tohumla yeniden.
-# Ofisin 14 esyasi ilk kez. Tuz izleri model degil, 2B doku.
-OFIS = ["masa", "sandalye", "bilgisayar", "saha_kitabi", "dosya_dolabi", "posta_kutusu", "katalog",
-        "robot_standi", "belge", "floresan", "bitki", "poster", "kupa", "saat"]
-# Rig icin dik A-pozu (Mixamo cömelik/kambur/kollari kavusmus modelleri rigleyemedi) ve elden ayrilan esyalar
-APOZ = ["gremlin", "karakoncolos", "lampad", "ifrit", "kikimora", "binici", "mesale", "yumak", "anahtar"]
-ISLER = ([(f"{a}_v2" if a != "diyapazon" else a, f"ek_9ara/alfa/{a}.png", 42)
-          for a in ["kikimora", "wisp", "diyapazon"]]
-         + [(f"{a}_t{t}", f"aletler/alfa/{a}.png", t) for a in ["mum", "ampul"] for t in (7, 123)]
-         + [(a, f"ofis/alfa/{a}.png", 42) for a in OFIS]
-         + [(f"{a}_apoz", f"apoz/alfa/{a}.png", 42) for a in APOZ])
+# Gecmis turlar git gecmisinde. 9 Ara aksam: Barghest kuyrugu bacaktan ayri (yatay ve kalkik).
+ISLER = [(f"barghest_{a}", f"barghest_kuyruk/alfa/{a}.png", 42) for a in ["yatay", "kalkik"]]
+# kaggle/parcali.sh her turda bu satiri doldurur (None = hepsi). Biten parca hemen indirilir.
+PARCA = None
+if PARCA is not None:
+    ISLER = [i for i in ISLER if i[0] in PARCA]
+# --- ISLER SONU ---
 FACES, ATLAS, RES = 4000, 1024, 1024
 TABAN = ("https://raw.githubusercontent.com/isakocan/ARobot/feat/derinlik-xfeat-mimari/"
          "tools/gorsel_pilot/resimler/")

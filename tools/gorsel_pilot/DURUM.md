@@ -12,7 +12,8 @@ Yaratık görsellerinden oyuna 3B yaratık hattı. Karar ve araştırma: `docs/o
 ## Araçlar
 - `sayfa_bol.py <yaratik> [parça adları]`: tek resimdeki açıları böler, BiRefNet ile arka planı siler.
 - `arka_plan_sil.py [yaratik]`: ayrı ayrı gelen resimlerin arka planını siler.
-- `kaggle/`: 3B üretim hattı, Kaggle API ile (hesap `sakoan`, token `~/.kaggle/access_token`). Üç iş: `derle` (trellis.cpp'yi CUDA 13 ile bir kez derler, T4), `agirlik` (`ilintar/trellis2-gguf` q8 ağırlıklarını bir kez indirip saklar, GPU'suz), `uret` (ikisini hazır alır, 2 T4'te paralel GLB üretir, `--res 1024 --faces 4000 --atlas 1024`). Üretimi başlatmak: `uret/uret.py` içinde `ISLER` listesini düzenle, `.venv/bin/kaggle kernels push -p kaggle/uret`. Sonuçları indirmek: `bash kaggle/indir.sh`.
+- `zemin_kes.py <ad>`: TRELLIS'in bazı eşyaların altına ürettiği düz plakayı keser (termos, tuz yapıldı).
+- `kaggle/`: 3B üretim hattı, Kaggle API ile (hesap `sakoan`, token `~/.kaggle/access_token`). Üç iş: `derle` (trellis.cpp'yi CUDA 13 ile bir kez derler, T4), `agirlik` (`ilintar/trellis2-gguf` q8 ağırlıklarını bir kez indirip saklar, GPU'suz), `uret` (ikisini hazır alır, 2 T4'te paralel GLB üretir, `--res 1024 --faces 4000 --atlas 1024`). Üretimi başlatmak: `uret/uret.py` içinde `ISLER` listesini düzenle, `.venv/bin/kaggle kernels push -p kaggle/uret`. Sonuçları indirmek: `bash kaggle/indir.sh`. Parçalı (her 8 iş bitince indirir, çökmede yalnız o parça gider): `bash kaggle/parcali.sh [N]`.
 - `modeller/`: üretilen GLB'ler ve kayıtları. `bak.html` galeri (launch.json'da `model-bak`, localhost:8770/bak.html).
 
 ## 3B üretim
