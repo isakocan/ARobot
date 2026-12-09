@@ -51,3 +51,17 @@ Raporun hattı değişmez değil, karşılaşılan sorunlara göre güncellenir.
 - **Alev, duman, parlama modelde iyi durmuyor.** Ifrit'in alevli alt gövdesi levhaya döndü. Alev ve ışık Unity efekti olur, modelde yalnız katı biçim ve dokudaki kor rengi kalır.
 - **İskelet için A-pozu** (Mixamo çömelik ve kuyruklu modelde başarısız). Dört ayaklıda bacaklar ayrık, yandan bakınca dört bacak da görünür.
 - trellis.cpp çok açılı girişi (`--view on.png:0 --view yan.png:90 ...`) destekliyor, tek resimde arkası bozulanlarda denenecek. Derlenen sürümde bayrağın varlığı kontrol edilmeli.
+
+## Animasyon kodla (karar 9 Ara)
+Hazır animasyon kullanılmıyor, hepsi `iskelet/hareket_kod.py` tarzında Blender Python ile yazılıyor (IK ile yere basan ayaklar, sinüs döngüleri). Hazır araçlar (Mesh2Motion, Mixamo) yalnız iskelet için. At: bekle, yürü, tırıs, dörtnal hazır (`m2m_cikti/dullahan_at_kod.glb`).
+Wikiden çıkan hareket listesi (öneri, onay bekliyor). Hepsinde ortak: bekle, yürü, koş ya da kaç, yakalanınca çırpınma.
+- Karakoncolos: ağır yürüyüş, kolları açıp yol kesme, soğuk nefes üfleme, robotu kendine çekme.
+- Kobold: çok hızlı koşu, çömelip tuz eşeleme, kıkırdama, merakla baş eğme, gözü kamaşıp kaçma.
+- Gremlin: makineyi koklama, robota atlama, pençeyle kurcalama, ilgisini kaybedip uzaklaşma.
+- Ifrit: süzülme, öfkeyle büyüyüp parlama, itme saldırısı, meydan okuma.
+- Barghest: kovalama koşusu, hırlama, koklayarak iz sürme, üstüne atılma.
+- Changeling: sinsi yürüyüş, arkadan saldırı, aynada donma.
+- Lampad: meşale havada süzülme, el sallayıp çağırma, şarkı söyleme.
+- Dullahan: at (bekle, yürü, tırıs, dörtnal, şaha kalkma), binici (eyerde oturma, baş kucakta, kırbaç şaklatma, sese dönme).
+- Kikimora: sinsi yaklaşma, olduğu yerde donma, parmakla tıkırdatma, ip eğirme.
+- Wisp: iskeletsiz, Unity'de kodla süzülme ve kaçış.
