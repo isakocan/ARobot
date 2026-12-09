@@ -1,6 +1,6 @@
 """Tek resimdeki parçaları (5 açılık sayfa ya da ızgaradaki nesneler) ayrı resimlere böler.
 
-Kullanım: .venv/bin/python sayfa_bol.py <yaratik> [parça adları...]
+Kullanım: .venv/bin/python sayfa_bol.py <yaratik> [parça adları...] [--delik-doldur]
   (parça adı verilmezse 5 açı: capraz_on on sag arka sol, verilirse o sayıda parça, örn. at binici bas)
   girdi : resimler/<yaratik>/sayfa/sayfa.png  (okuma sırası: satır satır, soldan sağa)
   çıktı : resimler/<yaratik>/ham/<aci>.png   (kare, gri fon)
@@ -32,15 +32,34 @@ def kare_yap(resim, kutu, fon):
     return tuval
 
 
+def fon_rengiyle_tamamla(rgb, rgba, doldur=False):
+    """Fon düz tek renkse, fondan belirgin farklı her pikseli de nesne say (BiRefNet bazen bütün bir
+    nesneyi kaçırıyor, ör. gri fonda beyaz tuz). Kenarların rengi fon rengi kabul edilir."""
+    r = np.asarray(rgb, dtype=np.int16)
+    kenar = np.concatenate([r[0], r[-1], r[:, 0], r[:, -1]])
+    if kenar.std(axis=0).max() > 12:  # fon düz değil, dokunma
+        return rgba
+    fark = np.abs(r - np.median(kenar, axis=0)).max(axis=2) > 24
+    fark = ndimage.binary_opening(fark, iterations=2)
+    if doldur:  # düz dokular (tuz izi gibi) için iç boşlukları doldur. Nesnelerde kulp içi gibi delikler fon kalır.
+        fark = ndimage.binary_fill_holes(fark)
+    a = np.array(rgba)
+    a[..., :3] = r
+    a[..., 3] = np.where(fark & (a[..., 3] < 128), 255, a[..., 3])
+    return Image.fromarray(a.astype(np.uint8))
+
+
 def main():
     klasor = os.path.join(KOK, "resimler", sys.argv[1])
-    acilar = sys.argv[2:] or ACILAR
+    doldur = "--delik-doldur" in sys.argv
+    acilar = [a for a in sys.argv[2:] if a != "--delik-doldur"] or ACILAR
     sayfa = Image.open(os.path.join(klasor, "sayfa", "sayfa.png"))
     alfa0 = np.array(sayfa.convert("RGBA"))[..., 3]
     if (alfa0 < 128).mean() > 0.05:  # gerçekten saydam fonlu
         rgba = sayfa.convert("RGBA")
     else:
         rgba = remove(sayfa.convert("RGB"), session=new_session("birefnet-general"), post_process_mask=True)
+        rgba = fon_rengiyle_tamamla(sayfa.convert("RGB"), rgba, doldur)
     maske = np.array(rgba)[..., 3] > 128
 
     etiket, n = ndimage.label(maske)
