@@ -38,6 +38,9 @@ namespace ARaki.AR
         [SerializeField] Camera kamera;
         [SerializeField] Renderer arkaPlan;
         [SerializeField] DerinlikGorunurlukSistemi derinlikSistemi;
+        [Tooltip("Varsa derinlik kayıttan değil, her karede telefonda MiDaS ile canlı hesaplanır (D tuşu ile değişir)")]
+        [SerializeField] MidasDerinlik canliDerinlik;
+        [SerializeField] bool canliKullan = true;
         [SerializeField] bool dongu = true;
         [SerializeField] bool oynuyor = true;
         [SerializeField, Range(0.1f, 4f)] float hiz = 1f;
@@ -60,6 +63,8 @@ namespace ARaki.AR
         public IReadOnlyList<Poz> Pozlar => _pozlar;
         public float KameraYukseklik => _bilgi?.kamera_yukseklik_m ?? 0.1721f;
         public string Hata { get; private set; }
+        public MidasDerinlik CanliDerinlik => canliDerinlik;
+        public bool CanliKullaniliyor => canliKullan && canliDerinlik != null && canliDerinlik.Hazir;
 
         /// <summary>Kare değişince (yeni kare no) çağrılır.</summary>
         public event Action<int> KareDegisti;
@@ -68,6 +73,30 @@ namespace ARaki.AR
         void Start()
         {
             if (!Hazir) Yukle();
+            if (canliDerinlik != null)
+                canliDerinlik.DerinlikHazir += (z, w, h) =>
+                {
+                    if (CanliKullaniliyor) derinlikSistemi?.DerinlikKaresiIsle(z, w, h);
+                    if (_karsilastir) KayitlaKarsilastir(z);
+                };
+        }
+
+        // Ekran görüntüsü modunda canlı derinliği kayıttaki (Mac'te telefon modeliyle üretilmiş) derinlikle karşılaştır
+        readonly bool _karsilastir = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ARAKI_SHOT_DIR"));
+
+        void KayitlaKarsilastir(float[] canli)
+        {
+            int n = _derinlik.Length, ofset = _kare * n * 2;
+            if (_derinlikHam == null || canli.Length != n || ofset + n * 2 > _derinlikHam.Length) return;
+            var fark = new List<float>(n);
+            for (int k = 0; k < n; k++)
+            {
+                float z = Mathf.HalfToFloat(BitConverter.ToUInt16(_derinlikHam, ofset + 2 * k));
+                if (z < 2f) fark.Add(Mathf.Abs(canli[k] - z));
+            }
+            if (fark.Count == 0) return;
+            fark.Sort();
+            Debug.Log($"[KayitOynatici] kare {_kare}: canlı - kayıt derinlik farkı medyan {100f * fark[fark.Count / 2]:0.0} cm, {canliDerinlik.SonSureMs:0} ms");
         }
 
         void OnDestroy()
@@ -169,6 +198,7 @@ namespace ARaki.AR
                 if (kb.leftArrowKey.wasPressedThisFrame) { oynuyor = false; KareGoster(_kare - 1); }
                 if (kb.rKey.wasPressedThisFrame) { _saat = 0f; KareGoster(0); }
                 if (kb.fKey.wasPressedThisFrame && derinlikSistemi != null) derinlikSistemi.FenerAcik = !derinlikSistemi.FenerAcik;
+                if (kb.dKey.wasPressedThisFrame) canliKullan = !canliKullan;
             }
             // Telefonda: ekrana dokununca durdur/oynat
             var ts = UnityEngine.InputSystem.Touchscreen.current;
@@ -182,6 +212,7 @@ namespace ARaki.AR
                 _saat = 0f;
                 hedef = 0;
                 derinlikSistemi?.HaritayiSifirla();
+                canliDerinlik?.Sifirla();
             }
             if (hedef != _kare) KareGoster(hedef);
         }
@@ -208,7 +239,11 @@ namespace ARaki.AR
 
             int n = _derinlik.Length;
             int ofset = i * n * 2;
-            if (_derinlikHam != null && ofset + n * 2 <= _derinlikHam.Length)
+            if (CanliKullaniliyor)
+            {
+                canliDerinlik.Isle(_doku); // önceki kare bitmediyse bu kare atlanır (telefondaki gibi)
+            }
+            else if (_derinlikHam != null && ofset + n * 2 <= _derinlikHam.Length)
             {
                 for (int k = 0; k < n; k++)
                     _derinlik[k] = Mathf.HalfToFloat(BitConverter.ToUInt16(_derinlikHam, ofset + 2 * k));

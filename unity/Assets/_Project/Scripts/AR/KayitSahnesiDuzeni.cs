@@ -116,18 +116,29 @@ namespace ARaki.AR
             g.Ayarla(y.boyM, y.havadaM, y.ses);
         }
 
+        float _midasToplam;
+        int _midasSay;
+        bool _midasBagli;
         float _fpsSaat;
         int _fpsKare;
         float _fps;
 
         void Update()
         {
+            if (!_midasBagli && oynatici != null && oynatici.CanliDerinlik != null)
+            {
+                oynatici.CanliDerinlik.DerinlikHazir += (_, _, _) => { _midasToplam += oynatici.CanliDerinlik.SonSureMs; _midasSay++; };
+                _midasBagli = true;
+            }
             _fpsKare++;
             _fpsSaat += Time.unscaledDeltaTime;
             if (_fpsSaat >= 5f)
             {
                 _fps = _fpsKare / _fpsSaat;
-                Debug.Log($"[KayitTest] {_fps:0.0} fps, {SystemInfo.batteryLevel * 100f:0}% pil, kare {oynatici?.Kare}");
+                string dr = oynatici != null && oynatici.CanliKullaniliyor ? $"canlı MiDaS {_midasToplam / Mathf.Max(1, _midasSay):0.0} ms ({_midasSay} kare)" : "derinlik kayıttan";
+                Debug.Log($"[KayitTest] {_fps:0.0} fps, {dr}, {SystemInfo.batteryLevel * 100f:0}% pil, kare {oynatici?.Kare}");
+                _midasToplam = 0f;
+                _midasSay = 0;
                 _fpsKare = 0;
                 _fpsSaat = 0f;
             }
@@ -153,8 +164,8 @@ namespace ARaki.AR
             var p = oynatici.MevcutPoz;
             string fren = derinlik != null && derinlik.CarpismaFreniAktif ? $"fren {derinlik.OnEngelMesafesiM:0.00} m" : "yol açık";
             GUI.Label(new Rect(12, 8, Screen.width, Screen.height / 20),
-                $"kare {oynatici.Kare + 1}/{oynatici.KareSayisi}   konum {p.Kaynak}   {fren}   {_fps:0} fps   " +
-                (Application.isMobilePlatform ? "dokun: durdur/oynat" : "[Boşluk] durdur  [◄ ►] kare  [F] fener  [R] başa"), _stil);
+                $"kare {oynatici.Kare + 1}/{oynatici.KareSayisi}   konum {p.Kaynak}   {fren}   {_fps:0} fps   {(oynatici.CanliKullaniliyor ? $"canlı derinlik {oynatici.CanliDerinlik.SonSureMs:0} ms" : "derinlik kayıttan")}   " +
+                (Application.isMobilePlatform ? "dokun: durdur/oynat" : "[Boşluk] durdur  [◄ ►] kare  [F] fener  [D] derinlik  [R] başa"), _stil);
         }
 
         IEnumerator EkranGoruntuleri(string klasor)

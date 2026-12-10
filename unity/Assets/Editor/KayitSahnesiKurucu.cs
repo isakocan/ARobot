@@ -1,5 +1,6 @@
 using System.IO;
 using ARaki.AR;
+using Unity.InferenceEngine;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -19,6 +20,8 @@ namespace ARaki.EditorTools
         const string Modeller = "Assets/_Project/Art/Modeller/";
         const string Sesler = "Assets/_Project/Audio/Stillhouse/";
         const string MalzemeYolu = "Assets/_Project/Art/Materials/KayitArkaPlan.mat";
+        const string MidasOnnx = "Assets/_Project/Models/midas_v21_small_256.onnx";
+        const string MidasFp16 = "Assets/_Project/Models/midas_v21_small_256_fp16.sentis";
 
         // ad, boy (m), havada (m), ses
         static readonly (string ad, float boy, float havada, string ses)[] Yaratiklar =
@@ -76,6 +79,13 @@ namespace ARaki.EditorTools
             so.FindProperty("kamera").objectReferenceValue = kam;
             so.FindProperty("arkaPlan").objectReferenceValue = arkaR;
             so.FindProperty("derinlikSistemi").objectReferenceValue = sistem;
+            var midasModel = MidasHazirla();
+            if (midasModel != null)
+            {
+                var midas = oynaticiGo.AddComponent<MidasDerinlik>();
+                midas.Ayarla(midasModel, 95f, 4f, 0.1721f);
+                so.FindProperty("canliDerinlik").objectReferenceValue = midas;
+            }
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var duzenGo = new GameObject("SahneDuzeni");
@@ -149,6 +159,29 @@ namespace ARaki.EditorTools
                 PlayerSettings.SetApplicationIdentifier(nt, kimlik);
                 PlayerSettings.defaultInterfaceOrientation = yon;
             }
+        }
+
+        /// <summary>
+        /// MiDaS'ı FP16 ağırlıklı .sentis olarak hazırlar (ONNX'in yarı boyu, telefonda FP16 GPU).
+        /// ONNX: isl-org/MiDaS v2_1 model-small.onnx, git'e girmez. .sentis git'te durur.
+        /// </summary>
+        [MenuItem("ARaki/Model/MiDaS FP16 hazırla")]
+        public static ModelAsset MidasHazirla()
+        {
+            var hazir = AssetDatabase.LoadAssetAtPath<ModelAsset>(MidasFp16);
+            if (hazir != null) return hazir;
+            var onnx = AssetDatabase.LoadAssetAtPath<ModelAsset>(MidasOnnx);
+            if (onnx == null)
+            {
+                Debug.LogWarning("[KayitSahnesiKurucu] MiDaS yok: " + MidasOnnx + " (canlı derinlik kapalı)");
+                return null;
+            }
+            var m = ModelLoader.Load(onnx);
+            ModelQuantizer.QuantizeWeights(QuantizationType.Float16, ref m);
+            ModelWriter.Save(MidasFp16, m);
+            AssetDatabase.ImportAsset(MidasFp16);
+            Debug.Log("[KayitSahnesiKurucu] MiDaS FP16 yazıldı: " + MidasFp16);
+            return AssetDatabase.LoadAssetAtPath<ModelAsset>(MidasFp16);
         }
 
         static void Doldur(SerializedProperty e, string ad, GameObject model, float boy, float havada, AudioClip ses)

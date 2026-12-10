@@ -30,3 +30,7 @@ __pycache__/
 *.pyc
 /build/
 /kayitlar/
+
+# Ham ONNX modeller (Unity FP16 .sentis olarak saklanir)
+unity/Assets/**/*.onnx
+unity/Assets/**/*.onnx.meta
