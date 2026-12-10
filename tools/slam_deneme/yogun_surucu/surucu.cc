@@ -1,5 +1,5 @@
 // PatchMatch (3rd/patch_match_dense) sürücüsü: stella'sız, hazır pozlarla. Girdi: yogun_girdi_hazirla.py klasörü.
-// Kullanım: surucu <girdi_klasoru> <cikti_klasoru> [min_stereo_score=0]
+// Kullanım: surucu <girdi_klasoru> <cikti_klasoru> [min_stereo_score=0] [min_consistent_views=3]
 // Çıktı: <cikti>/cikti_JJJ_depth.f32 (320x640 float, ışın boyunca mesafe), cikti_JJJ_nokta.bin (N kez float x,y,z + uint8 r,g,b),
 //        cikti.txt (JJJ görünüm_sırası_varsayımı n_nokta). JJJ = kütüphaneden çıkış sırası; hangi görünüme ait olduğu
 //        çatalın dense_module.cc eşlemesine göre (ilk çıkış = görünüm numDropped()), analiz betiği doğrular.
@@ -26,11 +26,12 @@ int main(int argc, char **argv) {
     cfg->min_consistent_views = 3; cfg->depthmap_queue_size = 5; cfg->depthmap_same_depth_threshold = 0.08f;
     cfg->min_views = 1; cfg->pointcloud_queue_size = 4; cfg->pointcloud_same_depth_threshold = 0.08f;
     cfg->min_stereo_score = argc > 3 ? atof(argv[3]) : 0.0;
+    if (argc > 4) cfg->min_consistent_views = atoi(argv[4]);
     dense::PatchMatch pm(cfg);
     std::vector<std::string> names;
     { std::ifstream f(in + "/index.txt"); std::string l; while (std::getline(f, l)) { std::istringstream s(l); std::string n; s >> n; names.push_back(n); } }
     const int drop = pm.numDropped(), prerun = pm.numPrerun();
-    std::cout << "gorunum " << names.size() << " numDropped " << drop << " numPrerun " << prerun << " min_stereo_score " << cfg->min_stereo_score << std::endl;
+    std::cout << "gorunum " << names.size() << " numDropped " << drop << " numPrerun " << prerun << " min_stereo_score " << cfg->min_stereo_score << " min_consistent_views " << cfg->min_consistent_views << std::endl;
     std::ofstream idx(out + "/cikti.txt");
     auto t0 = std::chrono::steady_clock::now();
     int j = 0, rejected = 0;
@@ -63,7 +64,7 @@ int main(int argc, char **argv) {
     }
     // kuyrukta kalan çıktılar: toplam beklenen = görünüm - (depthmap_queue+pointcloud_queue) (kütüphanenin count kapısı)
     const int beklenen = (int)(names.size() - rejected) - (int)(cfg->depthmap_queue_size + cfg->pointcloud_queue_size);
-    for (int w = 0; w < 6000 && j < beklenen; w++) {
+    for (int w = 0; w < 60000 && j < beklenen; w++) {
         cv::Mat depth; std::vector<cv::Vec3d> pts; std::vector<cv::Vec3b> col;
         if (pm.getDepth(depth, pts, col, false) == dense::PatchMatch::SUCCESS) {
             char b[64]; snprintf(b, sizeof b, "/cikti_%03d", j);
