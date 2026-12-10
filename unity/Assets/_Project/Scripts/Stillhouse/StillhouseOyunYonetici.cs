@@ -60,6 +60,26 @@ namespace ARaki.Stillhouse
             AletCemberiDegisti?.Invoke(acik);
         }
 
+        public OyunAsamasi Asama => asama;
+        public float BolgeYaricapi => bolgeYaricapi;
+
+        /// <summary>Uygulama turu kurarken çağırır: aşama, zorluk ve (eğitim için) sabit yaratık.</summary>
+        public void Ayarla(OyunAsamasi a, int z, YaratikId? sabit, float yaricap)
+        {
+            asama = a;
+            zorluk = Mathf.Clamp(z, 1, 5);
+            rastgeleYaratik = !sabit.HasValue;
+            if (sabit.HasValue) sabitYaratik = sabit.Value;
+            bolgeYaricapi = yaricap;
+        }
+
+        /// <summary>Taşma anında yakalama aletleri uyanık kurallarla yeniden kurulur.</summary>
+        public void Uyandir()
+        {
+            asama = OyunAsamasi.Tasma;
+            Yakalama = new YakalamaSistemi(AktifYaratik.Id, true);
+        }
+
         public void YeniTurBaslat(Vector2 bolgeMerkezi, int? tohum = null)
         {
             var rng = tohum.HasValue ? new System.Random(tohum.Value) : new System.Random();

@@ -147,6 +147,14 @@ namespace ARaki.Stillhouse
                 DonguBaslat(ofisMuzikKaynak, klip, ofisMuzikSes);
         }
 
+        /// <summary>Stillhouse ortam uğultusu: sahada açık, ofiste kapalı.</summary>
+        public void OrtamAyarla(bool acik)
+        {
+            if (ortamKaynak == null) return;
+            ortamKaynak.volume = acik ? ortamSes : 0f;
+            if (!acik) { hedefTilsim = hedefParazit = hedefMotorHiz = 0f; }
+        }
+
         public void CevreSiddetiGuncelle(float tilsimYakinlik01, float elektrikParazit01, float motorHiz01 = 0f)
         {
             hedefTilsim = Mathf.Clamp01(tilsimYakinlik01);

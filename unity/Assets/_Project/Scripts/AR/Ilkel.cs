@@ -9,17 +9,20 @@ namespace ARaki.AR
     /// </summary>
     public static class Ilkel
     {
-        static Mesh _kup, _dortgen;
+        static Mesh _kup, _dortgen, _silindir, _kure;
 
         public static GameObject Yap(PrimitiveType tur, string ad, Transform ebeveyn = null)
         {
             var g = new GameObject(ad);
             if (ebeveyn != null) g.transform.SetParent(ebeveyn, false);
             var mf = g.AddComponent<MeshFilter>();
-            if (tur == PrimitiveType.Quad)
-                mf.sharedMesh = _dortgen != null ? _dortgen : (_dortgen = Resources.GetBuiltinResource<Mesh>("Quad.fbx"));
-            else
-                mf.sharedMesh = _kup != null ? _kup : (_kup = Resources.GetBuiltinResource<Mesh>("Cube.fbx"));
+            mf.sharedMesh = tur switch
+            {
+                PrimitiveType.Quad => _dortgen != null ? _dortgen : (_dortgen = Resources.GetBuiltinResource<Mesh>("Quad.fbx")),
+                PrimitiveType.Cylinder => _silindir != null ? _silindir : (_silindir = Resources.GetBuiltinResource<Mesh>("Cylinder.fbx")),
+                PrimitiveType.Sphere => _kure != null ? _kure : (_kure = Resources.GetBuiltinResource<Mesh>("Sphere.fbx")),
+                _ => _kup != null ? _kup : (_kup = Resources.GetBuiltinResource<Mesh>("Cube.fbx")),
+            };
             var r = g.AddComponent<MeshRenderer>();
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;

@@ -129,6 +129,14 @@ namespace ARaki.Stillhouse
             return asama >= OyunAsamasi.Tasma ? 0 : bazPortalUcreti;
         }
 
+        /// <summary>Olaylardan gelen ek tüketim (Wisp'in emişi gibi), saniye cinsinden normal sürüş karşılığı.</summary>
+        public void EkTuket(float saniye)
+        {
+            if (Bozuldu) return;
+            Batarya = Mathf.Clamp01(Batarya - saniye / Mathf.Max(MaksBataryaSaniye, 1f));
+            if (Batarya <= 0f) { BozulmaSayisi++; DurumDegisti?.Invoke(); }
+        }
+
         public void PilYenile()
         {
             Batarya = 1.0f;

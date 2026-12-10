@@ -61,6 +61,10 @@ namespace ARaki.AR
         public float KameraFps => _bilgi != null ? _bilgi.fps : 0f;
         public KameraUyumu KameraUyumu => kameraUyumu;
         public bool Oynuyor { get => oynuyor; set => oynuyor = value; }
+        /// <summary>Doluysa kayıt bu hızla akar (eksi = geri, 0 = durur): oyun joystick'i kaydı raylı sürer.</summary>
+        public float? DisHiz { get; set; }
+        /// <summary>Kapalıysa klavye kısayolları (boşluk, oklar, F, R, D) çalışmaz, oyun kendi tuşlarını kullanır.</summary>
+        public bool Klavye { get; set; } = true;
         public int Kare => _kare;
         public int KareSayisi => _bilgi?.kare_sayisi ?? 0;
         public float Fps => _bilgi?.fps ?? 15f;
@@ -92,8 +96,9 @@ namespace ARaki.AR
 
         void KayitlaKarsilastir(float[] canli)
         {
+            if (_derinlik == null || _derinlikHam == null || canli == null) return;
             int n = _derinlik.Length, ofset = _kare * n * 2;
-            if (_derinlikHam == null || canli.Length != n || ofset + n * 2 > _derinlikHam.Length) return;
+            if (canli.Length != n || ofset < 0 || ofset + n * 2 > _derinlikHam.Length) return;
             var fark = new List<float>(n);
             for (int k = 0; k < n; k++)
             {
@@ -199,7 +204,7 @@ namespace ARaki.AR
         {
             if (!Hazir) return;
             var kb = Keyboard.current;
-            if (kb != null)
+            if (kb != null && Klavye)
             {
                 if (kb.spaceKey.wasPressedThisFrame) oynuyor = !oynuyor;
                 if (kb.rightArrowKey.wasPressedThisFrame) { oynuyor = false; KareGoster(_kare + 1); }
@@ -210,6 +215,17 @@ namespace ARaki.AR
             }
             // Telefonda durdur/oynat ekrandaki düğmeyle (KayitSahnesiDuzeni), ekrana her dokunuş durdurmasın
             if (!oynuyor) return;
+            if (DisHiz.HasValue)
+            {
+                // Raylı sürüş: kayıt joystick'le ileri/geri akar, uçlarda öbür uca sarar
+                float uzunluk = _bilgi.kare_sayisi / _bilgi.fps;
+                _saat += Time.deltaTime * DisHiz.Value;
+                if (_saat < 0f) _saat += uzunluk;
+                if (_saat >= uzunluk) _saat -= uzunluk;
+                int k = Mathf.Clamp(Mathf.FloorToInt(_saat * _bilgi.fps), 0, _bilgi.kare_sayisi - 1);
+                if (k != _kare) KareGoster(k, false);
+                return;
+            }
             _saat += Time.deltaTime * hiz;
             int hedef = Mathf.FloorToInt(_saat * _bilgi.fps);
             if (hedef >= _bilgi.kare_sayisi)

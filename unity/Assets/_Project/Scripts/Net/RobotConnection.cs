@@ -224,8 +224,20 @@ namespace ARaki.Net
     {
         public const string AddressKey = "robot_adresi";
 
+        public const string SetupApHost = "10.42.0.1";
+
         public static async Task<string> FindAsync(string last, Action<string> progress, CancellationToken ct)
         {
+            // Telefon robotun kendi kurulum ağına (Robot-XXXX, 10.42.0.x) bağlıysa 10.42.0.1'i anında bul
+            foreach (var local in LocalAddresses())
+            {
+                var b = local.GetAddressBytes();
+                if (b[0] == 10 && b[1] == 42 && b[2] == 0)
+                {
+                    progress?.Invoke("robot kurulum ağı algılandı: " + SetupApHost);
+                    if (await Answers(SetupApHost, ct) || await PortOpen(SetupApHost, 80, 600)) return SetupApHost;
+                }
+            }
             if (!string.IsNullOrEmpty(last))
             {
                 progress?.Invoke("son adres deneniyor: " + last);

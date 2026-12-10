@@ -408,6 +408,14 @@ namespace ARaki.AR
             return toplam > 0 && ((float)acik / toplam) > 0.55f;
         }
 
+        /// <summary>0 = bilinmiyor, 1 = açık zemin görüldü, -1 = dolu (engel). Yaratıklar yalnız açık hücrede yürür.</summary>
+        public int HucreDurumu(float x, float z)
+        {
+            if (!HucreIndeks(x, z, out int idx)) return 0;
+            float v = _lo[idx];
+            return v > DoluEsik ? -1 : v < -0.10f ? 1 : 0;
+        }
+
         bool IsinEngelGorurMu(Vector3 baslangic, Vector3 yon, float bitisMesafe, float adim = 0.02f)
         {
             for (float t = IsinBaslangic; t < bitisMesafe; t += adim)
