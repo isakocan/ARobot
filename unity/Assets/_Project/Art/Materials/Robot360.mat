@@ -31,6 +31,7 @@ Material:
     m_Floats:
     - _Band: 6
     - _RMax: 306
+    - _Sharpen: 0.35
     m_Colors:
     - _FrameSize: {r: 1280, g: 720, b: 0, a: 0}
     - _Lens1: {r: 322.42, g: 319.04, b: 180.87, a: 0}
