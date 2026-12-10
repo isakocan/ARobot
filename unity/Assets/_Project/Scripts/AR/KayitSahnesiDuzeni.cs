@@ -462,7 +462,8 @@ namespace ARaki.AR
             string derinlikYazi = oynatici.CanliKullaniliyor ? $"derinlik {m.SaniyedeSonuc:0}/sn ({m.ModelSureMs:0} ms)" : "derinlik kayıttan";
             string satir = $"ekran {_fps:0} fps   ·   kamera {oynatici.KameraFps:0} fps   ·   {derinlikYazi}";
             var boyut = _stil.CalcSize(new GUIContent(satir));
-            var r = new Rect(guv.x + 12, Screen.height - guv.yMax + 12, boyut.x, boyut.y);
+            // Telefonda yazı tipinin yedek karakterleri (·) ölçülenden geniş çiziliyor, yazı kesiliyordu: pay bırak
+            var r = new Rect(guv.x + 12, Screen.height - guv.yMax + 12, boyut.x + _stil.fontSize * 4f, boyut.y);
             Kutu(r, new Color(0f, 0f, 0f, 0.55f));
             GUI.Label(r, satir, _stil);
 

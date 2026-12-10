@@ -48,6 +48,7 @@ namespace ARaki.AR
         AndroidJavaObject _lite;
         RenderTexture _kucuk;
         bool _liteYukleniyor;
+        Texture _bekleyen;
         NativeArray<byte> _girisB, _cikisB;     // Java ile ortak bellek
         NativeArray<float> _girisF, _cikisF;
         readonly float[] _ham = new float[M * M];
@@ -195,7 +196,12 @@ namespace ARaki.AR
 
         bool LiteIsle(Texture kaynak)
         {
+            // Model meşgulken gelen kare atılmaz, "bekleyen" olarak işaretlenir: sonuç gelir gelmez en son kare
+            // hemen gönderilir. Önceden sonraki kamera karesini (66 ms) beklediği için model 25-60 ms sürse de
+            // saniyede ancak 7-8 derinlik çıkıyordu.
+            if (_bekliyor && kaynak != null) { _bekleyen = kaynak; return false; }
             if (_liteYukleniyor || _bekliyor || kaynak == null) return false;
+            _bekleyen = null;
             _bekliyor = true;
             _baslangic = Time.realtimeSinceStartup;
             // Kayıt karesi işlemcide okunabilir: doğrudan burada küçült (GPU'dan geri okuma 1-3 kare gecikme ekler)
@@ -280,6 +286,7 @@ namespace ARaki.AR
             _sonucZamanlari.Enqueue(Time.realtimeSinceStartup);
             Olcekle(_ham);
             DerinlikHazir?.Invoke(_metre, Gen, Yuk);
+            if (_bekleyen != null) LiteIsle(_bekleyen);
         }
 
         /// <summary>Yalnız modelin kendi süresi (LiteRT'de normalize + çıkarım), kopya ve bekleme hariç.</summary>
