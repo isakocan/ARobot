@@ -29,7 +29,7 @@ namespace ARaki.AR
         [SerializeField] List<Yerlesim> yaratiklar = new List<Yerlesim>();
         [SerializeField] List<Yerlesim> esyalar = new List<Yerlesim>();
         [SerializeField] float onMesafeM = 0.9f;
-        [SerializeField] float enAzAraM = 0.7f;
+        [SerializeField] float enAzAraM = 0.55f;
         [SerializeField] AudioClip ortamDongu;
         [SerializeField] AudioClip motorDongu;
         [SerializeField] bool durumSatiri = true;
@@ -42,13 +42,14 @@ namespace ARaki.AR
 
         public IReadOnlyList<int> KoyulanKareler => _koyulanKareler;
 
-        void Start()
+        IEnumerator Start()
         {
+            yield return null; // KayitOynatici.Start kaydı yüklesin
             string klasor = Environment.GetEnvironmentVariable("ARAKI_SHOT_DIR");
             if (oynatici == null || !oynatici.Hazir)
             {
                 if (!string.IsNullOrEmpty(klasor)) Cik(1);
-                return;
+                yield break;
             }
             Yerlestir();
             if (ortamDongu != null) DonguKaynagi(ortamDongu, 0.5f);
@@ -75,11 +76,13 @@ namespace ARaki.AR
             int parca = Mathf.Max(1, yaratiklar.Count);
             for (int y = 0; y < yaratiklar.Count; y++)
             {
-                int bas = y * n / parca, son = (y + 1) * n / parca;
-                for (int i = bas; i < son; i += 3)
+                // Önce kendi zaman diliminde, olmazsa kaydın tamamında konumu bilinen bir an ara
+                int bas = y * n / parca;
+                for (int j = 0; j < n; j += 3)
                 {
+                    int i = (bas + j) % n;
                     var p = pozlar[i];
-                    if (string.IsNullOrEmpty(p.Kaynak) || !p.Kaynak.StartsWith("aruco")) continue;
+                    if (string.IsNullOrEmpty(p.Kaynak) || p.Kaynak == "kor" || p.Kaynak == "yok") continue;
                     Vector3 ileri = Quaternion.Euler(0f, p.Yaw, 0f) * Vector3.forward;
                     Vector3 nokta = new Vector3(p.X, 0f, p.Z) + ileri * onMesafeM;
                     bool uzak = true;

@@ -64,9 +64,10 @@ namespace ARaki.AR
         /// <summary>Kare değişince (yeni kare no) çağrılır.</summary>
         public event Action<int> KareDegisti;
 
-        void Awake()
+        // Start: DerinlikGorunurlukSistemi.Awake önce çalışmış olsun (haritası hazır)
+        void Start()
         {
-            Yukle();
+            if (!Hazir) Yukle();
         }
 
         void OnDestroy()
