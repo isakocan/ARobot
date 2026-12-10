@@ -34,6 +34,7 @@ namespace ARaki.Stillhouse
         public int TP;
         public int IsNo = 1;
         public bool EgitimBitti;
+        public bool TanitimIzlendi;
         public bool TasmaOldu;
         public bool SonIsYapildi;
         public int Son;               // 0 yok, 1 kabul, 2 istifa

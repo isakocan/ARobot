@@ -371,6 +371,32 @@ def kurulum_modunu_kapat():
     D.son_bagli = time.time()   # kayıtlı ağlara bağlanmak için yeniden BEKLEME süresi tanı
 
 
+def ag_kaydet(ssid, sifre):
+    """Ağı kurulum modunu kapatmadan NetworkManager profili olarak kaydeder (birden fazla ağ kaydetmek için)."""
+    profiller = kayitli_wifi_profilleri()
+    if ssid in profiller:
+        ad = profiller[ssid][0]
+        if sifre:
+            kod, cikti = nmcli("con", "modify", ad, "wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk", sifre,
+                               "connection.autoconnect", "yes", "connection.autoconnect-retries", "0",
+                               "connection.permissions", "")
+        else:
+            kod, cikti = nmcli("con", "modify", ad, "connection.autoconnect", "yes",
+                               "connection.autoconnect-retries", "0", "connection.permissions", "")
+    else:
+        arg = ["con", "add", "type", "wifi", "ifname", ARAYUZ, "con-name", ssid, "ssid", ssid,
+               "connection.autoconnect", "yes", "connection.autoconnect-retries", "0",
+               "connection.permissions", ""]
+        if sifre:
+            arg += ["wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk", sifre]
+        kod, cikti = nmcli(*arg)
+    if kod != 0:
+        log("ağ kaydedilemedi:", ssid, cikti)
+        return False, "Ağ kaydedilemedi: " + cikti
+    log("ağ kaydedildi (geçiş beklemede):", ssid)
+    return True, ""
+
+
 def baglan(ssid, sifre):
     """Kurulum ağını kapatıp seçilen ağa geçer. Ayrı iş parçacığında çalışır."""
     with D.kilit:
@@ -533,6 +559,25 @@ class Istek(BaseHTTPRequestHandler):
     def do_POST(self):
         _onbellek.clear()
         yol = self.path.split("?")[0]
+        if yol == "/api/kaydet":
+            veri = self._govde()
+            ssid = (veri.get("ssid") or "").strip()
+            sifre = veri.get("sifre") or ""
+            if not ssid:
+                self._json({"hata": "Ağ adı boş."}, 400)
+                return
+            if sifre and not 8 <= len(sifre) <= 63:
+                self._json({"hata": "Wi-Fi şifresi 8-63 karakter olmalı."}, 400)
+                return
+            if D.kilit.locked():
+                self._json({"hata": "Robot şu an başka bir ağ işlemi yapıyor."}, 409)
+                return
+            ok, hata = ag_kaydet(ssid, sifre)
+            if ok:
+                self._json({"tamam": True})
+            else:
+                self._json({"hata": hata}, 500)
+            return
         if yol == "/api/baglan":
             veri = self._govde()
             ssid = (veri.get("ssid") or "").strip()

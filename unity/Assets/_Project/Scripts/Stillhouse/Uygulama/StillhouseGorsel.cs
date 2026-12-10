@@ -14,7 +14,9 @@ namespace ARaki.Stillhouse
         public GameObject[] turAletiModelleri = new GameObject[5];   // TurAleti sırasıyla
         public GameObject[] yakalamaModelleri = new GameObject[5];   // YakalamaAleti sırasıyla
         public GameObject robotModel;
+        public GameObject kapiModel, kuleModel;
         public GameObject[] ofisModelleri;                            // bitki, kupa, posta_kutusu, saat, tilsim, termometre
+        public GameObject ofisMasa, ofisBilgisayar, ofisDolap, ofisStand, ofisKitap, ofisKatalog, ofisBelge, ofisPosterModel, ofisFloresan, ofisSandalye;
         public Texture2D poster;
         public Texture2D[] ikonlar;                                   // ad sırası: StillhouseArayuz.IkonAdlari
         public Font baslikFont, govdeFont, monoFont;
@@ -243,33 +245,53 @@ namespace ARaki.Stillhouse
 
         void Kur()
         {
-            var celik = StillhouseGorsel.Hayalet(new Color(0.16f, 0.18f, 0.21f), new Color(0.55f, 0.6f, 0.7f), 0.8f);
-            var pirinc = StillhouseGorsel.Hayalet(new Color(0.72f, 0.56f, 0.3f), new Color(1f, 0.85f, 0.5f), 0.8f);
+            var V = StillhouseGorsel.V;
             _lamba = StillhouseGorsel.Efekt(new Color(1f, 0.72f, 0.3f, 1f), true, StillhouseGorsel.Yuvarlak);
             var t = transform;
-            if (!Kapi)
+            var model = Kapi ? V?.kapiModel : V?.kuleModel;
+            if (model != null)
             {
-                StillhouseGorsel.Parca(PrimitiveType.Cylinder, t, "taban", new Vector3(0, 0.006f, 0), new Vector3(0.12f, 0.006f, 0.12f), celik);
-                StillhouseGorsel.Parca(PrimitiveType.Cylinder, t, "direk", new Vector3(0, 0.15f, 0), new Vector3(0.018f, 0.145f, 0.018f), celik);
-                for (int i = 0; i < 3; i++)
-                    StillhouseGorsel.Parca(PrimitiveType.Cylinder, t, "halka" + i, new Vector3(0, 0.12f + i * 0.06f, 0), new Vector3(0.06f - i * 0.012f, 0.004f, 0.06f - i * 0.012f), pirinc);
-                StillhouseGorsel.Parca(PrimitiveType.Sphere, t, "tepe", new Vector3(0, 0.3f, 0), Vector3.one * 0.022f, pirinc);
-                _parilti = StillhouseGorsel.Parilti(t, "lamba", new Vector3(0, 0.3f, 0), 0.09f, _lamba);
+                float boy = Kapi ? 0.46f : 0.36f;
+                StillhouseGorsel.ModelKoku(Kapi ? "KapiModel" : "KuleModel", model, boy, 0f, null, 1f, null, t);
+                if (Kapi)
+                {
+                    _portal = StillhouseGorsel.Efekt(new Color(0.45f, 0.75f, 1f, 0.55f), true, StillhouseGorsel.Yuvarlak, 0.3f);
+                    var p = Ilkel.Yap(PrimitiveType.Quad, "portal", t);
+                    p.transform.localPosition = new Vector3(0, 0.21f, 0.01f);
+                    p.transform.localScale = new Vector3(0.24f, 0.34f, 1f);
+                    p.GetComponent<Renderer>().sharedMaterial = _portal;
+                    _portalYuz = p.transform;
+                }
+                _parilti = StillhouseGorsel.Parilti(t, "lamba", new Vector3(0, boy + 0.02f, 0.02f), Kapi ? 0.1f : 0.09f, _lamba);
             }
             else
             {
-                StillhouseGorsel.Parca(PrimitiveType.Cube, t, "esik", new Vector3(0, 0.008f, 0), new Vector3(0.36f, 0.016f, 0.08f), celik);
-                StillhouseGorsel.Parca(PrimitiveType.Cube, t, "solDirek", new Vector3(-0.16f, 0.2f, 0), new Vector3(0.035f, 0.4f, 0.05f), celik);
-                StillhouseGorsel.Parca(PrimitiveType.Cube, t, "sagDirek", new Vector3(0.16f, 0.2f, 0), new Vector3(0.035f, 0.4f, 0.05f), celik);
-                StillhouseGorsel.Parca(PrimitiveType.Cube, t, "kemer", new Vector3(0, 0.41f, 0), new Vector3(0.38f, 0.035f, 0.06f), pirinc);
-                StillhouseGorsel.Parca(PrimitiveType.Cube, t, "levha", new Vector3(0, 0.45f, 0), new Vector3(0.16f, 0.04f, 0.01f), pirinc);
-                _portal = StillhouseGorsel.Efekt(new Color(0.45f, 0.75f, 1f, 0.55f), true, StillhouseGorsel.Yuvarlak, 0.3f);
-                var p = Ilkel.Yap(PrimitiveType.Quad, "portal", t);
-                p.transform.localPosition = new Vector3(0, 0.2f, 0);
-                p.transform.localScale = new Vector3(0.29f, 0.38f, 1f);
-                p.GetComponent<Renderer>().sharedMaterial = _portal;
-                _portalYuz = p.transform;
-                _parilti = StillhouseGorsel.Parilti(t, "lamba", new Vector3(0, 0.47f, 0.02f), 0.1f, _lamba);
+                var celik = StillhouseGorsel.Hayalet(new Color(0.16f, 0.18f, 0.21f), new Color(0.55f, 0.6f, 0.7f), 0.8f);
+                var pirinc = StillhouseGorsel.Hayalet(new Color(0.72f, 0.56f, 0.3f), new Color(1f, 0.85f, 0.5f), 0.8f);
+                if (!Kapi)
+                {
+                    StillhouseGorsel.Parca(PrimitiveType.Cylinder, t, "taban", new Vector3(0, 0.006f, 0), new Vector3(0.12f, 0.006f, 0.12f), celik);
+                    StillhouseGorsel.Parca(PrimitiveType.Cylinder, t, "direk", new Vector3(0, 0.15f, 0), new Vector3(0.018f, 0.145f, 0.018f), celik);
+                    for (int i = 0; i < 3; i++)
+                        StillhouseGorsel.Parca(PrimitiveType.Cylinder, t, "halka" + i, new Vector3(0, 0.12f + i * 0.06f, 0), new Vector3(0.06f - i * 0.012f, 0.004f, 0.06f - i * 0.012f), pirinc);
+                    StillhouseGorsel.Parca(PrimitiveType.Sphere, t, "tepe", new Vector3(0, 0.3f, 0), Vector3.one * 0.022f, pirinc);
+                    _parilti = StillhouseGorsel.Parilti(t, "lamba", new Vector3(0, 0.3f, 0), 0.09f, _lamba);
+                }
+                else
+                {
+                    StillhouseGorsel.Parca(PrimitiveType.Cube, t, "esik", new Vector3(0, 0.008f, 0), new Vector3(0.36f, 0.016f, 0.08f), celik);
+                    StillhouseGorsel.Parca(PrimitiveType.Cube, t, "solDirek", new Vector3(-0.16f, 0.2f, 0), new Vector3(0.035f, 0.4f, 0.05f), celik);
+                    StillhouseGorsel.Parca(PrimitiveType.Cube, t, "sagDirek", new Vector3(0.16f, 0.2f, 0), new Vector3(0.035f, 0.4f, 0.05f), celik);
+                    StillhouseGorsel.Parca(PrimitiveType.Cube, t, "kemer", new Vector3(0, 0.41f, 0), new Vector3(0.38f, 0.035f, 0.06f), pirinc);
+                    StillhouseGorsel.Parca(PrimitiveType.Cube, t, "levha", new Vector3(0, 0.45f, 0), new Vector3(0.16f, 0.04f, 0.01f), pirinc);
+                    _portal = StillhouseGorsel.Efekt(new Color(0.45f, 0.75f, 1f, 0.55f), true, StillhouseGorsel.Yuvarlak, 0.3f);
+                    var p = Ilkel.Yap(PrimitiveType.Quad, "portal", t);
+                    p.transform.localPosition = new Vector3(0, 0.2f, 0);
+                    p.transform.localScale = new Vector3(0.29f, 0.38f, 1f);
+                    p.GetComponent<Renderer>().sharedMaterial = _portal;
+                    _portalYuz = p.transform;
+                    _parilti = StillhouseGorsel.Parilti(t, "lamba", new Vector3(0, 0.47f, 0.02f), 0.1f, _lamba);
+                }
             }
             _kivilcim = StillhouseGorsel.Efekt(new Color(1f, 0.55f, 0.25f, 1f), true, StillhouseGorsel.Kivilcim, 1f);
             _kivilcimT = StillhouseGorsel.Parilti(t, "kivilcim", new Vector3(0.03f, 0.2f, 0.02f), 0f, _kivilcim);

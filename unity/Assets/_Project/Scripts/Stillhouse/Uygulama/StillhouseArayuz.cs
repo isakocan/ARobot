@@ -103,7 +103,7 @@ namespace ARaki.Stillhouse
                     if (kv.Key != -1 && !_gorulen.Contains(kv.Key)) kv.Value.Bitti = true;
             }
             var fare = Mouse.current;
-            if (!dokunusVar && ts == null && fare != null)
+            if (!dokunusVar && !Application.isMobilePlatform && fare != null)
             {
                 var pos = Sanal(fare.position.ReadValue());
                 if (fare.leftButton.wasPressedThisFrame && !_isaretciler.ContainsKey(-1))
@@ -202,11 +202,12 @@ namespace ARaki.Stillhouse
 
         // ------------------------------------------------------------ çizim yardımcıları
         Font _baslik, _govde, _mono;
-        Texture2D _vinyet, _gradyan;
+        Texture2D _vinyet, _gradyan, _gradyanUst, _gradyanYatay;
         readonly GUIStyle _stil = new GUIStyle();
         readonly GUIContent _icerik = new GUIContent();
         string _toast = "";
         float _toastZaman = -10f;
+        bool _ofisIpucuGizle;
 
         void Toast(string s) { _toast = s; _toastZaman = Time.unscaledTime + 3.5f; }
 
@@ -228,6 +229,12 @@ namespace ARaki.Stillhouse
             _gradyan = new Texture2D(1, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
             for (int y = 0; y < 64; y++) _gradyan.SetPixel(0, y, new Color(1, 1, 1, y / 63f));
             _gradyan.Apply();
+            _gradyanUst = new Texture2D(1, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < 64; y++) _gradyanUst.SetPixel(0, y, new Color(1, 1, 1, y / 63f));
+            _gradyanUst.Apply();
+            _gradyanYatay = new Texture2D(64, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int x = 0; x < 64; x++) _gradyanYatay.SetPixel(x, 0, new Color(1, 1, 1, 1f - x / 63f));
+            _gradyanYatay.Apply();
         }
 
         void Kutu(Rect r, Color c, float yaricap = 0f)
@@ -310,6 +317,7 @@ namespace ARaki.Stillhouse
             switch (_ekran)
             {
                 case Ekran.Baglanti: BaglantiEkrani(); break;
+                case Ekran.Tanitim: TanitimEkrani(); break;
                 case Ekran.Ofis: OfisEkrani(); break;
                 case Ekran.Tur: TurEkrani(); break;
                 case Ekran.Rapor: RaporEkrani(); break;
@@ -324,125 +332,170 @@ namespace ARaki.Stillhouse
                 case Katman.Kapi: KapiKatmani(); break;
                 case Katman.Wifi: WifiKatmani(); break;
                 case Katman.Onay: OnayKatmani(); break;
-                case Katman.Adres: AdresKatmani(); break;
             }
 
             if (Time.unscaledTime < _toastZaman && _toast != "")
             {
-                float en = Mathf.Min(900f, W - 200f);
-                var r = new Rect((W - en) * 0.5f, H - 220f, en, 76f);
-                Kutu(r, new Color(0.06f, 0.07f, 0.08f, 0.92f), 38f);
-                Cerceve(r, PirincSoluk, 38f, 2f);
-                Yaz(r, _toast, 28, Metin, TextAnchor.MiddleCenter, _govde);
+                float en = Mathf.Min(920f, W - 200f);
+                var r = new Rect((W - en) * 0.5f, H - 140f, en, 68f);
+                Kutu(r, new Color(0.06f, 0.07f, 0.08f, 0.92f), 34f);
+                Cerceve(r, PirincSoluk, 34f, 1.5f);
+                Yaz(r, _toast, 26, Metin, TextAnchor.MiddleCenter, _govde);
             }
         }
 
-        void ArkaPlan(bool poster)
+        void YumusakPerde(float koyuluk = 0.55f)
         {
-            Kutu(new Rect(0, 0, W, H), new Color32(11, 13, 16, 255));
-            if (poster && varliklar.poster != null)
-            {
-                float pb = H * 0.92f;
-                float pe = pb * varliklar.poster.width / Mathf.Max(1, varliklar.poster.height);
-                GUI.DrawTexture(new Rect(W - pe - 40f, (H - pb) * 0.5f, pe, pb), varliklar.poster, ScaleMode.ScaleToFit, true, 0f, new Color(1, 1, 1, 0.22f), 0f, 0f);
-            }
-            GUI.DrawTexture(new Rect(0, 0, W, H), _vinyet, ScaleMode.StretchToFill, true, 0f, new Color(0, 0, 0, 0.85f), 0f, 0f);
-            // ince pirinç çizgiler
-            Kutu(new Rect(0, 0, W, 4), Pirinc);
-            Kutu(new Rect(0, H - 4, W, 4), PirincSoluk);
+            Kutu(new Rect(0, 0, W, H), new Color(0.04f, 0.05f, 0.06f, koyuluk));
+            GUI.DrawTexture(new Rect(0, 0, W, H), _vinyet, ScaleMode.StretchToFill, true, 0f, new Color(0, 0, 0, 0.55f), 0f, 0f);
         }
 
-        // ------------------------------------------------------------ bağlantı ekranı
+        // ------------------------------------------------------------ açılış & bağlantı ekranı (3B ofis arkada canlı)
         void BaglantiEkrani()
         {
-            ArkaPlan(true);
-            float x = _solBosluk + 60f;
-            Yaz(new Rect(x, 70, 1100, 130), "STILLHOUSE", 124, Metin, TextAnchor.UpperLeft, _baslik);
-            Yaz(new Rect(x + 6, 196, 1100, 40), "SAHA OPERASYONLARI  ·  TESPİT VE MUHAFAZA", 26, Pirinc, TextAnchor.UpperLeft, _mono);
+            // Sol tarafa yumuşak geçişli karanlık perde: yazı net, 3B ofis sağda canlı görünür
+            GUI.DrawTexture(new Rect(0, 0, W * 0.74f, H), _gradyanYatay, ScaleMode.StretchToFill, true, 0f, new Color(0.04f, 0.05f, 0.06f, 0.96f), 0f, 0f);
+            GUI.DrawTexture(new Rect(0, 0, W, H), _vinyet, ScaleMode.StretchToFill, true, 0f, new Color(0, 0, 0, 0.45f), 0f, 0f);
 
-            // Robot kartı
-            var kart = new Rect(x, 260, 860, 470);
-            Kutu(kart, Celik, 22f);
+            float x = _solBosluk + 72f;
             bool bagli = RobotBagli;
-            bool goruntu = RobotGoruntu;
             bool wifiYok = Application.isMobilePlatform && Application.internetReachability != NetworkReachability.ReachableViaLocalAreaNetwork;
             var st = _panel.Status;
             bool kurulumModu = bagli && st != null && st.mod == "kurulum";
-            Cerceve(kart, kurulumModu ? Kehribar : wifiYok ? Bakir : CelikCizgi, 22f, (kurulumModu || wifiYok) ? 3f : 2f);
-            Baslik(new Rect(kart.x + 36, kart.y + 28, 760, 34),
-                kurulumModu ? "SAHA ROBOTU  ·  KURULUM AĞI ALGILANDI" : wifiYok ? "SAHA ROBOTU  ·  WI-FI BAĞLI DEĞİL" : "SAHA ROBOTU");
+            float gecen = Time.unscaledTime - _aramaBaslangic;
+            bool bulunamadi = !bagli && !wifiYok && gecen > 6f;
 
-            Color nokta = wifiYok ? Bakir : kurulumModu ? Kehribar : bagli ? (goruntu ? Yesil : Kehribar) : (link != null && link.Searching ? Kehribar : Bakir);
-            float nabiz = 0.6f + 0.4f * Mathf.Sin(Time.unscaledTime * 4f);
-            Daire(new Vector2(kart.x + 52, kart.y + 104), 13f, new Color(nokta.r, nokta.g, nokta.b, bagli ? 1f : nabiz));
-            string durum = wifiYok
-                ? "Telefon Wi-Fi'a bağlı değil"
-                : kurulumModu
-                    ? $"Kurulum ağı açık ({(string.IsNullOrEmpty(st.kurulum_agi) ? "Robot-XXXX" : st.kurulum_agi)})"
-                    : bagli
-                        ? (goruntu ? "Robot bağlı, kamera hazır" : "Robot bağlı, kamera açılıyor")
-                        : (_agGecisHedef != "" ? $"'{_agGecisHedef}' ağında aranıyor" : (link != null && link.Searching ? "Robot aranıyor" : "Robot bulunamadı"));
-            Yaz(new Rect(kart.x + 82, kart.y + 78, 740, 54), durum, 40, Metin, TextAnchor.MiddleLeft, _baslik);
+            // Başlık: sade, net, yormayan marka kimliği
+            Yaz(new Rect(x, 128, 720, 32), "1978  ·  TESPİT VE MUHAFAZA", 22, Pirinc, TextAnchor.MiddleLeft, _mono);
+            Yaz(new Rect(x - 4, 160, 880, 124), "STILLHOUSE INC.", 112, Metin, TextAnchor.MiddleLeft, _baslik);
+            Kutu(new Rect(x, 294, 110, 3), Pirinc, 1.5f);
 
-            string agBilgi = st != null && !string.IsNullOrEmpty(st.ag) ? $"Wi-Fi: {st.ag}   ·   " : "";
-            string ayrinti = wifiYok
-                ? "Önce telefonunu robotla aynı Wi-Fi ağına (ya da robotun açtığı Robot-XXXX ağına) bağla, dönünce otomatik bulunur."
+            // Durum satırı
+            Color nokta = wifiYok ? Bakir : kurulumModu ? Kehribar : bagli ? Yesil : (bulunamadi ? Pirinc : Kehribar);
+            float nabiz = bagli ? 1f : (0.45f + 0.55f * Mathf.Sin(Time.unscaledTime * 3.8f));
+            Daire(new Vector2(x + 12, 368), 9f, new Color(nokta.r, nokta.g, nokta.b, nabiz));
+
+            string baslikDurum = wifiYok
+                ? "Wi-Fi bağlantısı kapalı"
                 : kurulumModu
-                    ? "Robot kendi Wi-Fi ağında. Aşağıdan oynamak istediğin Wi-Fi ağını seçip şifresini gir."
+                    ? "Robot kurulum ağı hazır"
                     : bagli
-                        ? $"{agBilgi}gecikme {link.RoundTripMs:0} ms   ·   kayıp %{link.Loss * 100f:0}"
+                        ? "Robot bağlı"
                         : _agGecisHedef != ""
-                            ? $"Robot '{_agGecisHedef}' ağına geçiyor. Telefonunu da aynı Wi-Fi ağına bağla, dönünce otomatik bağlanır."
-                            : "Robot kayıtlı Wi-Fi görünce kendisi bağlanır. Bulamazsa 20 sn sonra Robot-XXXX ağını açar: WI-FI AYARLARI'ndan o ağa bağlanıp dön.";
-            Yaz(new Rect(kart.x + 82, kart.y + 134, 740, 84), ayrinti, 24, (kurulumModu || wifiYok) ? Kehribar : Soluk, TextAnchor.UpperLeft, _govde, true);
-            if (_robotKapatildi != "") Yaz(new Rect(kart.x + 82, kart.y + 220, 740, 36), _robotKapatildi, 23, Kehribar, TextAnchor.UpperLeft, _govde, true);
-            else if (bagli && !kurulumModu && _aruco != null)
-            {
-                int kuleSay = Mathf.Max(0, _aruco.HaritaSayisi - 1);
-                string arMetin = _aruco.GorenBilinen > 0
-                    ? $"ArUco: {_aruco.SonGorulenOzet}   ·   Harita: Kapı + {kuleSay} kule"
-                    : _aruco.KonumKilitli
-                        ? $"ArUco konum kilitli   ·   Harita: Kapı + {kuleSay} kule"
-                        : "ArUco: Kapı (ID 0) bekleniyor — robotu ID 0 kâğıdına göster";
-                Yaz(new Rect(kart.x + 82, kart.y + 220, 740, 34), arMetin, 21, _aruco.GorenBilinen > 0 ? Yesil : Kehribar, TextAnchor.UpperLeft, _mono);
-            }
-            else if (!bagli && !wifiYok && link != null && !string.IsNullOrEmpty(link.SearchText))
-                Yaz(new Rect(kart.x + 82, kart.y + 220, 740, 34), "Durum: " + Buyut(link.SearchText), 21, Pirinc, TextAnchor.UpperLeft, _mono);
+                            ? $"'{_agGecisHedef}' ağı bekleniyor…"
+                            : bulunamadi
+                                ? "Kayıtlı Wi-Fi'da robot bulunamadı"
+                                : "Robot aranıyor…";
+            Yaz(new Rect(x + 36, 338, 760, 60), baslikDurum, 40, Metin, TextAnchor.MiddleLeft, _baslik);
 
+            string aciklama = wifiYok
+                ? "Telefonunun Wi-Fi bağlantısını açıp ev ağına ya da robotun ağına bağlan."
+                : kurulumModu
+                    ? "Robotun gördüğü Wi-Fi ağlarını seçip kaydedebilir, ardından bağlanabilirsin."
+                    : bagli
+                        ? (!string.IsNullOrEmpty(st?.ag) ? $"Bağlı Wi-Fi: {st.ag}" : "Oyun için hazır.")
+                        : _agGecisHedef != ""
+                            ? $"Telefonunu da '{_agGecisHedef}' ağına bağla. Bağlandığında oyun otomatik açılır."
+                            : bulunamadi
+                                ? "Robot açık ve yeni bir yerdeyse kendi Wi-Fi ağını yayar. Telefonun Wi-Fi ayarlarından robotun ağına bağlanıp geri dön."
+                                : "Kayıtlı Wi-Fi ağında robot bulunursa oyun otomatik açılacak.";
+            Yaz(new Rect(x, 412, 680, 110), aciklama, 27, new Color(0.78f, 0.81f, 0.83f), TextAnchor.UpperLeft, _govde, true);
+
+            if (_robotKapatildi != "")
+                Yaz(new Rect(x, 522, 700, 44), _robotKapatildi, 24, Kehribar, TextAnchor.MiddleLeft, _govde, true);
+
+            // Ana eylem tuşları (duruma göre tek net adım)
+            float by = 588f;
             if (wifiYok)
             {
-                if (Tus(new Rect(kart.x + 36, kart.y + 266, 788, 84), "WI-FI AYARLARINI AÇ", true, true, 34))
-                    WifiAyarlariniAc();
+                if (Tus(new Rect(x, by, 440, 82), "WI-FI AYARLARINI AÇ", true, true, 30)) WifiAyarlariniAc();
             }
             else if (kurulumModu)
             {
-                if (Tus(new Rect(kart.x + 36, kart.y + 266, 788, 84), "WI-FI AĞI SEÇ VE BAĞLA", true, true, 34))
+                if (Tus(new Rect(x, by, 440, 82), "WI-FI AĞI SEÇ", true, true, 32)) { _katman = Katman.Wifi; WifiYenile(); }
+            }
+            else if (bagli)
+            {
+                if (Tus(new Rect(x, by, 340, 82), "OFİSE GİR", true, true, 32)) RobotlaOyna();
+                if (Tus(new Rect(x + 360, by, 250, 82), "WI-FI AYARLARI", false, true, 26)) { _katman = Katman.Wifi; WifiYenile(); }
+            }
+            else if (bulunamadi || _agGecisHedef != "")
+            {
+                if (Tus(new Rect(x, by, 410, 82), "ROBOT AĞINA BAĞLAN", true, true, 30)) WifiAyarlariniAc();
+                if (Tus(new Rect(x + 430, by, 240, 82), "TEKRAR ARA", false, true, 26))
                 {
-                    _katman = Katman.Wifi;
-                    WifiYenile();
+                    _aramaBaslangic = Time.unscaledTime;
+                    _robotKapatildi = "";
+                    link?.FindRobot();
                 }
             }
-            else if (Tus(new Rect(kart.x + 36, kart.y + 266, 788, 84), bagli ? "ROBOTLA OYNA" : "ROBOT BEKLENİYOR", true, bagli, 36))
-                RobotlaOyna();
+            else
+            {
+                // İlk 6 saniyede sessiz arama çubuğu
+                var cb = new Rect(x, by + 26, 360, 6);
+                Kutu(cb, new Color(1, 1, 1, 0.14f), 3f);
+                float p = (Time.unscaledTime * 0.7f) % 1f;
+                Kutu(new Rect(cb.x + cb.width * p * 0.65f, cb.y, cb.width * 0.35f, cb.height), Pirinc, 3f);
+                if (Tus(new Rect(x, by + 62, 340, 64), "ROBOT AĞINA BAĞLAN", false, true, 24)) WifiAyarlariniAc();
+            }
 
-            float bx = kart.x + 36, be = 250f, gap = 19f;
-            if (Tus(new Rect(bx, kart.y + 368, be, 56), "YENİDEN ARA", false, !wifiYok, 23)) { link?.FindRobot(); _robotKapatildi = ""; }
-            if (Tus(new Rect(bx + (be + gap), kart.y + 368, be, 56), "TELEFON WI-FI", false, true, 23)) WifiAyarlariniAc();
-            if (Tus(new Rect(bx + 2 * (be + gap), kart.y + 368, be, 56), "ROBOT WI-FI", false, bagli, 23)) { _katman = Katman.Wifi; WifiYenile(); }
-
-            // Robotsuz kart
-            var k2 = new Rect(x, 756, 860, 190);
-            Kutu(k2, Celik, 22f);
-            Cerceve(k2, CelikCizgi, 22f, 2f);
-            Baslik(new Rect(k2.x + 36, k2.y + 24, 600, 34), "ROBOTSUZ TEST (KAYIT)");
-            Yaz(new Rect(k2.x + 36, k2.y + 62, 510, 104), _kayitVar ? "Kayıtlı saha turunda arayüzü ve oyunu dene. Çubukla kayıt boyunca ileri ve geri gidersin." : "Robotsuz test için kayıt telefonda bulunamadı (oda_15fps).", 24, Soluk, TextAnchor.UpperLeft, _govde, true);
-            if (Tus(new Rect(k2.x + 566, k2.y + 58, 258, 96), "ROBOTSUZ\nOYNA", false, _kayitVar, 28)) RobotsuzOyna();
-
-            if (bagli && Tus(new Rect(W - _sagBosluk - 300, H - 110, 260, 60), "ROBOTU KAPAT", false, true, 24))
-                Onayla("Robot kapatılsın mı?", "Robot güvenli biçimde kapanır. Yeniden açmak için robotun güç tuşuna basman gerekir.", "KAPAT", RobotuKapat);
+            // Sağ alt: göze batmayan sade "Kayıtla Dene" hapı (PC ve robotsuz deneme için)
+            float sx = W - _sagBosluk - 28f;
+            if (_kayitVar)
+            {
+                var kr = new Rect(sx - 230, H - 96, 230, 56);
+                Kutu(kr, new Color(0.06f, 0.08f, 0.09f, 0.72f), 28f);
+                Cerceve(kr, new Color(0.79f, 0.63f, 0.35f, 0.35f), 28f, 1.5f);
+                Yaz(kr, "Kayıtla Dene  ›", 24, Soluk, TextAnchor.MiddleCenter, _govde);
+                if (Tik(kr)) RobotsuzOyna();
+            }
+            if (bagli)
+            {
+                var kp = new Rect(sx - (_kayitVar ? 470 : 220), H - 96, 220, 56);
+                if (Tus(kp, "ROBOTU KAPAT", false, true, 22))
+                    Onayla("Robot kapatılsın mı?", "Robot güvenli biçimde kapanır. Yeniden açmak için güç tuşuna basman gerekir.", "KAPAT", RobotuKapat);
+            }
         }
 
-        static string Buyut(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0]) + s.Substring(1);
+        // ------------------------------------------------------------ sinematik tanıtım (ilk giriş)
+        static readonly (string baslik, string metin)[] TanitimSahneleri =
+        {
+            ("STILLHOUSE INC.", "Sıradan evlerin görünmeyen kiracılarını inceliyoruz."),
+            ("SAHA ROBOTU", "Sen ofistesin. Karanlık odalara bu küçük robot girer."),
+            ("TESPİT VE MUHAFAZA", "İpuçlarını topla, türü deftere işle ve batarya bitmeden Kapı'ya dön."),
+            ("İLK GÜNÜN", "Masan hazır. Bilgisayardan ilk görevini açabilirsin."),
+        };
+
+        void TanitimEkrani()
+        {
+            float gecen = Time.unscaledTime - _tanitimBaslangic;
+            float oran = Mathf.Clamp01(gecen / TanitimSuresi);
+
+            // Sinema bantları (üst & alt)
+            Kutu(new Rect(0, 0, W, 76), new Color(0.02f, 0.03f, 0.03f, 0.96f));
+            Kutu(new Rect(0, H - 94, W, 94), new Color(0.02f, 0.03f, 0.03f, 0.96f));
+            GUI.DrawTexture(new Rect(0, H - 310, W, 216), _gradyan, ScaleMode.StretchToFill, true, 0f, new Color(0.02f, 0.03f, 0.03f, 0.78f), 0f, 0f);
+
+            int idx = Mathf.Clamp(Mathf.FloorToInt(oran * TanitimSahneleri.Length), 0, TanitimSahneleri.Length - 1);
+            float dilim = TanitimSuresi / TanitimSahneleri.Length;
+            float icZaman = gecen - idx * dilim;
+            float alfa = Mathf.Clamp01(icZaman / 0.55f) * Mathf.Clamp01((dilim - icZaman) / 0.45f);
+            if (_otomatik) alfa = 1f;
+
+            var (b, m) = TanitimSahneleri[idx];
+            Yaz(new Rect(140, H - 252, W - 280, 38), b, 24, new Color(Pirinc.r, Pirinc.g, Pirinc.b, alfa), TextAnchor.MiddleCenter, _mono);
+            Yaz(new Rect(140, H - 208, W - 280, 90), m, 44, new Color(Metin.r, Metin.g, Metin.b, alfa), TextAnchor.MiddleCenter, _baslik, true);
+
+            // İnce ilerleme çizgisi
+            Kutu(new Rect(0, H - 94, W * oran, 3), Pirinc);
+
+            // Sağ alt: tek dokunuşla geç
+            var gec = new Rect(W - _sagBosluk - 190, H - 72, 166, 50);
+            Kutu(gec, new Color(1, 1, 1, 0.08f), 25f);
+            Cerceve(gec, PirincSoluk, 25f, 1.5f);
+            Yaz(gec, "Geç  ›", 25, Metin, TextAnchor.MiddleCenter, _govde);
+            if (Tik(gec)) TanitimiBitir();
+        }
 
         void Onayla(string baslik, string metin, string tus, Action eylem)
         {
@@ -453,188 +506,178 @@ namespace ARaki.Stillhouse
         // ------------------------------------------------------------ katman ortak
         Rect KatmanKutusu(float en, float boy, string baslik)
         {
-            Kutu(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.62f));
+            Kutu(new Rect(0, 0, W, H), new Color(0.02f, 0.03f, 0.04f, 0.80f));
             var r = new Rect((W - en) * 0.5f, (H - boy) * 0.5f, en, boy);
             Kutu(r, Celik, 24f);
             Cerceve(r, PirincSoluk, 24f, 2f);
             Kutu(new Rect(r.x + 36, r.y + 84, r.width - 72, 2), CelikCizgi);
             Yaz(new Rect(r.x + 36, r.y + 22, r.width - 200, 56), baslik, 40, Metin, TextAnchor.MiddleLeft, _baslik);
-            if (Tus(new Rect(r.xMax - 130, r.y + 24, 100, 50), "KAPAT", false, true, 22)) { _katman = Katman.Yok; _alanId = ""; }
+            if (Tus(new Rect(r.xMax - 134, r.y + 24, 104, 50), "KAPAT", false, true, 22)) { _katman = Katman.Yok; _alanId = ""; }
             return r;
         }
 
         void OnayKatmani()
         {
             var r = KatmanKutusu(900, 420, _onayBaslik);
-            Yaz(new Rect(r.x + 36, r.y + 110, r.width - 72, 170), _onayMetin, 30, Metin, TextAnchor.UpperLeft, _govde, true);
-            if (Tus(new Rect(r.x + 36, r.yMax - 110, 380, 76), "VAZGEÇ")) _katman = Katman.Yok;
-            if (Tus(new Rect(r.xMax - 416, r.yMax - 110, 380, 76), _onayTus, true)) { _katman = Katman.Yok; _onayEylem?.Invoke(); }
-        }
-
-        void AdresKatmani()
-        {
-            var r = KatmanKutusu(900, 400, "Robot adresi");
-            Yaz(new Rect(r.x + 36, r.y + 104, r.width - 72, 40), "Robotun ekranında ya da panelinde yazan IP adresi:", 26, Soluk, TextAnchor.UpperLeft, _govde);
-            Alan(new Rect(r.x + 36, r.y + 150, r.width - 72, 80), "adres", "örn. 192.168.1.42", false, TouchScreenKeyboardType.URL);
-            if (Tus(new Rect(r.xMax - 416, r.yMax - 110, 380, 76), "BAĞLAN", true, AlanDegeri("adres").Trim().Length > 6))
-            {
-                link?.UseRobot(AlanDegeri("adres").Trim());
-                _katman = Katman.Yok;
-                _alanId = "";
-            }
+            Yaz(new Rect(r.x + 36, r.y + 112, r.width - 72, 166), _onayMetin, 29, Metin, TextAnchor.UpperLeft, _govde, true);
+            if (Tus(new Rect(r.x + 36, r.yMax - 108, 380, 74), "VAZGEÇ")) _katman = Katman.Yok;
+            if (Tus(new Rect(r.xMax - 416, r.yMax - 108, 380, 74), _onayTus, true)) { _katman = Katman.Yok; _onayEylem?.Invoke(); }
         }
 
         string _secilenAg = "";
 
+        static readonly ARaki.Net.PanelStatus.Network[] DemoAglar =
+        {
+            new ARaki.Net.PanelStatus.Network { ssid = "Ev-WiFi", sinyal = 88, guvenlik = "WPA2", kayitli = true },
+            new ARaki.Net.PanelStatus.Network { ssid = "Misafir-5G", sinyal = 71, guvenlik = "WPA2", kayitli = false },
+            new ARaki.Net.PanelStatus.Network { ssid = "Atolye-WiFi", sinyal = 56, guvenlik = "WPA2", kayitli = false },
+            new ARaki.Net.PanelStatus.Network { ssid = "EDUROAM", sinyal = 48, guvenlik = "WPA2 802.1X", kayitli = true, kurumsal = true },
+        };
+
         void WifiKatmani()
         {
             var st = _panel.Status;
-            bool kurulumModu = st != null && st.mod == "kurulum";
-            var r = KatmanKutusu(1440, 940, kurulumModu ? "Robot Kurulum Ağı  ·  Wi-Fi Seç" : "Robotun Wi-Fi Ağı ve Güç");
-            float y = r.y + 102;
-            string modMetin = st == null
-                ? (_panel.Error != "" ? _panel.Error : "Robot paneli okunuyor…")
-                : kurulumModu
-                    ? $"Kurulum modu açık: <b>{st.kurulum_agi}</b>   ·   {st.ip}   ·   Aşağıdan oynamak istediğin Wi-Fi ağını seç."
-                    : st.mod == "baglaniyor"
-                        ? $"<b>{st.son_deneme}</b> ağına bağlanıyor…"
-                        : $"Bağlı ağ: <b>{(string.IsNullOrEmpty(st.ag) ? "yok" : st.ag)}</b>   ·   İnternet: {(st.internet == "var" ? "var" : st.internet == "portal" ? "giriş bekliyor" : "yok")}   ·   {st.ip}{(st.frekans > 0 ? (st.frekans > 4000 ? "   ·   5 GHz" : "   ·   2,4 GHz") : "")}";
-            Yaz(new Rect(r.x + 36, y, r.width - 72, 44), modMetin, 26, kurulumModu ? Kehribar : Metin, TextAnchor.MiddleLeft, _govde);
-            y += 46;
-            string altNot = !string.IsNullOrEmpty(st?.son_hata)
-                ? "Son hata: " + st.son_hata
-                : "Kayıtlı ağlar ve eduroam girişi asla silinmez. Yeni ağa geçince telefonu da aynı ağa bağla, uygulama robotu otomatik bulur.";
-            Yaz(new Rect(r.x + 36, y, r.width - 72, 38), altNot, 22, !string.IsNullOrEmpty(st?.son_hata) ? Bakir : Soluk, TextAnchor.MiddleLeft, _govde);
-            y += 46;
+            bool demo = _demoWifiKurulum && st == null;
+            bool kurulumModu = demo || (st != null && st.mod == "kurulum");
+            var r = KatmanKutusu(1400, 880, kurulumModu ? "Wi-Fi Kurulumu" : "Wi-Fi Ayarları");
+            float y = r.y + 104;
 
-            // Üst eylem şeridi: Tara, Telefon Wi-Fi, Bant, Kurulum Ağı, Yeniden Başlat
-            if (Tus(new Rect(r.x + 36, y, 220, 54), _panel.Scanning ? "TARANIYOR…" : "AĞLARI TARA", false, !_panel.Scanning && RobotBagli, 22))
+            // Kısa, sade açıklama (teknik terim yok)
+            string ozet = demo
+                ? "Robotun gördüğü Wi-Fi ağları aşağıda. İstediğin ağları kaydedip sonra bağlanabilirsin."
+                : st == null
+                    ? (_panel.Error != "" ? _panel.Error : "Yakındaki Wi-Fi ağları okunuyor…")
+                    : kurulumModu
+                        ? "Robotun gördüğü Wi-Fi ağlarını seç, şifresini girip kaydet. İstediğin kadar ağ ekleyebilirsin."
+                        : st.mod == "baglaniyor"
+                            ? $"Robot '{st.son_deneme}' ağına bağlanıyor…"
+                            : $"Bağlı Wi-Fi: <b>{(string.IsNullOrEmpty(st.ag) ? "Yok" : st.ag)}</b>";
+            Yaz(new Rect(r.x + 36, y, r.width - 320, 44), ozet, 26, kurulumModu ? Kehribar : Metin, TextAnchor.MiddleLeft, _govde);
+
+            if (!kurulumModu && Tus(new Rect(r.xMax - 256, y - 4, 220, 52), _panel.Scanning ? "TARANIYOR…" : "AĞLARI YENİLE", false, !_panel.Scanning && RobotBagli, 22))
                 StartCoroutine(_panel.Scan(link.Host));
-            if (Tus(new Rect(r.x + 268, y, 230, 54), "TELEFON WI-FI", false, true, 22))
-                WifiAyarlariniAc();
+            y += 58;
 
-            // Wi-Fi bandı (Otomatik / 2.4 / 5 GHz)
-            string[] bantKod = { "", "bg", "a" };
-            string[] bantAd = { "OTO", "2.4 GHz", "5 GHz" };
-            float bantX = r.x + 520;
-            for (int i = 0; i < 3; i++)
+            if (!string.IsNullOrEmpty(st?.son_hata))
             {
-                string bk = bantKod[i], ba = bantAd[i];
-                bool secBant = st != null && (st.bant ?? "") == bk;
-                if (Tus(new Rect(bantX + i * 116, y, 108, 54), ba, secBant, RobotBagli && !kurulumModu, 20))
-                {
-                    Onayla("Wi-Fi bandı değişsin mi?", $"Robot {ba} bandına geçer, bağlantı 15–30 sn kopup kendiliğinden gelir.", "DEĞİŞTİR", () =>
-                        StartCoroutine(_panel.Post(link.Host, "/api/bant", ARaki.Net.RobotPanelClient.Json("bant", bk), (ok, hata) =>
-                            _panelMesaj = ok ? $"Bant {ba} olarak ayarlanıyor, robot yeniden bağlanacak." : hata)));
-                }
+                Kutu(new Rect(r.x + 36, y, r.width - 72, 48), new Color(0.77f, 0.33f, 0.23f, 0.18f), 10f);
+                Yaz(new Rect(r.x + 52, y, r.width - 104, 48), st.son_hata, 23, Bakir, TextAnchor.MiddleLeft, _govde);
+                y += 58;
+            }
+            else if (_panelMesaj != "")
+            {
+                Kutu(new Rect(r.x + 36, y, r.width - 72, 48), new Color(0.95f, 0.71f, 0.27f, 0.14f), 10f);
+                Yaz(new Rect(r.x + 52, y, r.width - 104, 48), _panelMesaj, 23, Kehribar, TextAnchor.MiddleLeft, _govde);
+                y += 58;
             }
 
-            if (Tus(new Rect(r.xMax - 460, y, 210, 54), "KURULUM AĞI", false, RobotBagli && !kurulumModu, 20))
-                Onayla("Kurulum ağı açılsın mı?", "Robot mevcut ağdan çıkıp kendi Wi-Fi ağını (Robot-XXXX) açar.", "AÇ", KurulumModunaAl);
-            if (Tus(new Rect(r.xMax - 238, y, 202, 54), "YENİDEN BAŞLAT", false, RobotBagli, 19))
-                Onayla("Robot yeniden başlasın mı?", "Robot yeniden başlar (~1 dk), açılınca otomatik bağlanır.", "BAŞLAT", RobotuYenidenBaslat);
-
-            y += 68;
-            if (_panelMesaj != "")
-            {
-                Kutu(new Rect(r.x + 36, y, r.width - 72, 50), new Color(0.95f, 0.71f, 0.27f, 0.14f), 10f);
-                Yaz(new Rect(r.x + 52, y, r.width - 104, 50), _panelMesaj, 23, Kehribar, TextAnchor.MiddleLeft, _govde);
-                y += 60;
-            }
-
-            var aglar = st?.aglar;
-            float listeEn = 680f;
+            var aglar = demo ? DemoAglar : st?.aglar;
+            if (demo && _secilenAg == "") _secilenAg = "Ev-WiFi";
+            float listeEn = 640f;
             if (aglar != null && aglar.Length > 0)
             {
                 int n = Mathf.Min(aglar.Length, 9);
                 for (int i = 0; i < n; i++)
                 {
                     var a = aglar[i];
-                    var sr = new Rect(r.x + 36, y + i * 62, listeEn, 54);
+                    var sr = new Rect(r.x + 36, y + i * 66, listeEn, 58);
                     bool sec = _secilenAg == a.ssid;
-                    bool bagliAg = st.ag == a.ssid && !kurulumModu;
-                    Kutu(sr, sec ? CelikCizgi : CelikAcik, 12f);
-                    if (bagliAg) Kutu(new Rect(sr.x, sr.y + 8, 5, sr.height - 16), Yesil, 2f);
-                    else if (sec) Cerceve(sr, Kehribar, 12f, 2f);
-                    Yaz(new Rect(sr.x + 20, sr.y, 350, sr.height), a.ssid, 26, Metin, TextAnchor.MiddleLeft, _govde);
-                    string etiket = bagliAg ? "BAĞLI" : a.kurumsal ? (a.kayitli ? "KAYITLI · KURUMSAL" : "KURUMSAL") : a.kayitli ? "KAYITLI" :
-                        (string.IsNullOrEmpty(a.guvenlik) || a.guvenlik == "--" ? "AÇIK" : "ŞİFRELİ");
-                    Yaz(new Rect(sr.x + 350, sr.y, 210, sr.height), etiket, 17, bagliAg ? Yesil : a.kayitli ? Pirinc : Soluk, TextAnchor.MiddleRight, _mono);
-                    Yaz(new Rect(sr.xMax - 110, sr.y, 44, sr.height), $"%{a.sinyal}", 17, Soluk, TextAnchor.MiddleRight, _mono);
-                    SinyalCubugu(new Rect(sr.xMax - 58, sr.y + 14, 42, 26), a.sinyal / 100f);
+                    bool bagliAg = !demo && st != null && st.ag == a.ssid && !kurulumModu;
+                    bool kayitli = a.kayitli || _kaydedilenAglar.ContainsKey(a.ssid);
+                    Kutu(sr, sec ? CelikCizgi : CelikAcik, 14f);
+                    if (bagliAg) Kutu(new Rect(sr.x, sr.y + 10, 5, sr.height - 20), Yesil, 2.5f);
+                    else if (sec) Cerceve(sr, Kehribar, 14f, 2f);
+                    Yaz(new Rect(sr.x + 22, sr.y, 350, sr.height), a.ssid, 28, Metin, TextAnchor.MiddleLeft, _govde);
+                    string etiket = bagliAg ? "Bağlı" : kayitli ? "Kayıtlı" : (string.IsNullOrEmpty(a.guvenlik) || a.guvenlik == "--" ? "Açık" : "");
+                    if (etiket != "")
+                        Yaz(new Rect(sr.x + 360, sr.y, 195, sr.height), etiket, 20, bagliAg ? Yesil : kayitli ? Pirinc : Soluk, TextAnchor.MiddleRight, _mono);
+                    SinyalCubugu(new Rect(sr.xMax - 60, sr.y + 16, 42, 26), a.sinyal / 100f);
                     if (Tik(sr)) { _secilenAg = a.ssid; _alanlar["sifre"] = ""; _sifreGoster = false; }
                 }
             }
             else if (st != null)
             {
-                Yaz(new Rect(r.x + 36, y + 40, listeEn, 60), "Yakındaki ağ listesi boş. Yukarıdan AĞLARI TARA tuşuna bas.", 24, Soluk, TextAnchor.MiddleLeft, _govde);
+                Yaz(new Rect(r.x + 36, y + 40, listeEn, 64), "Yakında Wi-Fi ağı görünmüyor.", 26, Soluk, TextAnchor.MiddleLeft, _govde);
             }
 
-            // Seçili ağa bağlanma paneli
-            if (_secilenAg != "" && aglar != null)
+            // Sağ kart: seçili ağ için Kaydet (birden fazla ağ) ve Onaylı Bağlan
+            var sag = new Rect(r.x + 36 + listeEn + 32, y, r.width - listeEn - 104, 490);
+            Kutu(sag, CelikAcik, 18f);
+            Cerceve(sag, PirincSoluk, 18f, 1.5f);
+
+            var secili = aglar != null && _secilenAg != "" ? Array.Find(aglar, g => g.ssid == _secilenAg) : null;
+            if (secili != null)
             {
-                var a = Array.Find(aglar, g => g.ssid == _secilenAg);
-                if (a != null)
+                bool kayitli = secili.kayitli || _kaydedilenAglar.ContainsKey(secili.ssid);
+                bool acikAg = string.IsNullOrEmpty(secili.guvenlik) || secili.guvenlik == "--";
+                bool sifreGerek = !kayitli && !acikAg;
+                bool zatenBagli = !demo && !kurulumModu && st != null && st.ag == secili.ssid;
+
+                Yaz(new Rect(sag.x + 28, sag.y + 24, sag.width - 56, 48), secili.ssid, 38, Metin, TextAnchor.MiddleLeft, _baslik);
+                if (secili.kurumsal && !kayitli)
                 {
-                    var sag = new Rect(r.x + 36 + listeEn + 28, y, r.width - listeEn - 100, 440);
-                    Kutu(sag, CelikAcik, 16f);
-                    Cerceve(sag, PirincSoluk, 16f, 2f);
-                    Yaz(new Rect(sag.x + 24, sag.y + 18, sag.width - 48, 44), a.ssid, 34, Metin, TextAnchor.MiddleLeft, _baslik);
-                    bool sifreGerek = !a.kayitli && !string.IsNullOrEmpty(a.guvenlik) && a.guvenlik != "--";
-                    if (a.kurumsal && !a.kayitli)
+                    Yaz(new Rect(sag.x + 28, sag.y + 92, sag.width - 56, 150),
+                        "Bu ağ kullanıcı adı gerektiriyor. Ev veya telefon Wi-Fi ağı seçebilirsin.", 25, Soluk, TextAnchor.UpperLeft, _govde, true);
+                }
+                else
+                {
+                    if (sifreGerek)
                     {
-                        Yaz(new Rect(sag.x + 24, sag.y + 78, sag.width - 48, 160), "Bu kurumsal ağ henüz kayıtlı değil. Kayıtlı eduroam girişin korunur, yeni kurumsal ağ eklemek için robot paneli gerekir.", 24, Soluk, TextAnchor.UpperLeft, _govde, true);
+                        Yaz(new Rect(sag.x + 28, sag.y + 84, sag.width - 56, 36), "Wi-Fi şifresi", 22, Soluk, TextAnchor.MiddleLeft, _govde);
+                        Alan(new Rect(sag.x + 28, sag.y + 124, sag.width - 184, 72), "sifre", "Şifreyi yaz", !_sifreGoster);
+                        if (Tus(new Rect(sag.xMax - 144, sag.y + 124, 116, 72), _sifreGoster ? "GİZLE" : "GÖSTER", false, true, 20))
+                            _sifreGoster = !_sifreGoster;
+                        Yaz(new Rect(sag.x + 28, sag.y + 214, sag.width - 56, 74),
+                            "Önce Kaydet deyip başka ağlar da ekleyebilirsin. Hazır olunca Bağlan'a bas.", 23, Soluk, TextAnchor.UpperLeft, _govde, true);
                     }
                     else
                     {
-                        if (sifreGerek)
-                        {
-                            Alan(new Rect(sag.x + 24, sag.y + 82, sag.width - 178, 72), "sifre", "Wi-Fi şifresi", !_sifreGoster);
-                            if (Tus(new Rect(sag.xMax - 144, sag.y + 82, 120, 72), _sifreGoster ? "GİZLE" : "GÖSTER", false, true, 20))
-                                _sifreGoster = !_sifreGoster;
-                            Yaz(new Rect(sag.x + 24, sag.y + 166, sag.width - 48, 70), "Robot bu ağa geçince kurulum ağı kapanır. Telefonu da aynı ağa bağla.", 22, Soluk, TextAnchor.UpperLeft, _govde, true);
-                        }
-                        else
-                        {
-                            Yaz(new Rect(sag.x + 24, sag.y + 82, sag.width - 48, 110),
-                                a.kayitli ? "Robot bu ağı zaten tanıyor, şifre gerekmez. Bağlan deyince robot bu ağa geçer." : "Açık ağ, şifre gerekmez.",
-                                24, Soluk, TextAnchor.UpperLeft, _govde, true);
-                        }
-                        bool hazir = !sifreGerek || AlanDegeri("sifre").Length >= 8;
-                        bool zatenBagli = !kurulumModu && st.ag == a.ssid;
-                        if (Tus(new Rect(sag.x + 24, sag.yMax - 102, sag.width - 48, 78), zatenBagli ? "ZATEN BU AĞDA" : "BU AĞA BAĞLAN", true, hazir && !zatenBagli, 30))
-                        {
-                            string hedefSsid = a.ssid;
-                            string json = sifreGerek ? RobotPanelClientJson(hedefSsid, AlanDegeri("sifre")) : RobotPanelClientJson(hedefSsid, "");
-                            _panelMesaj = $"Robot '{hedefSsid}' ağına geçiyor…";
-                            _agGecisHedef = hedefSsid;
-                            StartCoroutine(_panel.Post(link.Host, "/api/baglan", json, (ok, hata) =>
-                            {
-                                if (ok)
-                                {
-                                    _panelMesaj = $"Robot '{hedefSsid}' ağına geçiyor. Şimdi TELEFON WI-FI'dan telefonunu da '{hedefSsid}' ağına bağla, ben otomatik bağlanacağım.";
-                                    _agGecisAraZaman = Time.unscaledTime + 6f;
-                                    _katman = Katman.Yok;
-                                    Toast($"Robot '{hedefSsid}' ağına geçiyor. Telefonu da aynı ağa bağla.");
-                                }
-                                else
-                                {
-                                    _panelMesaj = hata;
-                                    _agGecisHedef = "";
-                                }
-                            }));
-                            _alanId = "";
-                        }
+                        Yaz(new Rect(sag.x + 28, sag.y + 96, sag.width - 56, 110),
+                            kayitli
+                                ? "Bu Wi-Fi kayıtlı. Bağlan dediğinde robot bu ağa geçer ve bundan sonra kendiliğinden bağlanır."
+                                : "Şifresiz Wi-Fi ağı. Kaydedebilir ya da hemen bağlanabilirsin.",
+                            25, Soluk, TextAnchor.UpperLeft, _govde, true);
+                    }
+
+                    string girilenSifre = AlanDegeri("sifre");
+                    bool sifreTamam = !sifreGerek || girilenSifre.Length >= 8;
+
+                    // 1) Kaydet tuşu (kurulumdan çıkmadan birden fazla ağ kaydetmek için)
+                    if (!kayitli && Tus(new Rect(sag.x + 28, sag.yMax - 196, sag.width - 56, 70), "KAYDET", false, sifreTamam && !demo, 28))
+                    {
+                        AgKaydet(secili.ssid, sifreGerek ? girilenSifre : "");
+                        _alanlar["sifre"] = "";
+                        _alanId = "";
+                    }
+
+                    // 2) Bağlan tuşu -> her zaman onay penceresi açar!
+                    string baglanEtiket = zatenBagli ? "ZATEN BU AĞDA" : "BAĞLAN";
+                    bool baglanEtkin = (kayitli || sifreTamam) && !zatenBagli;
+                    if (Tus(new Rect(sag.x + 28, sag.yMax - 108, sag.width - 56, 80), baglanEtiket, true, baglanEtkin, 32) && !demo)
+                    {
+                        string hedef = secili.ssid;
+                        string sifre = sifreGerek ? girilenSifre : "";
+                        Onayla("Bu Wi-Fi'a bağlanmak istiyor musun?",
+                            $"Robot '{hedef}' ağına geçecek ve kendi kurulum ağını kapatacak.\nTelefonunu da '{hedef}' ağına bağladığında oyun kendiliğinden açılır.",
+                            "EVET, BAĞLAN", () => AgaBaglan(hedef, sifre));
                     }
                 }
             }
             else
             {
-                var sag = new Rect(r.x + 36 + listeEn + 28, y, r.width - listeEn - 100, 220);
-                Kutu(sag, new Color(1, 1, 1, 0.03f), 16f);
-                Yaz(new Rect(sag.x + 24, sag.y + 24, sag.width - 48, 170),
-                    "Soldan bağlanmak istediğin Wi-Fi ağını seç.\n\n• Kayıtlı ağlar şifresiz geçer.\n• Bağlanamazsa robot kendi ağına döner.",
-                    24, Soluk, TextAnchor.UpperLeft, _govde, true);
+                Yaz(new Rect(sag.x + 28, sag.y + 36, sag.width - 56, 220),
+                    "Soldan bir Wi-Fi ağı seç.\n\n• İstediğin kadar Wi-Fi kaydedebilirsin.\n• Bağlan deyince robot o ağa geçer ve bir daha kurulum ağı açmaz.",
+                    25, Soluk, TextAnchor.UpperLeft, _govde, true);
+            }
+
+            // Alt sade ek işlemler (kurulum modunda gereksiz kalabalık yapmaz)
+            if (!kurulumModu && !demo)
+            {
+                float altY = r.yMax - 82;
+                if (Tus(new Rect(r.x + 36, altY, 270, 56), "BAŞKA AĞA GEÇ", false, RobotBagli, 22))
+                    Onayla("Yeni Wi-Fi ağına geçilsin mi?", "Robot kendi kurulum ağını açar. Telefonu o ağa bağlayınca yeni Wi-Fi seçebilirsin.", "GEÇ", KurulumModunaAl);
+                if (Tus(new Rect(r.x + 324, altY, 270, 56), "ROBOTU YENİDEN BAŞLAT", false, RobotBagli, 21))
+                    Onayla("Robot yeniden başlasın mı?", "Robot yeniden başlar ve açılınca kendiliğinden bağlanır.", "BAŞLAT", RobotuYenidenBaslat);
             }
         }
 
@@ -650,60 +693,117 @@ namespace ARaki.Stillhouse
             }
         }
 
-        // ------------------------------------------------------------ ofis
-        static readonly (Sekme s, string ad)[] Sekmeler =
+        // ------------------------------------------------------------ gerçek 3B etkileşimli ofis (sol menü yok!)
+        static readonly (Sekme s, string ogeAd, string etiket, string baslik)[] OfisOgeleri =
         {
-            (Sekme.Isler, "İŞLER"), (Sekme.Posta, "POSTA"), (Sekme.Kitap, "SAHA KİTABI"), (Sekme.Raporlar, "RAPORLAR"),
-            (Sekme.Tedarik, "TEDARİK"), (Sekme.Robot, "ROBOT STANDI"), (Sekme.Belge, "ÇALIŞAN BELGESİ"),
+            (Sekme.Isler,    "Isler",    "Bilgisayar",      "STILLHOUSE TERMİNAL"),
+            (Sekme.Kitap,    "Kitap",    "Saha Kitabı",     "SAHA KİTABI"),
+            (Sekme.Tedarik,  "Tedarik",  "Tedarik",         "TEDARİK KATALOĞU"),
+            (Sekme.Posta,    "Posta",    "Posta",           "GELEN POSTALAR"),
+            (Sekme.Robot,    "Robot",    "Robot Standı",    "ROBOT STANDI"),
+            (Sekme.Raporlar, "Raporlar", "Raporlar",        "DOSYA DOLABI · RAPORLAR"),
+            (Sekme.Belge,    "Belge",    "Çalışan Belgesi", "ÇALIŞAN BELGESİ"),
         };
 
         void OfisEkrani()
         {
-            ArkaPlan(false);
             var v = Ilerleme.V;
-            float x0 = _solBosluk + 20f;
-            // üst şerit
-            Yaz(new Rect(x0 + 10, 26, 500, 60), "STILLHOUSE", 52, Metin, TextAnchor.MiddleLeft, _baslik);
-            Yaz(new Rect(x0 + 300, 34, 600, 50), "SAHA OFİSİ  ·  41 HOLLIS LANE", 22, Pirinc, TextAnchor.MiddleLeft, _mono);
-            float sx = W - _sagBosluk - 20f;
-            Yaz(new Rect(sx - 300, 22, 300, 40), $"{v.Para} $", 40, Kehribar, TextAnchor.MiddleRight, _mono);
-            Yaz(new Rect(sx - 300, 62, 300, 28), "BAKİYE", 18, Soluk, TextAnchor.MiddleRight, _mono);
-            Yaz(new Rect(sx - 620, 22, 280, 40), $"SEVİYE {Ilerleme.Seviye}", 34, Metin, TextAnchor.MiddleRight, _baslik);
-            var tb = new Rect(sx - 620, 68, 280, 10);
-            Kutu(tb, CelikAcik, 5f);
-            Kutu(new Rect(tb.x, tb.y, tb.width * Ilerleme.SeviyeIlerleme, tb.height), Pirinc, 5f);
+            // Üst ince geçişli şerit: en üst koyu okunaklı, aşağı doğru tamamen şeffaf
+            GUI.DrawTexture(new Rect(0, 0, W, 118), _gradyanUst, ScaleMode.StretchToFill, true, 0f, new Color(0.03f, 0.04f, 0.05f, 0.90f), 0f, 0f);
+            float x0 = _solBosluk + 28f;
+            float sx = W - _sagBosluk - 28f;
 
-            // sol sekmeler
-            float sy = 130f;
-            foreach (var (s, ad) in Sekmeler)
+            Yaz(new Rect(x0, 22, 420, 56), "STILLHOUSE INC.", 44, Metin, TextAnchor.MiddleLeft, _baslik);
+            // Minik robot durum hapı
+            var rHap = new Rect(x0 + 324, 30, 210, 40);
+            Kutu(rHap, new Color(0.05f, 0.07f, 0.08f, 0.70f), 20f);
+            Cerceve(rHap, new Color(1, 1, 1, 0.14f), 20f, 1.2f);
+            Color hn = _robotlu ? (RobotBagli ? Yesil : Bakir) : Pirinc;
+            Daire(new Vector2(rHap.x + 22, rHap.center.y), 6f, hn);
+            Yaz(new Rect(rHap.x + 36, rHap.y, rHap.width - 44, rHap.height), _robotlu ? (RobotBagli ? "Robot bağlı" : "Bağlantı yok") : "Kayıt modu", 20, Metin, TextAnchor.MiddleLeft, _govde);
+            if (Tik(rHap)) BaglantiyaDon();
+
+            // Sağ üst: Seviye + Bakiye
+            Yaz(new Rect(sx - 230, 18, 230, 44), $"{v.Para} $", 40, Kehribar, TextAnchor.MiddleRight, _mono);
+            Yaz(new Rect(sx - 500, 18, 240, 36), $"SEVİYE {Ilerleme.Seviye}", 30, Metin, TextAnchor.MiddleRight, _baslik);
+            var tb = new Rect(sx - 460, 60, 200, 7);
+            Kutu(tb, new Color(1, 1, 1, 0.14f), 3.5f);
+            Kutu(new Rect(tb.x, tb.y, tb.width * Ilerleme.SeviyeIlerleme, tb.height), Pirinc, 3.5f);
+
+            if (!_acikOge.HasValue)
             {
-                var r = new Rect(x0, sy, 300, 80);
-                bool sec = _sekme == s;
-                if (sec) { Kutu(r, CelikAcik, 14f); Kutu(new Rect(r.x, r.y + 16, 6, r.height - 32), Kehribar, 3f); }
-                Yaz(new Rect(r.x + 30, r.y, r.width - 40, r.height), ad, 30, sec ? Metin : Soluk, TextAnchor.MiddleLeft, _baslik);
-                if (s == Sekme.Posta)
+                // 3B ofisteki her eşyaya doğrudan dokunulabilir + üzerinde ince sade etiket hapı
+                int okunmamis = Epostalar.Okunmamis();
+                foreach (var (s, ogeAd, etiket, _) in OfisOgeleri)
                 {
-                    int ok = Epostalar.Okunmamis();
-                    if (ok > 0) { Daire(new Vector2(r.xMax - 40, r.center.y), 18f, Bakir); Yaz(new Rect(r.xMax - 58, r.y, 36, r.height), ok.ToString(), 22, Metin, TextAnchor.MiddleCenter, _mono); }
-                }
-                if (Tik(r) && _sekme != s) { _sekme = s; ses?.DefterAcildi(); }
-                sy += 86f;
-            }
-            // robot hapı
-            var hap = new Rect(x0, H - 130, 300, 92);
-            Kutu(hap, Celik, 16f);
-            Cerceve(hap, CelikCizgi, 16f, 2f);
-            Color hn = _robotlu ? (RobotBagli ? Yesil : Bakir) : Soluk;
-            Daire(new Vector2(hap.x + 30, hap.y + 34), 9f, hn);
-            Yaz(new Rect(hap.x + 52, hap.y + 12, 240, 44), _robotlu ? (RobotBagli ? "Robot bağlı" : "Robot koptu") : "Robotsuz oyun", 26, Metin, TextAnchor.MiddleLeft, _baslik);
-            Yaz(new Rect(hap.x + 52, hap.y + 50, 240, 30), "bağlantıyı değiştir", 20, Soluk, TextAnchor.MiddleLeft, _govde);
-            if (Tik(hap)) { _ekran = Ekran.Baglanti; SahneGizle(true); }
+                    if (_ofis == null || !_ofis.EkranKutusu(ogeAd, _s, out var kutu, out var ust)) continue;
+                    string yazi = s == Sekme.Isler ? $"{etiket}  ·  İş #{v.IsNo}" : etiket;
+                    float hapEn = Mathf.Clamp(yazi.Length * 13.5f + 44f, 146f, 290f);
+                    float px = Mathf.Clamp(ust.x - hapEn * 0.5f, _solBosluk + 12f, W - _sagBosluk - hapEn - 12f);
+                    float py = Mathf.Clamp(ust.y - 46f, 108f, H - 140f);
+                    var hap = new Rect(px, py, hapEn, 44f);
 
-            var icerik = new Rect(x0 + 330, 130, W - x0 - 330 - _sagBosluk - 20, H - 170);
-            Kutu(icerik, Celik, 24f);
-            Cerceve(icerik, CelikCizgi, 24f, 2f);
-            var ic = new Rect(icerik.x + 44, icerik.y + 36, icerik.width - 88, icerik.height - 72);
-            switch (_sekme)
+                    bool vurgu = s == Sekme.Isler;
+                    Kutu(hap, new Color(0.05f, 0.06f, 0.07f, 0.80f), 22f);
+                    Cerceve(hap, vurgu ? Kehribar : PirincSoluk, 22f, vurgu ? 2f : 1.5f);
+                    Yaz(hap, yazi, 22, vurgu ? Kehribar : Metin, TextAnchor.MiddleCenter, _govde);
+
+                    if (s == Sekme.Posta && okunmamis > 0)
+                    {
+                        var bm = new Vector2(hap.xMax - 4, hap.y + 4);
+                        Daire(bm, 15f, Bakir);
+                        Yaz(new Rect(bm.x - 15, bm.y - 15, 30, 30), okunmamis.ToString(), 18, Metin, TextAnchor.MiddleCenter, _mono);
+                    }
+                    if (Tik(hap) || Tik(kutu))
+                    {
+                        _ofisIpucuGizle = true;
+                        OfisOgesiAc(s);
+                        return;
+                    }
+                }
+
+                // Alt orta: ilk bakışta minik yönlendirme (robot standını kapatmaz)
+                if (!_ofisIpucuGizle)
+                {
+                    var ip = new Rect((W - 560f) * 0.5f, H - 76, 560, 44);
+                    Kutu(ip, new Color(0.04f, 0.05f, 0.06f, 0.70f), 22f);
+                    Yaz(ip, "Ofisteki eşyalara dokunarak inceleyebilirsin.", 22, Soluk, TextAnchor.MiddleCenter, _govde);
+                }
+
+                // Alt sağ: tek tıkla sıradaki göreve geç
+                if (Tus(new Rect(sx - 320, H - 106, 320, 74), "SIRADAKİ GÖREV  ›", true, true, 30))
+                {
+                    _ofisIpucuGizle = true;
+                    HazirligaGec();
+                }
+                return;
+            }
+
+            // Bir 3B eşya açıldı: arkada o eşyaya yakınlaşmış 3B kamera, önde tematik şık panel
+            var aktif = _acikOge.Value;
+            Kutu(new Rect(0, 0, W, H), new Color(0.02f, 0.03f, 0.04f, 0.56f));
+            string panelBaslik = "";
+            foreach (var o in OfisOgeleri) if (o.s == aktif) { panelBaslik = o.baslik; break; }
+
+            var k = new Rect(_solBosluk + 48, 108, W - _solBosluk - _sagBosluk - 96, H - 148);
+            bool crt = aktif == Sekme.Isler;
+            bool kitap = aktif == Sekme.Kitap;
+            Color zemin = crt ? new Color32(14, 21, 18, 245) : kitap ? new Color32(34, 27, 21, 245) : Celik;
+            Color kenar = crt ? new Color32(108, 168, 124, 150) : PirincSoluk;
+            Kutu(k, zemin, 24f);
+            Cerceve(k, kenar, 24f, 2f);
+
+            // Üst panel şeridi + Ofise Dön
+            if (Tus(new Rect(k.x + 28, k.y + 20, 210, 52), "←  OFİSE DÖN", false, true, 24))
+            {
+                OfisOgesiKapat();
+                return;
+            }
+            Yaz(new Rect(k.x + 258, k.y + 20, k.width - 300, 52), panelBaslik, 32, crt ? Yesil : Pirinc, TextAnchor.MiddleLeft, _mono);
+            Kutu(new Rect(k.x + 28, k.y + 84, k.width - 56, 1.5f), new Color(1, 1, 1, 0.10f));
+
+            var ic = new Rect(k.x + 40, k.y + 104, k.width - 80, k.height - 134);
+            switch (aktif)
             {
                 case Sekme.Isler: if (_hazirlik) HazirlikSekmesi(ic); else IslerSekmesi(ic); break;
                 case Sekme.Posta: PostaSekmesi(ic); break;
@@ -1032,17 +1132,21 @@ namespace ARaki.Stillhouse
                 Yaz(new Rect(k.x + 24, k.y + 224, k.width - 48, 100), OnSecenekleri[i].aciklama, 22, sec ? Metin : Soluk, TextAnchor.UpperLeft, _govde, true);
                 if (Tik(k)) { v.RobotOnu = i; Ilerleme.Kaydet(); _robotOnu?.ModAyarla(i); }
             }
-            // robot bağlantı bilgisi
-            var b = new Rect(r.x, r.y + 470, r.width, 200);
+            // robot durumu ve eylemler (teknik jargonsuz)
+            var b = new Rect(r.x, r.y + 462, r.width, 206);
             Kutu(b, CelikAcik, 18f);
-            Baslik(new Rect(b.x + 30, b.y + 24, 600, 30), "SAHA ROBOTU", 22);
-            string d = _robotlu ? (RobotBagli ? $"Bağlı  ·  {link.Host}  ·  gecikme {link.RoundTripMs:0} ms" : "Robotla bağlantı yok") : "Robotsuz oyun (kayıt)";
-            Yaz(new Rect(b.x + 30, b.y + 64, b.width - 60, 44), d, 30, Metin, TextAnchor.MiddleLeft, _govde);
-            if (Tus(new Rect(b.x + 30, b.yMax - 82, 260, 60), "ROBOT WI-FI", false, RobotBagli, 23)) { _katman = Katman.Wifi; WifiYenile(); }
-            if (Tus(new Rect(b.x + 308, b.yMax - 82, 310, 60), $"ODAYI SIFIRLA ({Mathf.Max(0, (_aruco?.HaritaSayisi ?? 1) - 1)} KULE)", false, true, 21))
-                Onayla("Oda ArUco haritası sıfırlansın mı?", "Kayıtlı kule konumları silinir. Yeni odada Kapı (ID 0) ve kuleler yeniden taranır.", "SIFIRLA", () => { _aruco?.HaritayiSifirla(); Toast("Oda ArUco haritası sıfırlandı."); });
-            if (Tus(new Rect(b.x + 636, b.yMax - 82, 260, 60), "ROBOTU KAPAT", false, RobotBagli, 23))
-                Onayla("Robot kapatılsın mı?", "Robot güvenli biçimde kapanır. Yeniden açmak için robotun güç tuşuna basman gerekir.", "KAPAT", RobotuKapat);
+            Baslik(new Rect(b.x + 30, b.y + 22, 600, 30), "ROBOT VE BAĞLANTI", 22);
+            string d = _robotlu
+                ? (RobotBagli ? (!string.IsNullOrEmpty(_panel.Status?.ag) ? $"Robot '{_panel.Status.ag}' ağına bağlı" : "Robot bağlı ve hazır") : "Robotla bağlantı kesildi")
+                : "Kayıtlı saha turuyla deneme modu";
+            Yaz(new Rect(b.x + 30, b.y + 62, b.width - 60, 44), d, 30, Metin, TextAnchor.MiddleLeft, _govde);
+            float bx = b.x + 30, by = b.yMax - 82;
+            if (Tus(new Rect(bx, by, 240, 60), "WI-FI AYARLARI", false, RobotBagli, 22)) { _katman = Katman.Wifi; WifiYenile(); }
+            if (Tus(new Rect(bx + 258, by, 250, 60), "ODAYI SIFIRLA", false, true, 22))
+                Onayla("Oda haritası sıfırlansın mı?", "Kayıtlı kule yerleri silinir. Yeni odada Kapı ve kuleler yeniden öğrenilir.", "SIFIRLA", () => { _aruco?.HaritayiSifirla(); Toast("Oda haritası sıfırlandı."); });
+            if (Tus(new Rect(bx + 526, by, 240, 60), "TANITIMI İZLE", false, true, 22)) TanitimiBaslat();
+            if (Tus(new Rect(bx + 784, by, 240, 60), "ROBOTU KAPAT", false, RobotBagli, 22))
+                Onayla("Robot kapatılsın mı?", "Robot güvenli biçimde kapanır. Yeniden açmak için güç tuşuna basman gerekir.", "KAPAT", RobotuKapat);
         }
 
         /// <summary>Robot önü seçeneklerinin küçük şematik çizimi.</summary>
@@ -1069,7 +1173,7 @@ namespace ARaki.Stillhouse
             var k = new Rect(r.x, r.y, Mathf.Min(980f, r.width), r.height);
             Kutu(k, Kagit, 10f);
             Kutu(new Rect(k.x, k.y, k.width, 90), new Color(0.15f, 0.17f, 0.19f), 10f);
-            Yaz(new Rect(k.x + 40, k.y, k.width - 80, 90), "STILLHOUSE  ·  ÇALIŞAN BELGESİ", 32, Kagit, TextAnchor.MiddleLeft, _baslik);
+            Yaz(new Rect(k.x + 40, k.y, k.width - 80, 90), "STILLHOUSE INC.  ·  ÇALIŞAN BELGESİ", 32, Kagit, TextAnchor.MiddleLeft, _baslik);
             int dogru = 0;
             foreach (var rp in v.Raporlar) if (rp.Dogru) dogru++;
             string[] satir =
@@ -1138,22 +1242,6 @@ namespace ARaki.Stillhouse
                 var tr = new Rect(x + 10, y + 74, 220, 8);
                 Kutu(tr, new Color(1, 1, 1, 0.15f), 4f);
                 Kutu(new Rect(tr.x, tr.y, tr.width * tur.TelsizSeviye, tr.height), Color.Lerp(Kehribar, Bakir, tur.TelsizSeviye), 4f);
-            }
-            // canlı ArUco durum rozeti (gerçek robot modunda)
-            if (_robotlu && _aruco != null)
-            {
-                float ay = y + 88f;
-                bool goren = _aruco.GorenBilinen > 0;
-                bool kilit = _aruco.KonumKilitli;
-                string arYazi = goren
-                    ? $"ARUCO: {_aruco.SonGorulenOzet}"
-                    : kilit
-                        ? $"ARUCO KİLİTLİ · {Mathf.Max(0, _aruco.HaritaSayisi - 1)} KULE"
-                        : "ARUCO: KAPI (ID 0) BEKLENİYOR";
-                var arRect = new Rect(x - 8, ay, 420, 34);
-                Kutu(arRect, new Color(0, 0, 0, 0.45f), 10f);
-                Daire(new Vector2(arRect.x + 18, arRect.center.y), 5f, goren ? Yesil : Kehribar);
-                Yaz(new Rect(arRect.x + 32, arRect.y, arRect.width - 40, arRect.height), arYazi, 18, goren ? Yesil : (kilit ? Soluk : Kehribar), TextAnchor.MiddleLeft, _mono);
             }
 
             // --- görev satırı
@@ -1615,7 +1703,7 @@ namespace ARaki.Stillhouse
         string RaporMetni(KayitliRapor r)
         {
             var sb = new StringBuilder();
-            sb.Append("STILLHOUSE  ·  SAHA RAPORU\n\n");
+            sb.Append("STILLHOUSE INC.  ·  SAHA RAPORU\n\n");
             sb.Append($"İş no      : #{r.IsNo}\nAdres      : {r.Adres}\nTarih      : {r.Tarih}\n\n");
             string tes = r.Teshis >= 0 ? StillhouseKatalog.Getir((YaratikId)r.Teshis).Ad : "—";
             string ger = StillhouseKatalog.Getir((YaratikId)r.GercekTur).Ad;
@@ -1635,7 +1723,7 @@ namespace ARaki.Stillhouse
 
         void RaporEkrani()
         {
-            ArkaPlan(false);
+            YumusakPerde(0.68f);
             var r = _gosterilenRapor;
             if (r == null) { OfiseGec(); return; }
             string metin = RaporMetni(r);
@@ -1663,7 +1751,7 @@ namespace ARaki.Stillhouse
                 Cerceve(d, dc, 12f, 6f);
                 Yaz(d, r.Dogru ? "DOĞRU" : "HATALI", 64, dc, TextAnchor.MiddleCenter, _baslik);
                 GUI.matrix = esk;
-                if (Tus(new Rect(k.xMax - 480, k.yMax - 110, 420, 80), "OFİSE DÖN", true)) { OfiseGec(); _sekme = Sekme.Isler; }
+                if (Tus(new Rect(k.xMax - 480, k.yMax - 110, 420, 80), "OFİSE DÖN", true)) OfiseGec();
             }
             else if (Tik(new Rect(0, 0, W, H))) _raporBaslangic -= 999f;
         }
@@ -1671,7 +1759,7 @@ namespace ARaki.Stillhouse
         // ------------------------------------------------------------ son
         void SonEkrani()
         {
-            ArkaPlan(true);
+            YumusakPerde(0.65f);
             var v = Ilerleme.V;
             var k = new Rect((W - 1300) * 0.5f, 80, 1300, H - 160);
             Kutu(k, Kagit, 10f);
@@ -1702,7 +1790,7 @@ namespace ARaki.Stillhouse
                 Yaz(b, i.ToString(), 36, sec ? Kagit : Murekkep, TextAnchor.MiddleCenter, _baslik);
                 if (Tik(b)) { v.SonsuzZorluk = i; Ilerleme.Kaydet(); }
             }
-            if (Tus(new Rect(k.xMax - 500, k.yMax - 130, 440, 90), "OFİSE DÖN", true)) { _ekran = Ekran.Ofis; _sekme = Sekme.Isler; }
+            if (Tus(new Rect(k.xMax - 500, k.yMax - 130, 440, 90), "OFİSE DÖN", true)) OfiseGec();
         }
     }
 }
