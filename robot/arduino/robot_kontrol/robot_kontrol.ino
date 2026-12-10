@@ -90,7 +90,7 @@ uint8_t bekleSol = 0, bekleSag = 0;  // yön değişiminde sıfırda kalan adım
 bool ledAcik = false;
 uint8_t selektorKalan = 0;        // kalan yak/söndür adımı
 bool dortlu = false, dortluYanik = false;
-bool motorSesi = false, geriBip = true;
+bool motorSesi = false, geriBip = false;
 unsigned long sonSatir = 0;      // herhangi bir komutun (nabız dahil) geldiği son an
 unsigned long sonHareket = 0;    // sıfırdan farklı motor komutunun geldiği son an
 bool otoDortlu = false;          // dörtlüyü bağlantı kopunca biz yaktık

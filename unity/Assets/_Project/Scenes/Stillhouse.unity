@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &91965479
+--- !u!1 &126602214
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,9 +127,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 91965482}
-  - component: {fileID: 91965481}
-  - component: {fileID: 91965480}
+  - component: {fileID: 126602217}
+  - component: {fileID: 126602216}
+  - component: {fileID: 126602215}
   m_Layer: 0
   m_Name: KameraGoruntusu
   m_TagString: Untagged
@@ -137,13 +137,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!23 &91965480
+--- !u!23 &126602215
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 91965479}
+  m_GameObject: {fileID: 126602214}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -186,21 +186,21 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &91965481
+--- !u!33 &126602216
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 91965479}
+  m_GameObject: {fileID: 126602214}
   m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
---- !u!4 &91965482
+--- !u!4 &126602217
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 91965479}
+  m_GameObject: {fileID: 126602214}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -209,7 +209,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &536178370
+--- !u!1 &207119739
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -217,211 +217,11 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 536178372}
-  - component: {fileID: 536178371}
-  m_Layer: 0
-  m_Name: DerinlikSistemi
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &536178371
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 536178370}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9fa2ecefae73eaa4f8d3c8f1d770db2e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ARaki.Runtime::ARaki.AR.DerinlikGorunurlukSistemi
-  kameraTransform: {fileID: 840156579}
-  kameraYukseklikM: 0.1721
-  kameraEgimDerece: 4
-  yatayFovDerece: 95
-  gizlenmeEsigi: 0.6
-  gorunmeEsigi: 0.3
-  kararTutmaKaresi: 3
-  erimeSuresiSn: 0.4
-  esyaGirisBandiM: 0.2
-  menzilSolmaBaslangicM: 1.6
-  menzilYokOlmaM: 2
-  fenerAcik: 1
-  fenerZamanYumusatma: 0.25
-  sisBaslangicM: 1.45
-  sisBitisM: 2.55
-  frenMinMesafeM: 0.28
-  frenMaxMesafeM: 0.58
-  frenYariEnM: 0.16
-  frenOnayKaresi: 2
---- !u!4 &536178372
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 536178370}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &840156578
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 840156579}
-  - component: {fileID: 840156580}
-  - component: {fileID: 840156582}
-  - component: {fileID: 840156581}
-  m_Layer: 0
-  m_Name: AnaKamera
-  m_TagString: MainCamera
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &840156579
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 840156578}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!20 &840156580
-Camera:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 840156578}
-  m_Enabled: 1
-  serializedVersion: 2
-  m_ClearFlags: 2
-  m_BackGroundColor: {r: 0, g: 0, b: 0, a: 1}
-  m_projectionMatrixMode: 1
-  m_GateFitMode: 2
-  m_FOVAxisMode: 0
-  m_Iso: 200
-  m_ShutterSpeed: 0.005
-  m_Aperture: 16
-  m_FocusDistance: 10
-  m_FocalLength: 50
-  m_BladeCount: 5
-  m_Curvature: {x: 2, y: 11}
-  m_BarrelClipping: 0.25
-  m_Anamorphism: 0
-  m_SensorSize: {x: 36, y: 24}
-  m_LensShift: {x: 0, y: 0}
-  m_NormalizedViewPortRect:
-    serializedVersion: 2
-    x: 0
-    y: 0
-    width: 1
-    height: 1
-  near clip plane: 0.02
-  far clip plane: 20
-  field of view: 60
-  orthographic: 0
-  orthographic size: 5
-  m_Depth: 0
-  m_CullingMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_RenderingPath: -1
-  m_TargetTexture: {fileID: 0}
-  m_TargetDisplay: 0
-  m_TargetEye: 3
-  m_HDR: 1
-  m_AllowMSAA: 1
-  m_AllowDynamicResolution: 0
-  m_ForceIntoRT: 0
-  m_OcclusionCulling: 1
-  m_StereoConvergence: 10
-  m_StereoSeparation: 0.022
---- !u!114 &840156581
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 840156578}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
-  m_RenderShadows: 0
-  m_RequiresDepthTextureOption: 2
-  m_RequiresOpaqueTextureOption: 2
-  m_CameraType: 0
-  m_Cameras: []
-  m_RendererIndex: -1
-  m_VolumeLayerMask:
-    serializedVersion: 2
-    m_Bits: 1
-  m_VolumeTrigger: {fileID: 0}
-  m_VolumeFrameworkUpdateModeOption: 2
-  m_RenderPostProcessing: 0
-  m_Antialiasing: 0
-  m_AntialiasingQuality: 2
-  m_StopNaN: 0
-  m_Dithering: 0
-  m_ClearDepth: 1
-  m_AllowXRRendering: 1
-  m_AllowHDROutput: 1
-  m_UseScreenCoordOverride: 0
-  m_ScreenSizeOverride: {x: 0, y: 0, z: 0, w: 0}
-  m_ScreenCoordScaleBias: {x: 0, y: 0, z: 0, w: 0}
-  m_RequiresDepthTexture: 0
-  m_RequiresColorTexture: 0
-  m_TaaSettings:
-    m_Quality: 3
-    m_FrameInfluence: 0.1
-    m_JitterScale: 1
-    m_MipBias: 0
-    m_VarianceClampScale: 0.9
-    m_ContrastAdaptiveSharpening: 0
-  m_Version: 2
---- !u!81 &840156582
-AudioListener:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 840156578}
-  m_Enabled: 1
---- !u!1 &1304718768
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1304718773}
-  - component: {fileID: 1304718772}
-  - component: {fileID: 1304718771}
-  - component: {fileID: 1304718770}
-  - component: {fileID: 1304718769}
+  - component: {fileID: 207119744}
+  - component: {fileID: 207119743}
+  - component: {fileID: 207119742}
+  - component: {fileID: 207119741}
+  - component: {fileID: 207119740}
   m_Layer: 0
   m_Name: Stillhouse
   m_TagString: Untagged
@@ -429,13 +229,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1304718769
+--- !u!114 &207119740
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1304718768}
+  m_GameObject: {fileID: 207119739}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 74a95ca7c9029d140b0a202101e3d3c7, type: 3}
@@ -521,25 +321,25 @@ MonoBehaviour:
     kutu: {fileID: 4800000, guid: ea5c5406834d1a2459bd306156e2537d, type: 3}
     lit: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
     sahaKitabi: {fileID: 4900000, guid: a61e5d5cfea7c2c48a5dc0e9ce5cf054, type: 3}
-  kamera: {fileID: 840156580}
-  arkaPlan: {fileID: 91965480}
-  derinlik: {fileID: 536178371}
-  oynatici: {fileID: 1907504300}
-  uyum: {fileID: 1907504299}
-  midas: {fileID: 1907504298}
-  link: {fileID: 1897750828}
-  video: {fileID: 1897750827}
-  kure: {fileID: 1934131945}
-  cekirdek: {fileID: 1304718772}
-  ses: {fileID: 1304718771}
-  tur: {fileID: 1304718770}
---- !u!114 &1304718770
+  kamera: {fileID: 1340502097}
+  arkaPlan: {fileID: 126602215}
+  derinlik: {fileID: 917034434}
+  oynatici: {fileID: 2031359016}
+  uyum: {fileID: 2031359015}
+  midas: {fileID: 2031359014}
+  link: {fileID: 465918698}
+  video: {fileID: 465918697}
+  kure: {fileID: 1968684631}
+  cekirdek: {fileID: 207119743}
+  ses: {fileID: 207119742}
+  tur: {fileID: 207119741}
+--- !u!114 &207119741
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1304718768}
+  m_GameObject: {fileID: 207119739}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7df42f07fa3d2fd48a501a3f1a122aab, type: 3}
@@ -562,19 +362,19 @@ MonoBehaviour:
     Yakalama: 0
     Alet: 0
     Kalan: 0
---- !u!114 &1304718771
+--- !u!114 &207119742
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1304718768}
+  m_GameObject: {fileID: 207119739}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0f1d60941955cca478f5d318c8d94ce1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ARaki.Runtime::ARaki.Stillhouse.StillhouseSesKontrol
-  yonetici: {fileID: 1304718772}
+  yonetici: {fileID: 207119743}
   efektKaynak: {fileID: 0}
   ortamKaynak: {fileID: 0}
   tilsimKaynak: {fileID: 0}
@@ -636,13 +436,13 @@ MonoBehaviour:
   maksMotorSes: 0.36
   maksTilsimSes: 0.72
   maksParazitSes: 0.5
---- !u!114 &1304718772
+--- !u!114 &207119743
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1304718768}
+  m_GameObject: {fileID: 207119739}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fb0adfafa1442d4c8d5cc392a887d83, type: 3}
@@ -653,13 +453,13 @@ MonoBehaviour:
   rastgeleYaratik: 1
   sabitYaratik: 0
   bolgeYaricapi: 1.8
---- !u!4 &1304718773
+--- !u!4 &207119744
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1304718768}
+  m_GameObject: {fileID: 207119739}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -668,7 +468,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1897750826
+--- !u!1 &465918696
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -676,12 +476,12 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1897750832}
-  - component: {fileID: 1897750831}
-  - component: {fileID: 1897750829}
-  - component: {fileID: 1897750828}
-  - component: {fileID: 1897750827}
-  - component: {fileID: 1897750830}
+  - component: {fileID: 465918702}
+  - component: {fileID: 465918701}
+  - component: {fileID: 465918699}
+  - component: {fileID: 465918698}
+  - component: {fileID: 465918697}
+  - component: {fileID: 465918700}
   m_Layer: 0
   m_Name: Robot
   m_TagString: Untagged
@@ -689,73 +489,73 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1897750827
+--- !u!114 &465918697
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1897750826}
+  m_GameObject: {fileID: 465918696}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ec771dd93bfba3544858362766026826, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ARaki.Runtime::ARaki.Video.RobotVideo
-  robot: {fileID: 1897750828}
-  target: {fileID: 1934131945}
+  robot: {fileID: 465918698}
+  target: {fileID: 1968684631}
   fps: 15
   yuvShader: {fileID: 4800000, guid: 027cb7707f73b4649a15c4be51e4c8e7, type: 3}
---- !u!114 &1897750828
+--- !u!114 &465918698
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1897750826}
+  m_GameObject: {fileID: 465918696}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c9b8f533ea337e84f9fcc3ab5a85c1bd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ARaki.Runtime::ARaki.Robot.RealRobotLink
-  buzzer: {fileID: 1897750829}
+  buzzer: {fileID: 465918699}
   weakAfterMs: 900
---- !u!114 &1897750829
+--- !u!114 &465918699
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1897750826}
+  m_GameObject: {fileID: 465918696}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 10115dc0e0336ef4ea9edc6ef9e03fb6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ARaki.Runtime::ARaki.Robot.BuzzerSynth
   volume: 0.08
---- !u!114 &1897750830
+--- !u!114 &465918700
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1897750826}
+  m_GameObject: {fileID: 465918696}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a9f2ac0d8400bd0408b99dd4e023253a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ARaki.Runtime::ARaki.Video.RobotCameraMount
-  robot: {fileID: 1897750828}
-  sphere: {fileID: 1934131945}
+  robot: {fileID: 465918698}
+  sphere: {fileID: 1968684631}
   yaw: 0
   pitch: 0
   roll: 90
---- !u!82 &1897750831
+--- !u!82 &465918701
 AudioSource:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1897750826}
+  m_GameObject: {fileID: 465918696}
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
@@ -846,13 +646,13 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
---- !u!4 &1897750832
+--- !u!4 &465918702
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1897750826}
+  m_GameObject: {fileID: 465918696}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -861,7 +661,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1907504297
+--- !u!1 &917034433
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -869,78 +669,53 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1907504301}
-  - component: {fileID: 1907504300}
-  - component: {fileID: 1907504299}
-  - component: {fileID: 1907504298}
+  - component: {fileID: 917034435}
+  - component: {fileID: 917034434}
   m_Layer: 0
-  m_Name: KayitOynatici
+  m_Name: DerinlikSistemi
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1907504298
+--- !u!114 &917034434
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1907504297}
+  m_GameObject: {fileID: 917034433}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6ccf9699e4f409e47973830882624e15, type: 3}
+  m_Script: {fileID: 11500000, guid: 9fa2ecefae73eaa4f8d3c8f1d770db2e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: ARaki.Runtime::ARaki.AR.MidasDerinlik
-  model: {fileID: 5022602860645237092, guid: 59e0f888d79e40c4fb1233e06376166e, type: 3}
-  arkaUc: 256
-  yatayFovDerece: 95
-  egimAsagiDerece: 4
+  m_EditorClassIdentifier: ARaki.Runtime::ARaki.AR.DerinlikGorunurlukSistemi
+  kameraTransform: {fileID: 1340502096}
   kameraYukseklikM: 0.1721
-  tfliteAdi: midas_v21_small_256.tflite
---- !u!114 &1907504299
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1907504297}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ec51c3ac3799ca74eb7b11c451334fb4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ARaki.Runtime::ARaki.AR.KameraUyumu
-  yumusatma: 0.12
-  guc: 1
---- !u!114 &1907504300
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1907504297}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: aa708ce83b4d1c347991bb5ddf2cdeec, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ARaki.Runtime::ARaki.AR.KayitOynatici
-  kayitKlasoru: ../veri_setleri/unity/oda_15fps
-  kamera: {fileID: 840156580}
-  arkaPlan: {fileID: 91965480}
-  derinlikSistemi: {fileID: 536178371}
-  canliDerinlik: {fileID: 1907504298}
-  kameraUyumu: {fileID: 1907504299}
-  canliKullan: 1
-  dongu: 1
-  oynuyor: 1
-  hiz: 1
---- !u!4 &1907504301
+  kameraEgimDerece: 4
+  yatayFovDerece: 95
+  gizlenmeEsigi: 0.6
+  gorunmeEsigi: 0.3
+  kararTutmaKaresi: 3
+  erimeSuresiSn: 0.4
+  esyaGirisBandiM: 0.2
+  menzilSolmaBaslangicM: 1.6
+  menzilYokOlmaM: 2
+  fenerAcik: 1
+  fenerZamanYumusatma: 0.25
+  sisBaslangicM: 1.45
+  sisBitisM: 2.55
+  frenMinMesafeM: 0.28
+  frenMaxMesafeM: 0.58
+  frenYariEnM: 0.16
+  frenOnayKaresi: 2
+--- !u!4 &917034435
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1907504297}
+  m_GameObject: {fileID: 917034433}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -949,7 +724,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1934131944
+--- !u!1 &1340502095
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -957,9 +732,146 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1934131947}
-  - component: {fileID: 1934131946}
-  - component: {fileID: 1934131945}
+  - component: {fileID: 1340502096}
+  - component: {fileID: 1340502097}
+  - component: {fileID: 1340502099}
+  - component: {fileID: 1340502098}
+  m_Layer: 0
+  m_Name: AnaKamera
+  m_TagString: MainCamera
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1340502096
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1340502095}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!20 &1340502097
+Camera:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1340502095}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_ClearFlags: 2
+  m_BackGroundColor: {r: 0, g: 0, b: 0, a: 1}
+  m_projectionMatrixMode: 1
+  m_GateFitMode: 2
+  m_FOVAxisMode: 0
+  m_Iso: 200
+  m_ShutterSpeed: 0.005
+  m_Aperture: 16
+  m_FocusDistance: 10
+  m_FocalLength: 50
+  m_BladeCount: 5
+  m_Curvature: {x: 2, y: 11}
+  m_BarrelClipping: 0.25
+  m_Anamorphism: 0
+  m_SensorSize: {x: 36, y: 24}
+  m_LensShift: {x: 0, y: 0}
+  m_NormalizedViewPortRect:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 1
+    height: 1
+  near clip plane: 0.02
+  far clip plane: 20
+  field of view: 60
+  orthographic: 0
+  orthographic size: 5
+  m_Depth: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingPath: -1
+  m_TargetTexture: {fileID: 0}
+  m_TargetDisplay: 0
+  m_TargetEye: 3
+  m_HDR: 1
+  m_AllowMSAA: 1
+  m_AllowDynamicResolution: 0
+  m_ForceIntoRT: 0
+  m_OcclusionCulling: 1
+  m_StereoConvergence: 10
+  m_StereoSeparation: 0.022
+--- !u!114 &1340502098
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1340502095}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
+  m_RenderShadows: 0
+  m_RequiresDepthTextureOption: 2
+  m_RequiresOpaqueTextureOption: 2
+  m_CameraType: 0
+  m_Cameras: []
+  m_RendererIndex: -1
+  m_VolumeLayerMask:
+    serializedVersion: 2
+    m_Bits: 1
+  m_VolumeTrigger: {fileID: 0}
+  m_VolumeFrameworkUpdateModeOption: 2
+  m_RenderPostProcessing: 0
+  m_Antialiasing: 0
+  m_AntialiasingQuality: 2
+  m_StopNaN: 0
+  m_Dithering: 0
+  m_ClearDepth: 1
+  m_AllowXRRendering: 1
+  m_AllowHDROutput: 1
+  m_UseScreenCoordOverride: 0
+  m_ScreenSizeOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_ScreenCoordScaleBias: {x: 0, y: 0, z: 0, w: 0}
+  m_RequiresDepthTexture: 0
+  m_RequiresColorTexture: 0
+  m_TaaSettings:
+    m_Quality: 3
+    m_FrameInfluence: 0.1
+    m_JitterScale: 1
+    m_MipBias: 0
+    m_VarianceClampScale: 0.9
+    m_ContrastAdaptiveSharpening: 0
+  m_Version: 2
+--- !u!81 &1340502099
+AudioListener:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1340502095}
+  m_Enabled: 1
+--- !u!1 &1968684630
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1968684633}
+  - component: {fileID: 1968684632}
+  - component: {fileID: 1968684631}
   m_Layer: 0
   m_Name: Panorama
   m_TagString: Untagged
@@ -967,13 +879,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!23 &1934131945
+--- !u!23 &1968684631
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1934131944}
+  m_GameObject: {fileID: 1968684630}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -1016,21 +928,109 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &1934131946
+--- !u!33 &1968684632
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1934131944}
+  m_GameObject: {fileID: 1968684630}
   m_Mesh: {fileID: 0}
---- !u!4 &1934131947
+--- !u!4 &1968684633
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1934131944}
+  m_GameObject: {fileID: 1968684630}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2031359013
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2031359017}
+  - component: {fileID: 2031359016}
+  - component: {fileID: 2031359015}
+  - component: {fileID: 2031359014}
+  m_Layer: 0
+  m_Name: KayitOynatici
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2031359014
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2031359013}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ccf9699e4f409e47973830882624e15, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ARaki.Runtime::ARaki.AR.MidasDerinlik
+  model: {fileID: 5022602860645237092, guid: 59e0f888d79e40c4fb1233e06376166e, type: 3}
+  arkaUc: 256
+  yatayFovDerece: 95
+  egimAsagiDerece: 4
+  kameraYukseklikM: 0.1721
+  tfliteAdi: midas_v21_small_256.tflite
+--- !u!114 &2031359015
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2031359013}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec51c3ac3799ca74eb7b11c451334fb4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ARaki.Runtime::ARaki.AR.KameraUyumu
+  yumusatma: 0.12
+  guc: 1
+--- !u!114 &2031359016
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2031359013}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa708ce83b4d1c347991bb5ddf2cdeec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ARaki.Runtime::ARaki.AR.KayitOynatici
+  kayitKlasoru: ../veri_setleri/unity/oda_15fps
+  kamera: {fileID: 1340502097}
+  arkaPlan: {fileID: 126602215}
+  derinlikSistemi: {fileID: 917034434}
+  canliDerinlik: {fileID: 2031359014}
+  kameraUyumu: {fileID: 2031359015}
+  canliKullan: 1
+  dongu: 1
+  oynuyor: 1
+  hiz: 1
+--- !u!4 &2031359017
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2031359013}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -1043,10 +1043,10 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 840156579}
-  - {fileID: 91965482}
-  - {fileID: 536178372}
-  - {fileID: 1907504301}
-  - {fileID: 1934131947}
-  - {fileID: 1897750832}
-  - {fileID: 1304718773}
+  - {fileID: 1340502096}
+  - {fileID: 126602217}
+  - {fileID: 917034435}
+  - {fileID: 2031359017}
+  - {fileID: 1968684633}
+  - {fileID: 465918702}
+  - {fileID: 207119744}

@@ -1,0 +1,268 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using ARaki.Net;
+using UnityEngine;
+
+namespace ARaki.Stillhouse
+{
+    /// <summary>
+    /// Gerçek 360° ArUco konumlayıcı ve otomatik oda kule haritası (motor tahmini / dead-reckoning YOK).
+    /// Jetson'un surus_koprusu.py'den UDP durum paketiyle gelen 18x18 cm DICT_4X4_50 ArUco gözlemlerini kullanır:
+    ///   - ID 0 (Kapı) her zaman dünya başlangıcıdır: (0, 0), normal açısı 0 (+Z odaya bakar).
+    ///   - ID 1..7 (Sinyal Kuleleri) Kapı veya bilinen bir kuleyle birlikte görülünce haritaya otomatik eklenir
+    ///     ve stillhouse_oda.json'a kaydedilir.
+    ///   - Birden fazla işaret görününce mesafe ağırlıklı poz birleşimi yapılır.
+    ///   - ArUco görünmediğinde konum uydurulmaz, son geçerli ArUco pozunda kilitli kalır.
+    /// </summary>
+    public sealed class ArucoKonumlayici
+    {
+        [Serializable]
+        public sealed class IsaretKaydi
+        {
+            public int id;
+            public float x, z, aci;   // metre, radyan (işaretten odaya bakan normal açısı)
+            public int gozlem;
+        }
+
+        [Serializable]
+        sealed class OdaHaritasi
+        {
+            public List<IsaretKaydi> isaretler = new List<IsaretKaydi>();
+        }
+
+        const string DosyaAdi = "stillhouse_oda.json";
+        const int EnBuyukKuleId = 7;   // Yalnız bastırılan geçerli ID 0 (Kapı) ve ID 1..7 (Kuleler)
+
+        readonly Dictionary<int, IsaretKaydi> _harita = new Dictionary<int, IsaretKaydi>();
+        readonly Dictionary<int, int> _adaySayac = new Dictionary<int, int>();
+        Vector2 _hedefKonum;
+        float _hedefYawRad;
+        Vector2 _konum;
+        float _yawRad;
+        Vector2 _oncekiKonum;
+        float _oncekiZaman = -1f;
+        int _sonArucoKare = -1;
+        bool _ilkKilit;
+
+        public Vector2 Konum => _konum;
+        public float YawDerece => _yawRad * Mathf.Rad2Deg;
+        public float Hiz { get; private set; }
+        /// <summary>En az bir kez gerçek ArUco'dan konum kilitlendi mi?</summary>
+        public bool KonumKilitli { get; private set; }
+        /// <summary>Bu anki taze ArUco gözlemlerinde görülen bilinen işaret sayısı.</summary>
+        public int GorenBilinen { get; private set; }
+        /// <summary>Bu anki taze ArUco gözlemlerinde görülen toplam işaret sayısı.</summary>
+        public int GorenToplam { get; private set; }
+        public int HaritaSayisi => _harita.Count;
+        public float SonGozlemYasi => KonumKilitli ? Time.unscaledTime - _sonKilitZaman : 999f;
+        public string SonGorulenOzet { get; private set; } = "";
+        float _sonKilitZaman = -999f;
+
+        /// <summary>Haritaya yeni bir kule (ID 1..7) eklendiğinde veya konumu inceldiğinde tetiklenir.</summary>
+        public event Action<IsaretKaydi> HaritaDegisti;
+
+        static string Yol => Path.Combine(Application.persistentDataPath, DosyaAdi);
+
+        public ArucoKonumlayici()
+        {
+            Yukle();
+        }
+
+        public IReadOnlyCollection<IsaretKaydi> Isaretler => _harita.Values;
+
+        public void Yukle()
+        {
+            _harita.Clear();
+            // ID 0 (Kapı) her zaman başlangıç referansıdır
+            _harita[0] = new IsaretKaydi { id = 0, x = 0f, z = 0f, aci = 0f, gozlem = 100 };
+            try
+            {
+                if (File.Exists(Yol))
+                {
+                    var veri = JsonUtility.FromJson<OdaHaritasi>(File.ReadAllText(Yol));
+                    if (veri?.isaretler != null)
+                        foreach (var k in veri.isaretler)
+                            if (k != null && k.id > 0 && k.id <= EnBuyukKuleId) _harita[k.id] = k;
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("[ArucoKonum] harita okunamadı: " + e.Message); }
+        }
+
+        public void Kaydet()
+        {
+            try
+            {
+                var veri = new OdaHaritasi();
+                foreach (var k in _harita.Values) veri.isaretler.Add(k);
+                File.WriteAllText(Yol, JsonUtility.ToJson(veri, true));
+            }
+            catch (Exception e) { Debug.LogWarning("[ArucoKonum] harita yazılamadı: " + e.Message); }
+        }
+
+        public void HaritayiSifirla()
+        {
+            _harita.Clear();
+            _harita[0] = new IsaretKaydi { id = 0, x = 0f, z = 0f, aci = 0f, gozlem = 100 };
+            KonumKilitli = false;
+            _ilkKilit = false;
+            _sonArucoKare = -1;
+            GorenBilinen = GorenToplam = 0;
+            SonGorulenOzet = "";
+            try { if (File.Exists(Yol)) File.Delete(Yol); } catch (Exception) { }
+        }
+
+        public void Guncelle(RobotStatus st, float dt)
+        {
+            var alg = st?.algilama;
+            var liste = alg?.aruco;
+            bool taze = alg != null && liste != null && liste.Length > 0 && alg.aruco_yas_ms >= 0 && alg.aruco_yas_ms <= 1500;
+            if (!taze)
+            {
+                GorenBilinen = 0;
+                GorenToplam = 0;
+                Hiz = Mathf.Lerp(Hiz, 0f, 1f - Mathf.Exp(-6f * dt));
+                return;
+            }
+
+            GorenToplam = liste.Length;
+            bool yeniKare = alg.aruco_kare != _sonArucoKare;
+            if (yeniKare)
+            {
+                _sonArucoKare = alg.aruco_kare;
+                GozlemleriIsle(liste, st);
+            }
+
+            if (!KonumKilitli) return;
+
+            // Dururken küçük ArUco gürültüsünü kilitle (0 titreşim), hareketliyken akıcı takip et
+            bool duruyor = st?.motor == null || (st.motor.sol == 0 && st.motor.sag == 0);
+            float konumFark = Vector2.Distance(_konum, _hedefKonum);
+            float aciFark = Mathf.Abs(Mathf.DeltaAngle(_yawRad * Mathf.Rad2Deg, _hedefYawRad * Mathf.Rad2Deg));
+            if (!_ilkKilit)
+            {
+                _konum = _hedefKonum;
+                _yawRad = _hedefYawRad;
+                _oncekiKonum = _konum;
+                _oncekiZaman = Time.unscaledTime;
+                _ilkKilit = true;
+            }
+            else if (!(duruyor && konumFark < 0.03f && aciFark < 1.8f))
+            {
+                float k = 1f - Mathf.Exp(-14f * dt);
+                _konum = Vector2.Lerp(_konum, _hedefKonum, k);
+                float yeniDerece = Mathf.LerpAngle(_yawRad * Mathf.Rad2Deg, _hedefYawRad * Mathf.Rad2Deg, k);
+                _yawRad = yeniDerece * Mathf.Deg2Rad;
+            }
+        }
+
+        void GozlemleriIsle(RobotStatus.ArucoGozlem[] liste, RobotStatus st)
+        {
+            // 1) Bilinen işaretlerden robot pozunu mesafe-ağırlıklı hesapla
+            float sumW = 0f, sumX = 0f, sumZ = 0f, sumSin = 0f, sumCos = 0f;
+            int bilinen = 0;
+            string ozet = "";
+
+            // Kesin (belirsiz olmayan) bilinen işaret var mı?
+            bool kesinVar = false;
+            foreach (var g in liste)
+                if (_harita.ContainsKey(g.id) && !g.belirsiz && g.mesafe <= 3.2f) { kesinVar = true; break; }
+
+            foreach (var g in liste)
+            {
+                if (g.id < 0 || g.id > EnBuyukKuleId || g.kenar_px < 15f) continue;
+                if (ozet.Length > 0) ozet += ", ";
+                ozet += $"ID {g.id} ({g.mesafe:0.0}m)";
+
+                if (!_harita.TryGetValue(g.id, out var m)) continue;
+                if (g.mesafe > 3.5f) continue;
+                if (kesinVar && g.belirsiz) continue;
+
+                float theta = WrapRad(m.aci - g.aci);
+                float ct = Mathf.Cos(theta), stt = Mathf.Sin(theta);
+                float rx = m.x - (g.x * ct + g.z * stt);
+                float rz = m.z - (-g.x * stt + g.z * ct);
+
+                float w = 1f / (g.mesafe * g.mesafe + 0.12f);
+                if (g.belirsiz) w *= 0.25f;
+
+                sumW += w;
+                sumX += rx * w;
+                sumZ += rz * w;
+                sumSin += Mathf.Sin(theta) * w;
+                sumCos += Mathf.Cos(theta) * w;
+                bilinen++;
+            }
+
+            GorenBilinen = bilinen;
+            SonGorulenOzet = ozet;
+            if (bilinen == 0 || sumW <= 0f) return;
+
+            var yeniKonum = new Vector2(sumX / sumW, sumZ / sumW);
+            float yeniTheta = Mathf.Atan2(sumSin, sumCos);
+
+            // Gerçek ArUco konum farkından hız ölç (motor komutundan değil)
+            float simdi = Time.unscaledTime;
+            if (KonumKilitli && _oncekiZaman > 0f)
+            {
+                float dtPoz = simdi - _oncekiZaman;
+                if (dtPoz > 0.05f && dtPoz < 1.5f)
+                {
+                    var fark = yeniKonum - _oncekiKonum;
+                    var ileri = new Vector2(Mathf.Sin(yeniTheta), Mathf.Cos(yeniTheta));
+                    float anlikHiz = Mathf.Clamp(Vector2.Dot(fark, ileri) / dtPoz, -0.6f, 0.6f);
+                    Hiz = Mathf.Lerp(Hiz, anlikHiz, 0.45f);
+                }
+            }
+            _oncekiKonum = yeniKonum;
+            _oncekiZaman = simdi;
+
+            _hedefKonum = yeniKonum;
+            _hedefYawRad = yeniTheta;
+            KonumKilitli = true;
+            _sonKilitZaman = simdi;
+
+            // 2) Aynı karede görülen diğer ID 1..7 işaretlerini haritaya otomatik ekle / incelt (sahte desenlere karşı en az 2 temiz gözlem)
+            float cT = Mathf.Cos(yeniTheta), sT = Mathf.Sin(yeniTheta);
+            bool degisti = false;
+            foreach (var g in liste)
+            {
+                if (g.id <= 0 || g.id > EnBuyukKuleId || g.belirsiz || g.mesafe > 2.6f || g.kenar_px < 18f) continue;
+                float mx = yeniKonum.x + (g.x * cT + g.z * sT);
+                float mz = yeniKonum.y + (-g.x * sT + g.z * cT);
+                float ma = WrapRad(yeniTheta + g.aci);
+
+                if (!_harita.TryGetValue(g.id, out var kayit))
+                {
+                    _adaySayac.TryGetValue(g.id, out int s);
+                    _adaySayac[g.id] = s + 1;
+                    if (s + 1 < 2) continue;
+                    kayit = new IsaretKaydi { id = g.id, x = mx, z = mz, aci = ma, gozlem = 1 };
+                    _harita[g.id] = kayit;
+                    degisti = true;
+                    Debug.Log($"[ArucoKonum] yeni kule keşfedildi: ID {g.id} ({mx:0.00}, {mz:0.00}), açı {ma * Mathf.Rad2Deg:0}°");
+                    HaritaDegisti?.Invoke(kayit);
+                }
+                else if (kayit.gozlem < 25)
+                {
+                    kayit.gozlem++;
+                    float a = 1f / kayit.gozlem;
+                    kayit.x = Mathf.Lerp(kayit.x, mx, a);
+                    kayit.z = Mathf.Lerp(kayit.z, mz, a);
+                    float dAci = WrapRad(ma - kayit.aci);
+                    kayit.aci = WrapRad(kayit.aci + dAci * a);
+                    degisti = true;
+                    if (kayit.gozlem % 5 == 0) HaritaDegisti?.Invoke(kayit);
+                }
+            }
+            if (degisti) Kaydet();
+        }
+
+        static float WrapRad(float r)
+        {
+            while (r > Mathf.PI) r -= 2f * Mathf.PI;
+            while (r < -Mathf.PI) r += 2f * Mathf.PI;
+            return r;
+        }
+    }
+}

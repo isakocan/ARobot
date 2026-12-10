@@ -42,6 +42,8 @@ namespace ARaki.Stillhouse
         IOyunKaynagi _kaynak;
         CanliOnKamera _canli;
         RobotOnu _robotOnu;
+        ArucoKonumlayici _aruco;
+        Transform _kuleKok;
         readonly RobotPanelClient _panel = new RobotPanelClient();
         string _panelMesaj = "";
         int _kameraMaske;
@@ -75,6 +77,8 @@ namespace ARaki.Stillhouse
             StillhouseGorsel.V = varliklar;
             ModelGorunum.HayaletShader = varliklar.hayalet;
             ModelGorunum.GolgeShader = varliklar.golge;
+            _aruco = new ArucoKonumlayici();
+            _aruco.HaritaDegisti += KuleHaritadanGuncelle;
         }
 
         IEnumerator Start()
@@ -89,7 +93,7 @@ namespace ARaki.Stillhouse
             yield return null;   // KayitOynatici.Start kaydı yüklesin, MiDaS aboneliği kurulsun
             _kayitVar = oynatici != null && oynatici.Hazir;
             if (_kayitVar) { oynatici.DisHiz = 0f; oynatici.KareGoster(0); }
-            KuleleriKur();
+            KuleleriKur(false);
             yield return null;
             _robotOnu = new GameObject("RobotOnuYonetici").AddComponent<RobotOnu>();
             _robotOnu.Kur(kamera, Ilerleme.V.RobotOnu);
@@ -107,17 +111,52 @@ namespace ARaki.Stillhouse
                 urp.renderScale = Mathf.Clamp(380f * 1.7f / Mathf.Max(1, Screen.height), 0.5f, 1f);
         }
 
-        void KuleleriKur()
+        void KuleleriKur(bool robotlu)
         {
-            var kok = new GameObject("Kuleler").transform;
+            if (_kuleKok != null) Destroy(_kuleKok.gameObject);
+            _kuleKok = new GameObject("Kuleler").transform;
+            tur.Kuleler.Clear();
+            if (robotlu && _aruco != null)
+            {
+                foreach (var isr in _aruco.Isaretler) KuleEkleVeyaGuncelle(isr, false);
+                return;
+            }
             foreach (var (ad, x, z, aci, kapi) in Isaretler)
             {
                 var n = new Vector2(Mathf.Sin(aci), Mathf.Cos(aci));
                 var k = new Kule { Ad = ad, Konum = new Vector2(x, z), Normal = n, Kapi = kapi };
-                k.Gorsel = KuleGorseli.Yap(kok, ad, kapi);
+                k.Gorsel = KuleGorseli.Yap(_kuleKok, ad, kapi);
                 k.Gorsel.transform.SetPositionAndRotation(new Vector3(x, 0f, z), Quaternion.LookRotation(new Vector3(n.x, 0f, n.y)));
                 tur.Kuleler.Add(k);
             }
+        }
+
+        void KuleHaritadanGuncelle(ArucoKonumlayici.IsaretKaydi isr)
+        {
+            if (!_robotlu) return;
+            KuleEkleVeyaGuncelle(isr, true);
+        }
+
+        void KuleEkleVeyaGuncelle(ArucoKonumlayici.IsaretKaydi isr, bool bildir)
+        {
+            if (_kuleKok == null) _kuleKok = new GameObject("Kuleler").transform;
+            bool kapi = isr.id == 0;
+            string ad = kapi ? "Kapı" : $"Sinyal Kulesi #{isr.id}";
+            var n = new Vector2(Mathf.Sin(isr.aci), Mathf.Cos(isr.aci));
+            var mevcut = tur.Kuleler.Find(x => x.Ad == ad);
+            if (mevcut == null)
+            {
+                mevcut = new Kule { Ad = ad, Konum = new Vector2(isr.x, isr.z), Normal = n, Kapi = kapi };
+                mevcut.Gorsel = KuleGorseli.Yap(_kuleKok, ad, kapi);
+                tur.Kuleler.Add(mevcut);
+                if (bildir) Toast($"{ad} ArUco haritasına eklendi.");
+            }
+            else
+            {
+                mevcut.Konum = new Vector2(isr.x, isr.z);
+                mevcut.Normal = n;
+            }
+            mevcut.Gorsel.transform.SetPositionAndRotation(new Vector3(isr.x, 0f, isr.z), Quaternion.LookRotation(new Vector3(n.x, 0f, n.y)));
         }
 
         /// <summary>Ofiste ve bağlantı ekranında 3B sahne çizilmez, kamera işlenmez (pil ve ısı).</summary>
@@ -139,6 +178,10 @@ namespace ARaki.Stillhouse
             {
                 _canli = new GameObject("CanliOnKamera").AddComponent<CanliOnKamera>();
                 _canli.Kur(video, kure, kamera, arkaPlan, uyum, midas);
+            }
+            else
+            {
+                _canli.ArkaPlanaBagla();
             }
             if (_kayitVar) { oynatici.DisHiz = 0f; oynatici.enabled = false; }
             Ilerleme.V.RobotAdresi = link.Host ?? "";
@@ -267,13 +310,10 @@ namespace ARaki.Stillhouse
             if (_robotlu && !RobotBagli) { Toast("Robot bağlı değil. Bağlantı ekranından bağlan ya da robotsuz oyna."); return; }
             var ayar = _isAyari ?? SiradakiIs();
             for (int i = 0; i < 3; i++) ayar.Yukleme[i] = _yukleme[i];
-            var kapi = tur.Kuleler.Find(k => k.Kapi);
+            KuleleriKur(_robotlu);
             if (_robotlu)
             {
-                // Robot Kapı'nın önünden, odaya bakarak başlar (ArUco gelene kadar konum buradan tahmin edilir)
-                var bas = kapi != null ? kapi.Konum + kapi.Normal * 0.5f : Vector2.zero;
-                float yaw = kapi != null ? Mathf.Atan2(kapi.Normal.x, kapi.Normal.y) * Mathf.Rad2Deg : 0f;
-                _kaynak = new RobotKaynagi(link, _canli, derinlik, bas, yaw);
+                _kaynak = new RobotKaynagi(link, _canli, derinlik, _aruco);
                 tur.Link = link;
             }
             else
@@ -364,6 +404,11 @@ namespace ARaki.Stillhouse
             {
                 _robotOnu?.KancadakiAlet(tur.SeciliYakalama >= 0 && tur.Slotlar[tur.SeciliYakalama].Dolu ? tur.Slotlar[tur.SeciliYakalama].Alet : -1, tur.YakalamaDolum, tur.YakalamaTehlike);
                 if (_robotlu && !bagli && tur.Aktif) tur.Sur(Vector2.zero);
+            }
+            else if (bagli && _aruco != null)
+            {
+                // Bağlantı ve ofis ekranında da canlı ArUco durumunu ve oda haritasını güncelle
+                _aruco.Guncelle(link.Status, Time.deltaTime);
             }
             if ((_katman == Katman.Wifi || (_ekran == Ekran.Baglanti && bagli && _panel.Status == null)) && Time.unscaledTime - _panel.StatusAt > 3f && !_panel.Busy)
                 WifiYenile();

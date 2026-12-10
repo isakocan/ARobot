@@ -5,6 +5,7 @@ using ARaki.Robot;
 using ARaki.Video;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace ARaki.Stillhouse
 {
@@ -83,32 +84,34 @@ namespace ARaki.Stillhouse
     }
 
     /// <summary>
-    /// Gerçek robot: RealRobotLink (UDP motor, buzzer, LED) + RobotVideo (H.264 çift balık gözü) + CanliOnKamera
-    /// (ön görüntüyü kayıttaki gibi 640x380, 95° pencereye çevirir, derinliğe ve arka plana verir).
-    /// Konum şimdilik komutlardan tahmin edilir (enkoder yok). ArUco ve birleştirici gelince Konum oradan okunacak.
+    /// Gerçek robot: RealRobotLink (UDP motor, buzzer, LED, canlı 360° ArUco) + RobotVideo (H.264 çift balık gözü)
+    /// + CanliOnKamera (640x380, 95° ön pencere, derinlik, arka plan) + ArucoKonumlayici.
+    /// Motor komutlarından konum tahmini (dead-reckoning) YAPILMAZ: konum yalnız gerçek ArUco gözlemlerinden gelir.
     /// Çarpışma freni derinlikten gelir: öne engel varsa ileri komut gitmez.
     /// </summary>
     public sealed class RobotKaynagi : IOyunKaynagi
     {
         public const float EnYuksekHiz = 0.45f;   // PWM ~125'te ölçülen
-        public const float DonusHizi = 110f;      // derece/sn, tam dönüşte (tahmin, ölçülecek)
 
         readonly RealRobotLink _link;
         readonly CanliOnKamera _on;
         readonly DerinlikGorunurlukSistemi _derinlik;
-        Vector2 _konum;
-        float _yaw;
-        float _hiz;
+        readonly ArucoKonumlayici _aruco;
         float _ileri, _donus, _maks;
 
-        public RobotKaynagi(RealRobotLink link, CanliOnKamera on, DerinlikGorunurlukSistemi derinlik, Vector2 baslangic, float yaw)
+        public RobotKaynagi(RealRobotLink link, CanliOnKamera on, DerinlikGorunurlukSistemi derinlik, ArucoKonumlayici aruco)
         {
             _link = link;
             _on = on;
             _derinlik = derinlik;
-            _konum = baslangic;
-            _yaw = yaw;
-            if (_link != null) _link.PwmLimit = 0.5f;
+            _aruco = aruco;
+            if (_link != null)
+            {
+                _link.PwmLimit = 0.68f;
+                _link.State.ReverseBeep = false;
+                _link.State.EngineSound = false;
+                _link.State.AutoEffects = false;
+            }
         }
 
         public bool Robotlu => true;
@@ -122,12 +125,13 @@ namespace ARaki.Stillhouse
                 if (!_link.IsConnected) return string.IsNullOrEmpty(_link.SearchText) ? "Robot aranıyor" : Buyuk(_link.SearchText);
                 if (_link.IsWeak) return "Robot sinyali zayıf";
                 if (_on == null || !_on.KareVar) return "Robot bağlı, kamera açılıyor";
-                return "Robot bağlı";
+                if (!_aruco.KonumKilitli) return "Robot bağlı, Kapı (ID 0) ArUco bekleniyor";
+                return _aruco.GorenBilinen > 0 ? $"Robot bağlı · ArUco ({_aruco.GorenBilinen})" : "Robot bağlı · ArUco kilitli";
             }
         }
-        public Vector2 Konum => _konum;
-        public float Yaw => _yaw;
-        public float Hiz => _hiz;
+        public Vector2 Konum => _aruco.Konum;
+        public float Yaw => _aruco.YawDerece;
+        public float Hiz => _aruco.Hiz;
         public float Sinyal
         {
             get
@@ -153,20 +157,17 @@ namespace ARaki.Stillhouse
         {
             float ileri = _ileri;
             if (_derinlik != null && _derinlik.CarpismaFreniAktif && ileri > 0f) ileri = 0f;
-            float oran = _maks / EnYuksekHiz;
-            float l = Mathf.Clamp(ileri + _donus * 0.7f, -1f, 1f) * oran;
-            float r = Mathf.Clamp(ileri - _donus * 0.7f, -1f, 1f) * oran;
+            // Vites oranını motor ölü bölgesinin üstünde akıcı olacak şekilde eşle (Yavaş ~0.52, Normal ~0.78, Hızlı 1.0)
+            float hizOran = Mathf.Clamp01(_maks / EnYuksekHiz);
+            float oran = hizOran <= 0.01f ? 0f : Mathf.Lerp(0.38f, 1f, hizOran);
+            float l = Mathf.Clamp(ileri + _donus * 0.85f, -1f, 1f) * oran;
+            float r = Mathf.Clamp(ileri - _donus * 0.85f, -1f, 1f) * oran;
             bool baglanti = _link != null && _link.IsConnected && !_link.IsWeak;
             if (_link != null) _link.SendDrive(baglanti ? new DriveCommand(l, r) : DriveCommand.Stop);
 
-            // Konum tahmini (yerine ArUco + birleştirici gelecek). Arduino rampasına benzer gecikmeyle.
-            float hedef = baglanti ? (l + r) * 0.5f * EnYuksekHiz : 0f;
-            _hiz = Mathf.Lerp(_hiz, hedef, 1f - Mathf.Exp(-5f * dt));
-            float donusHizi = baglanti ? (l - r) * 0.5f * DonusHizi : 0f;
-            _yaw += donusHizi * dt;
-            float yr = _yaw * Mathf.Deg2Rad;
-            _konum += new Vector2(Mathf.Sin(yr), Mathf.Cos(yr)) * _hiz * dt;
-            _on?.KonumAyarla(_konum, _yaw);
+            // Konum yalnız gerçek ArUco gözlemlerinden güncellenir (motor tahmini yok)
+            if (baglanti && _link != null) _aruco.Guncelle(_link.Status, dt);
+            _on?.KonumAyarla(_aruco.Konum, _aruco.YawDerece);
         }
 
         public void Durdur()
@@ -195,13 +196,23 @@ namespace ARaki.Stillhouse
         Camera _yakalama;
         RenderTexture _rt;
         Texture2D _doku;
+        byte[] _tersTampon;
         int _sonKare = -1;
         bool _okunuyor;
         float _sonGelen = -10f;
 
-        public bool KareVar => Time.unscaledTime - _sonGelen < 3f;
+        public bool KareVar => (_video != null && _video.HasFrame) || Time.unscaledTime - _sonGelen < 3f;
         /// <summary>Ofiste kapalı: kare işlenmez, derinlik modeli çalışmaz (pil ve ısı).</summary>
-        public bool Etkin { get; set; } = true;
+        public bool Etkin
+        {
+            get => _etkin;
+            set
+            {
+                _etkin = value;
+                if (_yakalama != null) _yakalama.enabled = _etkin && _video != null && _video.HasFrame;
+            }
+        }
+        bool _etkin = true;
         public Texture2D Doku => _doku;
 
         public void Kur(RobotVideo video, Renderer kure, Camera anaKamera, Renderer arkaPlan, KameraUyumu uyum, MidasDerinlik midas)
@@ -219,22 +230,42 @@ namespace ARaki.Stillhouse
             transform.position = new Vector3(0f, -200f, 0f);
             _anaKamera.cullingMask &= ~(1 << Katman);
 
-            _rt = new RenderTexture(En, Boy, 0, RenderTextureFormat.ARGB32) { name = "CanliOn" };
-            _doku = new Texture2D(En, Boy, TextureFormat.RGB24, false) { wrapMode = TextureWrapMode.Clamp, name = "CanliOnKare" };
+            // Unity 6 URP Render Graph için derinlik tamponu (16 bit) şarttır; 0 olursa her kare hata verir
+            _rt = new RenderTexture(En, Boy, 16, RenderTextureFormat.ARGB32)
+            {
+                name = "CanliOn",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+            };
+            _rt.Create();
+            _doku = new Texture2D(En, Boy, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "CanliOnKare" };
+
             var go = new GameObject("OnKameraYakalama");
             go.transform.SetParent(transform, false);
             go.transform.localRotation = Quaternion.Euler(Egim, 0f, 0f);
             _yakalama = go.AddComponent<Camera>();
-            _yakalama.enabled = false;
             _yakalama.cullingMask = 1 << Katman;
             _yakalama.clearFlags = CameraClearFlags.SolidColor;
             _yakalama.backgroundColor = Color.black;
             _yakalama.nearClipPlane = 0.1f;
             _yakalama.farClipPlane = 200f;
+            _yakalama.depth = -10f;  // Ana kameradan önce URP tarafından doğal olarak çizilir
             _yakalama.targetTexture = _rt;
             _yakalama.aspect = (float)En / Boy;
             _yakalama.fieldOfView = 2f * Mathf.Atan(Mathf.Tan(YatayFov * 0.5f * Mathf.Deg2Rad) * Boy / En) * Mathf.Rad2Deg;
-            if (_arkaPlan != null) _arkaPlan.material.SetTexture("_MainTex", _doku);
+            var urp = go.AddComponent<UniversalAdditionalCameraData>();
+            urp.renderPostProcessing = false;
+            urp.renderShadows = false;
+            urp.requiresDepthOption = CameraOverrideOption.Off;
+            urp.requiresColorOption = CameraOverrideOption.Off;
+            _yakalama.enabled = false;
+
+            ArkaPlanaBagla();
+        }
+
+        public void ArkaPlanaBagla()
+        {
+            if (_arkaPlan != null && _rt != null) _arkaPlan.material.SetTexture("_MainTex", _rt);
             OnKameraGeometrisi.Uygula(_anaKamera, _arkaPlan, En, Boy, YatayFov, Egim);
         }
 
@@ -246,18 +277,33 @@ namespace ARaki.Stillhouse
 
         void LateUpdate()
         {
-            if (!Etkin || _video == null || _yakalama == null || _okunuyor) return;
-            if (_video.FramesDecoded == _sonKare || !_video.HasFrame) return;
+            bool hazir = _etkin && _video != null && _yakalama != null && _video.HasFrame;
+            if (_yakalama != null && _yakalama.enabled != hazir) _yakalama.enabled = hazir;
+            if (!hazir || _okunuyor) return;
+            if (_video.FramesDecoded == _sonKare) return;
             _sonKare = _video.FramesDecoded;
-            _yakalama.Render();
+            _sonGelen = Time.unscaledTime;
+            if (!_rt.IsCreated()) return;
             _okunuyor = true;
-            AsyncGPUReadback.Request(_rt, 0, TextureFormat.RGB24, istek =>
+            AsyncGPUReadback.Request(_rt, 0, TextureFormat.RGBA32, istek =>
             {
                 _okunuyor = false;
                 if (istek.hasError || _doku == null) return;
-                _doku.LoadRawTextureData(istek.GetData<byte>());
+                var veri = istek.GetData<byte>();
+                if (SystemInfo.graphicsUVStartsAtTop)
+                {
+                    int satirBayt = En * 4;
+                    if (_tersTampon == null || _tersTampon.Length != satirBayt * Boy) _tersTampon = new byte[satirBayt * Boy];
+                    var src = veri.ToArray();
+                    for (int y = 0; y < Boy; y++)
+                        Buffer.BlockCopy(src, (Boy - 1 - y) * satirBayt, _tersTampon, y * satirBayt, satirBayt);
+                    _doku.LoadRawTextureData(_tersTampon);
+                }
+                else
+                {
+                    _doku.LoadRawTextureData(veri);
+                }
                 _doku.Apply(false);
-                _sonGelen = Time.unscaledTime;
                 _uyum?.KareIsle(_doku);
                 _midas?.Isle(_doku);
             });

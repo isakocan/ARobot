@@ -48,6 +48,24 @@ namespace ARaki.Net
             public int sikisma;   // akım koruması devrede: 1 sol, 2 sağ, 3 ikisi
         }
 
+        [Serializable]
+        public class ArucoGozlem
+        {
+            public int id;
+            public float x, y, z, aci, mesafe, yon, kenar_px;
+            public bool belirsiz;
+        }
+
+        [Serializable]
+        public class AlgilamaDurumu
+        {
+            public int kare;
+            public bool bulanik, durgun_net;
+            public int aruco_kare, aruco_yas_ms;
+            public float aruco_ms;
+            public ArucoGozlem[] aruco;
+        }
+
         public string t;
         public int n;
         public double z;
@@ -61,6 +79,8 @@ namespace ARaki.Net
         public int veri_kbps;
         public int hedef_kbps;    // H.264 kodlayıcının o anki bit hızı hedefi (uyarlanabilir; 0 = eski köprü)
         public int atilan;
+        public bool kayit;
+        public AlgilamaDurumu algilama;
     }
 
     /// <summary>Gerçek robot (UDP) ya da robotsuz demo; sürüş kodu farkı bilmez.</summary>
@@ -256,22 +276,51 @@ namespace ARaki.Net
             string viaBroadcast = await Broadcast(ct);
             if (viaBroadcast != null) return viaBroadcast;
 
-            foreach (var local in LocalAddresses())
+            foreach (var (local, mask) in LocalNetworks())
             {
                 ct.ThrowIfCancellationRequested();
                 var b = local.GetAddressBytes();
-                progress?.Invoke($"ağ taranıyor: {b[0]}.{b[1]}.{b[2]}.x");
-                var tasks = new List<Task<string>>();
-                for (int i = 1; i < 255; i++)
+                var mb = mask != null ? mask.GetAddressBytes() : new byte[] { 255, 255, 255, 0 };
+                // Kendi /24 bloğundan başlayarak geniş alt ağdaki (/22 gibi EDUROAM) en çok 4 adet /24 bloğunu tara
+                int basC = b[2] & mb[2];
+                int bitC = basC | (~mb[2] & 0xFF);
+                var bloklar = new List<int> { b[2] };
+                for (int c = basC; c <= bitC && bloklar.Count < 4; c++)
+                    if (c != b[2]) bloklar.Add(c);
+
+                foreach (int c in bloklar)
                 {
-                    if (i == b[3]) continue;
-                    string ip = $"{b[0]}.{b[1]}.{b[2]}.{i}";
-                    tasks.Add(PortOpen(ip, 8080, 700).ContinueWith(t => t.Result ? ip : null));
+                    ct.ThrowIfCancellationRequested();
+                    progress?.Invoke($"ağ taranıyor: {b[0]}.{b[1]}.{c}.x");
+                    var tasks = new List<Task<string>>();
+                    for (int i = 1; i < 255; i++)
+                    {
+                        if (c == b[2] && i == b[3]) continue;
+                        string ip = $"{b[0]}.{b[1]}.{c}.{i}";
+                        tasks.Add(PortOpen(ip, 8080, 650).ContinueWith(t => t.Result ? ip : null));
+                    }
+                    foreach (var ip in await Task.WhenAll(tasks))
+                        if (ip != null && await Answers(ip, ct)) return ip;
                 }
-                foreach (var ip in await Task.WhenAll(tasks))
-                    if (ip != null && await Answers(ip, ct)) return ip;
             }
             return null;
+        }
+
+        static IEnumerable<(IPAddress addr, IPAddress mask)> LocalNetworks()
+        {
+            foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (ni.OperationalStatus != OperationalStatus.Up || ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                if (ni.Description.Contains("Virtual") || ni.Description.Contains("vEthernet") || ni.Name.Contains("vEthernet")) continue;
+                foreach (var ua in ni.GetIPProperties().UnicastAddresses)
+                {
+                    var a = ua.Address;
+                    if (a.AddressFamily != AddressFamily.InterNetwork) continue;
+                    var b = a.GetAddressBytes();
+                    if (b[0] == 169 && b[1] == 254) continue;
+                    yield return (a, ua.IPv4Mask);
+                }
+            }
         }
 
         /// <summary>Köprü UDP'den "robot" diye cevap veriyor mu?</summary>
