@@ -1,0 +1,206 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace ARaki.AR
+{
+    /// <summary>
+    /// Robotu açmadan test tezgâhı: tools/unity_aktar/kayit_aktar.py çıktısını (ön kamera kareleri, robot konumu,
+    /// metre cinsinden MiDaS derinliği) canlı akış gibi 15 fps oynatır. Telefonda canlı hattın vereceği verinin aynısı.
+    /// Her yeni karede: arka plan dokusu değişir, kamera robot konumuna oturur, derinlik DerinlikGorunurlukSistemi'ne gider.
+    /// Klavye: Boşluk = durdur/oynat, sol/sağ ok = kare adımı, F = fener aç/kapa, R = başa sar.
+    /// Kayıt klasörü: ARAKI_KAYIT ortam değişkeni, yoksa kayitKlasoru (proje köküne göre ya da tam yol).
+    /// </summary>
+    public sealed class KayitOynatici : MonoBehaviour
+    {
+        [Serializable]
+        sealed class Bilgi
+        {
+            public int kare_sayisi;
+            public float fps = 15f;
+            public int[] goruntu;
+            public int[] derinlik;
+            public float yatay_fov = 95f;
+            public float kamera_egim_asagi_derece = 4f;
+            public float kamera_yukseklik_m = 0.1721f;
+        }
+
+        public struct Poz
+        {
+            public float X, Z, Yaw, TMs;
+            public string Kaynak;
+        }
+
+        [SerializeField] string kayitKlasoru = "../veri_setleri/unity/oda_15fps";
+        [SerializeField] Camera kamera;
+        [SerializeField] Renderer arkaPlan;
+        [SerializeField] DerinlikGorunurlukSistemi derinlikSistemi;
+        [SerializeField] bool dongu = true;
+        [SerializeField] bool oynuyor = true;
+        [SerializeField, Range(0.1f, 4f)] float hiz = 1f;
+
+        Bilgi _bilgi;
+        readonly List<Poz> _pozlar = new List<Poz>(2048);
+        byte[] _derinlikHam;
+        float[] _derinlik;
+        Texture2D _doku;
+        string _klasor;
+        float _saat;
+        int _kare = -1;
+
+        public bool Hazir => _bilgi != null;
+        public bool Oynuyor { get => oynuyor; set => oynuyor = value; }
+        public int Kare => _kare;
+        public int KareSayisi => _bilgi?.kare_sayisi ?? 0;
+        public float Fps => _bilgi?.fps ?? 15f;
+        public Poz MevcutPoz => _kare >= 0 && _kare < _pozlar.Count ? _pozlar[_kare] : default;
+        public IReadOnlyList<Poz> Pozlar => _pozlar;
+        public float KameraYukseklik => _bilgi?.kamera_yukseklik_m ?? 0.1721f;
+        public string Hata { get; private set; }
+
+        /// <summary>Kare değişince (yeni kare no) çağrılır.</summary>
+        public event Action<int> KareDegisti;
+
+        void Awake()
+        {
+            Yukle();
+        }
+
+        void OnDestroy()
+        {
+            if (_doku != null) Destroy(_doku);
+        }
+
+        public static string KlasorCoz(string ayar)
+        {
+            string env = Environment.GetEnvironmentVariable("ARAKI_KAYIT");
+            string yol = !string.IsNullOrEmpty(env) ? env : ayar;
+            if (!Path.IsPathRooted(yol))
+                yol = Path.GetFullPath(Path.Combine(Application.dataPath, "..", yol));
+            return yol;
+        }
+
+        public bool Yukle()
+        {
+            _klasor = KlasorCoz(kayitKlasoru);
+            string bilgiYolu = Path.Combine(_klasor, "bilgi.json");
+            if (!File.Exists(bilgiYolu))
+            {
+                Hata = "Kayıt bulunamadı: " + _klasor + " (tools/unity_aktar/kayit_aktar.py ile üret)";
+                Debug.LogWarning("[KayitOynatici] " + Hata);
+                return false;
+            }
+            _bilgi = JsonUtility.FromJson<Bilgi>(File.ReadAllText(bilgiYolu));
+            PozlariOku(Path.Combine(_klasor, "poz.csv"));
+            _derinlikHam = File.ReadAllBytes(Path.Combine(_klasor, "derinlik.bin"));
+            _derinlik = new float[_bilgi.derinlik[0] * _bilgi.derinlik[1]];
+            _doku = new Texture2D(_bilgi.goruntu[0], _bilgi.goruntu[1], TextureFormat.RGB24, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                name = "KayitKaresi",
+            };
+            if (arkaPlan != null) arkaPlan.material.SetTexture("_MainTex", _doku);
+            KameraAyarla();
+            KareGoster(0);
+            return true;
+        }
+
+        void PozlariOku(string yol)
+        {
+            _pozlar.Clear();
+            var inv = CultureInfo.InvariantCulture;
+            foreach (var satir in File.ReadLines(yol))
+            {
+                if (satir.Length == 0 || satir.StartsWith("kare")) continue;
+                var p = satir.Split(',');
+                _pozlar.Add(new Poz
+                {
+                    TMs = float.Parse(p[1], inv),
+                    X = float.Parse(p[2], inv),
+                    Z = float.Parse(p[3], inv),
+                    Yaw = float.Parse(p[4], inv),
+                    Kaynak = p.Length > 5 ? p[5] : "",
+                });
+            }
+        }
+
+        /// <summary>Kamera FOV'u ve arka plan dörtgeni kayıttaki sanal ön kameraya (95° yatay) birebir oturur.</summary>
+        void KameraAyarla()
+        {
+            if (kamera == null) return;
+            float en = _bilgi.goruntu[0], boy = _bilgi.goruntu[1];
+            float yatay = _bilgi.yatay_fov * Mathf.Deg2Rad;
+            float dikey = 2f * Mathf.Atan(Mathf.Tan(yatay * 0.5f) * boy / en);
+            kamera.fieldOfView = dikey * Mathf.Rad2Deg;
+            kamera.aspect = en / boy;
+            if (arkaPlan != null)
+            {
+                float d = kamera.farClipPlane * 0.9f;
+                var t = arkaPlan.transform;
+                t.SetParent(kamera.transform, false);
+                t.localPosition = new Vector3(0f, 0f, d);
+                t.localRotation = Quaternion.identity;
+                t.localScale = new Vector3(2f * d * Mathf.Tan(yatay * 0.5f), 2f * d * Mathf.Tan(dikey * 0.5f), 1f);
+            }
+        }
+
+        void Update()
+        {
+            if (!Hazir) return;
+            var kb = Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.spaceKey.wasPressedThisFrame) oynuyor = !oynuyor;
+                if (kb.rightArrowKey.wasPressedThisFrame) { oynuyor = false; KareGoster(_kare + 1); }
+                if (kb.leftArrowKey.wasPressedThisFrame) { oynuyor = false; KareGoster(_kare - 1); }
+                if (kb.rKey.wasPressedThisFrame) { _saat = 0f; KareGoster(0); }
+                if (kb.fKey.wasPressedThisFrame && derinlikSistemi != null) derinlikSistemi.FenerAcik = !derinlikSistemi.FenerAcik;
+            }
+            if (!oynuyor) return;
+            _saat += Time.deltaTime * hiz;
+            int hedef = Mathf.FloorToInt(_saat * _bilgi.fps);
+            if (hedef >= _bilgi.kare_sayisi)
+            {
+                if (!dongu) { oynuyor = false; return; }
+                _saat = 0f;
+                hedef = 0;
+                derinlikSistemi?.HaritayiSifirla();
+            }
+            if (hedef != _kare) KareGoster(hedef);
+        }
+
+        /// <summary>Belirli bir kareye atlar (test ve ekran görüntüsü için de kullanılır).</summary>
+        public void KareGoster(int i)
+        {
+            if (!Hazir) return;
+            i = Mathf.Clamp(i, 0, _bilgi.kare_sayisi - 1);
+            if (i == _kare) return;
+            _kare = i;
+            _saat = i / _bilgi.fps;
+
+            byte[] jpg = File.ReadAllBytes(Path.Combine(_klasor, "kareler", i.ToString("D6") + ".jpg"));
+            _doku.LoadImage(jpg, false);
+
+            var p = _pozlar[Mathf.Min(i, _pozlar.Count - 1)];
+            if (kamera != null)
+            {
+                kamera.transform.SetPositionAndRotation(
+                    new Vector3(p.X, _bilgi.kamera_yukseklik_m, p.Z),
+                    Quaternion.Euler(_bilgi.kamera_egim_asagi_derece, p.Yaw, 0f));
+            }
+
+            int n = _derinlik.Length;
+            int ofset = i * n * 2;
+            if (_derinlikHam != null && ofset + n * 2 <= _derinlikHam.Length)
+            {
+                for (int k = 0; k < n; k++)
+                    _derinlik[k] = Mathf.HalfToFloat(BitConverter.ToUInt16(_derinlikHam, ofset + 2 * k));
+                derinlikSistemi?.DerinlikKaresiIsle(_derinlik, _bilgi.derinlik[0], _bilgi.derinlik[1]);
+            }
+            KareDegisti?.Invoke(i);
+        }
+    }
+}

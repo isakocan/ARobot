@@ -1,0 +1,141 @@
+using System.IO;
+using ARaki.AR;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace ARaki.EditorTools
+{
+    /// <summary>
+    /// Robotu açmadan test sahnesi (Scenes/KayitTest.unity): oda_15fps kaydı canlı akış gibi oynar, üstünde
+    /// 10 yaratık ve 5 tur aleti, derinlikle örtme, fener/karanlık, çarpışma freni ve sesler çalışır.
+    /// Kayıt önce tools/unity_aktar/kayit_aktar.py ile hazırlanır (varsayılan yer: veri_setleri/unity/oda_15fps).
+    /// Komut satırı (ekran görüntüsü alıp çıkar, -quit verme):
+    ///   ARAKI_SHOT_DIR=... Unity -batchmode -projectPath unity -executeMethod ARaki.EditorTools.KayitSahnesiKurucu.KurVeCek
+    /// </summary>
+    public static class KayitSahnesiKurucu
+    {
+        const string SahneYolu = "Assets/_Project/Scenes/KayitTest.unity";
+        const string Modeller = "Assets/_Project/Art/Modeller/";
+        const string Sesler = "Assets/_Project/Audio/Stillhouse/";
+        const string MalzemeYolu = "Assets/_Project/Art/Materials/KayitArkaPlan.mat";
+
+        // ad, boy (m), havada (m), ses
+        static readonly (string ad, float boy, float havada, string ses)[] Yaratiklar =
+        {
+            ("Karakoncolos", 0.26f, 0f, "karakoncolos_nefes"),
+            ("Kobold", 0.22f, 0f, "kobold_kikirdama"),
+            ("Gremlin", 0.20f, 0f, "gremlin_mekanik_tirmik"),
+            ("Ifrit", 0.27f, 0f, "ifrit_alev_harlama"),
+            ("Barghest", 0.22f, 0f, "barghest_uluma"),
+            ("Changeling", 0.25f, 0f, "changeling_fisilti"),
+            ("Lampad", 0.26f, 0f, "lampad_ezgi"),
+            ("Dullahan", 0.32f, 0f, "dullahan_nal_uzak"),
+            ("Kikimora", 0.24f, 0f, "kikimora_tikirtilar"),
+            ("Wisp", 0.10f, 0.14f, "wisp_titresim"),
+        };
+
+        // Tur aletleri (oyun-kararlar: tuz, diyapazon, mum, prizma, ampul)
+        static readonly (string ad, float boy)[] Esyalar =
+        {
+            ("tuz", 0.09f), ("diyapazon", 0.11f), ("mum", 0.10f), ("prizma", 0.08f), ("ampul", 0.09f),
+        };
+
+        [MenuItem("ARaki/Sahne/Kayıt test sahnesi")]
+        public static void Kur()
+        {
+            var sahne = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            var kamGo = new GameObject("KayitKamera") { tag = "MainCamera" };
+            var kam = kamGo.AddComponent<Camera>();
+            kam.clearFlags = CameraClearFlags.SolidColor;
+            kam.backgroundColor = Color.black;
+            kam.nearClipPlane = 0.02f;
+            kam.farClipPlane = 20f;
+            kamGo.AddComponent<AudioListener>();
+
+            var arka = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            arka.name = "KameraGoruntusu";
+            Object.DestroyImmediate(arka.GetComponent<Collider>());
+            var arkaR = arka.GetComponent<MeshRenderer>();
+            arkaR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            arkaR.sharedMaterial = ArkaPlanMalzemesi();
+
+            var sistemGo = new GameObject("DerinlikSistemi");
+            var sistem = sistemGo.AddComponent<DerinlikGorunurlukSistemi>();
+            var so = new SerializedObject(sistem);
+            so.FindProperty("kameraTransform").objectReferenceValue = kam.transform;
+            so.FindProperty("kameraYukseklikM").floatValue = 0.1721f;
+            so.FindProperty("kameraEgimDerece").floatValue = 4f;
+            so.FindProperty("yatayFovDerece").floatValue = 95f;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var oynaticiGo = new GameObject("KayitOynatici");
+            var oynatici = oynaticiGo.AddComponent<KayitOynatici>();
+            so = new SerializedObject(oynatici);
+            so.FindProperty("kamera").objectReferenceValue = kam;
+            so.FindProperty("arkaPlan").objectReferenceValue = arkaR;
+            so.FindProperty("derinlikSistemi").objectReferenceValue = sistem;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var duzenGo = new GameObject("SahneDuzeni");
+            var duzen = duzenGo.AddComponent<KayitSahnesiDuzeni>();
+            so = new SerializedObject(duzen);
+            so.FindProperty("oynatici").objectReferenceValue = oynatici;
+            so.FindProperty("derinlik").objectReferenceValue = sistem;
+            so.FindProperty("ortamDongu").objectReferenceValue = Ses("ortam_stillhouse_dongu");
+            so.FindProperty("motorDongu").objectReferenceValue = Ses("motor_robot_dongu");
+            var yl = so.FindProperty("yaratiklar");
+            yl.arraySize = Yaratiklar.Length;
+            for (int i = 0; i < Yaratiklar.Length; i++)
+            {
+                var (ad, boy, havada, ses) = Yaratiklar[i];
+                Doldur(yl.GetArrayElementAtIndex(i), ad, Model("Yaratiklar/" + ad), boy, havada, Ses(ses));
+            }
+            var el = so.FindProperty("esyalar");
+            el.arraySize = Esyalar.Length;
+            for (int i = 0; i < Esyalar.Length; i++)
+                Doldur(el.GetArrayElementAtIndex(i), Esyalar[i].ad, Model("Esyalar/" + Esyalar[i].ad), Esyalar[i].boy, 0f, null);
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            Directory.CreateDirectory(Path.GetDirectoryName(SahneYolu));
+            EditorSceneManager.SaveScene(sahne, SahneYolu);
+            Debug.Log("[KayitSahnesiKurucu] kaydedildi: " + SahneYolu);
+        }
+
+        /// <summary>Sahneyi kurar ve oynatır, KayitSahnesiDuzeni ekran görüntülerini alıp editörü kapatır.</summary>
+        public static void KurVeCek()
+        {
+            Kur();
+            EditorApplication.EnterPlaymode();
+        }
+
+        static void Doldur(SerializedProperty e, string ad, GameObject model, float boy, float havada, AudioClip ses)
+        {
+            e.FindPropertyRelative("ad").stringValue = ad;
+            e.FindPropertyRelative("model").objectReferenceValue = model;
+            e.FindPropertyRelative("boyM").floatValue = boy;
+            e.FindPropertyRelative("havadaM").floatValue = havada;
+            e.FindPropertyRelative("ses").objectReferenceValue = ses;
+            if (model == null) Debug.LogWarning("[KayitSahnesiKurucu] model yok: " + ad);
+        }
+
+        static GameObject Model(string yol) => AssetDatabase.LoadAssetAtPath<GameObject>(Modeller + yol + ".glb");
+
+        static AudioClip Ses(string ad)
+        {
+            var k = AssetDatabase.LoadAssetAtPath<AudioClip>(Sesler + ad + ".wav");
+            if (k == null) Debug.LogWarning("[KayitSahnesiKurucu] ses yok: " + ad);
+            return k;
+        }
+
+        static Material ArkaPlanMalzemesi()
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>(MalzemeYolu);
+            if (m != null) return m;
+            m = new Material(Shader.Find("ARaki/FenerKaranlik"));
+            AssetDatabase.CreateAsset(m, MalzemeYolu);
+            return m;
+        }
+    }
+}
