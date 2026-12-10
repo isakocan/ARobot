@@ -20,6 +20,8 @@ namespace ARaki.AR
         Transform _kutu, _dolgu, _arti;
         readonly Transform[] _kenar = new Transform[12];
         const float Kalin = 0.004f;
+        Mesh _pisik;
+        readonly List<Vector3> _koseler = new List<Vector3>();
 
         public static KutuGosterici Kur(Transform hedef, Color renk, Shader sh)
         {
@@ -48,16 +50,16 @@ namespace ARaki.AR
 
         static Transform Kup(Transform ebeveyn, Material m)
         {
-            var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Destroy(g.GetComponent<Collider>());
-            g.transform.SetParent(ebeveyn, false);
-            var r = g.GetComponent<MeshRenderer>();
-            r.sharedMaterial = m;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var g = Ilkel.Yap(PrimitiveType.Cube, "kenar", ebeveyn);
+            g.GetComponent<MeshRenderer>().sharedMaterial = m;
             return g.transform;
         }
 
-        void OnDestroy() => Hepsi.Remove(this);
+        void OnDestroy()
+        {
+            Hepsi.Remove(this);
+            if (_pisik != null) Destroy(_pisik);
+        }
 
         void LateUpdate()
         {
@@ -77,27 +79,34 @@ namespace ARaki.AR
                 _govde = l.ToArray();
             }
 
-            // Sınırlar nesnenin kendi çerçevesinde (yaw ile döner): dünya kutusu dönünce şişer, bu şişmez
+            // Sınırlar modelin o anki gerçek şeklinden (animasyonlu modelde iskeletle bükülmüş köşeler), nesnenin
+            // kendi yön çerçevesinde. Hazır sınır kutuları (localBounds) gevşek ve kaymış olduğu için kullanılmıyor.
             Vector3 mn = Vector3.one * float.MaxValue, mx = Vector3.one * float.MinValue;
+            var hedefTers = Matrix4x4.TRS(_hedef.position, Quaternion.Euler(0f, _hedef.eulerAngles.y, 0f), Vector3.one).inverse;
             foreach (var r in _govde)
             {
-                Bounds b;
-                Transform t;
+                if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+                Matrix4x4 m;
                 if (r is SkinnedMeshRenderer smr)
                 {
-                    b = smr.localBounds;
-                    t = smr.rootBone != null ? smr.rootBone : smr.transform;
+                    if (_pisik == null) _pisik = new Mesh();
+                    // useScale=false: köşeler dünya ölçeğinde, ölçeksiz dönüşümle dünyaya taşınır
+                    // (öteki eşleşmeler PC'de kutuyu 4-5 kat büyük ya da küçük çiziyordu)
+                    smr.BakeMesh(_pisik, false);
+                    _pisik.GetVertices(_koseler);
+                    m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
                 }
                 else if (r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null)
                 {
-                    b = mf.sharedMesh.bounds;
-                    t = r.transform;
+                    mf.sharedMesh.GetVertices(_koseler);
+                    m = r.transform.localToWorldMatrix;
                 }
                 else continue;
-                for (int i = 0; i < 8; i++)
+                m = hedefTers * m;
+                int adim = Mathf.Max(1, _koseler.Count / 4000);
+                for (int i = 0; i < _koseler.Count; i += adim)
                 {
-                    var c = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
-                    var p = _hedef.InverseTransformPoint(t.TransformPoint(c));
+                    var p = m.MultiplyPoint3x4(_koseler[i]);
                     mn = Vector3.Min(mn, p);
                     mx = Vector3.Max(mx, p);
                 }

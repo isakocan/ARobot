@@ -349,9 +349,7 @@ namespace ARaki.AR
         {
             var sh = GolgeShader != null ? GolgeShader : Shader.Find("ARaki/TemasGolgesi");
             if (sh == null || havadaM > 0.3f) return;
-            var g = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Destroy(g.GetComponent<Collider>());
-            g.name = "TemasGolgesi";
+            var g = Ilkel.Yap(PrimitiveType.Quad, "TemasGolgesi");
             g.transform.SetParent(transform, false);
             g.transform.localPosition = new Vector3(0f, 0.004f, 0f);
             g.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);

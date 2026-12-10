@@ -71,7 +71,7 @@ namespace ARaki.AR
         [Tooltip("Robot modelinin bu yükseklikten (m) yukarısı çizilmez (direk ve kamera kubbesi kameranın dibinde)")]
         [SerializeField] float robotKesM = 0.10f;
         [Tooltip("Robot önü ekranın alttan en çok bu kadarını kaplar")]
-        [SerializeField, Range(0.05f, 0.3f)] float robotEkranOran = 0.14f;
+        [SerializeField, Range(0.05f, 0.3f)] float robotEkranOran = 0.12f;
         [SerializeField] Shader hayaletShader;
         [SerializeField] Shader golgeShader;
         [SerializeField] Shader kutuShader;
@@ -91,6 +91,8 @@ namespace ARaki.AR
         float _yuklemeIlerleme;
         float _fps, _fpsSaat;
         int _fpsKare;
+        float _enKotuKareMs;
+        int _gcOnceki;
         float _yolFps = 15f;
 
         public IReadOnlyList<int> KoyulanKareler => _koyulanKareler;
@@ -107,7 +109,8 @@ namespace ARaki.AR
             string olcum = Environment.GetEnvironmentVariable("ARAKI_OLCUM");
             bool otomatik = !string.IsNullOrEmpty(klasor) || !string.IsNullOrEmpty(olcum);
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
-            Application.targetFrameRate = 30;
+            // Çizim hızı (deneme için değiştirilebilir: Ayar "fps"). Kamera kaydı 15 fps, yaratıklar çizim hızında akar.
+            Application.targetFrameRate = int.TryParse(Ayar.Oku("fps", "30"), out int hedefFps) ? hedefFps : 30;
             yield return null; // KayitOynatici.Start kaydı yüklesin
             if (oynatici == null || !oynatici.Hazir)
             {
@@ -247,33 +250,66 @@ namespace ARaki.AR
             // tabanı zemine, ortası kameranın altına
             robot.transform.localPosition += new Vector3(-(mn.x + mx.x) * 0.5f, -kamH - mn.y, -(mn.z + mx.z) * 0.5f);
             Sinirlar(seviye, rendler, out mn, out mx);
-            // Kameraya yakın üst parçalar (direk, kamera kubbesi) çizilmez: yalnız gövde (kaput) görünür
+            // Gövdenin kapağının hemen üstünden kes: anten ve üstteki parçalar çizilmez, kapak kapalı kalır.
+            // (Önceki 10 cm kesim gövdenin ortasından geçiyordu, kutunun içi görünüyordu.)
             float kes = robotKesM;
+            foreach (var r in rendler)
+            {
+                Mesh me = r is SkinnedMeshRenderer smr3 ? smr3.sharedMesh : (r.TryGetComponent<MeshFilter>(out var mf3) ? mf3.sharedMesh : null);
+                if (me == null) continue;
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < me.subMeshCount && i < mats.Length; i++)
+                {
+                    if (mats[i] == null || !mats[i].name.Contains("Govde")) continue;
+                    var b = me.GetSubMesh(i).bounds;
+                    for (int c = 0; c < 8; c++)
+                    {
+                        var k = b.center + Vector3.Scale(b.extents, new Vector3((c & 1) == 0 ? -1 : 1, (c & 2) == 0 ? -1 : 1, (c & 4) == 0 ? -1 : 1));
+                        kes = Mathf.Max(kes, seviye.InverseTransformPoint(r.transform.TransformPoint(k)).y + kamH + 0.001f);
+                    }
+                }
+            }
+            kes = Mathf.Min(kes, kamH - 0.01f);
+            if (kam.nearClipPlane > 0.01f) kam.nearClipPlane = 0.01f;
             // Öne kaydır: robotun görünen en üst noktası (kesme yüksekliğinin altındaki köşeler) ekranın alttan
-            // %14'üne gelince dur. Ekranın yalnız altında ince bir kaput şeridi kalır, görüşü kapatmaz.
+            // %12'sine gelince dur. Ekranın yalnız altında ince bir kaput şeridi kalır, görüşü kapatmaz.
+            // Yalnız çizilecek köşeler (her malzemenin kendi kesim yüksekliğinin altı)
+            float kesPirinc = (kes - 0.001f) * (0.300f / 0.3725f);
             var koseler = new List<Vector3>();
             foreach (var r in rendler)
             {
                 Mesh me = r is SkinnedMeshRenderer smr2 ? smr2.sharedMesh : (r.TryGetComponent<MeshFilter>(out var mf2) ? mf2.sharedMesh : null);
                 if (me == null) continue;
                 var vs = me.vertices;
-                for (int i = 0; i < vs.Length; i += 3)
+                var mats = r.sharedMaterials;
+                for (int sm = 0; sm < me.subMeshCount; sm++)
                 {
-                    var p = seviye.InverseTransformPoint(r.transform.TransformPoint(vs[i]));
-                    if (p.y + kamH <= kes) koseler.Add(p);
+                    float sinir = sm < mats.Length && mats[sm] != null && mats[sm].name.Contains("Pirinc") ? kesPirinc : kes;
+                    foreach (int i in me.GetIndices(sm))
+                    {
+                        var p = seviye.InverseTransformPoint(r.transform.TransformPoint(vs[i]));
+                        if (p.y + kamH <= sinir) koseler.Add(p);
+                    }
                 }
             }
-            float ileri = 0f;
-            for (int adim = 0; adim < 80; adim++)
+            // Kaydırmaya göre robotun ekrandaki en üst noktası; hedef orana en yakın kaydırma aranır (ileri ya da geri)
+            float EnUst(float kay)
             {
-                float enUst = 0f;
+                float u = 0f;
                 foreach (var p in koseler)
                 {
-                    var v = kam.WorldToViewportPoint(seviye.TransformPoint(p + new Vector3(0f, 0f, ileri + 0.005f)));
-                    if (v.z > 0f) enUst = Mathf.Max(enUst, v.y);
+                    var v = kam.WorldToViewportPoint(seviye.TransformPoint(p + new Vector3(0f, 0f, kay)));
+                    if (v.z > 0f) u = Mathf.Max(u, v.y);
                 }
-                if (enUst > robotEkranOran) break;
-                ileri += 0.005f;
+                return u;
+            }
+            float ileri = 0f;
+            float yon = EnUst(0f) < robotEkranOran ? 0.005f : -0.005f;
+            for (int adim = 0; adim < 80; adim++)
+            {
+                float u = EnUst(ileri + yon);
+                if (yon > 0f ? u > robotEkranOran : u < robotEkranOran) break;
+                ileri += yon;
             }
             robot.transform.localPosition += new Vector3(0f, 0f, ileri);
             var sh = hayaletShader != null ? hayaletShader : Shader.Find("ARaki/HayaletCozulme");
@@ -292,8 +328,14 @@ namespace ARaki.AR
                         foreach (var ad in new[] { "baseColorFactor", "_BaseColor", "_Color" })
                             if (eski[i].HasProperty(ad)) { m.SetColor("_BaseColor", eski[i].GetColor(ad)); break; }
                     }
-                    m.SetFloat("_RimStrength", 0.1f);
-                    m.SetFloat("_KesYukseklik", kes);
+                    // Pirinç parçalar kapağın ortasında anten ve kubbe oluşturuyor, kameranın hemen altında kalıp
+                    // ekranın ortasını kapatıyordu: pirinç için kesim kapağın alt sınırına (model ölçüsünde 0,30/0,3725) iner
+                    bool pirinc = eski[i] != null && eski[i].name.Contains("Pirinc");
+                    m.SetFloat("_KesYukseklik", pirinc ? kesPirinc : kes);
+                    // Robot fenerin hemen altında, ekranın kenarında: fener ışığı ve vinyet onu tamamen karartıyordu.
+                    // Işığın yalnız bir kısmını alır, kamera rengi ve kumlanması yine uygulanır.
+                    m.SetFloat("_FenerEtkisi", 0.35f);
+                    m.SetFloat("_RimStrength", 0.25f);
                     yeni[i] = m;
                 }
                 r.sharedMaterials = yeni;
@@ -354,12 +396,16 @@ namespace ARaki.AR
             YaratiklariSur();
             _fpsKare++;
             _fpsSaat += Time.unscaledDeltaTime;
+            _enKotuKareMs = Mathf.Max(_enKotuKareMs, Time.unscaledDeltaTime * 1000f);
             if (_fpsSaat >= 2f)
             {
                 _fps = _fpsKare / _fpsSaat;
                 var m = oynatici.CanliDerinlik;
-                string dr = oynatici.CanliKullaniliyor ? $"canlı derinlik {m.Motor} {m.ModelSureMs:0} ms (toplam {m.SonSureMs:0} ms)" : "derinlik kayıttan";
-                Debug.Log($"[KayitTest] {_fps:0.0} fps, {dr}, {SystemInfo.batteryLevel * 100f:0}% pil, kare {oynatici.Kare}");
+                string dr = oynatici.CanliKullaniliyor ? $"canlı derinlik {m.Motor} {m.SaniyedeSonuc:0.0}/sn, model {m.ModelSureMs:0} ms, toplam {m.SonSureMs:0} ms" : "derinlik kayıttan";
+                int gc = System.GC.CollectionCount(0);
+                Debug.Log($"[KayitTest] {_fps:0.0} fps (en kötü kare {_enKotuKareMs:0} ms, çöp toplama {gc - _gcOnceki}), {dr}, {SystemInfo.batteryLevel * 100f:0}% pil, kare {oynatici.Kare}");
+                _gcOnceki = gc;
+                _enKotuKareMs = 0f;
                 _fpsKare = 0;
                 _fpsSaat = 0f;
             }
@@ -412,8 +458,9 @@ namespace ARaki.AR
 
             // Sol üst: kısa durum (koyu zemin üstünde, her görüntüde okunur)
             var m = oynatici.CanliDerinlik;
-            string derinlikYazi = oynatici.CanliKullaniliyor ? $"derinlik {m.ModelSureMs:0} ms" : "derinlik kayıttan";
-            string satir = $"{_fps:0} fps   ·   {derinlikYazi}   ·   kare {oynatici.Kare + 1}/{oynatici.KareSayisi}";
+            // Ekran ile kamera hızı ayrı: kamera görüntüsü saniyede 15 kez değişir, ekran (yaratıklar) daha sık çizilir
+            string derinlikYazi = oynatici.CanliKullaniliyor ? $"derinlik {m.SaniyedeSonuc:0}/sn ({m.ModelSureMs:0} ms)" : "derinlik kayıttan";
+            string satir = $"ekran {_fps:0} fps   ·   kamera {oynatici.KameraFps:0} fps   ·   {derinlikYazi}";
             var boyut = _stil.CalcSize(new GUIContent(satir));
             var r = new Rect(guv.x + 12, Screen.height - guv.yMax + 12, boyut.x, boyut.y);
             Kutu(r, new Color(0f, 0f, 0f, 0.55f));
@@ -500,9 +547,7 @@ namespace ARaki.AR
 
         void KupKoy(string ad, Vector3 taban, Color renk)
         {
-            var k = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            k.name = ad;
-            Destroy(k.GetComponent<Collider>());
+            var k = Ilkel.Yap(PrimitiveType.Cube, ad);
             k.transform.SetParent(transform, false);
             k.transform.position = taban + Vector3.up * 0.13f;
             k.transform.localScale = Vector3.one * 0.26f;

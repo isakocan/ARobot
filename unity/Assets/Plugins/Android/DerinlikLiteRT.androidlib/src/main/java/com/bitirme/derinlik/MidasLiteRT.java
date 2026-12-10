@@ -17,6 +17,7 @@ import java.util.concurrent.Executors;
 import org.tensorflow.lite.Interpreter;
 import org.tensorflow.lite.gpu.GpuDelegate;
 import org.tensorflow.lite.gpu.GpuDelegateFactory;
+import org.tensorflow.lite.nnapi.NnApiDelegate;
 
 /**
  * MiDaS-V2 small 256 (isl-org/MiDaS v2_1 model_opt.tflite) telefonda LiteRT ile.
@@ -38,6 +39,11 @@ public final class MidasLiteRT {
     private final float[] cikti = new float[M * M];
     private Interpreter yorumlayici;
     private GpuDelegate gpu;
+    private NnApiDelegate nnapi;
+    // Unity'nin belleğini doğrudan kullanan tamponlar (kopyasız): Unity girişe normalize edilmiş float yazar,
+    // model sonucu doğrudan Unity'nin okuduğu belleğe yazar. Unity tarafında her karede çöp oluşmaz.
+    private ByteBuffer ortakGiris;
+    private ByteBuffer ortakCikis;
     private ByteBuffer giris;
     private ByteBuffer cikisTampon;
     private volatile boolean hazirlandi;
@@ -47,11 +53,16 @@ public final class MidasLiteRT {
     private volatile String hata = "";
     private volatile float sonSureMs;
 
-    public MidasLiteRT(final Context baglam, final String modelYolu) {
+    /**
+     * tercih: "gpu" (GPU vekili OpenCL, sürekli hız tercihi), "gpu-tek" (tek cevap hızı tercihi, benchmark_model
+     * varsayılanı), "gpu-gl" (GPU vekili OpenGL), "cpu" (XNNPACK, esCpu iş parçacığı), "nnapi" (Android sinir ağı
+     * arayüzü, telefonun NPU'su varsa onu kullanır). GPU/NNAPI açılmazsa CPU'ya düşer.
+     */
+    public MidasLiteRT(final Context baglam, final String modelYolu, final String tercih, final int esCpu) {
         is.execute(new Runnable() {
             @Override
             public void run() {
-                yukle(baglam, modelYolu);
+                yukle(baglam, modelYolu, tercih, esCpu);
             }
         });
     }
@@ -83,7 +94,7 @@ public final class MidasLiteRT {
         }
     }
 
-    private void yukle(Context baglam, String modelYolu) {
+    private void yukle(Context baglam, String modelYolu, String tercih, int esCpu) {
         ByteBuffer model;
         try {
             model = modelOku(baglam, modelYolu);
@@ -94,23 +105,36 @@ public final class MidasLiteRT {
             return;
         }
         try {
-            GpuDelegateFactory.Options o = new GpuDelegateFactory.Options()
-                    .setPrecisionLossAllowed(true)
-                    .setInferencePreference(GpuDelegateFactory.Options.INFERENCE_PREFERENCE_SUSTAINED_SPEED);
-            gpu = new GpuDelegate(o);
-            Interpreter.Options io = new Interpreter.Options().addDelegate(gpu);
-            yorumlayici = new Interpreter(model, io);
-            arkaUc = "GPU";
-        } catch (Throwable e) {
-            Log.w(ETIKET, "GPU vekili açılmadı, CPU: " + e);
-            hata = "GPU açılmadı: " + e;
-            if (gpu != null) {
-                gpu.close();
-                gpu = null;
+            if ("cpu".equals(tercih)) {
+                yorumlayici = new Interpreter(model, new Interpreter.Options().setNumThreads(esCpu).setUseXNNPACK(true));
+                arkaUc = "CPU x" + esCpu;
+            } else if ("nnapi".equals(tercih)) {
+                NnApiDelegate.Options no = new NnApiDelegate.Options()
+                        .setAllowFp16(true)
+                        .setExecutionPreference(NnApiDelegate.Options.EXECUTION_PREFERENCE_SUSTAINED_SPEED)
+                        .setUseNnapiCpu(false);
+                nnapi = new NnApiDelegate(no);
+                yorumlayici = new Interpreter(model, new Interpreter.Options().addDelegate(nnapi).setNumThreads(2));
+                arkaUc = "NNAPI";
+            } else {
+                GpuDelegateFactory.Options o = new GpuDelegateFactory.Options()
+                        .setPrecisionLossAllowed(true)
+                        .setInferencePreference("gpu-tek".equals(tercih)
+                                ? GpuDelegateFactory.Options.INFERENCE_PREFERENCE_FAST_SINGLE_ANSWER
+                                : GpuDelegateFactory.Options.INFERENCE_PREFERENCE_SUSTAINED_SPEED);
+                if ("gpu-gl".equals(tercih)) o.setForceBackend(GpuDelegateFactory.Options.GpuBackend.OPENGL);
+                gpu = new GpuDelegate(o);
+                yorumlayici = new Interpreter(model, new Interpreter.Options().addDelegate(gpu));
+                arkaUc = "gpu-gl".equals(tercih) ? "GPU GL" : "gpu-tek".equals(tercih) ? "GPU tek" : "GPU";
             }
+        } catch (Throwable e) {
+            Log.w(ETIKET, tercih + " açılmadı, CPU: " + e);
+            hata = tercih + " açılmadı: " + e;
+            if (gpu != null) { gpu.close(); gpu = null; }
+            if (nnapi != null) { nnapi.close(); nnapi = null; }
             try {
-                yorumlayici = new Interpreter(model, new Interpreter.Options().setNumThreads(4));
-                arkaUc = "CPU";
+                yorumlayici = new Interpreter(model, new Interpreter.Options().setNumThreads(4).setUseXNNPACK(true));
+                arkaUc = "CPU x4 (yedek)";
             } catch (Throwable e2) {
                 hata = "yorumlayıcı açılmadı: " + e2;
                 arkaUc = "yok";
@@ -122,6 +146,37 @@ public final class MidasLiteRT {
         cikisTampon = ByteBuffer.allocateDirect(M * M * 4).order(ByteOrder.nativeOrder());
         hazirlandi = true;
         Log.i(ETIKET, "hazır, arka uç " + arkaUc);
+    }
+
+    /** Unity'nin ortak tamponları: giriş 256x256x3 float (normalize edilmiş, satır üstten alta), çıkış 256x256 float. */
+    public void tamponlar(ByteBuffer g, ByteBuffer c) {
+        ortakGiris = g.order(ByteOrder.nativeOrder());
+        ortakCikis = c.order(ByteOrder.nativeOrder());
+    }
+
+    /** Ortak giriş tamponundaki kareyi arka planda çalıştırır, sonuç ortak çıkışa yazılır. Meşgulse false. */
+    public boolean gonderOrtak() {
+        if (!hazirlandi || mesgul || ortakGiris == null || ortakCikis == null) return false;
+        mesgul = true;
+        is.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    long t0 = System.nanoTime();
+                    ortakGiris.rewind();
+                    ortakCikis.rewind();
+                    yorumlayici.run(ortakGiris, ortakCikis);
+                    sonSureMs = (System.nanoTime() - t0) / 1e6f;
+                    sonucVar = true;
+                } catch (Throwable e) {
+                    hata = "çıkarım hatası: " + e;
+                    Log.e(ETIKET, hata);
+                } finally {
+                    mesgul = false;
+                }
+            }
+        });
+        return true;
     }
 
     /** Kareyi kopyalar ve arka planda çalıştırır. Model hazır değilse ya da önceki kare sürüyorsa false. */
@@ -168,6 +223,11 @@ public final class MidasLiteRT {
         return sonucVar;
     }
 
+    /** Ortak çıkış tamponu okundu: bayrağı indir. */
+    public void alindi() {
+        sonucVar = false;
+    }
+
     /** Son sonucu verir (256x256, satır üstten alta) ve "sonuç var" bayrağını indirir. */
     public float[] sonucAl() {
         synchronized (cikti) {
@@ -202,6 +262,8 @@ public final class MidasLiteRT {
             public void run() {
                 if (yorumlayici != null) yorumlayici.close();
                 if (gpu != null) gpu.close();
+                if (nnapi != null) nnapi.close();
+                nnapi = null;
                 yorumlayici = null;
                 gpu = null;
                 hazirlandi = false;

@@ -58,6 +58,7 @@ namespace ARaki.AR
         public bool Hazir => _bilgi != null;
         /// <summary>Kayıttaki zaman (sn, kesirli): yaratık yolları buna göre çizim karesi arasında da akıcı ilerler.</summary>
         public float Zaman => _saat;
+        public float KameraFps => _bilgi != null ? _bilgi.fps : 0f;
         public KameraUyumu KameraUyumu => kameraUyumu;
         public bool Oynuyor { get => oynuyor; set => oynuyor = value; }
         public int Kare => _kare;
@@ -77,7 +78,7 @@ namespace ARaki.AR
         void Start()
         {
             if (!Hazir) Yukle();
-            if (Environment.GetEnvironmentVariable("ARAKI_DERINLIK") == "kayit") canliKullan = false;
+            if (Ayar.Oku("derinlik", "") == "kayit") canliKullan = false;
             if (canliDerinlik != null)
                 canliDerinlik.DerinlikHazir += (z, w, h) =>
                 {
@@ -175,6 +176,8 @@ namespace ARaki.AR
             float dikey = 2f * Mathf.Atan(Mathf.Tan(yatay * 0.5f) * boy / en);
             kamera.fieldOfView = dikey * Mathf.Rad2Deg;
             kamera.aspect = en / boy;
+            // Ufuk çizgisinin ekrandaki yüksekliği (arka plan ışığı ufkun üstünde derinliğe güvenmez, ARakiOrtam.hlsl)
+            Shader.SetGlobalFloat("_ARakiUfuk", 0.5f + 0.5f * Mathf.Tan(_bilgi.kamera_egim_asagi_derece * Mathf.Deg2Rad) / Mathf.Tan(dikey * 0.5f));
             // Ekran kayıttan genişse yanlarda siyah pay bırak (görüntü ve AR nesneleri gerilmesin)
             float ekran = (float)Screen.width / Mathf.Max(1, Screen.height);
             float hedef = en / boy;

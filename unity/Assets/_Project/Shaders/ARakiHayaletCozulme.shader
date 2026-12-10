@@ -22,6 +22,7 @@ Shader "ARaki/HayaletCozulme"
         _DumanRenk ("Erime duman rengi", Color) = (0.72, 0.84, 0.92, 1)
         _GurultuOlcek ("Duman dokusu ölçeği", Float) = 6.5
         _KesYukseklik ("Bu yükseklikten (m) yukarısını çizme", Float) = 100
+        _FenerEtkisi ("Fener ışığının etkisi (1 tam, 0 yok)", Range(0, 1)) = 1
     }
 
     SubShader
@@ -54,6 +55,7 @@ Shader "ARaki/HayaletCozulme"
                 float4 _DumanRenk;
                 float _GurultuOlcek;
                 float _KesYukseklik;
+                float _FenerEtkisi;
             CBUFFER_END
 
             struct DV { float4 positionCS : SV_POSITION; float y : TEXCOORD0; };
@@ -107,6 +109,7 @@ Shader "ARaki/HayaletCozulme"
                 float4 _DumanRenk;
                 float _GurultuOlcek;
                 float _KesYukseklik;
+                float _FenerEtkisi;
             CBUFFER_END
 
             struct Attributes
@@ -180,7 +183,7 @@ Shader "ARaki/HayaletCozulme"
                 col = ARakiKameraRengi(col);
                 float2 suv = i.ekran.xy / max(i.ekran.w, 1e-5);
                 float z = LinearEyeDepth(i.positionCS.z, _ZBufferParams);
-                col *= ARakiFenerIsik(suv, z);
+                col *= lerp(float3(0.55, 0.55, 0.55), ARakiFenerIsik(suv, z), _FenerEtkisi);
                 col = lerp(col, SIS_RENK, ARakiSis(z));
 
                 // Yumuşak duman çözülmesi

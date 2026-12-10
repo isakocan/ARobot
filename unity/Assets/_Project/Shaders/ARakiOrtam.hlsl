@@ -12,13 +12,16 @@ float4 _ARakiKamUyum;
 // Kamera beyaz dengesi (rgb, ortalama 1)
 float4 _ARakiKamTon;
 float _ARakiKareNo;
+// Ufuk çizgisinin ekrandaki yüksekliği (0 alt, 1 üst). KayitOynatici kamera eğimi ve görüş açısından hesaplar.
+float _ARakiUfuk;
 
 // Fener sabitleri: arka plan ile nesne aynı değerleri kullanmalı
 #define FENER_MERKEZ float2(0.50, 0.44)
 #define FENER_YARICAP float2(0.42, 0.46)
 #define FENER_RENK float3(1.06, 0.98, 0.88)
 #define ORTAM_RENK float3(0.86, 0.96, 1.08)
-#define SIS_RENK float3(0.05, 0.06, 0.08)
+// Proje doğrusal renk uzayında: 0,05 ekranda %25 gri görünüyordu (uzak bölgelerde gri perde). Bu değer ekranda ~%6.
+#define SIS_RENK float3(0.004, 0.0045, 0.006)
 #define FENER_GUCU 0.96
 #define SIS_GUCU 0.80
 
@@ -41,6 +44,16 @@ float ARakiSis(float z)
     float sisBas = (_ARakiSisAralik.x > 0.01) ? _ARakiSisAralik.x : 1.45;
     float sisBit = (_ARakiSisAralik.y > sisBas) ? _ARakiSisAralik.y : 2.55;
     return smoothstep(sisBas, sisBit, z) * SIS_GUCU;
+}
+
+// Arka plan ışığı için güvenilir uzaklık. Derinlik modeli yalnız ~2 m'ye kadar zeminde doğru (docs/2-ar-sabitlik.md),
+// ufkun üstünde (duvar, tavan, uzak eşya) yanılıyor ve kareden kareye oynuyor: orada ışık "yakın" sanılıp gri lekeler
+// çıkıyordu. Ufkun üstünde uzaklık yumuşakça "uzak" yönüne çekilir (yalnız uzaklaştırır, yakınlaştırmaz).
+float ARakiArkaPlanZ(float2 suv, float z)
+{
+    float ufuk = (_ARakiUfuk > 0.01) ? _ARakiUfuk : 0.55;
+    float w = smoothstep(ufuk - 0.03, ufuk + 0.16, suv.y);
+    return lerp(z, max(z, 2.2), w);
 }
 
 // Nesnenin "temiz" rengini kameranın o anki görüntüsüne uydurur: pozlama, doygunluk, beyaz dengesi.

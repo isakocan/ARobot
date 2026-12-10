@@ -73,6 +73,7 @@ Shader "ARaki/FenerKaranlik"
                 float3 col = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).rgb;
                 float z = SAMPLE_TEXTURE2D(_ARakiYumusakDerinlik, sampler_ARakiYumusakDerinlik, i.uv).r;
                 z = (z > 0.05) ? clamp(z, 0.25, 3.80) : 2.50;
+                z = ARakiArkaPlanZ(i.uv, z);
 
                 // Işık ve sis ARakiOrtam.hlsl'de: yaratıklar ve eşyalar da aynı formülle aydınlanır
                 float3 sonuc = col * ARakiFenerIsik(i.uv, z);

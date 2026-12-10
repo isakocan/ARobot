@@ -1,4 +1,5 @@
 using System;
+using Unity.Collections;
 using Unity.InferenceEngine;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -16,7 +17,9 @@ namespace ARaki.AR
     ///
     /// Telefonda (Android) model LiteRT + GPU vekiliyle ayrı bir iş parçacığında çalışır (tools/telefon_olcum/SONUC.md:
     /// S21+ GPU 24,4 ms). Unity Inference Engine aynı telefonda 290 ms tuttuğu için yalnız editörde kullanılır.
-    /// Kare 256x256'ya GPU'da küçültülür, eşzamansız geri okunur, Java'ya verilir; ana iş parçacığı hiç beklemez.
+    /// Kayıt karesi işlemcide 256x256'ya küçültülüp normalize edilir ve Java ile ortak belleğe yazılır (kopyasız,
+    /// her karede çöp yok). Model sonucu da ortak belleğe yazar. Ana iş parçacığı hiç beklemez.
+    /// Arka uç deneme için seçilebilir (Ayar "derinlik": gpu, gpu-tek, gpu-gl, cpu, nnapi).
     /// </summary>
     public sealed class MidasDerinlik : MonoBehaviour
     {
@@ -44,8 +47,12 @@ namespace ARaki.AR
 
         AndroidJavaObject _lite;
         RenderTexture _kucuk;
-        readonly sbyte[] _rgb = new sbyte[M * M * 3];
         bool _liteYukleniyor;
+        NativeArray<byte> _girisB, _cikisB;     // Java ile ortak bellek
+        NativeArray<float> _girisF, _cikisF;
+        readonly float[] _ham = new float[M * M];
+        static float[] _normR, _normG, _normB;  // bayt -> ImageNet normalize değer tablosu
+        readonly System.Collections.Generic.Queue<float> _sonucZamanlari = new System.Collections.Generic.Queue<float>();
 
         /// <summary>Model yüklenip ilk kareyi işlemeye hazır mı (yükleniyor ekranı bunu bekler).</summary>
         public bool Hazir => _worker != null || (_lite != null && !_liteYukleniyor);
@@ -56,6 +63,16 @@ namespace ARaki.AR
         /// <summary>Son karede gönderimden sonuca kadar geçen süre (ms), GPU + geri okuma dâhil.</summary>
         public float SonSureMs { get; private set; }
         public event Action<float[], int, int> DerinlikHazir;
+        /// <summary>Son 2 saniyede saniyede kaç derinlik sonucu geldi.</summary>
+        public float SaniyedeSonuc
+        {
+            get
+            {
+                float t = Time.realtimeSinceStartup;
+                while (_sonucZamanlari.Count > 0 && t - _sonucZamanlari.Peek() > 2f) _sonucZamanlari.Dequeue();
+                return _sonucZamanlari.Count / 2f;
+            }
+        }
 
         public void Ayarla(ModelAsset m, float fov, float egimAsagi, float kamH)
         {
@@ -73,8 +90,21 @@ namespace ARaki.AR
             {
                 using var oyuncu = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
                 var etkinlik = oyuncu.GetStatic<AndroidJavaObject>("currentActivity");
-                _lite = new AndroidJavaObject("com.bitirme.derinlik.MidasLiteRT", etkinlik, "asset:" + tfliteAdi);
+                string tercih = Ayar.Oku("derinlik", "gpu"); // gpu | cpu (adb: am start ... --es derinlik cpu)
+                int esCpu = int.TryParse(Ayar.Oku("cpu", "4"), out int c) ? c : 4;
+                _lite = new AndroidJavaObject("com.bitirme.derinlik.MidasLiteRT", etkinlik, "asset:" + tfliteAdi, tercih, esCpu);
                 _liteYukleniyor = true;
+                _girisB = new NativeArray<byte>(M * M * 3 * 4, Allocator.Persistent);
+                _cikisB = new NativeArray<byte>(M * M * 4, Allocator.Persistent);
+                _girisF = _girisB.Reinterpret<float>(1);
+                _cikisF = _cikisB.Reinterpret<float>(1);
+                IntPtr gp = AndroidJNI.NewDirectByteBuffer(_girisB), cp = AndroidJNI.NewDirectByteBuffer(_cikisB);
+                using (var go = new AndroidJavaObject(gp))
+                using (var co = new AndroidJavaObject(cp))
+                    _lite.Call("tamponlar", go, co);
+                AndroidJNI.DeleteLocalRef(gp);
+                AndroidJNI.DeleteLocalRef(cp);
+                NormTablosu();
                 Motor = "yükleniyor";
                 _kucuk = new RenderTexture(M, M, 0, RenderTextureFormat.ARGB32) { filterMode = FilterMode.Bilinear };
                 return;
@@ -104,8 +134,12 @@ namespace ARaki.AR
             _worker?.Dispose();
             if (_lite != null)
             {
+                bool calisiyor = _lite.Call<bool>("mesgulMu");
                 _lite.Call("kapat");
                 _lite.Dispose();
+                _lite = null;
+                // Java iş parçacığı hâlâ yazıyorsa belleği bırakma (yalnız uygulama kapanırken olur)
+                if (!calisiyor && _girisB.IsCreated) { _girisB.Dispose(); _cikisB.Dispose(); }
             }
             if (_kucuk != null) _kucuk.Release();
         }
@@ -147,23 +181,74 @@ namespace ARaki.AR
             return true;
         }
 
+        static void NormTablosu()
+        {
+            if (_normR != null) return;
+            _normR = new float[256]; _normG = new float[256]; _normB = new float[256];
+            for (int i = 0; i < 256; i++)
+            {
+                _normR[i] = (i / 255f - 0.485f) / 0.229f;
+                _normG[i] = (i / 255f - 0.456f) / 0.224f;
+                _normB[i] = (i / 255f - 0.406f) / 0.225f;
+            }
+        }
+
         bool LiteIsle(Texture kaynak)
         {
             if (_liteYukleniyor || _bekliyor || kaynak == null) return false;
             _bekliyor = true;
             _baslangic = Time.realtimeSinceStartup;
+            // Kayıt karesi işlemcide okunabilir: doğrudan burada küçült (GPU'dan geri okuma 1-3 kare gecikme ekler)
+            if (kaynak is Texture2D t2 && t2.isReadable && (t2.format == TextureFormat.RGB24 || t2.format == TextureFormat.RGBA32))
+            {
+                Kucult(t2);
+                if (!_lite.Call<bool>("gonderOrtak")) _bekliyor = false;
+                return true;
+            }
             Graphics.Blit(kaynak, _kucuk);
             AsyncGPUReadback.Request(_kucuk, 0, TextureFormat.RGB24, istek =>
             {
                 if (istek.hasError || _lite == null) { _bekliyor = false; return; }
-                var veri = istek.GetData<byte>().Reinterpret<sbyte>(1);
-                // Unity dokusu alttan üste, model üstten alta bekler: satırları ters çevir
-                const int satir = M * 3;
+                var v = istek.GetData<byte>();
+                // Unity dokusu alttan üste, model üstten alta bekler
+                int o = 0;
                 for (int y = 0; y < M; y++)
-                    Unity.Collections.NativeArray<sbyte>.Copy(veri, (M - 1 - y) * satir, _rgb, y * satir, satir);
-                if (!_lite.Call<bool>("gonder", _rgb)) _bekliyor = false;
+                {
+                    int s0 = (M - 1 - y) * M * 3;
+                    for (int x = 0; x < M; x++, s0 += 3)
+                    {
+                        _girisF[o++] = _normR[v[s0]];
+                        _girisF[o++] = _normG[v[s0 + 1]];
+                        _girisF[o++] = _normB[v[s0 + 2]];
+                    }
+                }
+                if (!_lite.Call<bool>("gonderOrtak")) _bekliyor = false;
             });
             return true;
+        }
+
+        /// <summary>Kareyi 256x256'ya 2x2 ortalamayla küçültür, normalize edip ortak giriş belleğine yazar.</summary>
+        void Kucult(Texture2D t)
+        {
+            var v = t.GetRawTextureData<byte>();
+            int w = t.width, h = t.height, k = t.format == TextureFormat.RGB24 ? 3 : 4;
+            float sx = (float)w / M, sy = (float)h / M;
+            int o = 0;
+            for (int y = 0; y < M; y++)
+            {
+                // Unity dokusunda satır 0 en alttadır: model üstten başlar
+                int ky = Mathf.Min(h - 2, (int)((M - 1 - y + 0.5f) * sy - 0.5f));
+                if (ky < 0) ky = 0;
+                int s0 = ky * w, s1 = (ky + 1) * w;
+                for (int x = 0; x < M; x++)
+                {
+                    int kx = Mathf.Clamp((int)((x + 0.5f) * sx - 0.5f), 0, w - 2);
+                    int a = (s0 + kx) * k, b = a + k, c = (s1 + kx) * k, d = c + k;
+                    _girisF[o++] = _normR[(v[a] + v[b] + v[c] + v[d] + 2) >> 2];
+                    _girisF[o++] = _normG[(v[a + 1] + v[b + 1] + v[c + 1] + v[d + 1] + 2) >> 2];
+                    _girisF[o++] = _normB[(v[a + 2] + v[b + 2] + v[c + 2] + v[d + 2] + 2) >> 2];
+                }
+            }
         }
 
         void LiteGuncelle()
@@ -187,11 +272,13 @@ namespace ARaki.AR
                 return;
             }
             if (!_bekliyor || !_lite.Call<bool>("hazirMi")) return;
-            var p = _lite.Call<float[]>("sonucAl");
+            _cikisF.CopyTo(_ham);
+            _lite.Call("alindi");
             _bekliyor = false;
             SonSureMs = (Time.realtimeSinceStartup - _baslangic) * 1000f;
             ModelSureMs = _lite.Call<float>("sonSureMs");
-            Olcekle(p);
+            _sonucZamanlari.Enqueue(Time.realtimeSinceStartup);
+            Olcekle(_ham);
             DerinlikHazir?.Invoke(_metre, Gen, Yuk);
         }
 
@@ -205,6 +292,8 @@ namespace ARaki.AR
             _bekliyor = false;
             var p = _cikis.DownloadToArray();
             SonSureMs = (Time.realtimeSinceStartup - _baslangic) * 1000f;
+            ModelSureMs = SonSureMs;
+            _sonucZamanlari.Enqueue(Time.realtimeSinceStartup);
             Olcekle(p);
             DerinlikHazir?.Invoke(_metre, Gen, Yuk);
         }
