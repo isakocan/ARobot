@@ -18,7 +18,9 @@ namespace ARaki.AR
         static readonly int PropCozulmeAlfa = Shader.PropertyToID("_CozulmeAlfa");
         MaterialPropertyBlock _mpb;
 
-        public bool EsyayaGirinceErisin => esyayaGirinceErisin;
+        public bool EsyayaGirinceErisin { get => esyayaGirinceErisin; set => esyayaGirinceErisin = value; }
+        /// <summary>Sahnenin verdiği görünürlük (belirme / eşyanın içine girip erime / sahnede yok): örtmeyle çarpılır.</summary>
+        public float SenaryoAlfa { get; set; } = 1f;
         public float IsinYaricapi => isinYaricapi;
         public float MevcutGorunurluk { get; private set; } = 1f;
 
@@ -44,7 +46,7 @@ namespace ARaki.AR
         /// <summary>0 = tamamen erimiş/görünmez, 1 = tam görünür.</summary>
         public void GorunurlukUygula(float alfa)
         {
-            MevcutGorunurluk = Mathf.Clamp01(alfa);
+            MevcutGorunurluk = Mathf.Clamp01(alfa) * Mathf.Clamp01(SenaryoAlfa);
             bool ciz = MevcutGorunurluk > 0.005f;
 
             if (govdeRenderlari != null)

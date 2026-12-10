@@ -8,18 +8,24 @@ namespace ARaki.AR
     /// - Boyunu gerçek metreye ölçekler, tabanını zemine oturtur.
     /// - Malzemeleri ARaki/HayaletCozulme'ye çevirir (dokusu korunur), böylece eşya arkasında yumuşakça erir.
     /// - Altına temas gölgesi koyar, DerinlikliARObjesi ekler.
-    /// - Animasyonları çalar: çoğunlukla bekleme, arada bir başka hareket. İskeletsizse (Wisp) havada süzülür.
+    /// - Animasyonları çalar: dururken bekleme ve arada bir başka hareket, yolda giderken yürüme.
+    /// - Yürürken ayak kaymaz: yürüme klibinin doğal adım hızı başta ölçülür, klip yolun hızına göre hızlanır/yavaşlar.
+    ///   Klip yaratığı kendisi ileri taşıyorsa (kök hareketi) kök kemiği yerinde tutulur, yolu yalnız sahne sürer.
+    /// - Havada duranlar (İfrit, Wisp) hafifçe süzülür, gölgeleri yerde kalır.
     /// - Görüş alanına ilk girişinde ve sonra arada bir kendi sesini yönlü (3B) çalar.
     /// </summary>
     public sealed class ModelGorunum : MonoBehaviour
     {
         [SerializeField] float boyM = 0.25f;
         [SerializeField] float havadaM;
-        [SerializeField] bool kamerayaDon = true;
         [SerializeField] AudioClip ses;
         [SerializeField] float sesAraligiSn = 9f;
+        [SerializeField, Range(0f, 1f)] float saydamlik = 1f;
+        [SerializeField] string yuruKlibi;
 
         static readonly string[] BeklemeAdlari = { "Idle", "idle", "Breath", "Hover", "Float", "Stand" };
+        static readonly string[] YerDegistirenler = { "Walk", "Run", "Trot", "Sneak", "Glide", "Jump", "Pounce", "Rear", "Gallop", "Fly" };
+        static readonly string[] Disari = { "Struggle" }; // yakalanma hareketi: bu sahnede çalınmaz
 
         Animation _anim;
         readonly List<string> _klipler = new List<string>();
@@ -29,24 +35,47 @@ namespace ARaki.AR
         AudioSource _kaynak;
         Transform _model;
         float _tabanY;
+        Transform[] _kemikler;
+        float _tabanaKemik;
         bool _goruldu;
 
-        public void Ayarla(float boy, float havada, AudioClip klip, bool kamerayaDon = true)
+        // Yürüme
+        float _hedefHiz;
+        bool _yuruyor;
+        float _dogalHiz;          // klibin 1x hızda ayağın yere göre geri gittiği hız (m/sn)
+        Transform _kokKemik;
+        Vector3 _kokSabit;        // kök kemiğin yaratık köküne göre bekleme duruşundaki yeri
+        bool _kokKilit;
+        float _durmaBas;
+
+        /// <summary>Sahne bileşeni atar: derlemeye girmesi için shader'lar sahnede başvurulu olmalı.</summary>
+        public static Shader HayaletShader, GolgeShader;
+
+        public float DogalHiz => _dogalHiz;
+        public bool KokKilitli => _kokKilit;
+
+        public void Ayarla(float boy, float havada, AudioClip klip, float saydam = 1f, string yuru = null)
         {
             boyM = boy;
             havadaM = havada;
             ses = klip;
-            kamerayaDon = kamerayaDon;
+            saydamlik = saydam;
+            yuruKlibi = yuru;
         }
+
+        /// <summary>Yolun o anki hızı (m/sn). 0 ise durur ve bekleme hareketi oynar.</summary>
+        public void HareketAyarla(float hizMs) => _hedefHiz = hizMs;
 
         void Start()
         {
             _model = transform.childCount > 0 ? transform.GetChild(0) : transform;
+            // Önce bekleme duruşu uygulanır, zemine oturtma o duruştaki gerçek ayaklara göre yapılır
+            AnimasyonHazirla();
             Olcekle();
+            YurumeOlc();
             MalzemeleriCevir();
             GolgeEkle();
             if (GetComponent<DerinlikliARObjesi>() == null) gameObject.AddComponent<DerinlikliARObjesi>();
-            AnimasyonHazirla();
             if (ses != null)
             {
                 _kaynak = gameObject.AddComponent<AudioSource>();
@@ -58,25 +87,239 @@ namespace ARaki.AR
             }
         }
 
+        /// <summary>
+        /// Bekleme duruşundaki gerçek köşe noktalarından (iskeletli modelde BakeMesh) boyu ölçer ve ölçekler.
+        /// En alt nokta zemine (kök yüksekliğine) oturur. Yere basan kısmın (en alttaki 1,5 cm) ortası kök noktasının
+        /// tam üstüne gelir: gölge ayakların altında kalır, kuyruk ya da gövde ayakları dönme noktasından kaydırmaz.
+        /// </summary>
         void Olcekle()
         {
-            var rs = _model.GetComponentsInChildren<Renderer>(true);
-            if (rs.Length == 0) return;
-            var b = rs[0].bounds;
-            for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
-            float olcek = boyM / Mathf.Max(b.size.y, 1e-4f);
+            // Bekleme animasyonu boyunca 8 anda örnekle, ortanca duruşa göre oturt (tek ana göre oturtunca
+            // animasyonun başka anlarında ayaklar birkaç cm gömülüyor ya da kalkıyordu)
+            AnimationState bekleme = _anim != null && _bekleme != null ? _anim[_bekleme] : null;
+            int ornek = bekleme != null && bekleme.length > 0f ? 8 : 1;
+            var altlar = new List<float>(); var ustler = new List<float>();
+            var ayakX = new List<float>(); var ayakZ = new List<float>();
+            for (int k = 0; k < ornek; k++)
+            {
+                if (bekleme != null)
+                {
+                    bekleme.time = bekleme.length * k / ornek;
+                    _anim.Sample();
+                }
+                var noktalar = DunyaNoktalari();
+                if (noktalar.Count == 0) return;
+                float a = float.MaxValue, u = float.MinValue;
+                foreach (var p in noktalar) { a = Mathf.Min(a, p.y); u = Mathf.Max(u, p.y); }
+                // Yere basan bölgenin ortası: en alttaki %6'lık bant (ölçekten bağımsız)
+                float bant = (u - a) * 0.06f;
+                Vector3 ay = Vector3.zero;
+                int n = 0;
+                foreach (var p in noktalar)
+                    if (p.y <= a + bant) { ay += p; n++; }
+                ay /= Mathf.Max(n, 1);
+                altlar.Add(a); ustler.Add(u); ayakX.Add(ay.x); ayakZ.Add(ay.z);
+            }
+            if (bekleme != null)
+            {
+                bekleme.time = 0f;
+                _anim.Sample();
+            }
+            float altY = Ortanca(altlar), ustY = Ortanca(ustler);
+            Vector3 ayak = new Vector3(Ortanca(ayakX), altY, Ortanca(ayakZ));
+            float olcek = boyM / Mathf.Max(ustY - altY, 1e-4f);
+            Vector3 kok = transform.position;
             _model.localScale *= olcek;
-            // ölçek sonrası taban ve merkez: modeli kök noktasının tam üstüne oturt
-            b.center = transform.position + (b.center - transform.position) * olcek;
-            b.extents *= olcek;
-            _model.position += new Vector3(transform.position.x - b.center.x, transform.position.y - b.min.y + havadaM,
-                                           transform.position.z - b.center.z);
+            // ölçek kök etrafında: dünya noktası p -> kok + (p - kok) * olcek
+            Vector3 ayakS = kok + (ayak - kok) * olcek;
+            float altS = kok.y + (altY - kok.y) * olcek;
+            _model.position += new Vector3(kok.x - ayakS.x, kok.y - altS + havadaM, kok.z - ayakS.z);
             _tabanY = _model.localPosition.y;
+            if (_anim != null && havadaM <= 0f) AyakKilidiHazirla();
+        }
+
+        /// <summary>
+        /// Yürüme klibinin doğal hızını ölçer: klip 32 anda örneklenir, her anda en alçak kemik (yere basan ayak)
+        /// bulunur, ardışık iki anda aynı ayak basıyorsa yaratığa göre yatay hızı alınır, ortancası doğal hızdır.
+        /// Klip kökü ileri taşıyorsa (kök hareketi) kökün yolu da ölçülür, büyük olanı alınır ve kök sabitlenir.
+        /// </summary>
+        void YurumeOlc()
+        {
+            if (_anim == null || string.IsNullOrEmpty(yuruKlibi) || _anim[yuruKlibi] == null) return;
+            var set = new HashSet<Transform>();
+            foreach (var smr in _model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                foreach (var b in smr.bones) if (b != null) set.Add(b);
+            if (set.Count == 0) return;
+            foreach (var b in set)
+                if (b.parent == null || !set.Contains(b.parent)) { _kokKemik = b; break; }
+            var st = _anim[yuruKlibi];
+            float L = Mathf.Max(st.length, 0.1f);
+            const int N = 32;
+            var kemikler = new List<Transform>(set);
+            var onceki = new Vector3[kemikler.Count];
+            int oncekiAlt = -1;
+            var hizlar = new List<float>();
+            Vector3 kok0 = Vector3.zero, kokSon = Vector3.zero;
+            _anim.Stop();
+            st.enabled = true;
+            st.weight = 1f;
+            for (int k = 0; k <= N; k++)
+            {
+                st.time = L * k / N;
+                _anim.Sample();
+                int alt = -1;
+                float altY = float.MaxValue;
+                for (int j = 0; j < kemikler.Count; j++)
+                {
+                    var lp = transform.InverseTransformPoint(kemikler[j].position);
+                    if (k > 0 && j == oncekiAlt)
+                    {
+                        // önceki anda basan ayak hâlâ yere yakınsa (2 cm) onun yatay hızı
+                        if (lp.y < onceki[j].y + 0.015f) // ayak hâlâ yerde (kalkmaya başlamadı)
+                        {
+                            var d = lp - onceki[j];
+                            hizlar.Add(new Vector2(d.x, d.z).magnitude / (L / N));
+                        }
+                    }
+                    onceki[j] = lp;
+                    if (lp.y < altY) { altY = lp.y; alt = j; }
+                }
+                oncekiAlt = alt;
+                if (_kokKemik != null)
+                {
+                    var kp = transform.InverseTransformPoint(_kokKemik.position);
+                    if (k == 0) kok0 = kp;
+                    if (k == N) kokSon = kp;
+                }
+            }
+            st.enabled = false;
+            hizlar.Sort();
+            float ayakHiz = hizlar.Count > 0 ? hizlar[hizlar.Count / 2] : 0f;
+            float kokHiz = new Vector2(kokSon.x - kok0.x, kokSon.z - kok0.z).magnitude / L;
+            _dogalHiz = Mathf.Max(ayakHiz, kokHiz);
+            _kokKilit = kokHiz > 0.02f;
+            // bekleme duruşuna dön, kök kemiğin bekleme yerini sakla
+            if (_bekleme != null) { _anim.Play(_bekleme); _anim[_bekleme].time = 0f; _anim.Sample(); }
+            if (_kokKemik != null) _kokSabit = transform.InverseTransformPoint(_kokKemik.position);
+            Debug.Log($"[ModelGorunum] {name}: '{yuruKlibi}' doğal hız {_dogalHiz:0.00} m/sn (ayak {ayakHiz:0.00}, kök {kokHiz:0.00}), kök kilidi {(_kokKilit ? "açık" : "yok")}");
+        }
+
+        /// <summary>
+        /// Kodla üretilmiş animasyonların her biri ayakları farklı yükseklikte bırakıyor (ölçüm: Gremlin 9 cm gömülüyor,
+        /// Ifrit 16 cm kalkıyordu). Her karede animasyondan sonra en alçak kemiğe bakılır, model taban zemine değecek
+        /// kadar yukarı/aşağı kaydırılır. Kemik sayısı az olduğu için telefonda maliyeti yok denecek kadar küçük.
+        /// </summary>
+        void AyakKilidiHazirla()
+        {
+            var set = new HashSet<Transform>();
+            foreach (var smr in _model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                foreach (var b in smr.bones) if (b != null) set.Add(b);
+            if (set.Count == 0) return;
+            var kemikler = new Transform[set.Count];
+            set.CopyTo(kemikler);
+            float kemikAlt = float.MaxValue;
+            foreach (var b in kemikler) kemikAlt = Mathf.Min(kemikAlt, b.position.y);
+            float koseAlt = float.MaxValue;
+            foreach (var p in DunyaNoktalari()) koseAlt = Mathf.Min(koseAlt, p.y);
+            float fark = kemikAlt - koseAlt; // en alçak kemik ile taban (ayak altı) arası, bekleme duruşunda
+            // Köşe ya da kemik bulunamadıysa (veya saçma bir fark çıktıysa) kilit kurulmaz
+            if (float.IsNaN(fark) || float.IsInfinity(fark) || fark < -0.05f || fark > boyM) return;
+            _tabanaKemik = fark;
+            _kemikler = kemikler;
+        }
+
+        void LateUpdate()
+        {
+            // Klip kökü kendisi ileri taşıyorsa: kök kemiği yatayda bekleme yerinde tut (yolu sahne sürer)
+            if (_kokKilit && _kokKemik != null && _yuruyor)
+            {
+                var lp = transform.InverseTransformPoint(_kokKemik.position);
+                lp.x = _kokSabit.x;
+                lp.z = _kokSabit.z;
+                _kokKemik.position = transform.TransformPoint(lp);
+            }
+            if (havadaM > 0f)
+            {
+                // Havada duran yaratık: yavaş ve küçük süzülme (iskeletsizse kendi ekseninde de döner)
+                var hp = _model.localPosition;
+                hp.y = _tabanY + 0.012f * Mathf.Sin(Time.time * 1.6f) + 0.006f * Mathf.Sin(Time.time * 2.7f + 1f);
+                _model.localPosition = hp;
+                if (_anim == null) _model.Rotate(0f, 25f * Time.deltaTime, 0f, Space.Self);
+                return;
+            }
+            if (_kemikler == null) return;
+            float simdiki = _model.localPosition.y - _tabanY;
+            float kemikAlt = float.MaxValue;
+            foreach (var b in _kemikler) kemikAlt = Mathf.Min(kemikAlt, b.position.y);
+            float duzeltmesiz = kemikAlt - simdiki;
+            float yeni = transform.position.y + _tabanaKemik - duzeltmesiz;
+            if (float.IsNaN(yeni) || Mathf.Abs(yeni) > boyM) return; // anlamsız düzeltme: bu karede dokunma
+            var p = _model.localPosition;
+            p.y = _tabanY + yeni;
+            _model.localPosition = p;
+        }
+
+        /// <summary>Ölçüm: o anki duruşta en alt noktanın zeminden yüksekliği (cm) ve yere basan bölgenin köke yatay uzaklığı (cm).</summary>
+        public string AnimasyonDurumu
+        {
+            get
+            {
+                if (_anim == null) return "animasyon yok";
+                string oynayan = "-";
+                float agir = 0f;
+                foreach (AnimationState st in _anim)
+                    if (st.enabled && st.weight > agir) { agir = st.weight; oynayan = st.name + (st.speed != 1f ? $" x{st.speed:0.00}" : ""); }
+                return $"oynayan {oynayan}, hedef hız {_hedefHiz:0.00} m/sn";
+            }
+        }
+
+        public Vector2 TabanOlcCm()
+        {
+            if (_model == null) return Vector2.zero;
+            var noktalar = DunyaNoktalari();
+            if (noktalar.Count == 0) return Vector2.zero;
+            float alt = float.MaxValue;
+            foreach (var p in noktalar) alt = Mathf.Min(alt, p.y);
+            Vector3 ayak = Vector3.zero;
+            int n = 0;
+            foreach (var p in noktalar) if (p.y <= alt + 0.015f) { ayak += p; n++; }
+            ayak /= Mathf.Max(n, 1);
+            var k = transform.position;
+            return new Vector2((alt - k.y - havadaM) * 100f, new Vector2(ayak.x - k.x, ayak.z - k.z).magnitude * 100f);
+        }
+
+        static float Ortanca(List<float> l)
+        {
+            l.Sort();
+            return l[l.Count / 2];
+        }
+
+        List<Vector3> DunyaNoktalari()
+        {
+            var liste = new List<Vector3>(4096);
+            var gecici = new Mesh();
+            foreach (var r in _model.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r is SkinnedMeshRenderer smr && smr.sharedMesh != null)
+                {
+                    // BakeMesh: o anki animasyon duruşu, konum ve dönüş uygulanmamış, ölçek uygulanmış
+                    smr.BakeMesh(gecici, true);
+                    var t = smr.transform;
+                    foreach (var v in gecici.vertices) liste.Add(t.position + t.rotation * v);
+                }
+                else if (r is MeshRenderer && r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null)
+                {
+                    var t = r.transform;
+                    foreach (var v in mf.sharedMesh.vertices) liste.Add(t.TransformPoint(v));
+                }
+            }
+            Destroy(gecici);
+            return liste;
         }
 
         void MalzemeleriCevir()
         {
-            var sh = Shader.Find("ARaki/HayaletCozulme");
+            var sh = HayaletShader != null ? HayaletShader : Shader.Find("ARaki/HayaletCozulme");
             if (sh == null) return;
             foreach (var r in _model.GetComponentsInChildren<Renderer>(true))
             {
@@ -94,6 +337,7 @@ namespace ARaki.AR
                         foreach (var ad in new[] { "baseColorFactor", "_BaseColor", "_Color" })
                             if (eski[i].HasProperty(ad)) { m.SetColor("_BaseColor", eski[i].GetColor(ad)); break; }
                     }
+                    m.SetFloat("_GovdeAlfa", saydamlik);
                     yeni[i] = m;
                 }
                 r.sharedMaterials = yeni;
@@ -103,7 +347,7 @@ namespace ARaki.AR
 
         void GolgeEkle()
         {
-            var sh = Shader.Find("ARaki/TemasGolgesi");
+            var sh = GolgeShader != null ? GolgeShader : Shader.Find("ARaki/TemasGolgesi");
             if (sh == null || havadaM > 0.3f) return;
             var g = GameObject.CreatePrimitive(PrimitiveType.Quad);
             Destroy(g.GetComponent<Collider>());
@@ -122,8 +366,13 @@ namespace ARaki.AR
             if (_anim == null) return;
             foreach (AnimationState s in _anim)
             {
-                _klipler.Add(s.name);
                 s.wrapMode = WrapMode.Loop;
+                // Yerinde duran yaratıkta yer değiştiren hareketler zeminde kayma gibi görünür: arada çalınmaz
+                bool yerDegistirir = false;
+                foreach (var y in YerDegistirenler)
+                    if (s.name.IndexOf(y, System.StringComparison.OrdinalIgnoreCase) >= 0) { yerDegistirir = true; break; }
+                bool disari = System.Array.IndexOf(Disari, s.name) >= 0;
+                if (!disari && (!yerDegistirir || System.Array.IndexOf(BeklemeAdlari, s.name) >= 0)) _klipler.Add(s.name);
             }
             foreach (var ad in BeklemeAdlari)
                 if (_klipler.Contains(ad)) { _bekleme = ad; break; }
@@ -135,38 +384,49 @@ namespace ARaki.AR
 
         void Update()
         {
+            // Yaratık yerinde sabit durur, kameraya dönmez (sürekli dönmek zeminde kayma gibi görünüyordu).
+            // Yönü konulduğu anda verilir (KayitSahnesiDuzeni.Olustur).
             var kam = Camera.main;
-            if (kam != null && kamerayaDon)
-            {
-                Vector3 yon = kam.transform.position - transform.position;
-                yon.y = 0f;
-                if (yon.sqrMagnitude > 1e-4f)
-                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(yon), 1f - Mathf.Exp(-2f * Time.deltaTime));
-            }
 
-            if (_anim == null)
+            if (_anim != null)
             {
-                // İskeletsiz model (Wisp): yavaş süzülme ve dönme
-                var p = _model.localPosition;
-                p.y = _tabanY + 0.025f * Mathf.Sin(Time.time * 1.7f);
-                _model.localPosition = p;
-                _model.Rotate(0f, 25f * Time.deltaTime, 0f, Space.Self);
-            }
-            else if (_klipler.Count > 1 && Time.time > _sonrakiHareket)
-            {
-                string ad = _klipler[Random.Range(0, _klipler.Count)];
-                if (ad != _bekleme)
+                bool yuru = !string.IsNullOrEmpty(yuruKlibi) && _anim[yuruKlibi] != null && _hedefHiz > 0.02f;
+                if (yuru)
                 {
-                    _anim.CrossFade(ad, 0.25f);
-                    _anim.CrossFadeQueued(_bekleme, 0.3f, QueueMode.CompleteOthers);
+                    var st = _anim[yuruKlibi];
+                    if (!_yuruyor) _anim.CrossFade(yuruKlibi, 0.2f);
+                    // ayak kaymasın: klip hızı = yol hızı / klibin doğal hızı (havada süzülen klipte ayak yok: 1x)
+                    st.speed = _dogalHiz > 0.01f ? Mathf.Clamp(_hedefHiz / _dogalHiz, 0.25f, 3f) : 1f;
+                    _yuruyor = true;
                 }
-                _sonrakiHareket = Time.time + Random.Range(5f, 9f);
+                else
+                {
+                    if (_yuruyor)
+                    {
+                        _anim.CrossFade(_bekleme, 0.25f);
+                        _durmaBas = Time.time;
+                        _sonrakiHareket = Time.time + Random.Range(0.8f, 1.6f);
+                    }
+                    _yuruyor = false;
+                    if (_klipler.Count > 1 && Time.time > _sonrakiHareket)
+                    {
+                        string ad = _klipler[Random.Range(0, _klipler.Count)];
+                        if (ad != _bekleme && !_anim.IsPlaying(ad))
+                        {
+                            _anim.CrossFade(ad, 0.25f);
+                            _anim.CrossFadeQueued(_bekleme, 0.3f, QueueMode.CompleteOthers);
+                        }
+                        _sonrakiHareket = Time.time + Random.Range(4f, 7f);
+                    }
+                }
             }
 
             if (_kaynak != null && kam != null)
             {
                 Vector3 v = kam.WorldToViewportPoint(transform.position + Vector3.up * boyM * 0.5f);
-                bool gorusde = v.z > 0.1f && v.z < 2.2f && v.x > 0f && v.x < 1f && v.y > 0f && v.y < 1f;
+                var obje = GetComponent<DerinlikliARObjesi>();
+                bool gorusde = v.z > 0.1f && v.z < 2.2f && v.x > 0f && v.x < 1f && v.y > 0f && v.y < 1f
+                               && (obje == null || obje.MevcutGorunurluk > 0.5f);
                 if (gorusde && (!_goruldu || Time.time > _sonrakiSes))
                 {
                     _kaynak.PlayOneShot(ses, 0.9f);

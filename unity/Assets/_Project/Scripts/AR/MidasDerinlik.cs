@@ -1,6 +1,7 @@
 using System;
 using Unity.InferenceEngine;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace ARaki.AR
 {
@@ -12,6 +13,10 @@ namespace ARaki.AR
     ///     %75 artık eşiğiyle bir kez daha oturtulur, ölçek 0,8/0,2 ile zamanda süzülür.
     ///   - Sonuç 128x76 metre dizisi (satır üstten alta), DerinlikGorunurlukSistemi.DerinlikKaresiIsle'ye uygun.
     /// GPU'dan geri okuma eşzamansızdır: Isle() hemen döner, sonuç hazır olunca DerinlikHazir çağrılır.
+    ///
+    /// Telefonda (Android) model LiteRT + GPU vekiliyle ayrı bir iş parçacığında çalışır (tools/telefon_olcum/SONUC.md:
+    /// S21+ GPU 24,4 ms). Unity Inference Engine aynı telefonda 290 ms tuttuğu için yalnız editörde kullanılır.
+    /// Kare 256x256'ya GPU'da küçültülür, eşzamansız geri okunur, Java'ya verilir; ana iş parçacığı hiç beklemez.
     /// </summary>
     public sealed class MidasDerinlik : MonoBehaviour
     {
@@ -23,6 +28,7 @@ namespace ARaki.AR
         [SerializeField] float yatayFovDerece = 95f;
         [SerializeField] float egimAsagiDerece = 4f;
         [SerializeField] float kameraYukseklikM = 0.1721f;
+        [SerializeField] string tfliteAdi = "midas_v21_small_256.tflite";
 
         Worker _worker;
         Tensor<float> _giris;
@@ -36,8 +42,17 @@ namespace ARaki.AR
         bool _abVar;
         float _a, _b;
 
-        public bool Hazir => _worker != null;
+        AndroidJavaObject _lite;
+        RenderTexture _kucuk;
+        readonly sbyte[] _rgb = new sbyte[M * M * 3];
+        bool _liteYukleniyor;
+
+        /// <summary>Model yüklenip ilk kareyi işlemeye hazır mı (yükleniyor ekranı bunu bekler).</summary>
+        public bool Hazir => _worker != null || (_lite != null && !_liteYukleniyor);
         public bool Mesgul => _bekliyor;
+        /// <summary>Hangi motorla çalışıyor: "LiteRT GPU", "LiteRT CPU", "Inference Engine", "yükleniyor"...</summary>
+        public string Motor { get; private set; } = "yok";
+        public string Hata { get; private set; } = "";
         /// <summary>Son karede gönderimden sonuca kadar geçen süre (ms), GPU + geri okuma dâhil.</summary>
         public float SonSureMs { get; private set; }
         public event Action<float[], int, int> DerinlikHazir;
@@ -52,6 +67,25 @@ namespace ARaki.AR
 
         void Start()
         {
+            ZeminTablosu();
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using var oyuncu = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                var etkinlik = oyuncu.GetStatic<AndroidJavaObject>("currentActivity");
+                _lite = new AndroidJavaObject("com.bitirme.derinlik.MidasLiteRT", etkinlik, "asset:" + tfliteAdi);
+                _liteYukleniyor = true;
+                Motor = "yükleniyor";
+                _kucuk = new RenderTexture(M, M, 0, RenderTextureFormat.ARGB32) { filterMode = FilterMode.Bilinear };
+                return;
+            }
+            catch (Exception e)
+            {
+                Hata = "LiteRT açılmadı: " + e.Message;
+                Debug.LogWarning("[MidasDerinlik] " + Hata);
+                _lite = null;
+            }
+#endif
             if (model == null) return;
             var ham = ModelLoader.Load(model);
             var g = new FunctionalGraph();
@@ -61,13 +95,19 @@ namespace ARaki.AR
             var y = Functional.Forward(ham, (x - ort) / sap)[0];
             _worker = new Worker(g.Compile(y), arkaUc);
             _giris = new Tensor<float>(new TensorShape(1, 3, M, M));
-            ZeminTablosu();
+            Motor = "Inference Engine";
         }
 
         void OnDestroy()
         {
             _giris?.Dispose();
             _worker?.Dispose();
+            if (_lite != null)
+            {
+                _lite.Call("kapat");
+                _lite.Dispose();
+            }
+            if (_kucuk != null) _kucuk.Release();
         }
 
         void ZeminTablosu()
@@ -96,6 +136,7 @@ namespace ARaki.AR
         /// <summary>Yeni ön kamera karesini işlemeye gönderir. Önceki kare bitmediyse false döner (kare atlanır).</summary>
         public bool Isle(Texture kaynak)
         {
+            if (_lite != null) return LiteIsle(kaynak);
             if (_worker == null || _bekliyor || kaynak == null) return false;
             TextureConverter.ToTensor(kaynak, _giris); // boyut hedef tensörden (1x3x256x256) alınır
             _worker.Schedule(_giris);
@@ -106,8 +147,60 @@ namespace ARaki.AR
             return true;
         }
 
+        bool LiteIsle(Texture kaynak)
+        {
+            if (_liteYukleniyor || _bekliyor || kaynak == null) return false;
+            _bekliyor = true;
+            _baslangic = Time.realtimeSinceStartup;
+            Graphics.Blit(kaynak, _kucuk);
+            AsyncGPUReadback.Request(_kucuk, 0, TextureFormat.RGB24, istek =>
+            {
+                if (istek.hasError || _lite == null) { _bekliyor = false; return; }
+                var veri = istek.GetData<byte>().Reinterpret<sbyte>(1);
+                // Unity dokusu alttan üste, model üstten alta bekler: satırları ters çevir
+                const int satir = M * 3;
+                for (int y = 0; y < M; y++)
+                    Unity.Collections.NativeArray<sbyte>.Copy(veri, (M - 1 - y) * satir, _rgb, y * satir, satir);
+                if (!_lite.Call<bool>("gonder", _rgb)) _bekliyor = false;
+            });
+            return true;
+        }
+
+        void LiteGuncelle()
+        {
+            if (_liteYukleniyor)
+            {
+                if (_lite.Call<bool>("modelHazir"))
+                {
+                    _liteYukleniyor = false;
+                    Motor = "LiteRT " + _lite.Call<string>("arkaUc");
+                    Debug.Log("[MidasDerinlik] hazır: " + Motor);
+                }
+                else if (_lite.Call<string>("arkaUc") == "yok")
+                {
+                    Hata = _lite.Call<string>("hata");
+                    Motor = "yok";
+                    Debug.LogError("[MidasDerinlik] " + Hata);
+                    _lite.Dispose();
+                    _lite = null;
+                }
+                return;
+            }
+            if (!_bekliyor || !_lite.Call<bool>("hazirMi")) return;
+            var p = _lite.Call<float[]>("sonucAl");
+            _bekliyor = false;
+            SonSureMs = (Time.realtimeSinceStartup - _baslangic) * 1000f;
+            ModelSureMs = _lite.Call<float>("sonSureMs");
+            Olcekle(p);
+            DerinlikHazir?.Invoke(_metre, Gen, Yuk);
+        }
+
+        /// <summary>Yalnız modelin kendi süresi (LiteRT'de normalize + çıkarım), kopya ve bekleme hariç.</summary>
+        public float ModelSureMs { get; private set; }
+
         void Update()
         {
+            if (_lite != null) { LiteGuncelle(); return; }
             if (!_bekliyor || !_cikis.IsReadbackRequestDone()) return;
             _bekliyor = false;
             var p = _cikis.DownloadToArray();

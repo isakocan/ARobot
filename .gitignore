@@ -34,3 +34,8 @@ __pycache__/
 # Ham ONNX modeller (Unity FP16 .sentis olarak saklanir)
 unity/Assets/**/*.onnx
 unity/Assets/**/*.onnx.meta
+
+# MiDaS LiteRT modeli (66 MB): https://github.com/isl-org/MiDaS/releases/download/v2_1/model_opt.tflite -> bu ada
+unity/Assets/StreamingAssets/midas_v21_small_256.tflite
+unity/Assets/StreamingAssets/midas_v21_small_256.tflite.meta
+unity/.utmp/

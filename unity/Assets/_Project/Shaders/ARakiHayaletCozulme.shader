@@ -1,7 +1,12 @@
-// Stilize yaratık ve aletler için yumuşak çözülme (hayalet erimesi) gölgelendiricisi.
-// _CozulmeAlfa (1 = görünür, 0 = yok) DerinlikliARObjesi tarafından MaterialPropertyBlock ile sürülür.
-// Nesne eşya arkasına geçince ya da 1,6 m'den uzaklaşınca piksel piksel kesilmez, yumuşak duman
-// kenarıyla bütün hâlde eriyip kaybolur.
+// Yaratık, eşya ve robot modelleri için gölgelendirici.
+// - Işık: arka plandaki kamera görüntüsüyle aynı fener/karanlık/sis formülü (ARakiOrtam.hlsl). Nesne kendi
+//   sabit ışığıyla parlamaz, fenerin dışında kalınca kamera görüntüsü kadar kararır.
+// - Kamera uyumu: o anki kamera görüntüsünden ölçülen pozlama, doygunluk, beyaz dengesi, kumlanma ve
+//   bulanıklık nesneye de uygulanır (KameraUyumu.cs). Model "temiz bilgisayar çizimi" gibi durmaz.
+// - _GovdeAlfa: yaratıkları yarı saydam (hayalet) yapar. Önce yalnız derinlik yazılır, sonra renk çizilir:
+//   modelin arka yüzleri ön yüzlerinin içinden görünmez.
+// - _CozulmeAlfa (1 görünür, 0 yok): eşya arkasına geçince ya da eşyanın içine girince yumuşak duman
+//   kenarıyla bütün hâlde erir. DerinlikliARObjesi MaterialPropertyBlock ile sürer.
 Shader "ARaki/HayaletCozulme"
 {
     Properties
@@ -11,23 +16,24 @@ Shader "ARaki/HayaletCozulme"
         _ShadeColor ("Gölge rengi", Color) = (0.30, 0.32, 0.45, 1)
         [HDR] _RimColor ("Kenar parıltısı", Color) = (0.65, 0.80, 0.95, 1)
         _RimPower ("Kenar keskinliği", Range(0.5, 8)) = 3.0
-        _RimStrength ("Kenar gücü", Range(0, 2)) = 0.45
-        _LightDir ("Işık yönü", Vector) = (-0.45, 0.80, -0.35, 0)
+        _RimStrength ("Kenar gücü", Range(0, 2)) = 0.30
+        _GovdeAlfa ("Saydamlık (1 = katı)", Range(0, 1)) = 1.0
         _CozulmeAlfa ("Görünürlük (erime)", Range(0, 1)) = 1.0
         _DumanRenk ("Erime duman rengi", Color) = (0.72, 0.84, 0.92, 1)
-        _SisRenk ("Uzak sis rengi", Color) = (0.08, 0.09, 0.11, 1)
         _GurultuOlcek ("Duman dokusu ölçeği", Float) = 6.5
+        _KesYukseklik ("Bu yükseklikten (m) yukarısını çizme", Float) = 100
     }
 
     SubShader
     {
         Tags { "RenderType" = "Transparent" "Queue" = "Transparent" "RenderPipeline" = "UniversalPipeline" }
 
+        // 1) Yalnız derinlik: yarı saydam gövdenin arka yüzleri öndekilerin içinden görünmesin
         Pass
         {
-            Name "HayaletCozulme"
-            Tags { "LightMode" = "UniversalForward" }
-            Blend SrcAlpha OneMinusSrcAlpha
+            Name "DerinlikOn"
+            Tags { "LightMode" = "SRPDefaultUnlit" }
+            ColorMask 0
             ZWrite On
             Cull Back
 
@@ -36,10 +42,58 @@ Shader "ARaki/HayaletCozulme"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
+            CBUFFER_START(UnityPerMaterial)
+                float4 _BaseMap_ST;
+                float4 _BaseColor;
+                float4 _ShadeColor;
+                float4 _RimColor;
+                float _RimPower;
+                float _RimStrength;
+                float _GovdeAlfa;
+                float _CozulmeAlfa;
+                float4 _DumanRenk;
+                float _GurultuOlcek;
+                float _KesYukseklik;
+            CBUFFER_END
+
+            struct DV { float4 positionCS : SV_POSITION; float y : TEXCOORD0; };
+
+            DV vert(float4 positionOS : POSITION)
+            {
+                DV o;
+                float3 w = TransformObjectToWorld(positionOS.xyz);
+                o.positionCS = TransformWorldToHClip(w);
+                o.y = w.y;
+                return o;
+            }
+
+            half4 frag(DV i) : SV_Target
+            {
+                // Eriyen nesne derinlik yazmaz (arkasındaki yaratığı kesmesin)
+                if (_CozulmeAlfa < 0.99 || i.y > _KesYukseklik) discard;
+                return 0;
+            }
+            ENDHLSL
+        }
+
+        // 2) Renk
+        Pass
+        {
+            Name "HayaletCozulme"
+            Tags { "LightMode" = "UniversalForward" }
+            Blend SrcAlpha OneMinusSrcAlpha
+            ZWrite On
+            ZTest LEqual
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "ARakiOrtam.hlsl"
+
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
-
-            float4 _ARakiSisAralik;
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
@@ -48,11 +102,11 @@ Shader "ARaki/HayaletCozulme"
                 float4 _RimColor;
                 float _RimPower;
                 float _RimStrength;
-                float4 _LightDir;
+                float _GovdeAlfa;
                 float _CozulmeAlfa;
                 float4 _DumanRenk;
-                float4 _SisRenk;
                 float _GurultuOlcek;
+                float _KesYukseklik;
             CBUFFER_END
 
             struct Attributes
@@ -69,10 +123,10 @@ Shader "ARaki/HayaletCozulme"
                 float3 positionWS : TEXCOORD0;
                 float3 normalWS : TEXCOORD1;
                 float2 uv : TEXCOORD2;
+                float4 ekran : TEXCOORD3;
                 float4 color : COLOR;
             };
 
-            // Ek doku gerektirmeyen hafif 2B yumuşak değer gürültüsü
             float Hash21(float2 p)
             {
                 p = frac(p * float2(123.34, 456.21));
@@ -98,6 +152,7 @@ Shader "ARaki/HayaletCozulme"
                 o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 o.positionCS = TransformWorldToHClip(o.positionWS);
+                o.ekran = ComputeScreenPos(o.positionCS); // kamera görüntü alanına göre 0-1 (arka planın uv'si)
                 o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
                 o.color = v.color;
                 return o;
@@ -106,29 +161,30 @@ Shader "ARaki/HayaletCozulme"
             half4 frag(Varyings i) : SV_Target
             {
                 float a = saturate(_CozulmeAlfa);
-                if (a <= 0.005) discard;
+                if (a <= 0.005 || i.positionWS.y > _KesYukseklik) discard;
 
-                float3 texCol = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
+                // Kamera bulanıksa doku ayrıntısı da o kadar yumuşar
+                float3 texCol = SAMPLE_TEXTURE2D_BIAS(_BaseMap, sampler_BaseMap, i.uv, _ARakiKamUyum.w).rgb;
                 float3 baseCol = texCol * _BaseColor.rgb * i.color.rgb;
 
+                // Işık robotun üstündeki fenerden geliyor: kameraya bakan yüzler aydınlık, yan yüzler gölgede
                 float3 n = normalize(i.normalWS);
                 float3 v = normalize(GetWorldSpaceViewDir(i.positionWS));
-                float ndl = dot(n, normalize(_LightDir.xyz));
-                float band = smoothstep(-0.15, 0.12, ndl) * 0.6 + smoothstep(0.25, 0.50, ndl) * 0.4;
-                float3 col = lerp(_ShadeColor.rgb * baseCol * 1.35, baseCol, band);
+                float ndv = saturate(dot(n, v));
+                float ust = saturate(n.y * 0.5 + 0.5);
+                float band = smoothstep(0.05, 0.45, ndv) * 0.75 + ust * 0.25;
+                float3 col = lerp(_ShadeColor.rgb * baseCol * 1.2, baseCol, band);
+                col += _RimColor.rgb * pow(1.0 - ndv, _RimPower) * _RimStrength * _GovdeAlfa;
 
-                float rim = pow(1.0 - saturate(dot(n, v)), _RimPower) * _RimStrength;
-                col += _RimColor.rgb * rim;
-
-                // Mesafeye göre karanlık sisle kaynaşma
-                float uzak = length(_WorldSpaceCameraPos - i.positionWS);
-                float sisBas = (_ARakiSisAralik.x > 0.01) ? _ARakiSisAralik.x : 1.45;
-                float sisBit = (_ARakiSisAralik.y > sisBas) ? _ARakiSisAralik.y : 2.35;
-                float sis = smoothstep(sisBas, sisBit, uzak) * 0.55;
-                col = lerp(col, _SisRenk.rgb, sis);
+                // Kameranın rengine uydur, sonra arka planla aynı fener ışığını ve sisi uygula
+                col = ARakiKameraRengi(col);
+                float2 suv = i.ekran.xy / max(i.ekran.w, 1e-5);
+                float z = LinearEyeDepth(i.positionCS.z, _ZBufferParams);
+                col *= ARakiFenerIsik(suv, z);
+                col = lerp(col, SIS_RENK, ARakiSis(z));
 
                 // Yumuşak duman çözülmesi
-                float finalAlfa = _BaseColor.a * i.color.a;
+                float finalAlfa = _BaseColor.a * i.color.a * _GovdeAlfa;
                 if (a < 0.99)
                 {
                     float2 gp = i.positionWS.xz * _GurultuOlcek + float2(0.0, i.positionWS.y * _GurultuOlcek);
@@ -136,12 +192,14 @@ Shader "ARaki/HayaletCozulme"
                     float esik = 1.0 - a;
                     float maske = smoothstep(esik - 0.16, esik + 0.16, nVal);
                     float dumanKenar = exp(-pow((nVal - esik) / 0.10, 2.0)) * (1.0 - abs(2.0 * a - 1.0));
-                    col = lerp(col, _DumanRenk.rgb, saturate(dumanKenar * 0.65));
+                    col = lerp(col, _DumanRenk.rgb * ARakiFenerIsik(suv, z), saturate(dumanKenar * 0.65));
                     finalAlfa *= maske * saturate(a * 1.25);
                     if (finalAlfa <= 0.01) discard;
                 }
 
-                return half4(col, finalAlfa);
+                // Kameranınki kadar kumlanma (son adım: ışıktan sonra, sensör gürültüsü gibi)
+                col += ARakiKum(i.positionCS.xy) * (0.35 + 0.65 * dot(col, float3(0.3, 0.6, 0.1)));
+                return half4(saturate(col), finalAlfa);
             }
             ENDHLSL
         }

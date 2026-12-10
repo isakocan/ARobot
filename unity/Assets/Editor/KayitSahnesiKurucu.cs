@@ -9,7 +9,8 @@ namespace ARaki.EditorTools
 {
     /// <summary>
     /// Robotu açmadan test sahnesi (Scenes/KayitTest.unity): oda_15fps kaydı canlı akış gibi oynar, üstünde
-    /// 10 yaratık ve 5 tur aleti, derinlikle örtme, fener/karanlık, çarpışma freni ve sesler çalışır.
+    /// iki yaratık (yürür, durur, eşyaya girip erir), iki eşya, robotun önü, derinlikle örtme, fener/karanlık,
+    /// kamera uyumu ve sesler çalışır. Yollar: tools/unity_aktar/sahne_yolu.py.
     /// Kayıt önce tools/unity_aktar/kayit_aktar.py ile hazırlanır (varsayılan yer: veri_setleri/unity/oda_15fps).
     /// Komut satırı (ekran görüntüsü alıp çıkar, -quit verme):
     ///   ARAKI_SHOT_DIR=... Unity -batchmode -projectPath unity -executeMethod ARaki.EditorTools.KayitSahnesiKurucu.KurVeCek
@@ -23,26 +24,18 @@ namespace ARaki.EditorTools
         const string MidasOnnx = "Assets/_Project/Models/midas_v21_small_256.onnx";
         const string MidasFp16 = "Assets/_Project/Models/midas_v21_small_256_fp16.sentis";
 
-        // ad, boy (m), havada (m), ses
-        static readonly (string ad, float boy, float havada, string ses)[] Yaratiklar =
+        // Sade sahne: iki yaratık yolunda yürür/durur/eşyaya girip erir (Data/sahne_yolu.json), yerde iki eşya.
+        // ad, boy (m), havada (m), ses, saydamlık (1 katı), yürüme klibi
+        static readonly (string ad, float boy, float havada, string ses, float saydam, string yuru)[] Yaratiklar =
         {
-            ("Karakoncolos", 0.26f, 0f, "karakoncolos_nefes"),
-            ("Kobold", 0.22f, 0f, "kobold_kikirdama"),
-            ("Gremlin", 0.20f, 0f, "gremlin_mekanik_tirmik"),
-            ("Ifrit", 0.27f, 0f, "ifrit_alev_harlama"),
-            ("Barghest", 0.22f, 0f, "barghest_uluma"),
-            ("Changeling", 0.25f, 0f, "changeling_fisilti"),
-            ("Lampad", 0.26f, 0f, "lampad_ezgi"),
-            ("Dullahan", 0.32f, 0f, "dullahan_nal_uzak"),
-            ("Kikimora", 0.24f, 0f, "kikimora_tikirtilar"),
-            ("Wisp", 0.10f, 0.14f, "wisp_titresim"),
+            ("Barghest", 0.24f, 0f, "barghest_uluma", 0.82f, "Walk"),
+            ("Ifrit", 0.38f, 0.05f, "ifrit_alev_harlama", 0.75f, "Glide"),
         };
 
-        // Tur aletleri (oyun-kararlar: tuz, diyapazon, mum, prizma, ampul)
-        static readonly (string ad, float boy)[] Esyalar =
-        {
-            ("tuz", 0.09f), ("diyapazon", 0.11f), ("mum", 0.10f), ("prizma", 0.08f), ("ampul", 0.09f),
-        };
+        // Yerdeki eşyalar (tur aletleri): sahne_yolu.json'daki iki açık zemin noktasına
+        static readonly (string ad, float boy)[] Esyalar = { ("mum", 0.13f), ("tuz", 0.11f) };
+
+        const string YolJson = "Assets/_Project/Data/sahne_yolu.json";
 
         [MenuItem("ARaki/Sahne/Kayıt test sahnesi")]
         public static void Kur()
@@ -79,6 +72,7 @@ namespace ARaki.EditorTools
             so.FindProperty("kamera").objectReferenceValue = kam;
             so.FindProperty("arkaPlan").objectReferenceValue = arkaR;
             so.FindProperty("derinlikSistemi").objectReferenceValue = sistem;
+            so.FindProperty("kameraUyumu").objectReferenceValue = oynaticiGo.AddComponent<KameraUyumu>();
             var midasModel = MidasHazirla();
             if (midasModel != null)
             {
@@ -95,17 +89,29 @@ namespace ARaki.EditorTools
             so.FindProperty("derinlik").objectReferenceValue = sistem;
             so.FindProperty("ortamDongu").objectReferenceValue = Ses("ortam_stillhouse_dongu");
             so.FindProperty("motorDongu").objectReferenceValue = Ses("motor_robot_dongu");
+            so.FindProperty("sahneYolu").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>(YolJson);
+            so.FindProperty("robotModel").objectReferenceValue = Model("Esyalar/robot");
+            so.FindProperty("hayaletShader").objectReferenceValue = Shader.Find("ARaki/HayaletCozulme");
+            so.FindProperty("golgeShader").objectReferenceValue = Shader.Find("ARaki/TemasGolgesi");
+            so.FindProperty("kutuShader").objectReferenceValue = Shader.Find("ARaki/KutuCizgi");
             var yl = so.FindProperty("yaratiklar");
             yl.arraySize = Yaratiklar.Length;
             for (int i = 0; i < Yaratiklar.Length; i++)
             {
-                var (ad, boy, havada, ses) = Yaratiklar[i];
-                Doldur(yl.GetArrayElementAtIndex(i), ad, Model("Yaratiklar/" + ad), boy, havada, Ses(ses));
+                var (ad, boy, havada, ses, saydam, yuru) = Yaratiklar[i];
+                var e = yl.GetArrayElementAtIndex(i);
+                Doldur(e, ad, Model("Yaratiklar/" + ad), boy, havada, Ses(ses));
+                e.FindPropertyRelative("saydamlik").floatValue = saydam;
+                e.FindPropertyRelative("yuruKlibi").stringValue = yuru;
             }
             var el = so.FindProperty("esyalar");
             el.arraySize = Esyalar.Length;
             for (int i = 0; i < Esyalar.Length; i++)
-                Doldur(el.GetArrayElementAtIndex(i), Esyalar[i].ad, Model("Esyalar/" + Esyalar[i].ad), Esyalar[i].boy, 0f, null);
+            {
+                var e = el.GetArrayElementAtIndex(i);
+                Doldur(e, Esyalar[i].ad, Model("Esyalar/" + Esyalar[i].ad), Esyalar[i].boy, 0f, null);
+                e.FindPropertyRelative("saydamlik").floatValue = 1f;
+            }
             so.ApplyModifiedPropertiesWithoutUndo();
 
             Directory.CreateDirectory(Path.GetDirectoryName(SahneYolu));

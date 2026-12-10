@@ -40,6 +40,7 @@ namespace ARaki.AR
         [SerializeField] DerinlikGorunurlukSistemi derinlikSistemi;
         [Tooltip("Varsa derinlik kayıttan değil, her karede telefonda MiDaS ile canlı hesaplanır (D tuşu ile değişir)")]
         [SerializeField] MidasDerinlik canliDerinlik;
+        [SerializeField] KameraUyumu kameraUyumu;
         [SerializeField] bool canliKullan = true;
         [SerializeField] bool dongu = true;
         [SerializeField] bool oynuyor = true;
@@ -55,6 +56,9 @@ namespace ARaki.AR
         int _kare = -1;
 
         public bool Hazir => _bilgi != null;
+        /// <summary>Kayıttaki zaman (sn, kesirli): yaratık yolları buna göre çizim karesi arasında da akıcı ilerler.</summary>
+        public float Zaman => _saat;
+        public KameraUyumu KameraUyumu => kameraUyumu;
         public bool Oynuyor { get => oynuyor; set => oynuyor = value; }
         public int Kare => _kare;
         public int KareSayisi => _bilgi?.kare_sayisi ?? 0;
@@ -73,6 +77,7 @@ namespace ARaki.AR
         void Start()
         {
             if (!Hazir) Yukle();
+            if (Environment.GetEnvironmentVariable("ARAKI_DERINLIK") == "kayit") canliKullan = false;
             if (canliDerinlik != null)
                 canliDerinlik.DerinlikHazir += (z, w, h) =>
                 {
@@ -200,9 +205,7 @@ namespace ARaki.AR
                 if (kb.fKey.wasPressedThisFrame && derinlikSistemi != null) derinlikSistemi.FenerAcik = !derinlikSistemi.FenerAcik;
                 if (kb.dKey.wasPressedThisFrame) canliKullan = !canliKullan;
             }
-            // Telefonda: ekrana dokununca durdur/oynat
-            var ts = UnityEngine.InputSystem.Touchscreen.current;
-            if (ts != null && ts.primaryTouch.press.wasPressedThisFrame) oynuyor = !oynuyor;
+            // Telefonda durdur/oynat ekrandaki düğmeyle (KayitSahnesiDuzeni), ekrana her dokunuş durdurmasın
             if (!oynuyor) return;
             _saat += Time.deltaTime * hiz;
             int hedef = Mathf.FloorToInt(_saat * _bilgi.fps);
@@ -214,20 +217,21 @@ namespace ARaki.AR
                 derinlikSistemi?.HaritayiSifirla();
                 canliDerinlik?.Sifirla();
             }
-            if (hedef != _kare) KareGoster(hedef);
+            if (hedef != _kare) KareGoster(hedef, false); // kesirli saat korunur (yaratıklar akıcı ilerlesin)
         }
 
         /// <summary>Belirli bir kareye atlar (test ve ekran görüntüsü için de kullanılır).</summary>
-        public void KareGoster(int i)
+        public void KareGoster(int i, bool saatiAyarla = true)
         {
             if (!Hazir) return;
             i = Mathf.Clamp(i, 0, _bilgi.kare_sayisi - 1);
             if (i == _kare) return;
             _kare = i;
-            _saat = i / _bilgi.fps;
+            if (saatiAyarla) _saat = i / _bilgi.fps;
 
             byte[] jpg = File.ReadAllBytes(Path.Combine(_klasor, "kareler", i.ToString("D6") + ".jpg"));
             _doku.LoadImage(jpg, false);
+            kameraUyumu?.KareIsle(_doku);
 
             var p = _pozlar[Mathf.Min(i, _pozlar.Count - 1)];
             if (kamera != null)
