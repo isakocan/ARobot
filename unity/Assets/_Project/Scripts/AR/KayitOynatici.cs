@@ -79,9 +79,13 @@ namespace ARaki.AR
         {
             string env = Environment.GetEnvironmentVariable("ARAKI_KAYIT");
             string yol = !string.IsNullOrEmpty(env) ? env : ayar;
-            if (!Path.IsPathRooted(yol))
-                yol = Path.GetFullPath(Path.Combine(Application.dataPath, "..", yol));
-            return yol;
+            if (Path.IsPathRooted(yol)) return yol;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // Telefonda kayıt adb ile uygulama klasörüne atılır: .../Android/data/<paket>/files/<kayıt adı>
+            return Path.Combine(Application.persistentDataPath, Path.GetFileName(yol.TrimEnd('/', '\\')));
+#else
+            return Path.GetFullPath(Path.Combine(Application.dataPath, "..", yol));
+#endif
         }
 
         public bool Yukle()
@@ -137,6 +141,12 @@ namespace ARaki.AR
             float dikey = 2f * Mathf.Atan(Mathf.Tan(yatay * 0.5f) * boy / en);
             kamera.fieldOfView = dikey * Mathf.Rad2Deg;
             kamera.aspect = en / boy;
+            // Ekran kayıttan genişse yanlarda siyah pay bırak (görüntü ve AR nesneleri gerilmesin)
+            float ekran = (float)Screen.width / Mathf.Max(1, Screen.height);
+            float hedef = en / boy;
+            kamera.rect = ekran > hedef
+                ? new Rect((1f - hedef / ekran) * 0.5f, 0f, hedef / ekran, 1f)
+                : new Rect(0f, (1f - ekran / hedef) * 0.5f, 1f, ekran / hedef);
             if (arkaPlan != null)
             {
                 float d = kamera.farClipPlane * 0.9f;
@@ -160,6 +170,9 @@ namespace ARaki.AR
                 if (kb.rKey.wasPressedThisFrame) { _saat = 0f; KareGoster(0); }
                 if (kb.fKey.wasPressedThisFrame && derinlikSistemi != null) derinlikSistemi.FenerAcik = !derinlikSistemi.FenerAcik;
             }
+            // Telefonda: ekrana dokununca durdur/oynat
+            var ts = UnityEngine.InputSystem.Touchscreen.current;
+            if (ts != null && ts.primaryTouch.press.wasPressedThisFrame) oynuyor = !oynuyor;
             if (!oynuyor) return;
             _saat += Time.deltaTime * hiz;
             int hedef = Mathf.FloorToInt(_saat * _bilgi.fps);

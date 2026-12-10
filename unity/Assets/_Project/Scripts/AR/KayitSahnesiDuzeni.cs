@@ -51,6 +51,7 @@ namespace ARaki.AR
                 if (!string.IsNullOrEmpty(klasor)) Cik(1);
                 yield break;
             }
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Yerlestir();
             if (ortamDongu != null) DonguKaynagi(ortamDongu, 0.5f);
             if (motorDongu != null) _motor = DonguKaynagi(motorDongu, 0f);
@@ -115,8 +116,21 @@ namespace ARaki.AR
             g.Ayarla(y.boyM, y.havadaM, y.ses);
         }
 
+        float _fpsSaat;
+        int _fpsKare;
+        float _fps;
+
         void Update()
         {
+            _fpsKare++;
+            _fpsSaat += Time.unscaledDeltaTime;
+            if (_fpsSaat >= 5f)
+            {
+                _fps = _fpsKare / _fpsSaat;
+                Debug.Log($"[KayitTest] {_fps:0.0} fps, {SystemInfo.batteryLevel * 100f:0}% pil, kare {oynatici?.Kare}");
+                _fpsKare = 0;
+                _fpsSaat = 0f;
+            }
             if (oynatici == null || !oynatici.Hazir || _motor == null) return;
             var p = oynatici.MevcutPoz;
             var konum = new Vector3(p.X, 0f, p.Z);
@@ -130,17 +144,17 @@ namespace ARaki.AR
         void OnGUI()
         {
             if (!durumSatiri || oynatici == null) return;
-            _stil ??= new GUIStyle(GUI.skin.label) { fontSize = 13, normal = { textColor = new Color(0.8f, 0.85f, 0.9f, 0.8f) } };
+            _stil ??= new GUIStyle(GUI.skin.label) { fontSize = Mathf.Max(13, Screen.height / 45), normal = { textColor = new Color(0.8f, 0.85f, 0.9f, 0.8f) } };
             if (!oynatici.Hazir)
             {
-                GUI.Label(new Rect(12, 8, 900, 22), oynatici.Hata, _stil);
+                GUI.Label(new Rect(12, 8, Screen.width, Screen.height / 20), oynatici.Hata, _stil);
                 return;
             }
             var p = oynatici.MevcutPoz;
             string fren = derinlik != null && derinlik.CarpismaFreniAktif ? $"fren {derinlik.OnEngelMesafesiM:0.00} m" : "yol açık";
-            GUI.Label(new Rect(12, 8, 900, 22),
-                $"kare {oynatici.Kare + 1}/{oynatici.KareSayisi}   konum {p.Kaynak}   {fren}   " +
-                "[Boşluk] durdur  [◄ ►] kare  [F] fener  [R] başa", _stil);
+            GUI.Label(new Rect(12, 8, Screen.width, Screen.height / 20),
+                $"kare {oynatici.Kare + 1}/{oynatici.KareSayisi}   konum {p.Kaynak}   {fren}   {_fps:0} fps   " +
+                (Application.isMobilePlatform ? "dokun: durdur/oynat" : "[Boşluk] durdur  [◄ ►] kare  [F] fener  [R] başa"), _stil);
         }
 
         IEnumerator EkranGoruntuleri(string klasor)
@@ -167,6 +181,7 @@ namespace ARaki.AR
                     yield return null;
                 }
                 for (int i = 0; i < 20; i++) yield return null;
+                kam.rect = new Rect(0f, 0f, 1f, 1f);
                 kam.targetTexture = rt;
                 kam.Render();
                 kam.targetTexture = null;

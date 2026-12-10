@@ -110,6 +110,47 @@ namespace ARaki.EditorTools
             EditorApplication.EnterPlaymode();
         }
 
+        /// <summary>
+        /// Telefon için ayrı uygulama (Kayıt Test, com.bitirme.kayittest): build/KayitTest.apk.
+        /// Kayıt adb ile /sdcard/Android/data/com.bitirme.kayittest/files/oda_15fps klasörüne atılır.
+        /// </summary>
+        [MenuItem("ARaki/Derle/Kayıt test: Android")]
+        public static void Android()
+        {
+            if (!File.Exists(SahneYolu)) Kur();
+            string cikti = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "build", "KayitTest.apk"));
+            var nt = UnityEditor.Build.NamedBuildTarget.Android;
+            string urun = PlayerSettings.productName;
+            string kimlik = PlayerSettings.GetApplicationIdentifier(nt);
+            var yon = PlayerSettings.defaultInterfaceOrientation;
+            try
+            {
+                PlayerSettings.productName = "Kayıt Test";
+                PlayerSettings.SetApplicationIdentifier(nt, "com.bitirme.kayittest");
+                PlayerSettings.SetScriptingBackend(nt, ScriptingImplementation.IL2CPP);
+                PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+                PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+                EditorUserBuildSettings.buildAppBundle = false;
+                Directory.CreateDirectory(Path.GetDirectoryName(cikti));
+                var rapor = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { SahneYolu },
+                    locationPathName = cikti,
+                    target = BuildTarget.Android,
+                    options = BuildOptions.None,
+                });
+                var s = rapor.summary;
+                Debug.Log($"[KayitSahnesiKurucu] Android: {s.result}, {s.totalSize / (1024 * 1024)} MB, {s.totalTime.TotalSeconds:0} sn -> {cikti}");
+                if (s.result != UnityEditor.Build.Reporting.BuildResult.Succeeded && Application.isBatchMode) EditorApplication.Exit(1);
+            }
+            finally
+            {
+                PlayerSettings.productName = urun;
+                PlayerSettings.SetApplicationIdentifier(nt, kimlik);
+                PlayerSettings.defaultInterfaceOrientation = yon;
+            }
+        }
+
         static void Doldur(SerializedProperty e, string ad, GameObject model, float boy, float havada, AudioClip ses)
         {
             e.FindPropertyRelative("ad").stringValue = ad;
