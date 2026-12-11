@@ -119,8 +119,7 @@ namespace ARaki.Stillhouse
     }
 
     /// <summary>
-    /// Hikâye e-postaları. Şirket soğuk ve kurumsal İngilizce yazar, Operatör 7 küçük harfle. Sırrı doğrudan
-    /// söyleyen metin yok (ince anlatım ilkesi). İlk taslak, metinler ayrıca güzelleştirilecek.
+    /// Hikâye e-postaları (tamamen Türkçe). Şirket soğuk ve kurumsal yazar, Operatör 7 küçük harfle ve samimi.
     /// </summary>
     public static class Epostalar
     {
@@ -128,35 +127,35 @@ namespace ARaki.Stillhouse
 
         public static readonly List<Eposta> Hepsi = new List<Eposta>
         {
-            new Eposta { Id = "hosgeldin", Kimden = "Stillhouse Human Resources", Konu = "Welcome to Stillhouse",
-                Metin = "Welcome aboard, Field Operator.\n\nYour field unit has been calibrated to your household assignments. Signal towers are installed at each property to keep your unit connected. Do not remove or relocate towers.\n\nYour first assignment is a guided detection job. Follow the instructions on your console.\n\nStillhouse Inc. — Quiet homes. Clear minds.",
+            new Eposta { Id = "hosgeldin", Kimden = "Stillhouse İnsan Kaynakları", Konu = "Stillhouse Inc.'e Hoş Geldiniz",
+                Metin = "Aramıza hoş geldiniz, Saha Operatörü.\n\nSaha robotunuz ilk ev görevleriniz için kalibre edildi. Bağlantının kesilmemesi için her eve sinyal kuleleri yerleştirildi. Kulelerin yerini değiştirmeyin.\n\nİlk göreviniz rehberli bir tespit çalışmasıdır. Bilgisayar ekranındaki adımları takip edin.\n\nStillhouse Inc. — Sessiz evler. Berrak zihinler.",
                 Kosul = v => true },
-            new Eposta { Id = "op7_1", Kimden = "operator 7", Konu = "hey",
-                Metin = "hey. you're the new one at desk 8 right\n\nthe coffee machine on four eats coins. use the one by the lift.\n\nquestion. have you ever been sent to the same house twice",
-                Cevaplar = new[] { "Not yet. Why?", "Busy. Later." }, Kosul = v => v.IsNo >= 2 },
-            new Eposta { Id = "performans_1", Kimden = "Stillhouse Performance Office", Konu = "Performance Review",
-                Metin = "Your detection accuracy for this period is within acceptable parameters.\n\nOperators who maintain accuracy are considered for containment clearance.",
+            new Eposta { Id = "op7_1", Kimden = "operatör 7", Konu = "selam",
+                Metin = "selam. 8 numaralı masadaki yeni operatör sensin değil mi\n\ndördüncü kattaki kahve makinesi bozuk para yutuyor. asansörün yanındakini kullan.\n\nbir şey soracağım. seni de aynı eve iki kez gönderdiler mi hiç",
+                Cevaplar = new[] { "Henüz değil. Neden?", "Meşgulüm, sonra." }, Kosul = v => v.IsNo >= 2 },
+            new Eposta { Id = "performans_1", Kimden = "Stillhouse Performans Ofisi", Konu = "Performans Değerlendirmesi",
+                Metin = "Bu dönemdeki tespit doğruluğunuz kabul edilebilir sınırlar içindedir.\n\nDoğruluğunu koruyan operatörler yakalama görevleri için yetkilendirilir.",
                 Kosul = v => v.IsNo >= 3 },
-            new Eposta { Id = "yakalama_izni", Kimden = "Stillhouse Operations", Konu = "Containment Clearance Granted",
-                Metin = "Congratulations. You are now cleared for containment contracts.\n\nContainment tools are issued through the portal. Contained specimens are transferred to Storage B upon delivery.\n\nYou may decline containment on site. Detection fees still apply.",
+            new Eposta { Id = "yakalama_izni", Kimden = "Stillhouse Operasyon", Konu = "Yakalama Yetkisi Onaylandı",
+                Metin = "Tebrikler. Artık yakalama sözleşmeleri için yetkilisiniz.\n\nYakalama aletleri portal üzerinden verilir. Yakalanan örnekler teslim edildiğinde B Deposuna aktarılır.\n\nSahada yakalamadan vazgeçebilirsiniz, tespit ücreti yine ödenir.",
                 Kosul = v => Seviye(v) >= Ilerleme.YakalamaSeviyesi },
-            new Eposta { Id = "op7_2", Kimden = "operator 7", Konu = "hollis lane",
-                Metin = "41 hollis lane. third time this month.\n\nsame house. different thing in it every time. they say the house is fine.\n\nyou ever look at the towers up close",
-                Cevaplar = new[] { "I got Hollis Lane too.", "Just do the job." }, Kosul = v => Seviye(v) >= Ilerleme.YakalamaSeviyesi && v.IsNo >= 5 },
-            new Eposta { Id = "kota", Kimden = "Stillhouse Operations", Konu = "Weekly Quota",
-                Metin = "Weekly target: 3 containments.\n\nQuota adherence is reviewed quarterly. We trust you will meet expectations.",
+            new Eposta { Id = "op7_2", Kimden = "operatör 7", Konu = "hollis lane",
+                Metin = "41 hollis lane. bu ay üçüncü kez.\n\naynı ev. her seferinde içinde başka bir şey var. ev temiz diyorlar.\n\nsinyal kulelerine hiç yakından baktın mı",
+                Cevaplar = new[] { "Bana da Hollis Lane geldi.", "İşine bak bence." }, Kosul = v => Seviye(v) >= Ilerleme.YakalamaSeviyesi && v.IsNo >= 5 },
+            new Eposta { Id = "kota", Kimden = "Stillhouse Operasyon", Konu = "Haftalık Kota",
+                Metin = "Haftalık hedef: 3 yakalama.\n\nKota uyumu üç ayda bir incelenir. Beklentileri karşılayacağınıza güveniyoruz.",
                 Kosul = v => Seviye(v) >= Ilerleme.YakalamaSeviyesi + 1 },
-            new Eposta { Id = "op7_yok", Kimden = "Stillhouse Facilities", Konu = "Workstation 7",
-                Metin = "Workstation 7 has been reassigned.\n\nPersonal items left at the workstation will be disposed of after five business days.",
+            new Eposta { Id = "op7_yok", Kimden = "Stillhouse İdari İşler", Konu = "7 Numaralı Masa",
+                Metin = "7 numaralı çalışma masası yeniden tahsis edilmiştir.\n\nMasada bırakılan kişisel eşyalar beş iş günü sonunda imha edilecektir.",
                 Kosul = v => Seviye(v) >= Ilerleme.YakalamaSeviyesi + 2 },
-            new Eposta { Id = "bakim_kilavuzu", Kimden = "Stillhouse Archive", Konu = "Tower Maintenance Manual (p. 14)",
-                Metin = "TOWER MAINTENANCE — SECTION 4.2\n\nOutput is to be kept below [ 3 ] at all times.\nDo not ~~exceed~~ ________ during collection cycles.\n\n(The page has been scanned with handwriting in the margins. The number 3 is circled twice.)",
+            new Eposta { Id = "bakim_kilavuzu", Kimden = "Stillhouse Arşiv", Konu = "Kule Bakım Kılavuzu (s. 14)",
+                Metin = "KULE BAKIMI — BÖLÜM 4.2\n\nÇıkış gücü her zaman [ 3 ] altında tutulmalıdır.\nToplama döngüleri sırasında ________ aşmayın.\n\n(Sayfa kenarlarında el yazısı notlar var. 3 rakamı iki kez daire içine alınmış.)",
                 Kosul = v => Seviye(v) >= Ilerleme.TasmaSeviyesi - 1 },
-            new Eposta { Id = "tasma_sonrasi", Kimden = "Stillhouse Operations", Konu = "Unscheduled Environmental Fluctuation",
-                Metin = "Recent readings reflect an unscheduled environmental fluctuation.\n\nContinue normal operations. Portal fees are waived until further notice.\n\nRepair damaged towers when convenient.",
+            new Eposta { Id = "tasma_sonrasi", Kimden = "Stillhouse Operasyon", Konu = "Planlanmamış Çevresel Dalgalanma",
+                Metin = "Son ölçümler planlanmamış bir çevresel dalgalanma göstermektedir.\n\nNormal operasyonlara devam edin. İkinci bir duyuruya kadar portal ücretleri alınmayacaktır.\n\nHasarlı kuleleri uygun olduğunda onarın.",
                 Kosul = v => v.TasmaOldu },
-            new Eposta { Id = "son_is", Kimden = "Stillhouse Operations", Konu = "Routine Calibration",
-                Metin = "A routine calibration of the main tower has been scheduled.\n\nPlease attend to it on your next assignment.",
+            new Eposta { Id = "son_is", Kimden = "Stillhouse Operasyon", Konu = "Rutin Kalibrasyon",
+                Metin = "Ana kule için rutin kalibrasyon planlanmıştır.\n\nLütfen bir sonraki görevinizde ilgilenin.",
                 Kosul = v => v.TasmaOldu && Seviye(v) >= Ilerleme.SonIsSeviyesi },
         };
 
@@ -177,7 +176,7 @@ namespace ARaki.Stillhouse
         {
             foreach (var e in Hepsi) if (e.Id == id) return e;
             if (id == "teklif") return Teklif();
-            if (id == "bilinmeyen") return new Eposta { Id = id, Kimden = "(unknown sender)", Konu = "", Metin = "is the coffee there still terrible" };
+            if (id == "bilinmeyen") return new Eposta { Id = id, Kimden = "(bilinmeyen gönderen)", Konu = "", Metin = "oradaki kahve hâlâ berbat mı" };
             return null;
         }
 
@@ -193,19 +192,19 @@ namespace ARaki.Stillhouse
         {
             var v = Ilerleme.V;
             var m = new System.Text.StringBuilder();
-            m.Append(v.Merhamet >= 3 ? "Your record shows a number of uncontained releases. We are confident this was a matter of judgement, not loyalty.\n\n"
-                                     : "Your record is exemplary. Management has taken note of your dedication.\n\n");
-            if (v.HizliTamir > v.YavasTamir && v.HizliTamir > 0) m.Append("We particularly value your loyalty during the recent crisis.\n\n");
-            m.Append(v.UyanikYakalanan >= v.UyanikKacilan ? "As a specialist in active specimens, " : "As a cautious and reliable operator, ");
-            m.Append("you are offered a position in Tower Operations. You will oversee specimen generation directly, from your own unit.\n\nThe position includes a salary increase and a private office.\n\nPlease confirm your decision at your console.");
-            return new Eposta { Id = "teklif", Kimden = "Stillhouse Executive Office", Konu = "A New Position", Metin = m.ToString() };
+            m.Append(v.Merhamet >= 3 ? "Kayıtlarınızda yakalanmadan bırakılan örnekler görünüyor. Bunun sadakat değil, muhakeme meselesi olduğuna inanıyoruz.\n\n"
+                                     : "Kayıtlarınız örnek niteliğinde. Yönetim bağlılığınızı dikkate aldı.\n\n");
+            if (v.HizliTamir > v.YavasTamir && v.HizliTamir > 0) m.Append("Son kriz sırasındaki hızlı müdahalenize özellikle değer veriyoruz.\n\n");
+            m.Append(v.UyanikYakalanan >= v.UyanikKacilan ? "Aktif örnekler konusunda uzman bir operatör olarak " : "Dikkatli ve güvenilir bir operatör olarak ");
+            m.Append("size Kule Operasyonları'nda yeni bir görev teklif ediyoruz. Kendi biriminizden doğrudan kule yönetimini üstleneceksiniz.\n\nBu görev maaş artışı ve özel bir ofis içerir.\n\nLütfen kararınızı bilgisayarınızdan onaylayın.");
+            return new Eposta { Id = "teklif", Kimden = "Stillhouse Yönetim", Konu = "Yeni Görev Teklifi", Metin = m.ToString() };
         }
 
         public static string SirketNotu(OyunAsamasi a, bool dogru)
         {
-            if (a >= OyunAsamasi.Tasma) return dogru ? "Operations continue as normal." : "Irregularities are expected. Continue.";
-            if (a == OyunAsamasi.Yakalama) return dogru ? "Specimen value noted." : "Accuracy below target. Review the Field Book.";
-            return dogru ? "Performance within acceptable parameters." : "Detection error recorded.";
+            if (a >= OyunAsamasi.Tasma) return dogru ? "Operasyonlar normal şekilde sürüyor." : "Düzensizlikler bekleniyor. Devam edin.";
+            if (a == OyunAsamasi.Yakalama) return dogru ? "Örnek değeri kaydedildi." : "Doğruluk hedefin altında. Saha Kitabı'nı inceleyin.";
+            return dogru ? "Performans kabul edilebilir sınırlar içinde." : "Tespit hatası kaydedildi.";
         }
     }
 

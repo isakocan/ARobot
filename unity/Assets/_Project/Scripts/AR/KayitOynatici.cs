@@ -177,18 +177,18 @@ namespace ARaki.AR
         {
             if (kamera == null) return;
             float en = _bilgi.goruntu[0], boy = _bilgi.goruntu[1];
+            float ekran = (float)Screen.width / Mathf.Max(1, Screen.height);
+            float kaynak = en / Mathf.Max(1f, boy);
             float yatay = _bilgi.yatay_fov * Mathf.Deg2Rad;
-            float dikey = 2f * Mathf.Atan(Mathf.Tan(yatay * 0.5f) * boy / en);
+            float dikeyKaynak = 2f * Mathf.Atan(Mathf.Tan(yatay * 0.5f) / kaynak);
+            float dikey = ekran >= kaynak
+                ? 2f * Mathf.Atan(Mathf.Tan(yatay * 0.5f) / ekran)
+                : dikeyKaynak;
+            kamera.rect = new Rect(0f, 0f, 1f, 1f);
+            kamera.aspect = ekran;
             kamera.fieldOfView = dikey * Mathf.Rad2Deg;
-            kamera.aspect = en / boy;
             // Ufuk çizgisinin ekrandaki yüksekliği (arka plan ışığı ufkun üstünde derinliğe güvenmez, ARakiOrtam.hlsl)
             Shader.SetGlobalFloat("_ARakiUfuk", 0.5f + 0.5f * Mathf.Tan(_bilgi.kamera_egim_asagi_derece * Mathf.Deg2Rad) / Mathf.Tan(dikey * 0.5f));
-            // Ekran kayıttan genişse yanlarda siyah pay bırak (görüntü ve AR nesneleri gerilmesin)
-            float ekran = (float)Screen.width / Mathf.Max(1, Screen.height);
-            float hedef = en / boy;
-            kamera.rect = ekran > hedef
-                ? new Rect((1f - hedef / ekran) * 0.5f, 0f, hedef / ekran, 1f)
-                : new Rect(0f, (1f - ekran / hedef) * 0.5f, 1f, ekran / hedef);
             if (arkaPlan != null)
             {
                 float d = kamera.farClipPlane * 0.9f;
@@ -196,7 +196,7 @@ namespace ARaki.AR
                 t.SetParent(kamera.transform, false);
                 t.localPosition = new Vector3(0f, 0f, d);
                 t.localRotation = Quaternion.identity;
-                t.localScale = new Vector3(2f * d * Mathf.Tan(yatay * 0.5f), 2f * d * Mathf.Tan(dikey * 0.5f), 1f);
+                t.localScale = new Vector3(2f * d * Mathf.Tan(yatay * 0.5f), 2f * d * Mathf.Tan(dikeyKaynak * 0.5f), 1f);
             }
         }
 

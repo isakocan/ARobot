@@ -36,6 +36,7 @@ namespace ARaki.Stillhouse
 
         readonly Dictionary<int, IsaretKaydi> _harita = new Dictionary<int, IsaretKaydi>();
         readonly Dictionary<int, int> _adaySayac = new Dictionary<int, int>();
+        readonly HashSet<int> _kilitAnimasyonuGosterildi = new HashSet<int>();
         Vector2 _hedefKonum;
         float _hedefYawRad;
         Vector2 _konum;
@@ -44,6 +45,7 @@ namespace ARaki.Stillhouse
         float _oncekiZaman = -1f;
         int _sonArucoKare = -1;
         bool _ilkKilit;
+        bool _sonDurgun = true;
 
         public Vector2 Konum => _konum;
         public float YawDerece => _yawRad * Mathf.Rad2Deg;
@@ -61,6 +63,8 @@ namespace ARaki.Stillhouse
 
         /// <summary>Haritaya yeni bir kule (ID 1..7) eklendiğinde veya konumu inceldiğinde tetiklenir.</summary>
         public event Action<IsaretKaydi> HaritaDegisti;
+        /// <summary>Bir Kapı/Kule oturumda ilk kez ArUco ile kilitlendiğinde (sinyal ışını animasyonu için) tetiklenir.</summary>
+        public event Action<int> IsaretKilitlendi;
 
         static string Yol => Path.Combine(Application.persistentDataPath, DosyaAdi);
 
@@ -104,6 +108,7 @@ namespace ARaki.Stillhouse
         {
             _harita.Clear();
             _harita[0] = new IsaretKaydi { id = 0, x = 0f, z = 0f, aci = 0f, gozlem = 100 };
+            _kilitAnimasyonuGosterildi.Clear();
             KonumKilitli = false;
             _ilkKilit = false;
             _sonArucoKare = -1;
@@ -112,31 +117,59 @@ namespace ARaki.Stillhouse
             try { if (File.Exists(Yol)) File.Delete(Yol); } catch (Exception) { }
         }
 
+        public void OturumSifirla() => _kilitAnimasyonuGosterildi.Clear();
+
+        /// <summary>
+        /// ArUco boşluklarında ucuz görsel odometriden (GorselOdometri) gelen (Δileri m, Δyaw derece) adımını işler.
+        /// Durgun kilitte (ZUPT) poz sıfır titremeyle kilitli kalır.
+        /// </summary>
+        public void GorselOdometriEkle(float deltaIleriM, float deltaYawDeg, bool durgun, float dt)
+        {
+            _sonDurgun = durgun;
+            if (!KonumKilitli) return;
+            // Taze ArUco görünüyorsa görsel odometriye gerek yok (0 kayma)
+            if (GorenBilinen > 0 && SonGozlemYasi < 0.25f) return;
+            if (durgun && Mathf.Abs(deltaYawDeg) < 0.35f && Mathf.Abs(deltaIleriM) < 0.008f) return;
+
+            float dyRad = deltaYawDeg * Mathf.Deg2Rad;
+            float ortaYaw = _hedefYawRad + dyRad * 0.5f;
+            _hedefKonum += new Vector2(Mathf.Sin(ortaYaw), Mathf.Cos(ortaYaw)) * deltaIleriM;
+            _hedefYawRad = WrapRad(_hedefYawRad + dyRad);
+
+            if (dt > 0.01f)
+            {
+                float anlik = Mathf.Clamp(deltaIleriM / dt, -0.6f, 0.6f);
+                Hiz = Mathf.Lerp(Hiz, anlik, 0.4f);
+            }
+        }
+
         public void Guncelle(RobotStatus st, float dt)
         {
             var alg = st?.algilama;
             var liste = alg?.aruco;
-            bool taze = alg != null && liste != null && liste.Length > 0 && alg.aruco_yas_ms >= 0 && alg.aruco_yas_ms <= 1500;
+            bool duruyor = st?.motor == null || (st.motor.sol == 0 && st.motor.sag == 0);
+            _sonDurgun = duruyor;
+            bool taze = alg != null && liste != null && liste.Length > 0 && alg.aruco_yas_ms >= 0 && alg.aruco_yas_ms <= 1200;
             if (!taze)
             {
                 GorenBilinen = 0;
                 GorenToplam = 0;
-                Hiz = Mathf.Lerp(Hiz, 0f, 1f - Mathf.Exp(-6f * dt));
-                return;
+                if (duruyor) Hiz = Mathf.Lerp(Hiz, 0f, 1f - Mathf.Exp(-8f * dt));
             }
-
-            GorenToplam = liste.Length;
-            bool yeniKare = alg.aruco_kare != _sonArucoKare;
-            if (yeniKare)
+            else
             {
-                _sonArucoKare = alg.aruco_kare;
-                GozlemleriIsle(liste, st);
+                GorenToplam = liste.Length;
+                bool yeniKare = alg.aruco_kare != _sonArucoKare;
+                if (yeniKare)
+                {
+                    _sonArucoKare = alg.aruco_kare;
+                    GozlemleriIsle(liste, st, duruyor);
+                }
             }
 
             if (!KonumKilitli) return;
 
-            // Dururken küçük ArUco gürültüsünü kilitle (0 titreşim), hareketliyken akıcı takip et
-            bool duruyor = st?.motor == null || (st.motor.sol == 0 && st.motor.sag == 0);
+            // Dururken (ZUPT) küçük gürültüyü kilitle (0 titreşim), hareketliyken ~0.2 sn yumuşak geçiş
             float konumFark = Vector2.Distance(_konum, _hedefKonum);
             float aciFark = Mathf.Abs(Mathf.DeltaAngle(_yawRad * Mathf.Rad2Deg, _hedefYawRad * Mathf.Rad2Deg));
             if (!_ilkKilit)
@@ -147,16 +180,16 @@ namespace ARaki.Stillhouse
                 _oncekiZaman = Time.unscaledTime;
                 _ilkKilit = true;
             }
-            else if (!(duruyor && konumFark < 0.03f && aciFark < 1.8f))
+            else if (!(duruyor && konumFark < 0.025f && aciFark < 1.5f))
             {
-                float k = 1f - Mathf.Exp(-14f * dt);
+                float k = 1f - Mathf.Exp(-(duruyor ? 6f : 12f) * dt);
                 _konum = Vector2.Lerp(_konum, _hedefKonum, k);
                 float yeniDerece = Mathf.LerpAngle(_yawRad * Mathf.Rad2Deg, _hedefYawRad * Mathf.Rad2Deg, k);
                 _yawRad = yeniDerece * Mathf.Deg2Rad;
             }
         }
 
-        void GozlemleriIsle(RobotStatus.ArucoGozlem[] liste, RobotStatus st)
+        void GozlemleriIsle(RobotStatus.ArucoGozlem[] liste, RobotStatus st, bool duruyor)
         {
             // 1) Bilinen işaretlerden robot pozunu mesafe-ağırlıklı hesapla
             float sumW = 0f, sumX = 0f, sumZ = 0f, sumSin = 0f, sumCos = 0f;
@@ -183,8 +216,9 @@ namespace ARaki.Stillhouse
                 float rx = m.x - (g.x * ct + g.z * stt);
                 float rz = m.z - (-g.x * stt + g.z * ct);
 
-                float w = 1f / (g.mesafe * g.mesafe + 0.12f);
-                if (g.belirsiz) w *= 0.25f;
+                // hat.py: mesafe küpü ağırlığı (yakın işaret çok daha güvenilir)
+                float w = 1f / (g.mesafe * g.mesafe * g.mesafe + 0.05f);
+                if (g.belirsiz) w *= 0.20f;
 
                 sumW += w;
                 sumX += rx * w;
@@ -192,6 +226,9 @@ namespace ARaki.Stillhouse
                 sumSin += Mathf.Sin(theta) * w;
                 sumCos += Mathf.Cos(theta) * w;
                 bilinen++;
+
+                if (_kilitAnimasyonuGosterildi.Add(g.id))
+                    IsaretKilitlendi?.Invoke(g.id);
             }
 
             GorenBilinen = bilinen;
@@ -217,8 +254,19 @@ namespace ARaki.Stillhouse
             _oncekiKonum = yeniKonum;
             _oncekiZaman = simdi;
 
-            _hedefKonum = yeniKonum;
-            _hedefYawRad = yeniTheta;
+            // hat.py SE(2) kazanç kuralı: dururken çok yumuşak (0.04, 0 titreme), hareketliyken akıcı
+            if (!KonumKilitli)
+            {
+                _hedefKonum = yeniKonum;
+                _hedefYawRad = yeniTheta;
+            }
+            else
+            {
+                float kazanc = duruyor ? 0.05f : (bilinen >= 2 ? 0.72f : 0.55f);
+                _hedefKonum = Vector2.Lerp(_hedefKonum, yeniKonum, kazanc);
+                float dAci = WrapRad(yeniTheta - _hedefYawRad);
+                _hedefYawRad = WrapRad(_hedefYawRad + dAci * kazanc);
+            }
             KonumKilitli = true;
             _sonKilitZaman = simdi;
 

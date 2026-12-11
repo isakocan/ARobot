@@ -97,7 +97,9 @@ namespace ARaki.Stillhouse
         readonly CanliOnKamera _on;
         readonly DerinlikGorunurlukSistemi _derinlik;
         readonly ArucoKonumlayici _aruco;
+        readonly GorselOdometri _vo = new GorselOdometri();
         float _ileri, _donus, _maks;
+        float _sonVoZaman = -1f;
 
         public RobotKaynagi(RealRobotLink link, CanliOnKamera on, DerinlikGorunurlukSistemi derinlik, ArucoKonumlayici aruco)
         {
@@ -107,10 +109,26 @@ namespace ARaki.Stillhouse
             _aruco = aruco;
             if (_link != null)
             {
-                _link.PwmLimit = 0.68f;
+                _link.PwmLimit = 0.74f;
                 _link.State.ReverseBeep = false;
                 _link.State.EngineSound = false;
                 _link.State.AutoEffects = false;
+            }
+            if (_on != null) _on.VoKaresiGeldi = VoIsle;
+        }
+
+        void VoIsle(Unity.Collections.NativeArray<byte> rgba, float bakisYaw)
+        {
+            if (_aruco == null) return;
+            bool durgun = Mathf.Abs(_ileri) < 0.03f && Mathf.Abs(_donus) < 0.03f
+                && (_link?.Status?.motor == null || (_link.Status.motor.sol == 0 && _link.Status.motor.sag == 0));
+            float simdi = Time.unscaledTime;
+            float dt = _sonVoZaman > 0f ? Mathf.Clamp(simdi - _sonVoZaman, 0.03f, 0.5f) : 0.067f;
+            _sonVoZaman = simdi;
+            if (_vo.KareIsle(rgba, CanliOnKamera.YatayFov, CanliOnKamera.Egim, CanliOnKamera.KameraYukseklik,
+                bakisYaw, durgun, out float dfwd, out float dyaw))
+            {
+                _aruco.GorselOdometriEkle(dfwd, dyaw, durgun, dt);
             }
         }
 
@@ -157,11 +175,11 @@ namespace ARaki.Stillhouse
         {
             float ileri = _ileri;
             if (_derinlik != null && _derinlik.CarpismaFreniAktif && ileri > 0f) ileri = 0f;
-            // Vites oranını motor ölü bölgesinin üstünde akıcı olacak şekilde eşle (Yavaş ~0.52, Normal ~0.78, Hızlı 1.0)
+            // Sürüş modu oranını motor ölü bölgesinin üstünde seri ve akıcı olacak şekilde eşle
             float hizOran = Mathf.Clamp01(_maks / EnYuksekHiz);
-            float oran = hizOran <= 0.01f ? 0f : Mathf.Lerp(0.38f, 1f, hizOran);
-            float l = Mathf.Clamp(ileri + _donus * 0.85f, -1f, 1f) * oran;
-            float r = Mathf.Clamp(ileri - _donus * 0.85f, -1f, 1f) * oran;
+            float oran = hizOran <= 0.01f ? 0f : Mathf.Lerp(0.42f, 1f, hizOran);
+            float l = Mathf.Clamp(ileri + _donus * 0.95f, -1f, 1f) * oran;
+            float r = Mathf.Clamp(ileri - _donus * 0.95f, -1f, 1f) * oran;
             bool baglanti = _link != null && _link.IsConnected && !_link.IsWeak;
             if (_link != null) _link.SendDrive(baglanti ? new DriveCommand(l, r) : DriveCommand.Stop);
 
@@ -173,6 +191,7 @@ namespace ARaki.Stillhouse
         public void Durdur()
         {
             _ileri = _donus = 0f;
+            if (_on != null && _on.VoKaresiGeldi == VoIsle) _on.VoKaresiGeldi = null;
             _link?.SendDrive(DriveCommand.Stop);
         }
     }
@@ -194,12 +213,17 @@ namespace ARaki.Stillhouse
         KameraUyumu _uyum;
         MidasDerinlik _midas;
         Camera _yakalama;
-        RenderTexture _rt;
-        Texture2D _doku;
-        byte[] _tersTampon;
+        RenderTexture _rt, _voRt;
+        Texture2D _dokuVo;
+        int _rtEn = En, _rtBoy = Boy;
         int _sonKare = -1;
         bool _okunuyor;
         float _sonGelen = -10f;
+
+        /// <summary>Kullanıcının sürükleyerek 360° etrafa bakma açısı (derece).</summary>
+        public float BakisYaw { get; set; }
+        public float BakisPitch { get; set; }
+        public Action<Unity.Collections.NativeArray<byte>, float> VoKaresiGeldi;
 
         public bool KareVar => (_video != null && _video.HasFrame) || Time.unscaledTime - _sonGelen < 3f;
         /// <summary>Ofiste kapalı: kare işlenmez, derinlik modeli çalışmaz (pil ve ısı).</summary>
@@ -213,7 +237,7 @@ namespace ARaki.Stillhouse
             }
         }
         bool _etkin = true;
-        public Texture2D Doku => _doku;
+        public Texture2D Doku => _dokuVo;
 
         public void Kur(RobotVideo video, Renderer kure, Camera anaKamera, Renderer arkaPlan, KameraUyumu uyum, MidasDerinlik midas)
         {
@@ -230,15 +254,28 @@ namespace ARaki.Stillhouse
             transform.position = new Vector3(0f, -200f, 0f);
             _anaKamera.cullingMask &= ~(1 << Katman);
 
+            // Ekran en-boy oranına göre tam ekran 360° pencere üret (siyah kenar boşluğu kalmaz)
+            float ekran = (float)Screen.width / Mathf.Max(1, Screen.height);
+            _rtBoy = 384;
+            _rtEn = Mathf.Clamp(Mathf.RoundToInt(_rtBoy * ekran / 4f) * 4, 640, 896);
+
             // Unity 6 URP Render Graph için derinlik tamponu (16 bit) şarttır; 0 olursa her kare hata verir
-            _rt = new RenderTexture(En, Boy, 16, RenderTextureFormat.ARGB32)
+            _rt = new RenderTexture(_rtEn, _rtBoy, 16, RenderTextureFormat.ARGB32)
             {
                 name = "CanliOn",
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp,
             };
             _rt.Create();
-            _doku = new Texture2D(En, Boy, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "CanliOnKare" };
+            // Küçük 128x72 kopya: ucuz görsel odometri + kamera uyumu için (~9 KB, sıfır ters çevirme)
+            _voRt = new RenderTexture(GorselOdometri.Gen, GorselOdometri.Yuk, 0, RenderTextureFormat.ARGB32)
+            {
+                name = "CanliOnVo",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+            };
+            _voRt.Create();
+            _dokuVo = new Texture2D(GorselOdometri.Gen, GorselOdometri.Yuk, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "CanliOnVoKare" };
 
             var go = new GameObject("OnKameraYakalama");
             go.transform.SetParent(transform, false);
@@ -251,8 +288,8 @@ namespace ARaki.Stillhouse
             _yakalama.farClipPlane = 200f;
             _yakalama.depth = -10f;  // Ana kameradan önce URP tarafından doğal olarak çizilir
             _yakalama.targetTexture = _rt;
-            _yakalama.aspect = (float)En / Boy;
-            _yakalama.fieldOfView = 2f * Mathf.Atan(Mathf.Tan(YatayFov * 0.5f * Mathf.Deg2Rad) * Boy / En) * Mathf.Rad2Deg;
+            _yakalama.aspect = (float)_rtEn / _rtBoy;
+            _yakalama.fieldOfView = 2f * Mathf.Atan(Mathf.Tan(YatayFov * 0.5f * Mathf.Deg2Rad) * _rtBoy / _rtEn) * Mathf.Rad2Deg;
             var urp = go.AddComponent<UniversalAdditionalCameraData>();
             urp.renderPostProcessing = false;
             urp.renderShadows = false;
@@ -266,13 +303,17 @@ namespace ARaki.Stillhouse
         public void ArkaPlanaBagla()
         {
             if (_arkaPlan != null && _rt != null) _arkaPlan.material.SetTexture("_MainTex", _rt);
-            OnKameraGeometrisi.Uygula(_anaKamera, _arkaPlan, En, Boy, YatayFov, Egim);
+            OnKameraGeometrisi.Uygula(_anaKamera, _arkaPlan, _rtEn, _rtBoy, YatayFov, Egim);
         }
 
         public void KonumAyarla(Vector2 konum, float yaw)
         {
+            if (_yakalama != null)
+                _yakalama.transform.localRotation = Quaternion.Euler(Egim + BakisPitch, BakisYaw, 0f);
             if (_anaKamera == null) return;
-            _anaKamera.transform.SetPositionAndRotation(new Vector3(konum.x, KameraYukseklik, konum.y), Quaternion.Euler(Egim, yaw, 0f));
+            _anaKamera.transform.SetPositionAndRotation(
+                new Vector3(konum.x, KameraYukseklik, konum.y),
+                Quaternion.Euler(Egim + BakisPitch, yaw + BakisYaw, 0f));
         }
 
         void LateUpdate()
@@ -284,34 +325,33 @@ namespace ARaki.Stillhouse
             _sonKare = _video.FramesDecoded;
             _sonGelen = Time.unscaledTime;
             if (!_rt.IsCreated()) return;
+
+            // 1) Derinlik modeli doğrudan GPU RenderTexture (_rt) alır: ters çevirme hatası yok, sıfır CPU kopya!
+            if (_midas != null && Mathf.Abs(BakisYaw) < 22f && Mathf.Abs(BakisPitch) < 16f)
+                _midas.Isle(_rt);
+
+            // 2) 128x72 küçük kopya: görsel odometri ve kamera renk uyumu (AsyncGPUReadback satır 0 = alt, ters çevirme YOK)
+            if (_voRt == null || !_voRt.IsCreated()) return;
+            Graphics.Blit(_rt, _voRt);
+            float anlikBakis = BakisYaw;
             _okunuyor = true;
-            AsyncGPUReadback.Request(_rt, 0, TextureFormat.RGBA32, istek =>
+            AsyncGPUReadback.Request(_voRt, 0, TextureFormat.RGBA32, istek =>
             {
                 _okunuyor = false;
-                if (istek.hasError || _doku == null) return;
+                if (istek.hasError || _dokuVo == null) return;
                 var veri = istek.GetData<byte>();
-                if (SystemInfo.graphicsUVStartsAtTop)
-                {
-                    int satirBayt = En * 4;
-                    if (_tersTampon == null || _tersTampon.Length != satirBayt * Boy) _tersTampon = new byte[satirBayt * Boy];
-                    var src = veri.ToArray();
-                    for (int y = 0; y < Boy; y++)
-                        Buffer.BlockCopy(src, (Boy - 1 - y) * satirBayt, _tersTampon, y * satirBayt, satirBayt);
-                    _doku.LoadRawTextureData(_tersTampon);
-                }
-                else
-                {
-                    _doku.LoadRawTextureData(veri);
-                }
-                _doku.Apply(false);
-                _uyum?.KareIsle(_doku);
-                _midas?.Isle(_doku);
+                VoKaresiGeldi?.Invoke(veri, anlikBakis);
+                _dokuVo.LoadRawTextureData(veri);
+                _dokuVo.Apply(false);
+                _uyum?.KareIsle(_dokuVo);
             });
         }
 
         void OnDestroy()
         {
             if (_rt != null) _rt.Release();
+            if (_voRt != null) _voRt.Release();
+            if (_dokuVo != null) Destroy(_dokuVo);
         }
     }
 
@@ -321,16 +361,18 @@ namespace ARaki.Stillhouse
         public static void Uygula(Camera kamera, Renderer arkaPlan, float en, float boy, float yatayFov, float egim)
         {
             if (kamera == null) return;
-            float yatay = yatayFov * Mathf.Deg2Rad;
-            float dikey = 2f * Mathf.Atan(Mathf.Tan(yatay * 0.5f) * boy / en);
-            kamera.fieldOfView = dikey * Mathf.Rad2Deg;
-            kamera.aspect = en / boy;
-            Shader.SetGlobalFloat("_ARakiUfuk", 0.5f + 0.5f * Mathf.Tan(egim * Mathf.Deg2Rad) / Mathf.Tan(dikey * 0.5f));
             float ekran = (float)Screen.width / Mathf.Max(1, Screen.height);
-            float hedef = en / boy;
-            kamera.rect = ekran > hedef
-                ? new Rect((1f - hedef / ekran) * 0.5f, 0f, hedef / ekran, 1f)
-                : new Rect(0f, (1f - ekran / hedef) * 0.5f, 1f, ekran / hedef);
+            float kaynak = en / Mathf.Max(1f, boy);
+            float yatay = yatayFov * Mathf.Deg2Rad;
+            float dikeyKaynak = 2f * Mathf.Atan(Mathf.Tan(yatay * 0.5f) / kaynak);
+            // Tam ekran (siyah kenar boşluğu olmadan, en-boy oranını bozmadan)
+            float dikey = ekran >= kaynak
+                ? 2f * Mathf.Atan(Mathf.Tan(yatay * 0.5f) / ekran)
+                : dikeyKaynak;
+            kamera.rect = new Rect(0f, 0f, 1f, 1f);
+            kamera.aspect = ekran;
+            kamera.fieldOfView = dikey * Mathf.Rad2Deg;
+            Shader.SetGlobalFloat("_ARakiUfuk", 0.5f + 0.5f * Mathf.Tan(egim * Mathf.Deg2Rad) / Mathf.Tan(dikey * 0.5f));
             if (arkaPlan != null)
             {
                 float d = kamera.farClipPlane * 0.9f;
@@ -338,7 +380,7 @@ namespace ARaki.Stillhouse
                 t.SetParent(kamera.transform, false);
                 t.localPosition = new Vector3(0f, 0f, d);
                 t.localRotation = Quaternion.identity;
-                t.localScale = new Vector3(2f * d * Mathf.Tan(yatay * 0.5f), 2f * d * Mathf.Tan(dikey * 0.5f), 1f);
+                t.localScale = new Vector3(2f * d * Mathf.Tan(yatay * 0.5f), 2f * d * Mathf.Tan(dikeyKaynak * 0.5f), 1f);
             }
         }
     }

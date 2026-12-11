@@ -88,6 +88,20 @@ namespace ARaki.Stillhouse
             ModelGorunum.GolgeShader = varliklar.golge;
             _aruco = new ArucoKonumlayici();
             _aruco.HaritaDegisti += KuleHaritadanGuncelle;
+            _aruco.IsaretKilitlendi += KuleSinyalAnimasyonu;
+        }
+
+        void KuleSinyalAnimasyonu(int id)
+        {
+            if (!_robotlu || _ekran != Ekran.Tur) return;
+            string ad = id == 0 ? "Kapı" : $"Sinyal Kulesi #{id}";
+            var k = tur?.Kuleler?.Find(x => x.Ad == ad);
+            if (k?.Gorsel != null)
+            {
+                SinyalIsini.Baslat(k.Gorsel.transform);
+                ses?.CemberSecildi();
+                Toast($"{ad} sinyali kilitlendi.");
+            }
         }
 
         IEnumerator Start()
@@ -100,6 +114,12 @@ namespace ARaki.Stillhouse
             Epostalar.Dagit();
             _kitap = SahaKitabi.Sayfalar(varliklar.sahaKitabi);
             if (oynatici != null) { oynatici.Klavye = false; oynatici.Oynuyor = false; }
+            // Canlı robot modunda MiDaS derinliği KayitOynatici'dan bağımsız olarak doğrudan sisteme akar
+            if (midas != null)
+                midas.DerinlikHazir += (z, w, h) =>
+                {
+                    if (_robotlu && _ekran == Ekran.Tur) derinlik?.DerinlikKaresiIsle(z, w, h);
+                };
             yield return null;   // KayitOynatici.Start kaydı yüklesin
             _kayitVar = oynatici != null && oynatici.Hazir;
             if (_kayitVar) { oynatici.DisHiz = 0f; oynatici.KareGoster(0); }
@@ -445,6 +465,8 @@ namespace ARaki.Stillhouse
             KuleleriKur(_robotlu);
             if (_robotlu)
             {
+                _aruco?.OturumSifirla();
+                if (_canli != null) { _canli.BakisYaw = 0f; _canli.BakisPitch = 0f; }
                 _kaynak = new RobotKaynagi(link, _canli, derinlik, _aruco);
                 tur.Link = link;
             }

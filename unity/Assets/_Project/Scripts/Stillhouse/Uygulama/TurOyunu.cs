@@ -285,9 +285,7 @@ namespace ARaki.Stillhouse
             var ileri = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr));
             Vector2 hedef = Kaynak.Konum + ileri * 0.42f;
             var p3 = new Vector3(hedef.x, 0f, hedef.y);
-            var harita = Derinlik != null ? Derinlik.Harita : null;
-            int durum = harita != null ? harita.HucreDurumu(hedef.x, hedef.y) : 0;
-            bool uygun = durum != -1 && (Derinlik == null || Derinlik.EsyaBirakilabilirMi(p3) || durum == 0);
+            bool uygun = Derinlik == null || Derinlik.EsyaBirakilabilirMi(p3);
             if (!uygun)
             {
                 Bildir("Buraya koymak iyi olmaz. Önündeki açık zemine bırak.");

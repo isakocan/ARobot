@@ -1,25 +1,37 @@
-# Stillhouse Arayüz ve Wi-Fi Revize Notları
+# Stillhouse Inc. — Revize ve İyileştirme Listesi
 
-Son güncelleme: 11 Aralık 2026
+Son güncelleme: 2026-12-11
 
-## 1. Giriş ekranı ve genel tasarım
-- Karmaşık buton yığını ve uzun açıklama metinleri kalkacak. İlk bakışta sade, modern, atmosferik ve "vay be" dedirten temiz tasarım.
-- Yeni, keskin ve özgün Stillhouse logosu/amblemi (kule + sinyal).
-- Ana ekranda kafa karıştıran teknik isimler (`ADRES GİR`, `TELEFON WI-FI`, `ROBOT WI-FI`) yok. Her ekranda tek ana eylem; ikincil işler (Wi-Fi değiştir, odayı sıfırla, robotu kapat) sağ üstteki tek ayar ikonunda toplanacak.
+## A) Hızlı Düzeltmeler & 4 Temel Çekirdek Sorunu (Tamamlandı — 11 Ara)
+- [x] **Ters derinlik / fren / açık zemin hatası:** `CanliOnKamera` ters çevirme kaldırıldı, MiDaS doğrudan GPU `RenderTexture` alıyor, anlık ön sensör kontrolüyle ileri sürüş takılmıyor, engel varsa ekranda temaya uygun `"Ön sensör: engel"` uyarısı çıkıyor.
+- [x] **Canlı ArUco + ucuz görsel odometri + durgun kilit (`ZUPT`):** `GorselOdometri.cs` + `ArucoKonumlayici.cs` birleştirildi (gerçek kayıtta `0.35 ms/kare`, `%99.5` kilit, dururken `0°` titreme).
+- [x] **360° dikiş yumuşatma + tam ekran 360° bakış:** 4:3 yan siyah boşluklar kalktı, ekranda sürükleyerek (PC'de Q/E) 360° bakma + `"Ortaya Dön"` tuşu eklendi.
+- [x] **Sabit joystick, seri sürüş ve klavye:** Joystick sabitlendi, PC'de WASD/ok desteği eklendi, `"Sürüş Modu"` etiketi + titreşim hissi + zayıf sinyal uyarısı + kuleye ilk kilitlenmede sinyal ışını animasyonu eklendi.
+- [x] **Büyük 3B Kapı (portal efektli) ve Sinyal Kulesi:** ArUco kâğıdını örtecek boyuta büyütüldü.
+- [x] **Açılış, Türkçe postalar ve Menü:** `1978` kalktı, okunurluk arttı, tüm e-postalar (Operatör 7 dâhil) Türkçeye çevrildi, Menüye ses seviyesi geldi ve "İşi burada bitir" kaldırıldı.
 
-## 2. Sıfırdan Wi-Fi kurulum akışı (tüm senaryolar)
-1. **İlk açılış / kayıtlı ağ yok:** Robot 20 sn içinde kayıtlı ağ bulamazsa kendi Wi-Fi'ını (`Robot-XXXX`) yayar (Jetson tarafında bu mekanizma doğrulanacak). Uygulama kullanıcıya sadece 2 kısa görsel adım ve tek `Wi-Fi Listesini Aç` tuşu gösterir.
-2. **Robot ağına bağlanınca:** Uygulama doğrudan robotun gördüğü Wi-Fi ağlarını temiz bir listede gösterir.
-3. **Çoklu kaydetme + sonra bağlan:** Kullanıcı istediği ağı seçer, şifresini girip **Kaydet** der (birden fazla ağı peş peşe kaydedebilir; bunun için Jetson `robot_paneli.py` içine ağdan kopmadan kaydeden `/api/kaydet` eklenecek).
-4. **Onaylı bağlanma:** Kayıtlı ağ seçiliyken **Bağlan** tuşu çıkar. Basınca "Bu Wi-Fi'a bağlanmak istiyor musun?" onay penceresi açılır. Onaylayınca robot kendi ağını kapatır ve o ağa geçer; uygulama kullanıcıya telefonunu da aynı ağa geçirmesini söyler, dönünce otomatik bağlanır.
-5. **Sonraki açılışlar:** Robot kayıtlı ağlardan hangisini görürse otomatik bağlanır, bir daha kendi Wi-Fi'ını yaymaz. Uygulama doğrudan `OYUNA GİR` ekranıyla açılır.
-6. **Uç durumlar:**
-   - Telefon Wi-Fi kapalıysa: tek uyarı ve `Wi-Fi'ı Aç`.
-   - Şifre yanlışsa: robot kendi ağına döner, ilgili ağın altında tek satır hata gösterir.
-   - Yeni ortama gidilirse: 20 sn sonra robot kendi ağını açar, kurulum ekranı kendiliğinden gelir.
-   - Kayıtlı ağlar ve `eduroam` girişi asla silinmez.
+## B) Büyük Tasarım & Oynanış Revizeleri (Yarın — Özenli Tasarım Turu)
+- [ ] **Daha zengin açılış hikayesi + interaktif eğitim (tutorial):** "Ben neredeyim, neciyim, ne yapıyorum?" sorusunu kademeli ve merak uyandırıcı şekilde anlatsın; aletleri ve oyunu öğreten kısa eğitim.
+- [ ] **Özel oyun parası simgesi:** `$` dolar işareti yerine Stillhouse'a özel oyun parası simgesi.
+- [ ] **Market (eski Tedarik):** Adı "Market" olsun. Ortada robotun 3B modeli dursun, geliştirilebilir parçalar model üzerinde seçilsin, 4 yerine daha çeşitli yükseltmeler olsun.
+- [ ] **Saha Kitabı, Defter, Çalışan Belgesi ve Raporlar yenilemesi:**
+  - Daha kaliteli, az yoran tipografi ve görsel hiyerarşi (Saha Kitabı yoğun düz yazı olmaktan çıksın).
+  - Çalışan Belgesi gerçek kağıt/kimlik kartı gibi görünsün.
+  - Defter ve 5 enerji/element simgeleri sıfırdan daha şık, katalog/kart tarzında tasarlansın.
+  - Raporlar ekranındaki "Defter: 5 element" garip satırı düzeltilsin, daktilo raporu daha estetik olsun.
+- [ ] **Ofis akışı ve Bilgisayar:**
+  - "Sıradaki Görev" tuşu karmaşasını çöz (Bilgisayarla aynı işi yapıp kafa karıştırmasın; ya tek kapı olsun ya doğrudan hazırlığı açsın).
+  - "İş #2 / İş #3" yerine gerçek atmosferik görev/vaka adları olsun.
+  - Bilgisayara basınca kamera monitöre iyice yaklaşsın, ekran gerçekten monitörün içindeymiş gibi hissettirsin.
+- [ ] **Robot Standı gerçek önizleme + temiz metin:** "Kayıtlı saha turuyla deneme modu" gibi kafa karıştıran metni sadeleştir; Kaput / Gizli / Kanca Ucu önizlemelerinde şematik çizim yerine gerçek oyun içi görüntü kullan.
+- [ ] **Robot gövdesi (kaput) görünümü:** Gövde kamerada fazla ileri ve kaba duruyor; gerçek 3B robot modelinin üst/burun kısmını daha zarif, "içindeymiş gibi" konumlandır.
+- [ ] **Alet seçimi & HUD yenilemesi:**
+  - Çember yerine (veya alternatif) üstte/yanda tek tıkla seçilen envanter çubuğu (hotbar) + basma hissi + titreşim.
+  - **Far** (far simgeli), **Telsiz** ve **Fotoğraf** ayrı sabit tuşlar olsun (envanter slotu yemesin).
+  - **Termometre** sol üstte ayrı, belirgin simgeyle gösterilsin.
+  - Slot/alet mekaniği netleştirilsin (yakalama aleti için geri dönme garip olmasın).
+- [ ] **Ses efektleri:** Daha az spam, daha profesyonel ve dengeli ses tasarımı.
+- [ ] **AR sabitliği (ucuz görsel odometri):** Canlı robot testinde ArUco görünmediği anlar için telefon tarafında ucuz görsel takip (optical flow) eklenerek 3B nesnelerin kayması engellensin.
 
-## 3. Önceki revize listesi (açık / planlı)
-- **3B ofis:** İlk sürümde 2B menü; onaylanınca 3B ofis masası/odası eklenecek.
-- **Ucuz görsel odometri:** ArUco boşluklarını 15 fps kamera akışıyla doldurma (motor tahmini kesinlikle yok).
-- **Arduino yönetimi:** Sabit davranışların unutulmaması için Arduino/Jetson ses senkronu sadeleştirilecek.
+## C) En Son Yapılacak (Tüm Oyun Bitince Hatırlat!)
+- [ ] **İngilizce / Türkçe dil desteği:** Ayarlardan değiştirilebilen tam İngilizce ve Türkçe dil seçeneği.

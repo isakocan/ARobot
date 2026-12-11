@@ -1,6 +1,6 @@
 # Güncel durum (dizin)
 
-Son güncelleme: 10 Aralık 2026.
+Son güncelleme: 11 Aralık 2026.
 
 Yeni bir oturum önce bunu okur. Neredeyiz, ne yaptık, ne araştırdık burada. Ayrıntı parça belgelerinde.
 
@@ -12,7 +12,7 @@ Etiketler (bütün belgelerde aynı): **karar** = verildi · **çalışıyor/den
 |---|---|---|
 | 1. Konum ve harita (odometri, işaretler, kayma düzeltme, derinlik) | [`1-konum-harita.md`](1-konum-harita.md) | **Kararlar ve S21+ ölçümleri tamamlandı (5 Ara).** Sade mimari: Jetson (video+motor) + Telefon (15 fps ArUco, 1,87 ms CPU odometri, `MiDaS-V2` GPU 22 ms) |
 | 2. AR'nin görüntüde sabit durması (kamera eşleme, kare-poz eşleme, gecikme, örtme) | [`2-ar-sabitlik.md`](2-ar-sabitlik.md) | **Kararlar, görsel kanıt ve Unity derinlik/örtme/fener/fren kodları hazır (10 Ara).** Sırada diğer parçalarla toplu Unity + S21+ testi |
-| 3. Oyun (kurgu, karakterler, arayüz, asset, ses) | [`3-oyun.md`](3-oyun.md) | **Görsel dışı tasarım bitti (7 Ara).** Kararlar `oyun-kararlar.md`, oyuncu kitabı `oyun-wiki.md`. Sırada görsel aşama |
+| 3. Oyun (kurgu, karakterler, arayüz, asset, ses) | [`3-oyun.md`](3-oyun.md) | **Stillhouse Inc. Unity uygulaması çalışıyor (11 Ara).** Gerçek 3B ofis, 10 yaratık, 50 ses, akıllı Wi-Fi, canlı ArUco + ucuz görsel odometri + MiDaS derinlik bağlı. Tasarım revize listesi `revize-notlari.md` içinde. |
 
 **Robotsuz Unity test tezgâhı (10 Ara, Windows PC, çalışıyor):** `Scenes/KayitTest.unity` `oda_15fps` kaydını canlı akış gibi oynatır. 10 yaratık (animasyonlu, yönlü sesli) ve tur aletleri kayıttaki zemine oturur, derinlikle örtme, fener/karanlık ve fren çalışır. Hazırlık: `tools/unity_aktar/modelleri_aktar.py` (GLB'ler, WebP → PNG) ve `kayit_aktar.py --on_isle tools/hareketli_nesne/cikti/on_isle.npz` (çıktı `veri_setleri/unity/oda_15fps`, git dışı). Sırada telefon köprüsü (ArUco, odometri, MiDaS telefonda) ve wikiden oynanabilir döngü.
 
@@ -58,10 +58,10 @@ Enkoder, IMU, LiDAR ve mesafe sensörü yok, büyük ihtimalle olmayacak (hoca I
 
 ## Açık genel kararlar
 
-- Hat nerede çalışacak: **Karar verildi (5 Ara)** — Jetson (yalnızca video+motor) + Telefon S21+ (ArUco, ucuz odometri, derinlik, Unity AR). Detay: `1-konum-harita.md`.
-- Ağ: robotun kendi ağı mı, ev Wi-Fi'ı mı, telefon paylaşımı mı.
-- Oyunun son teması ve adı (3. parça).
-- `feat` dalının `main`'e birleştirilmesi.
+- Hat nerede çalışacak: **Karar verildi (5 Ara)** — Jetson (yalnızca video+motor+hafif ArUco) + Telefon/PC Unity (ucuz görsel odometri + durgun kilit + `MiDaS-V2` LiteRT GPU 22 ms + 3B AR). Detay: `1-konum-harita.md`.
+- Oyunun teması ve adı: **Kesinleşti** — **Stillhouse Inc.** (Tespit ve Muhafaza).
+- Büyük arayüz ve oynanış revizeleri (3B robotlu Market, özel para simgesi, Defter/Kitap/Belge yenilemesi, envanter çubuğu, en son İngilizce dil seçeneği): [`revize-notlari.md`](revize-notlari.md).
+- `claude/arobot-game-phase-3-4be124` dalının onay sonrası `main`'e birleştirilmesi.
 
 ## Rapor
 
@@ -85,8 +85,8 @@ Ara Rapor 1 teslim edildi. Ara Rapor 2 bitti (3 Ara), teslim 4 Ara Cuma. Hocanı
 |---|---|
 | `guncel-durum.md` | bu dizin |
 | `1-konum-harita.md`, `2-ar-sabitlik.md`, `3-oyun.md` | parça belgeleri, güncel |
+| `revize-notlari.md` | kullanıcı geri bildirimleri ve tasarım yapılacaklar listesi |
 | `rapor-notlari.md` | rapor notları, fizibilite, kaynaklar |
-| `robot-nasil-calisir.md`, `robot-teknik-notlar.md`, `olasi-sorunlar.md` | robot donanımı ve sürüş, büyük ölçüde doğru |
-| `arsiv/` | eski özetler ve Gemini araştırma özetleri. Ayrıntı için bakılır, içindeki "kesinleşti" ifadeleri karar sayılmaz |
+| `robot-nasil-calisir.md`, `robot-teknik-notlar.md`, `olasi-sorunlar.md` | robot donanımı ve sürüş |
 
 3 Ara 2026'da silinenler git geçmişinde: `proje-durumu.md`, `robot-yapilacaklar.md`, `architecture.md`, `roadmap.md`, `oyun-kurgusu.md` (`git show 58eac6a:docs/<ad>`).

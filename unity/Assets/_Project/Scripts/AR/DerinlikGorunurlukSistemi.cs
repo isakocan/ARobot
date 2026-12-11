@@ -54,6 +54,9 @@ namespace ARaki.AR
         readonly List<DerinlikliARObjesi> _nesneler = new List<DerinlikliARObjesi>(16);
 
         int _frenSayaci;
+        bool _anlikOnEngel;
+        float _anlikOnMesafe = 9.9f;
+        bool _derinlikGeldi;
 
         public AcikZeminHaritasi Harita { get; private set; }
         public bool CarpismaFreniAktif { get; private set; }
@@ -118,17 +121,20 @@ namespace ARaki.AR
             Harita.Sifirla();
             _emaHazir = false;
             _frenSayaci = 0;
+            _anlikOnEngel = false;
+            _anlikOnMesafe = 9.9f;
+            _derinlikGeldi = false;
             CarpismaFreniAktif = false;
             OnEngelMesafesiM = 9.9f;
         }
 
         /// <summary>
         /// Telefonda MiDaS-V2 yeni bir derinlik karesi (metre, üstten alta satır sırası) ürettiğinde çağrılır.
-        /// Hareket etmiyorken MiDaS 0 fps çalışabilir, bu fonksiyon yalnız yeni derinlik geldiğinde çağrılır.
         /// </summary>
         public void DerinlikKaresiIsle(float[] derinlikMetre, int genislik, int yukseklik)
         {
             if (derinlikMetre == null || derinlikMetre.Length < genislik * yukseklik) return;
+            _derinlikGeldi = true;
 
             Transform kam = kameraTransform != null ? kameraTransform : transform;
             Vector3 kamKonum = kam.position;
@@ -138,15 +144,61 @@ namespace ARaki.AR
             Harita.KareIsle(derinlikMetre, genislik, yukseklik, kamKonum, kamDonus);
 
             YumusakDerinlikDokusuGuncelle(derinlikMetre, genislik, yukseklik);
+            AnlikOnEngelHesapla(derinlikMetre, genislik, yukseklik);
             FrenDurumunuGuncelle(kamKonum, kam.forward);
         }
 
         /// <summary>
-        /// Yere alet bırakmadan önce hedefin açık zemin olduğunu sorar.
+        /// Sadece anlık karenin ön-orta zemin bandına bakar: donmuş harita hücresi yüzünden ileri sürüş asla kilitlenmez.
+        /// Robot gerçekten bir engelden dönünce 1-2 kare içinde hemen açılır.
+        /// </summary>
+        void AnlikOnEngelHesapla(float[] z, int w, int h)
+        {
+            float f = w * 0.5f / Mathf.Tan(yatayFovDerece * 0.5f * Mathf.Deg2Rad);
+            float cy = h * 0.5f;
+            float e = kameraEgimDerece * Mathf.Deg2Rad;
+            float cosE = Mathf.Cos(e), sinE = Mathf.Sin(e);
+
+            int u0 = Mathf.RoundToInt(w * 0.34f);
+            int u1 = Mathf.RoundToInt(w * 0.66f);
+            int v0 = Mathf.RoundToInt(h * 0.54f);
+            int v1 = Mathf.RoundToInt(h * 0.86f);
+            int toplam = 0, engel = 0;
+            float enYakin = 9.9f;
+
+            for (int v = v0; v < v1; v += 2)
+            {
+                float ny = (cy - (v + 0.5f)) / f;
+                float dy = cosE * ny - sinE;
+                float zf = dy < -0.05f ? kameraYukseklikM / -dy : 3.5f;
+                int row = v * w;
+                for (int u = u0; u < u1; u += 2)
+                {
+                    float d = z[row + u];
+                    if (float.IsNaN(d) || float.IsInfinity(d) || d <= 0.08f) continue;
+                    toplam++;
+                    // Gerçek engel: 26–52 cm arası ve beklenen düz zeminden belirgin biçimde daha yakın
+                    if (d >= frenMinMesafeM && d <= frenMaxMesafeM && d < zf * 0.72f)
+                    {
+                        engel++;
+                        if (d < enYakin) enYakin = d;
+                    }
+                }
+            }
+            _anlikOnEngel = toplam > 10 && ((float)engel / toplam) >= 0.28f;
+            _anlikOnMesafe = enYakin;
+        }
+
+        /// <summary>
+        /// Yere alet bırakmadan önce önünün açık zemin olduğunu doğrular (derinlik henüz gelmediyse ya da anlık ön temizse izin verir).
         /// </summary>
         public bool EsyaBirakilabilirMi(Vector3 hedefKonum)
         {
-            return Harita != null && Harita.EsyaBirakilabilirMi(hedefKonum);
+            if (!_derinlikGeldi) return true;
+            if (_anlikOnEngel && _anlikOnMesafe < 0.56f) return false;
+            if (Harita == null) return true;
+            int durum = Harita.HucreDurumu(hedefKonum.x, hedefKonum.z);
+            return durum != -1;
         }
 
         void Update()
@@ -206,12 +258,13 @@ namespace ARaki.AR
 
         void FrenDurumunuGuncelle(Vector3 kamKonum, Vector3 ileriYon)
         {
-            bool hamFren = Harita.OnFrenKontrol(kamKonum, ileriYon, out float enYakin, frenMinMesafeM, frenMaxMesafeM, frenYariEnM);
-            OnEngelMesafesiM = enYakin;
+            // Anlık görüntüden gelen ön engel kontrolü (eski/donmuş harita hücresi yüzünden takılı kalmaz)
+            bool hamFren = _anlikOnEngel;
+            OnEngelMesafesiM = _anlikOnMesafe;
 
             _frenSayaci = hamFren
-                ? Mathf.Min(_frenSayaci + 1, frenOnayKaresi + 2)
-                : Mathf.Max(_frenSayaci - 1, 0);
+                ? Mathf.Min(_frenSayaci + 1, frenOnayKaresi + 1)
+                : 0;
 
             bool yeniAktif = _frenSayaci >= frenOnayKaresi;
             if (yeniAktif != CarpismaFreniAktif)

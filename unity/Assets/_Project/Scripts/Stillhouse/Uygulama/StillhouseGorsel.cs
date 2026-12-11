@@ -251,18 +251,26 @@ namespace ARaki.Stillhouse
             var model = Kapi ? V?.kapiModel : V?.kuleModel;
             if (model != null)
             {
-                float boy = Kapi ? 0.46f : 0.36f;
+                // ArUco kâğıdını tamamen örtecek boyut ve zemin hizası
+                float boy = Kapi ? 0.76f : 0.62f;
                 StillhouseGorsel.ModelKoku(Kapi ? "KapiModel" : "KuleModel", model, boy, 0f, null, 1f, null, t);
                 if (Kapi)
                 {
-                    _portal = StillhouseGorsel.Efekt(new Color(0.45f, 0.75f, 1f, 0.55f), true, StillhouseGorsel.Yuvarlak, 0.3f);
+                    // Kapının dairesel orta açıklığında canlı mavi-kehribar portal parıltısı
+                    _portal = StillhouseGorsel.Efekt(new Color(0.32f, 0.78f, 1f, 0.82f), true, StillhouseGorsel.Yuvarlak, 0.35f);
                     var p = Ilkel.Yap(PrimitiveType.Quad, "portal", t);
-                    p.transform.localPosition = new Vector3(0, 0.21f, 0.01f);
-                    p.transform.localScale = new Vector3(0.24f, 0.34f, 1f);
+                    p.transform.localPosition = new Vector3(0f, boy * 0.44f, 0.045f);
+                    p.transform.localScale = new Vector3(boy * 0.46f, boy * 0.46f, 1f);
                     p.GetComponent<Renderer>().sharedMaterial = _portal;
                     _portalYuz = p.transform;
+
+                    var halkaMat = StillhouseGorsel.Efekt(new Color(0.95f, 0.78f, 0.38f, 0.68f), true, StillhouseGorsel.Halka, 0.25f);
+                    var h = Ilkel.Yap(PrimitiveType.Quad, "portalHalka", t);
+                    h.transform.localPosition = new Vector3(0f, boy * 0.44f, 0.052f);
+                    h.transform.localScale = new Vector3(boy * 0.42f, boy * 0.42f, 1f);
+                    h.GetComponent<Renderer>().sharedMaterial = halkaMat;
                 }
-                _parilti = StillhouseGorsel.Parilti(t, "lamba", new Vector3(0, boy + 0.02f, 0.02f), Kapi ? 0.1f : 0.09f, _lamba);
+                _parilti = StillhouseGorsel.Parilti(t, "lamba", new Vector3(0, boy + 0.03f, 0.03f), Kapi ? 0.14f : 0.12f, _lamba);
             }
             else
             {
@@ -312,6 +320,60 @@ namespace ARaki.Stillhouse
                 bool cak = Kirik && Mathf.PerlinNoise(z * 6f, 1.7f) > 0.62f;
                 _kivilcimT.localScale = Vector3.one * (cak ? 0.08f : 0f);
                 _kivilcimT.localPosition = new Vector3(Mathf.Sin(z * 13f) * 0.03f, 0.18f + Mathf.Sin(z * 7f) * 0.05f, 0.02f);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Bir Kapı veya Sinyal Kulesi ilk kez tanındığında robottan kuleye 2,8 sn boyunca akan sinyal dalgası animasyonu.
+    /// </summary>
+    public sealed class SinyalIsini : MonoBehaviour
+    {
+        const float Sure = 2.8f;
+        const int NoktaSayisi = 9;
+
+        Transform _hedef;
+        Transform[] _noktalar;
+        Material _mat;
+        float _t;
+
+        public static void Baslat(Transform hedef)
+        {
+            if (hedef == null) return;
+            var go = new GameObject("SinyalIsini");
+            var s = go.AddComponent<SinyalIsini>();
+            s.Kur(hedef);
+        }
+
+        void Kur(Transform hedef)
+        {
+            _hedef = hedef;
+            _mat = StillhouseGorsel.Efekt(new Color(0.42f, 0.88f, 1f, 0.9f), true, StillhouseGorsel.Yuvarlak, 0.15f, true);
+            _noktalar = new Transform[NoktaSayisi];
+            for (int i = 0; i < NoktaSayisi; i++)
+                _noktalar[i] = StillhouseGorsel.Parilti(transform, "s" + i, Vector3.zero, 0.08f, _mat);
+        }
+
+        void Update()
+        {
+            _t += Time.deltaTime;
+            var kam = Camera.main;
+            if (_t >= Sure || _hedef == null || kam == null) { Destroy(gameObject); return; }
+
+            float oran = _t / Sure;
+            float alfa = Mathf.Sin(Mathf.Clamp01(oran) * Mathf.PI);
+            _mat.SetColor("_BaseColor", Color.Lerp(new Color(0.96f, 0.76f, 0.34f, alfa), new Color(0.35f, 0.85f, 1f, alfa), oran));
+
+            Vector3 bas = kam.transform.position + kam.transform.forward * 0.25f + Vector3.down * 0.08f;
+            Vector3 bit = _hedef.position + Vector3.up * 0.34f;
+            for (int i = 0; i < NoktaSayisi; i++)
+            {
+                float u = ((_t * 1.45f) + (float)i / NoktaSayisi) % 1f;
+                Vector3 p = Vector3.Lerp(bas, bit, u);
+                p.y += Mathf.Sin(u * Mathf.PI) * 0.12f;
+                _noktalar[i].position = p;
+                float b = (0.045f + 0.055f * Mathf.Sin(u * Mathf.PI)) * (0.6f + 0.4f * alfa);
+                _noktalar[i].localScale = Vector3.one * b;
             }
         }
     }

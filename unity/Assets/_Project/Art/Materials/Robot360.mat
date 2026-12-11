@@ -29,7 +29,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Band: 6
+    - _Band: 7.5
     - _RMax: 306
     m_Colors:
     - _FrameSize: {r: 1280, g: 720, b: 0, a: 0}

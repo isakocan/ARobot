@@ -365,15 +365,14 @@ namespace ARaki.Stillhouse
             float gecen = Time.unscaledTime - _aramaBaslangic;
             bool bulunamadi = !bagli && !wifiYok && gecen > 6f;
 
-            // Başlık: sade, net, yormayan marka kimliği
-            Yaz(new Rect(x, 128, 720, 32), "1978  ·  TESPİT VE MUHAFAZA", 22, Pirinc, TextAnchor.MiddleLeft, _mono);
-            Yaz(new Rect(x - 4, 160, 880, 124), "STILLHOUSE INC.", 112, Metin, TextAnchor.MiddleLeft, _baslik);
-            Kutu(new Rect(x, 294, 110, 3), Pirinc, 1.5f);
+            // Başlık: sade, net, yüksek okunurluklu marka kimliği
+            Yaz(new Rect(x - 4, 152, 920, 126), "STILLHOUSE INC.", 116, Metin, TextAnchor.MiddleLeft, _baslik);
+            Kutu(new Rect(x, 286, 120, 3), Pirinc, 1.5f);
 
             // Durum satırı
             Color nokta = wifiYok ? Bakir : kurulumModu ? Kehribar : bagli ? Yesil : (bulunamadi ? Pirinc : Kehribar);
             float nabiz = bagli ? 1f : (0.45f + 0.55f * Mathf.Sin(Time.unscaledTime * 3.8f));
-            Daire(new Vector2(x + 12, 368), 9f, new Color(nokta.r, nokta.g, nokta.b, nabiz));
+            Daire(new Vector2(x + 12, 360), 10f, new Color(nokta.r, nokta.g, nokta.b, nabiz));
 
             string baslikDurum = wifiYok
                 ? "Wi-Fi bağlantısı kapalı"
@@ -384,9 +383,9 @@ namespace ARaki.Stillhouse
                         : _agGecisHedef != ""
                             ? $"'{_agGecisHedef}' ağı bekleniyor…"
                             : bulunamadi
-                                ? "Kayıtlı Wi-Fi'da robot bulunamadı"
+                                ? "Robot bulunamadı"
                                 : "Robot aranıyor…";
-            Yaz(new Rect(x + 36, 338, 760, 60), baslikDurum, 40, Metin, TextAnchor.MiddleLeft, _baslik);
+            Yaz(new Rect(x + 38, 328, 760, 62), baslikDurum, 44, Metin, TextAnchor.MiddleLeft, _baslik);
 
             string aciklama = wifiYok
                 ? "Telefonunun Wi-Fi bağlantısını açıp ev ağına ya da robotun ağına bağlan."
@@ -398,8 +397,8 @@ namespace ARaki.Stillhouse
                             ? $"Telefonunu da '{_agGecisHedef}' ağına bağla. Bağlandığında oyun otomatik açılır."
                             : bulunamadi
                                 ? "Robot açık ve yeni bir yerdeyse kendi Wi-Fi ağını yayar. Telefonun Wi-Fi ayarlarından robotun ağına bağlanıp geri dön."
-                                : "Kayıtlı Wi-Fi ağında robot bulunursa oyun otomatik açılacak.";
-            Yaz(new Rect(x, 412, 680, 110), aciklama, 27, new Color(0.78f, 0.81f, 0.83f), TextAnchor.UpperLeft, _govde, true);
+                                : "Aynı Wi-Fi ağında robot bulunursa oyun otomatik açılacak.";
+            Yaz(new Rect(x, 404, 700, 122), aciklama, 30, new Color(0.90f, 0.89f, 0.86f), TextAnchor.UpperLeft, _govde, true);
 
             if (_robotKapatildi != "")
                 Yaz(new Rect(x, 522, 700, 44), _robotKapatildi, 24, Kehribar, TextAnchor.MiddleLeft, _govde, true);
@@ -1284,13 +1283,34 @@ namespace ARaki.Stillhouse
                 Yaz(new Rect(m.x - 20, m.y - 34, 100, 68), "KAPI", 24, Kehribar, TextAnchor.MiddleLeft, _mono);
             }
 
-            // --- joystick ve vites
+            // --- 360° sürükleyerek etrafa bakma (canlı robotta) + Ortaya Dön tuşu
+            if (_robotlu && _canli != null) BakisSurukleCiz();
+
+            // --- zayıf sinyal ve ön engel uyarıları (oyun parazitinden net biçimde ayrı donanım/sensör şeridi)
+            bool zayifSinyal = sinyal < 0.35f || (_robotlu && link != null && link.IsWeak);
+            if (zayifSinyal)
+            {
+                float nabiz = 0.72f + 0.28f * Mathf.Sin(Time.unscaledTime * 6f);
+                var sr = new Rect((W - 520f) * 0.5f, 104f, 520f, 52f);
+                Kutu(sr, new Color(0.68f, 0.18f, 0.10f, 0.88f * nabiz), 26f);
+                Cerceve(sr, new Color(1f, 0.78f, 0.25f, 0.9f), 26f, 2f);
+                Yaz(sr, "▲  KULE SİNYALİ ZAYIFLIYOR", 25, Metin, TextAnchor.MiddleCenter, _baslik);
+            }
+            if (derinlik != null && derinlik.CarpismaFreniAktif)
+            {
+                var er = new Rect((W - 640f) * 0.5f, H - 172f, 640f, 56f);
+                Kutu(er, new Color(0.14f, 0.10f, 0.05f, 0.88f), 28f);
+                Cerceve(er, Kehribar, 28f, 2f);
+                Yaz(er, $"▲  ÖN SENSÖR: ENGEL ({derinlik.OnEngelMesafesiM * 100f:0} cm)  ·  DÖN VEYA GERİ ÇEKİL", 23, Kehribar, TextAnchor.MiddleCenter, _baslik);
+            }
+
+            // --- sabit joystick ve sürüş modu
             JoystickCiz();
-            var vr = new Rect(x + 30, H - 420, 300, 66);
-            Kutu(vr, new Color(0, 0, 0, 0.45f), 33f);
+            var vr = new Rect(x + 22, H - 418, 336, 66);
+            Kutu(vr, new Color(0, 0, 0, 0.52f), 33f);
             Cerceve(vr, PirincSoluk, 33f, 2f);
             string vites = rb.AktifVites switch { Vites.Yavas => "YAVAŞ", Vites.Hizli => "HIZLI", Vites.Duruyor => "DUR", _ => "NORMAL" };
-            Yaz(vr, "VİTES: " + vites, 28, Metin, TextAnchor.MiddleCenter, _baslik);
+            Yaz(vr, "SÜRÜŞ MODU: " + vites, 24, Metin, TextAnchor.MiddleCenter, _baslik);
             if (Tik(vr)) { tur.VitesDegistir(); Titret(); }
 
             // --- sağ alt: ALETLER ve FAR
@@ -1300,7 +1320,7 @@ namespace ARaki.Stillhouse
             Daire(far, 64f, rb.FarAcik ? new Color(1f, 0.85f, 0.5f, 0.85f) : new Color(0, 0, 0, farBasili ? 0.6f : 0.45f));
             Halka(far, 64f, rb.FarAcik ? Kehribar : PirincSoluk, 2f);
             Yaz(new Rect(far.x - 64, far.y - 64, 128, 128), "FAR", 30, rb.FarAcik ? Celik : Metin, TextAnchor.MiddleCenter, _baslik);
-            if (Tik(new Rect(far.x - 64, far.y - 64, 128, 128))) tur.FarDegistir();
+            if (Tik(new Rect(far.x - 64, far.y - 64, 128, 128))) { tur.FarDegistir(); Titret(); }
 
             // --- bağlam tuşu
             BaglamCiz(sx);
@@ -1345,32 +1365,102 @@ namespace ARaki.Stillhouse
 #endif
         }
 
-        void JoystickCiz()
+        Vector2 _bakisOnceki;
+        bool _bakisMerkezle;
+
+        void BakisSurukleCiz()
         {
-            var bolge = new Rect(0, H * 0.4f, W * 0.42f, H * 0.6f);
-            var p = Sahibi("joy");
-            if (p == null)
+            var alan = new Rect(W * 0.24f, 110f, W * 0.54f, H - 290f);
+            var p = Sahibi("bakis");
+            if (p == null && _girdi)
             {
-                var vr = new Rect(_solBosluk + 38, H - 420, 300, 66);
                 foreach (var q in _isaretciler.Values)
-                    if (q.Yeni && q.Sahip == null && bolge.Contains(q.Bas) && !vr.Contains(q.Bas) && _girdi) { q.Sahip = "joy"; p = q; _joyMerkez = q.Bas; break; }
+                    if (q.Yeni && q.Sahip == null && alan.Contains(q.Bas))
+                    {
+                        q.Sahip = "bakis";
+                        p = q;
+                        _bakisOnceki = q.Simdi;
+                        _bakisMerkezle = false;
+                        break;
+                    }
             }
-            const float R = 130f;
-            var varsayilan = new Vector2(_solBosluk + 200, H - 200);
             if (p != null && !p.Bitti)
             {
+                var d = p.Simdi - _bakisOnceki;
+                _bakisOnceki = p.Simdi;
+                _canli.BakisYaw = Mathf.Repeat(_canli.BakisYaw - d.x * 0.22f + 180f, 360f) - 180f;
+                _canli.BakisPitch = Mathf.Clamp(_canli.BakisPitch - d.y * 0.14f, -22f, 22f);
+            }
+
+            // Masaüstü klavye kısayolları: Q/E etrafa bak, R ortaya dön
+            var kb = Keyboard.current;
+            if (!Application.isMobilePlatform && kb != null && _girdi && _alanId == "")
+            {
+                if (kb.qKey.isPressed) { _canli.BakisYaw = Mathf.Repeat(_canli.BakisYaw - 95f * Time.unscaledDeltaTime + 180f, 360f) - 180f; _bakisMerkezle = false; }
+                if (kb.eKey.isPressed) { _canli.BakisYaw = Mathf.Repeat(_canli.BakisYaw + 95f * Time.unscaledDeltaTime + 180f, 360f) - 180f; _bakisMerkezle = false; }
+                if (kb.rKey.wasPressedThisFrame) _bakisMerkezle = true;
+                if (kb.fKey.wasPressedThisFrame) tur.FarDegistir();
+            }
+
+            if (_bakisMerkezle)
+            {
+                float k = 1f - Mathf.Exp(-10f * Time.unscaledDeltaTime);
+                _canli.BakisYaw = Mathf.LerpAngle(_canli.BakisYaw, 0f, k);
+                _canli.BakisPitch = Mathf.Lerp(_canli.BakisPitch, 0f, k);
+                if (Mathf.Abs(_canli.BakisYaw) < 0.5f && Mathf.Abs(_canli.BakisPitch) < 0.5f)
+                {
+                    _canli.BakisYaw = 0f;
+                    _canli.BakisPitch = 0f;
+                    _bakisMerkezle = false;
+                }
+            }
+
+            if (Mathf.Abs(_canli.BakisYaw) > 5f || Mathf.Abs(_canli.BakisPitch) > 5f)
+            {
+                var or = new Rect((W - 250f) * 0.5f, H - 102f, 250f, 60f);
+                Kutu(or, new Color(0.06f, 0.08f, 0.10f, 0.85f), 30f);
+                Cerceve(or, Kehribar, 30f, 2f);
+                Yaz(or, "ORTAYA DÖN", 26, Kehribar, TextAnchor.MiddleCenter, _baslik);
+                if (Tik(or)) { _bakisMerkezle = true; Titret(); }
+            }
+        }
+
+        void JoystickCiz()
+        {
+            const float R = 135f;
+            _joyMerkez = new Vector2(_solBosluk + 195f, H - 195f);
+            var alan = new Rect(_joyMerkez.x - R - 35f, _joyMerkez.y - R - 35f, (R + 35f) * 2f, (R + 35f) * 2f);
+            var p = Sahibi("joy");
+            if (p == null && _girdi)
+            {
+                foreach (var q in _isaretciler.Values)
+                    if (q.Yeni && q.Sahip == null && alan.Contains(q.Bas)) { q.Sahip = "joy"; p = q; break; }
+            }
+            if (p != null && !p.Bitti)
+            {
+                // Sabit joystick: merkez yerinden asla oynamaz!
                 var d = p.Simdi - _joyMerkez;
-                if (d.magnitude > R) { _joyMerkez += d.normalized * (d.magnitude - R) * 0.6f; d = p.Simdi - _joyMerkez; }
                 _joy = Vector2.ClampMagnitude(d / R, 1f);
                 _joy.y = -_joy.y;
             }
-            else { _joy = Vector2.zero; _joyMerkez = varsayilan; }
+            else
+            {
+                _joy = Vector2.zero;
+                // PC klavye desteği (WASD / yön tuşları)
+                var kb = Keyboard.current;
+                if (!Application.isMobilePlatform && kb != null && _girdi && _alanId == "")
+                {
+                    float kx = (kb.dKey.isPressed || kb.rightArrowKey.isPressed ? 1f : 0f) - (kb.aKey.isPressed || kb.leftArrowKey.isPressed ? 1f : 0f);
+                    float ky = (kb.wKey.isPressed || kb.upArrowKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed || kb.downArrowKey.isPressed ? 1f : 0f);
+                    _joy = Vector2.ClampMagnitude(new Vector2(kx, ky), 1f);
+                }
+            }
             tur.Sur(_katman == Katman.Yok ? _joy : Vector2.zero);
-            Daire(_joyMerkez, R, new Color(0, 0, 0, 0.28f));
-            Halka(_joyMerkez, R, new Color(1, 1, 1, 0.35f), 2f);
-            var tp = _joyMerkez + new Vector2(_joy.x, -_joy.y) * R;
-            Daire(tp, 52f, new Color(1, 1, 1, p != null ? 0.55f : 0.3f));
-            Halka(tp, 52f, PirincSoluk, 2f);
+            Daire(_joyMerkez, R, new Color(0, 0, 0, 0.38f));
+            Halka(_joyMerkez, R, _joy.sqrMagnitude > 0.01f ? Kehribar : new Color(1, 1, 1, 0.38f), 2.5f);
+            var tp = _joyMerkez + new Vector2(_joy.x, -_joy.y) * (R * 0.78f);
+            Daire(tp, 54f, new Color(1, 1, 1, _joy.sqrMagnitude > 0.01f ? 0.65f : 0.32f));
+            Halka(tp, 54f, Pirinc, 2.5f);
         }
 
         static readonly string[] CemberEk = { "FOTOĞRAF", "TELSİZ" };
@@ -1651,28 +1741,27 @@ namespace ARaki.Stillhouse
         // ------------------------------------------------------------ menü ve kapı
         void MenuKatmani()
         {
-            var r = KatmanKutusu(1000, 760, "Menü");
+            var r = KatmanKutusu(960, 620, "Menü");
             float y = r.y + 116;
             if (Tus(new Rect(r.x + 40, y, r.width - 80, 84), "DEVAM ET", true, true, 34)) _katman = Katman.Yok;
             y += 116;
-            Baslik(new Rect(r.x + 40, y, 600, 30), "EKRANDA ROBOTUN ÖNÜ", 22);
+            Baslik(new Rect(r.x + 40, y, 600, 30), "SES SEVİYESİ", 22);
             y += 40;
-            float be = (r.width - 80 - 40) / 3f;
-            for (int i = 0; i < 3; i++)
+            float[] sesDeger = { 0f, 0.35f, 0.70f, 1.0f };
+            string[] sesAd = { "SESSİZ", "%35", "%70", "%100" };
+            float be = (r.width - 80 - 60) / 4f;
+            for (int i = 0; i < 4; i++)
             {
-                var b = new Rect(r.x + 40 + i * (be + 20), y, be, 76);
-                bool sec = _robotOnu != null && _robotOnu.Mod == i;
+                var b = new Rect(r.x + 40 + i * (be + 20), y, be, 72);
+                bool sec = Mathf.Abs(AudioListener.volume - sesDeger[i]) < 0.12f;
                 Kutu(b, sec ? Kehribar : CelikAcik, 14f);
-                Yaz(b, OnSecenekleri[i].ad, 28, sec ? Celik : Metin, TextAnchor.MiddleCenter, _baslik);
-                if (Tik(b)) { Ilerleme.V.RobotOnu = i; Ilerleme.Kaydet(); _robotOnu?.ModAyarla(i); }
+                Yaz(b, sesAd[i], 26, sec ? Celik : Metin, TextAnchor.MiddleCenter, _baslik);
+                if (Tik(b)) { AudioListener.volume = sesDeger[i]; Titret(); }
             }
-            y += 120;
-            if (Tus(new Rect(r.x + 40, y, r.width - 80, 76), "İŞİ BURADA BİTİR VE RAPOR YAZ"))
-                Onayla("İş bitirilsin mi?", "Robot Kapı'ya dönmeden iş biter. Defterdeki teşhisin rapora yazılır.", "BİTİR", TuruBitir);
-            y += 92;
+            y += 116;
             if (Tus(new Rect(r.x + 40, y, r.width - 80, 76), "İŞİ BIRAK (ÖDEME YOK)"))
-                Onayla("İş bırakılsın mı?", "Bu iş için rapor yazılmaz, ödeme alınmaz.", "BIRAK", TuruBirak);
-            y += 92;
+                Onayla("İş bırakılsın mı?", "Bu iş için rapor yazılmaz, ödeme alınmaz. İşi bitirip rapor yazmak için Kapı'ya dönmelisin.", "BIRAK", TuruBirak);
+            y += 94;
             if (_robotlu && Tus(new Rect(r.x + 40, y, r.width - 80, 76), "ROBOTU KAPAT", false, RobotBagli))
                 Onayla("Robot kapatılsın mı?", "Tur biter ve robot güvenli biçimde kapanır. Yeniden açmak için güç tuşuna basman gerekir.", "KAPAT", RobotuKapat);
         }
