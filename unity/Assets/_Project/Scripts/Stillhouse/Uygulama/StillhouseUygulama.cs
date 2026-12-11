@@ -67,7 +67,7 @@ namespace ARaki.Stillhouse
         bool _otoGecisEngel;             // kullanıcı bilinçli olarak bağlantı ekranına döndüyse tekrar hemen ofise atma
         float _aramaBaslangic;
         float _tanitimBaslangic;
-        const float TanitimSuresi = 14f;
+        const float TanitimSuresi = 18f;
         string _agGecisHedef = "";
         float _agGecisAraZaman = -1f;
         bool _sifreGoster;
@@ -650,31 +650,37 @@ namespace ARaki.Stillhouse
             OfisOgesiAc(Sekme.Isler, true);
             yield return Cek("05_ofis_bilgisayar", 10);
 
-            // 6) 3B Ofis: Saha Kitabı (3B hayalet portreli)
+            // 6) 3B Ofis: Market (3B robot üstünde etkileşimli yükseltmeler!)
+            OfisOgesiAc(Sekme.Tedarik, true);
+            yield return Cek("06_ofis_market", 10);
+
+            // 7) 3B Ofis: Saha Kitabı (kartlı yeni düzen + 3B hayalet portresi)
             OfisOgesiAc(Sekme.Kitap, true);
-            yield return Cek("06_ofis_kitap", 10);
+            yield return Cek("07_ofis_kitap", 10);
 
-            // 7) 3B Ofis: Robot Standı
+            // 8) 3B Ofis: Çalışan Belgesi (yeni kimlik kartı tasarımı)
+            OfisOgesiAc(Sekme.Belge, true);
+            yield return Cek("08_ofis_belge", 10);
+
+            // 9) 3B Ofis: Robot Standı
             OfisOgesiAc(Sekme.Robot, true);
-            yield return Cek("07_ofis_robot", 10);
+            yield return Cek("09_ofis_robot", 10);
 
-            // 8) Tur: 3B Kapı / Kule + Kaput
+            // 10) Hazırlık (10 alet + 3 slot)
             HazirligaGec();
+            yield return Cek("10_hazirlik", 8);
+
+            // 11) Tur: Tam ekran 3B Kapı, yeni zarif kaput, envanter çubuğu, ayrı Far/Foto/Telsiz + Termometre
             TuruBaslat();
-            yield return Cek("08_tur_baslangic", 18);
+            yield return Cek("11_tur_yeni_hud", 18);
 
-            float t0 = Time.time;
-            while (Time.time - t0 < 5.5f) { tur.Sur(new Vector2(0f, 1f)); yield return null; }
-            tur.Sur(Vector2.zero);
-            yield return Cek("09_tur_saha", 16);
-
+            // 12) Yeni Defter (renkli enerji kartları + 3B yaratık kataloğu)
             _katman = Katman.Defter;
-            yield return Cek("10_defter", 8);
+            yield return Cek("12_yeni_defter", 8);
             _katman = Katman.Yok;
 
-            Debug.Log("[Stillhouse] yeni ekran görüntüleri hazır: " + klasor);
+            Debug.Log("[Stillhouse] yeni tasarım görüntüleri hazır: " + klasor);
             Application.Quit();
         }
-        bool _otoCember;
     }
 }

@@ -33,6 +33,8 @@ namespace ARaki.Stillhouse
 
         Camera _kam;
         Light _floresanIsik, _masaIsik, _robotIsik;
+        Transform _ofisRobotu;
+        Vector3 _robotMerkezDunya;
         readonly List<Oge> _ogeler = new List<Oge>();
         readonly Dictionary<string, Oge> _ogeSozluk = new Dictionary<string, Oge>();
         KameraModu _mod = KameraModu.Baglanti;
@@ -169,6 +171,18 @@ namespace ARaki.Stillhouse
             return true;
         }
 
+        /// <summary>Market ekranında 3B robot üzerindeki bir yükseltme noktasının 1080p ekran koordinatını verir.</summary>
+        public bool RobotNoktaEkran(Vector3 ofset, float olcek, out Vector2 nokta)
+        {
+            nokta = default;
+            if (_kam == null || !_etkin || _ofisRobotu == null) return false;
+            var p = _robotMerkezDunya + _ofisRobotu.rotation * ofset;
+            var sp = _kam.WorldToScreenPoint(p);
+            if (sp.z <= 0.1f) return false;
+            nokta = new Vector2(sp.x / olcek, (Screen.height - sp.y) / olcek);
+            return true;
+        }
+
         void Update()
         {
             if (!_etkin || _kam == null) return;
@@ -179,6 +193,15 @@ namespace ARaki.Stillhouse
             _kam.transform.position = Vector3.Lerp(_kam.transform.position, _hedefPos, k);
             _mevcutBak = Vector3.Lerp(_mevcutBak, _hedefBak, k);
             _kam.transform.LookAt(_mevcutBak);
+
+            // Market açıkken 3B robot standında yavaşça dönerek tüm parçalarını gösterir
+            if (_ofisRobotu != null)
+            {
+                if (_mod == KameraModu.Odak && _odakAd == "Tedarik")
+                    _ofisRobotu.Rotate(0f, 18f * Time.unscaledDeltaTime, 0f, Space.Self);
+                else
+                    _ofisRobotu.localRotation = Quaternion.Slerp(_ofisRobotu.localRotation, Quaternion.Euler(0f, 150f, 0f), k);
+            }
 
             // Floresan ışığı (Taşma sonrası gerçekçi ara sıra titreme)
             if (_floresanIsik != null)
@@ -296,19 +319,20 @@ namespace ARaki.Stillhouse
             }
 
             // 4) MASANIN ÜSTÜNDEKİLER (her biri tam masaUstY'ye oturur!)
+            // Bilgisayara basınca kamera monitörün dibine yaklaşır (ekran monitörün içindeymiş gibi!)
             var pcB = Yerlestir(v.ofisBilgisayar, "Bilgisayar", new Vector3(0.02f, masaUstY, 0.28f), 0.45f, false, 180f, false);
             OgeKaydet("Isler", "Bilgisayar", transform.Find("Bilgisayar"), pcB,
-                KokYer + new Vector3(0.02f, masaUstY + 0.34f, -0.58f), KokYer + new Vector3(0.02f, masaUstY + 0.22f, 0.28f));
+                KokYer + new Vector3(0.02f, masaUstY + 0.25f, -0.26f), KokYer + new Vector3(0.02f, masaUstY + 0.23f, 0.28f));
 
             // Yeşil deri Saha Kitabı (masanın sol önü)
             var kitapB = Yerlestir(v.ofisKitap, "SahaKitabi", new Vector3(-0.48f, masaUstY, 0.04f), 0.34f, true, 205f, false);
             OgeKaydet("Kitap", "Saha Kitabı", transform.Find("SahaKitabi"), kitapB,
                 KokYer + new Vector3(-0.48f, masaUstY + 0.48f, -0.42f), KokYer + new Vector3(-0.48f, masaUstY + 0.06f, 0.04f));
 
-            // Ekipman / Tedarik Kataloğu (masanın sağ önü)
+            // Market Kataloğu (masanın sağ önü — açılınca kamera 3B robota yaklaşır, robot sol yanda sergilenir!)
             var katB = Yerlestir(v.ofisKatalog, "Katalog", new Vector3(0.46f, masaUstY, 0.02f), 0.31f, true, 160f, false);
-            OgeKaydet("Tedarik", "Tedarik", transform.Find("Katalog"), katB,
-                KokYer + new Vector3(0.46f, masaUstY + 0.46f, -0.42f), KokYer + new Vector3(0.46f, masaUstY + 0.06f, 0.02f));
+            OgeKaydet("Tedarik", "Market", transform.Find("Katalog"), katB,
+                KokYer + new Vector3(-0.78f, 0.90f, -0.48f), KokYer + new Vector3(-1.02f, 0.67f, 0.34f));
 
             // Posta kutusu (masanın sağ arkası)
             var postaB = Yerlestir(OfisModel(2), "PostaKutusu", new Vector3(0.58f, masaUstY, 0.40f), 0.25f, false, 162f, false);
@@ -324,6 +348,8 @@ namespace ARaki.Stillhouse
             var standB = Yerlestir(v.ofisStand, "RobotStandi", new Vector3(-1.26f, sehpaUstY, 0.34f), 0.46f, true, 150f, false);
             float standUstY = standB.size.y > 0.05f ? standB.max.y - KokYer.y - 0.03f : sehpaUstY + 0.15f;
             var robotB = Yerlestir(v.robotModel, "OfisRobotu", new Vector3(-1.26f, standUstY, 0.34f), 0.34f, true, 150f, false);
+            _ofisRobotu = transform.Find("OfisRobotu");
+            _robotMerkezDunya = robotB.center;
             var birlesikStand = standB;
             if (robotB.size.sqrMagnitude > 0.001f) birlesikStand.Encapsulate(robotB);
             OgeKaydet("Robot", "Robot Standı", transform.Find("RobotStandi"), birlesikStand,

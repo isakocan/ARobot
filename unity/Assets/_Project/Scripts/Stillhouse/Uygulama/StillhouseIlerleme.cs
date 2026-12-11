@@ -108,7 +108,19 @@ namespace ARaki.Stillhouse
         public static int SigortaPrimi => 40 + V.Bozulma * 15;
 
         static readonly string[] Adresler = { "41 Hollis Lane", "9 Marrow Court", "17 Ashgrove Road", "3 Wren Terrace", "41 Hollis Lane", "22 Pell Street", "9 Marrow Court", "41 Hollis Lane" };
-        public static string Adres(int isNo) => Adresler[(isNo - 1) % Adresler.Length];
+        static readonly string[] VakaAdlari =
+        {
+            "Soğuk Koridor",
+            "Gece Yarısı Tıkırtısı",
+            "Kırık Floresan",
+            "Bodrumdaki Yankı",
+            "Üçüncü Ziyaret",
+            "Sönen Şömine",
+            "Kule Paraziti",
+            "Ana Kule Kalibrasyonu",
+        };
+        public static string Adres(int isNo) => Adresler[(Mathf.Max(1, isNo) - 1) % Adresler.Length];
+        public static string VakaAdi(int isNo) => VakaAdlari[(Mathf.Max(1, isNo) - 1) % VakaAdlari.Length];
     }
 
     public sealed class Eposta

@@ -26,7 +26,7 @@ namespace ARaki.Stillhouse
         public int Alet;      // TurAleti ya da YakalamaAleti
         public int Kalan;     // tuz: kalan dökme
 
-        public static Slot Tur(TurAleti a) => new Slot { Dolu = true, Alet = (int)a, Kalan = a == TurAleti.Tuz ? 3 : 1 };
+        public static Slot Tur(TurAleti a) => new Slot { Dolu = true, Alet = (int)a, Kalan = a == TurAleti.Tuz ? (Ilerleme.Var("tuz_kese") ? 5 : 3) : 1 };
         public static Slot Yak(YakalamaAleti a) => new Slot { Dolu = true, Yakalama = true, Alet = (int)a, Kalan = 1 };
         public string Ad => !Dolu ? "" : Yakalama ? TurOyunu.YakalamaAdi((YakalamaAleti)Alet) : TurOyunu.TurAdi((TurAleti)Alet);
     }
@@ -1045,7 +1045,7 @@ namespace ARaki.Stillhouse
             Gorev = _egitimAdim switch
             {
                 1 => "Sinyal Kulesi'ne doğru git. Sol üstteki Tılsım parlarsa bölgedesin.",
-                2 => "Bölgedesin. ALETLER'e basılı tut ve MUM'u seç.",
+                2 => "Bölgedesin. Alt çubuktan MUM'a dokun ve yere bırak.",
                 3 => "Mumdan biraz uzaklaş ve izle. Dibinde beklersen yaratık yaklaşmaz.",
                 4 => "Mum söndü: soğuk bir Isı. DEFTER'i aç ve Isı'yı işaretle.",
                 5 => "Telsiz cızırdarsa tehlike yakındır. Kulenin yanına gidip SAKLAN.",
@@ -1069,7 +1069,7 @@ namespace ARaki.Stillhouse
             int kazanc = 0, tp = 0;
             if (dogru) { kazanc += Ayar.Egitim ? 40 : 60; tp += 40; } else tp += 15;
             if (_yakalandi) { kazanc += 90; tp += 40; v.HaftalikYakalama++; }
-            kazanc += _fotoSayisi * 15;
+            kazanc += _fotoSayisi * (Ilerleme.Var("lens") ? 30 : 15);
             tp += _fotoSayisi * 3;
             if (Ayar.SonIs && _sonIsKalibre) { kazanc += 200; tp += 60; v.SonIsYapildi = true; }
             int gider = _portalGideri;

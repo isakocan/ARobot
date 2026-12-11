@@ -12,7 +12,7 @@ namespace ARaki.Stillhouse
     /// </summary>
     public sealed class RobotOnu : MonoBehaviour
     {
-        const float RobotEnM = 0.20f, KesM = 0.10f, KaputOran = 0.19f;
+        const float RobotEnM = 0.20f, KesM = 0.10f, KaputOran = 0.115f;
 
         Camera _kam;
         Transform _seviye, _robot, _kanca, _aletYeri;
@@ -137,8 +137,8 @@ namespace ARaki.Stillhouse
                 if (yon > 0f ? u > KaputOran : u < KaputOran) break;
                 ileri += yon;
             }
-            // Burnun, pirinç detayların ve ön farın görünmesi için hafifçe öne ve aşağı oturt
-            robot.transform.localPosition += new Vector3(0f, -0.012f, ileri + 0.055f);
+            // Robotun içinden bakıyormuş hissi: zarif alt kaput kenarı, görüşü kapatmaz
+            robot.transform.localPosition += new Vector3(0f, -0.022f, ileri + 0.012f);
             foreach (var r in rendler)
             {
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

@@ -10,28 +10,28 @@ Son güncelleme: 2026-12-11
 - [x] **Büyük 3B Kapı (portal efektli) ve Sinyal Kulesi:** ArUco kâğıdını örtecek boyuta büyütüldü.
 - [x] **Açılış, Türkçe postalar ve Menü:** `1978` kalktı, okunurluk arttı, tüm e-postalar (Operatör 7 dâhil) Türkçeye çevrildi, Menüye ses seviyesi geldi ve "İşi burada bitir" kaldırıldı.
 
-## B) Büyük Tasarım & Oynanış Revizeleri (Yarın — Özenli Tasarım Turu)
-- [ ] **Daha zengin açılış hikayesi + interaktif eğitim (tutorial):** "Ben neredeyim, neciyim, ne yapıyorum?" sorusunu kademeli ve merak uyandırıcı şekilde anlatsın; aletleri ve oyunu öğreten kısa eğitim.
-- [ ] **Özel oyun parası simgesi:** `$` dolar işareti yerine Stillhouse'a özel oyun parası simgesi.
-- [ ] **Market (eski Tedarik):** Adı "Market" olsun. Ortada robotun 3B modeli dursun, geliştirilebilir parçalar model üzerinde seçilsin, 4 yerine daha çeşitli yükseltmeler olsun.
-- [ ] **Saha Kitabı, Defter, Çalışan Belgesi ve Raporlar yenilemesi:**
-  - Daha kaliteli, az yoran tipografi ve görsel hiyerarşi (Saha Kitabı yoğun düz yazı olmaktan çıksın).
-  - Çalışan Belgesi gerçek kağıt/kimlik kartı gibi görünsün.
-  - Defter ve 5 enerji/element simgeleri sıfırdan daha şık, katalog/kart tarzında tasarlansın.
-  - Raporlar ekranındaki "Defter: 5 element" garip satırı düzeltilsin, daktilo raporu daha estetik olsun.
-- [ ] **Ofis akışı ve Bilgisayar:**
-  - "Sıradaki Görev" tuşu karmaşasını çöz (Bilgisayarla aynı işi yapıp kafa karıştırmasın; ya tek kapı olsun ya doğrudan hazırlığı açsın).
-  - "İş #2 / İş #3" yerine gerçek atmosferik görev/vaka adları olsun.
-  - Bilgisayara basınca kamera monitöre iyice yaklaşsın, ekran gerçekten monitörün içindeymiş gibi hissettirsin.
-- [ ] **Robot Standı gerçek önizleme + temiz metin:** "Kayıtlı saha turuyla deneme modu" gibi kafa karıştıran metni sadeleştir; Kaput / Gizli / Kanca Ucu önizlemelerinde şematik çizim yerine gerçek oyun içi görüntü kullan.
-- [ ] **Robot gövdesi (kaput) görünümü:** Gövde kamerada fazla ileri ve kaba duruyor; gerçek 3B robot modelinin üst/burun kısmını daha zarif, "içindeymiş gibi" konumlandır.
-- [ ] **Alet seçimi & HUD yenilemesi:**
-  - Çember yerine (veya alternatif) üstte/yanda tek tıkla seçilen envanter çubuğu (hotbar) + basma hissi + titreşim.
-  - **Far** (far simgeli), **Telsiz** ve **Fotoğraf** ayrı sabit tuşlar olsun (envanter slotu yemesin).
-  - **Termometre** sol üstte ayrı, belirgin simgeyle gösterilsin.
-  - Slot/alet mekaniği netleştirilsin (yakalama aleti için geri dönme garip olmasın).
-- [ ] **Ses efektleri:** Daha az spam, daha profesyonel ve dengeli ses tasarımı.
-- [ ] **AR sabitliği (ucuz görsel odometri):** Canlı robot testinde ArUco görünmediği anlar için telefon tarafında ucuz görsel takip (optical flow) eklenerek 3B nesnelerin kayması engellensin.
+## B) Büyük Tasarım & Oynanış Revizeleri (Tamamlandı — 11 Ara)
+- [x] **Daha zengin açılış hikayesi + interaktif eğitim:** 5 sahnelik yeni tanıtım ("Kimsin / Neredesin / Ne yapıyorsun") eklendi, eğitim adımları yeni envanter çubuğuna göre güncellendi.
+- [x] **Özel oyun parası simgesi (`SK`):** Tüm ekranlardaki `$` işareti yerine özel geometrik Stillhouse Kredi simgesi ve `SK` birimi getirildi.
+- [x] **3B Etkileşimli Robot Marketi (eski Tedarik):** Adı "Market" oldu. Sol tarafta 3B robot standında dönüyor, üzerindeki 7 geliştirilebilir parçaya (`Batarya`, `Dişli`, `Far`, `Tampon`, `Kanca`, `Kamera`, `Kese`) doğrudan dokunulabiliyor.
+- [x] **Saha Kitabı, Defter, Çalışan Belgesi ve Raporlar yenilemesi:**
+  - Saha Kitabı yoğun düz yazı yerine renkli enerji rozetleri ve ferah kart bloklarıyla (`İZLERİ`, `HUYU`, `DİKKAT`, `YAKALAMA`) yenilendi.
+  - Çalışan Belgesi vintage krem kâğıt, şirket arması ve `AKTİF PERSONEL` damgalı resmi personel kimliğine dönüştürüldü.
+  - Teşhis Defteri 5 özel renkli enerji simgesi + 2×5 3B yaratık kataloğu ve hızlı kitap geçişiyle sıfırdan tasarlandı.
+  - Raporlardaki ham 5 element satırı yerine temiz `"Kanıtlar"` özeti ve atmosferik vaka adı eklendi.
+- [x] **Ofis akışı ve Bilgisayar:** "Sıradaki Görev" karmaşası `"VAKA DOSYASI ›"` ile tek akışa indirildi, `"İş #2"` yerine gerçek vaka adları getirildi (*Gece Yarısı Tıkırtısı*, *Soğuk Koridor* vb.), Bilgisayar ekranına CRT çizgileri ve yakın kamera odağı eklendi.
+- [x] **Robot Standı ve zarif kaput görünümü:** Kafa karıştıran metinler sadeleştirildi, 3B kaput kamerada daha alçak ve zarif ("içindeymiş gibi") konumlandırıldı.
+- [x] **Alet seçimi & Saha HUD yenilemesi:**
+  - Çember yerine alt ortada 1 tıkla çalışan 3 slotluk envanter çubuğu (`1`, `2`, `3`) + titreşim eklendi.
+  - **Far** (far simgeli), **Telsiz** ve **Fotoğraf** sağ altta 3 ayrı sabit simge tuşuna ayrıldı.
+  - Sol üstte cam tüplü belirgin **Termometre** göstergesi eklendi.
+  - Hazırlık ekranında 5 Tür + 5 Yakalama aleti ve 3 slot birlikte netleştirildi.
+- [x] **Ses efektleri:** Tekrar spam'ini önleyen bekleme süresi ve daha dengeli ses seviyeleri ayarlandı.
+- [x] **AR sabitliği (ucuz görsel odometri):** `GorselOdometri.cs` + `ZUPT` canlı robota bağlandı.
 
-## C) En Son Yapılacak (Tüm Oyun Bitince Hatırlat!)
+## C) Sıradaki Fiziksel Robot Testi (Robot Yanına Gelince)
+- [ ] Yeni `robot_paneli.py` dosyasını Jetson'a aktar (çoklu Wi-Fi kaydetme için).
+- [ ] Android APK derle, onay alarak telefona kur ve gerçek robotla saha turu test et.
+
+## D) En Son Yapılacak (Tüm Oyun Bitince Hatırlat!)
 - [ ] **İngilizce / Türkçe dil desteği:** Ayarlardan değiştirilebilen tam İngilizce ve Türkçe dil seçeneği.

@@ -80,11 +80,13 @@ namespace ARaki.Stillhouse
         [SerializeField] AudioClip wispTitresim;
 
         [Header("Denge")]
-        [SerializeField, Range(0f, 1f)] float ortamSes = 0.55f;
-        [SerializeField, Range(0f, 1f)] float ofisMuzikSes = 0.42f;
-        [SerializeField, Range(0f, 1f)] float maksMotorSes = 0.36f;
-        [SerializeField, Range(0f, 1f)] float maksTilsimSes = 0.72f;
-        [SerializeField, Range(0f, 1f)] float maksParazitSes = 0.50f;
+        [SerializeField, Range(0f, 1f)] float ortamSes = 0.42f;
+        [SerializeField, Range(0f, 1f)] float ofisMuzikSes = 0.34f;
+        [SerializeField, Range(0f, 1f)] float maksMotorSes = 0.24f;
+        [SerializeField, Range(0f, 1f)] float maksTilsimSes = 0.56f;
+        [SerializeField, Range(0f, 1f)] float maksParazitSes = 0.38f;
+
+        readonly System.Collections.Generic.Dictionary<AudioClip, float> _sonCal = new System.Collections.Generic.Dictionary<AudioClip, float>();
 
         float hedefTilsim;
         float hedefParazit;
@@ -217,7 +219,11 @@ namespace ARaki.Stillhouse
         void TekCal(AudioClip klip, float ses = 1f)
         {
             if (efektKaynak == null || klip == null) return;
-            efektKaynak.PlayOneShot(klip, ses);
+            // Aynı ses efektinin üst üste binip kulak yormasını önle (en az 180 ms bekle)
+            float simdi = Time.unscaledTime;
+            if (_sonCal.TryGetValue(klip, out float once) && simdi - once < 0.18f) return;
+            _sonCal[klip] = simdi;
+            efektKaynak.PlayOneShot(klip, ses * 0.80f);
         }
 
         static void DonguBaslat(AudioSource kaynak, AudioClip klip, float ses)
