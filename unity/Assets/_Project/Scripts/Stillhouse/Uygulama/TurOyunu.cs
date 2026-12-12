@@ -112,7 +112,7 @@ namespace ARaki.Stillhouse
         float _ilgi, _bekleme, _hareketsiz, _sonCizirti, _sonGorunme, _foto, _tasmaZamani = -1f, _uyanikZamani = -1f;
         float _nefesArasi, _gorunmeSayaci, _hasarKorumasi, _farAcikSure, _sonFarAcmaZamani = -10f, _sonFotoZamani = -10f, _yakalamaItme;
         bool _tasmaOldu, _uyanikOldu, _kuleKirildi, _sonIsKalibre, _kopyaYakin, _yakalamaBasiliOnceki, _cagriBekliyor;
-        bool _ilkBolgeGiris, _saklanmaGoruldu, _pilUyari20, _pilUyari10, _changelingDondu, _bosYakalamaUyarildi;
+        bool _saklanmaGoruldu, _pilUyari20, _pilUyari10, _changelingDondu, _bosYakalamaUyarildi;
         float _cagriSaat, _itmeUyari, _olayBitis, _sesYon, _sonFrenSes = -10f;
         string _olay = "";
         bool _frenAbone;
@@ -215,13 +215,13 @@ namespace ARaki.Stillhouse
             _ilgi = 0f;
             _bekleme = 8f;
             _nefesArasi = 12f;
-            _gorunmeSayaci = 9f;
+            _gorunmeSayaci = 20f + (float)_rng.NextDouble() * 10f;
             _hasarKorumasi = 0f;
             _farAcikSure = 0f;
             _sonFarAcmaZamani = -10f;
             _sonFotoZamani = -10f;
             _yakalamaItme = 0f;
-            _ilkBolgeGiris = _saklanmaGoruldu = _pilUyari20 = _pilUyari10 = _changelingDondu = _bosYakalamaUyarildi = false;
+            _saklanmaGoruldu = _pilUyari20 = _pilUyari10 = _changelingDondu = _bosYakalamaUyarildi = false;
             if (Derinlik != null && !_frenAbone) { Derinlik.CarpismaFreniDegisti += FrenDegisti; _frenAbone = true; }
             GorevAyarla(ayar.KuleKurulum ? "Evdeki pirinç sinyal kulelerini bulup haritaya bağla." :
                     ayar.Egitim ? "Ev sessiz görünüyor. Sol çubukla yavaşça içeri doğru ilerle." :
@@ -786,8 +786,9 @@ namespace ARaki.Stillhouse
             if (_hareketsiz > 8f && !Saklaniyor && !KapiAcik && !Robot.Bozuldu)
                 _ilgi = Mathf.Clamp(_ilgi + 0.015f * IlgiCarpani * dt, 0f, 1.3f);
 
-            // Doğrudan ev içinden gelen yaratık sesleri
-            float tehlike = Aktor != null ? Mathf.Clamp01(1.45f - Aktor.GercekMesafe / 2.8f) * Mathf.Clamp01(_ilgi + 0.32f) : 0f;
+            // Doğrudan ev içinden gelen yaratık sesleri: yaratık ilgi duymadan (ilk geçişte) kendini bedava ele vermez
+            float ilgiSes = Mathf.InverseLerp(0.18f, 0.95f, _ilgi);
+            float tehlike = Aktor != null ? Mathf.Clamp01(1.45f - Aktor.GercekMesafe / 2.8f) * ilgiSes : 0f;
             if (Yaratik.Id == YaratikId.Karakoncolos && Aktor != null && Aktor.GercekMesafe < 1.45f) tehlike = 0f; // çok yakında her şey susar
             TelsizSeviye = !Robot.Bozuldu ? tehlike : 0f;
             _sonCizirti -= dt;
@@ -1005,30 +1006,21 @@ namespace ARaki.Stillhouse
             if (KapiAcik || Robot.Bozuldu || _sonIsKalibre) kazanc = -1f;
             _ilgi = Mathf.Clamp(_ilgi + kazanc * IlgiCarpani * dt, 0f, 1.3f);
 
-            // İlk 45 sn çekici atmosfer: oyuncu bölgeye ilk kez girdiğinde kısa bir korku işareti ver
-            if (bolgede && !_ilkBolgeGiris && TurSuresi > 10f && !Robot.Bozuldu)
-            {
-                _ilkBolgeGiris = true;
-                _gorunmeSayaci = Mathf.Min(_gorunmeSayaci, 3.5f);
-                SesYonu(_bolge, out float p0, out bool a0);
-                Ses?.YaratikSesiCal(id, 0.42f, p0, a0);
-            }
-
             // Karakoncolos: kıpırdamayan robotun kamerasında soğuk nefesi buğu yapar
             if (id == YaratikId.Karakoncolos && bolgede && _hareketsiz > 7.5f) Buz01 = Mathf.Max(Buz01, Mathf.Clamp01((_hareketsiz - 7.5f) / 4f) * 0.6f);
 
             _bekleme -= dt;
-            if (bolgede && Aktor.Durum == YaratikAktor.Hal.Gizli) _gorunmeSayaci -= dt;
+            if (bolgede && _ilgi > 0.25f && Aktor.Durum == YaratikAktor.Hal.Gizli) _gorunmeSayaci -= dt;
             if (Aktor.Durum == YaratikAktor.Hal.Gizli && _bekleme <= 0f && !Robot.Bozuldu && !_sonIsKalibre && !_yakalandi && !KapiAcik)
             {
                 bool saldir = _ilgi >= 0.72f && _nefesArasi <= 0f;
-                bool gorun = bolgede && _gorunmeSayaci <= 0f && (TurSuresi - _sonGorunme > 16f);
+                bool gorun = bolgede && _ilgi > 0.25f && _gorunmeSayaci <= 0f && (TurSuresi - _sonGorunme > 22f);
                 if (saldir || gorun)
                 {
                     if (Aktor.Belir(p, Kaynak.Yaw, _bolge, saldir))
                     {
                         _sonGorunme = TurSuresi;
-                        _gorunmeSayaci = 15f + (float)_rng.NextDouble() * 10f;
+                        _gorunmeSayaci = 20f + (float)_rng.NextDouble() * 12f;
                         SesYonu(Aktor.Konum2, out float panY, out bool arkY);
                         if (saldir) Ses?.YaratikSesiCal(id, 0.88f, panY, arkY);
                         else Ses?.YaratikSesiCal(id, 0.45f, panY, arkY);
