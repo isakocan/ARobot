@@ -2165,8 +2165,22 @@ namespace ARaki.Stillhouse
             {
                 if (_otoIzleme) _otoIzleme = false;
                 var d = p.Simdi - _joyMerkez;
-                _joy = Vector2.ClampMagnitude(d / R, 1f);
-                _joy.y = -_joy.y;
+                var ham = Vector2.ClampMagnitude(d / R, 1f);
+                ham.y = -ham.y;
+                if (ham.magnitude < 0.08f)
+                {
+                    _joy = Vector2.zero;
+                }
+                else
+                {
+                    // İleri/geri sürerken küçük el titremelerinde düz çizgiyi koruyan ölü bölge + ince dönüş eğrisi
+                    float ax = Mathf.Abs(ham.x);
+                    float ay = Mathf.Abs(ham.y);
+                    float esikX = ay > 0.20f ? 0.17f : 0.08f;
+                    float jx = ax <= esikX ? 0f : Mathf.Sign(ham.x) * Mathf.Pow((ax - esikX) / (1f - esikX), 1.35f);
+                    float jy = ay <= 0.08f ? 0f : Mathf.Sign(ham.y) * ((ay - 0.08f) / 0.92f);
+                    _joy = new Vector2(jx, jy);
+                }
             }
             else if (_otoIzleme && _mod == KaynakModu.Kayit && _katman == Katman.Yok)
             {

@@ -101,6 +101,7 @@ namespace ARaki.Stillhouse
         Vector2 _gercekKonum = new Vector2(0f, 0.65f);
         float _gercekYaw;
         float _hiz;
+        float _donusHiz;
         float _istenenIleri, _istenenDonus, _maksHiz = 0.55f;
         float _sonArucoZaman = -1f, _sonVoZaman = -1f;
         int _arucoKare = 1;
@@ -147,8 +148,8 @@ namespace ARaki.Stillhouse
         public string Durum => _aruco != null && _aruco.KonumKilitli
             ? $"Simülasyon Ev · ArUco ({_aruco.GorenBilinen})"
             : "Simülasyon Ev · Kapı ArUco aranıyor";
-        public Vector2 Konum => _aruco != null && _aruco.KonumKilitli ? _aruco.Konum : _gercekKonum;
-        public float Yaw => _aruco != null && _aruco.KonumKilitli ? _aruco.YawDerece : _gercekYaw;
+        public Vector2 Konum => _gercekKonum;
+        public float Yaw => _gercekYaw;
         public float Hiz => _hiz;
         public float Sinyal => 1f;
 
@@ -165,9 +166,12 @@ namespace ARaki.Stillhouse
             float ileri = _istenenIleri;
             if (_derinlik != null && _derinlik.CarpismaFreniAktif && ileri > 0f) ileri = 0f;
 
-            _gercekYaw = Mathf.Repeat(_gercekYaw + _istenenDonus * 110f * dt + 180f, 360f) - 180f;
+            float hedefDonus = _istenenDonus * 96f;
+            _donusHiz = Mathf.Lerp(_donusHiz, hedefDonus, 1f - Mathf.Exp(-12f * dt));
+            if (Mathf.Abs(_donusHiz) < 0.25f && Mathf.Abs(hedefDonus) < 0.01f) _donusHiz = 0f;
+            _gercekYaw = Mathf.Repeat(_gercekYaw + _donusHiz * dt + 180f, 360f) - 180f;
             float hedefHiz = ileri * _maksHiz;
-            _hiz = Mathf.Lerp(_hiz, hedefHiz, 1f - Mathf.Exp(-8f * dt));
+            _hiz = Mathf.Lerp(_hiz, hedefHiz, 1f - Mathf.Exp(-9f * dt));
             if (Mathf.Abs(_hiz) < 0.005f && Mathf.Abs(hedefHiz) < 0.005f) _hiz = 0f;
 
             float yr = _gercekYaw * Mathf.Deg2Rad;
@@ -216,6 +220,7 @@ namespace ARaki.Stillhouse
             _istenenIleri = 0f;
             _istenenDonus = 0f;
             _hiz = 0f;
+            _donusHiz = 0f;
             if (_ev != null && _ev.VoKaresiGeldi == VoIsle) _ev.VoKaresiGeldi = null;
         }
     }

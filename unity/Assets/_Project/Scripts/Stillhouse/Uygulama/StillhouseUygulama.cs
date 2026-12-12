@@ -123,7 +123,7 @@ namespace ARaki.Stillhouse
         {
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Application.runInBackground = true;
-            Application.targetFrameRate = 30;
+            Application.targetFrameRate = Application.isMobilePlatform ? 30 : 60;
             CizimOlceginiAyarla();
             _kameraMaske = kamera.cullingMask;
             _aramaBaslangic = Time.unscaledTime;
