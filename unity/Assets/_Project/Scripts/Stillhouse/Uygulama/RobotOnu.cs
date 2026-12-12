@@ -259,7 +259,8 @@ namespace ARaki.Stillhouse
         {
             _mod = Mathf.Clamp(mod, 0, 2);
             if (_robot != null) _robot.gameObject.SetActive(_mod == 0);
-            if (_kanca != null) _kanca.gameObject.SetActive(_mod == 2 || _aletModeli != null);
+            if (_kanca != null) _kanca.gameObject.SetActive(false);
+            if (_aletYeri != null) _aletYeri.gameObject.SetActive(_aletModeli != null && _mod != 1);
             for (int i = 0; i < 3; i++)
                 if (_rafYerleri[i] != null) _rafYerleri[i].gameObject.SetActive(_mod == 0);
         }
@@ -278,95 +279,196 @@ namespace ARaki.Stillhouse
                 if (_rafModelleri[i] != null) { Destroy(_rafModelleri[i]); _rafModelleri[i] = null; _rafAnahtar[i] = -1; }
             }
 
-            // 2) Kanca ucundaki seçili alet (hem Tür hem Yakalama aleti seçilince kancada görünür!)
-            bool kancaDolu = seciliSlot >= 0 && seciliSlot < slotlar.Length && slotlar[seciliSlot].Dolu;
-            int kancaAnahtar = kancaDolu ? ((slotlar[seciliSlot].Yakalama ? 100 : 0) + slotlar[seciliSlot].Alet) : -1;
-            if (kancaAnahtar != _aletAnahtar)
+            // 2) Sağ alt köşede sade ve alçak seçili eşya (kaba kanca/kol olmadan)
+            bool aletDolu = seciliSlot >= 0 && seciliSlot < slotlar.Length && slotlar[seciliSlot].Dolu;
+            int aletAnahtar = aletDolu ? ((slotlar[seciliSlot].Yakalama ? 100 : 0) + slotlar[seciliSlot].Alet) : -1;
+            if (aletAnahtar != _aletAnahtar)
             {
-                _aletAnahtar = kancaAnahtar;
+                _aletAnahtar = aletAnahtar;
                 if (_aletModeli != null) Destroy(_aletModeli);
                 _aletModeli = null;
-                if (kancaDolu && V != null)
+                if (aletDolu && V != null)
                 {
                     var s = slotlar[seciliSlot];
                     var prefab = s.Yakalama ? V.yakalamaModelleri[s.Alet] : V.turAletiModelleri[s.Alet];
                     if (prefab != null)
                     {
                         _aletModeli = Instantiate(prefab, _aletYeri, false);
-                        // Ekranın altını boğmayacak çok zarif ve alçak 3B kanca ucu boyutu
-                        Olcekle(_aletModeli.transform, _aletYeri, s.Yakalama ? 0.036f : 0.030f, true);
-                        Malzemele(_aletModeli, 0.30f, false);
+                        // Ekranı kapatmadan sağ altta ufak ve net 3B eşya
+                        Olcekle(_aletModeli.transform, _aletYeri, s.Yakalama ? 0.034f : 0.028f, true);
+                        Malzemele(_aletModeli, 0.36f, true);
                     }
                 }
             }
 
-            // Ön kanca şimdilik kapalı — yalnız gerçek 3B robot gövdesi görünür!
-            _aletYeri.gameObject.SetActive(false);
+            // Kanca kolu kapalı — yalnız seçili 3B eşya sağ altta sade ve doğal görünür
             if (_kanca != null) _kanca.gameObject.SetActive(false);
+            if (_aletYeri != null) _aletYeri.gameObject.SetActive(_aletModeli != null && _mod != 1);
             if (_aletModeli != null)
             {
-                _sallanma += Time.deltaTime * (1.8f + 10f * tehlike);
-                float s = Mathf.Sin(_sallanma) * (2.2f + 9f * tehlike);
-                _aletYeri.localRotation = Quaternion.Euler(s, 0f, s * 0.55f) * Quaternion.Euler(0f, Time.time * (14f + 22f * dolum), 0f);
+                _sallanma += Time.deltaTime * (1.6f + 8f * tehlike);
+                float s = Mathf.Sin(_sallanma) * (1.4f + 6f * tehlike);
+                _aletYeri.localRotation = Quaternion.Euler(s, -18f + Mathf.Sin(Time.time * 0.9f) * 4f, s * 0.45f);
             }
+        }
+
+        /// <summary>
+        /// Seçenek B — 1970'ler Yuvarlatılmış Emaye Rover (gizli/alçak 360° kamera, pirinç bel şeridi, ön ızgara, çift yuvarlak far).
+        /// Hem 3B Ofis / Market standında hem sahadaki 360° kaput görünümünde ortak kullanılır.
+        /// </summary>
+        public static GameObject SecenekBRobotKur(Transform ebeveyn, Shader shader, bool sahaModu, float kesYukseklik = 10f)
+        {
+            var kok = new GameObject("SecenekB_Rover");
+            kok.transform.SetParent(ebeveyn, false);
+            var t = kok.transform;
+
+            Material Mat(string ad, Color col, float met, float smooth, bool pirinc = false, bool parlak = false, bool cam = false)
+            {
+                var m = new Material(shader) { name = ad };
+                if (sahaModu)
+                {
+                    m.SetColor("_BaseColor", col);
+                    m.SetColor("_ShadeColor", parlak ? col : col * 0.40f);
+                    m.SetColor("_RimColor", pirinc ? new Color(0.95f, 0.78f, 0.44f, 1f) : parlak ? col : new Color(0.68f, 0.62f, 0.48f, 1f));
+                    m.SetFloat("_RimPower", pirinc ? 2.1f : 3.2f);
+                    m.SetFloat("_RimStrength", pirinc ? 0.85f : parlak ? 0.70f : 0.42f);
+                    m.SetFloat("_KesYukseklik", kesYukseklik);
+                    m.SetFloat("_FenerEtkisi", parlak ? 0.04f : 0.24f);
+                }
+                else
+                {
+                    m.SetColor("_BaseColor", col);
+                    if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", met);
+                    if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
+                    if (parlak && m.HasProperty("_EmissionColor"))
+                    {
+                        m.EnableKeyword("_EMISSION");
+                        m.SetColor("_EmissionColor", col * 1.45f);
+                    }
+                    else if (cam && m.HasProperty("_Smoothness"))
+                    {
+                        m.SetFloat("_Smoothness", 0.92f);
+                    }
+                }
+                return m;
+            }
+
+            var emaye    = Mat("Emaye",     new Color(0.34f, 0.39f, 0.34f, 1f), 0.24f, 0.50f);
+            var emayeKoy = Mat("EmayeKoyu", new Color(0.24f, 0.28f, 0.25f, 1f), 0.30f, 0.42f);
+            var demir    = Mat("Demir",     new Color(0.14f, 0.15f, 0.16f, 1f), 0.58f, 0.36f);
+            var pirinc   = Mat("Pirinc",    new Color(0.76f, 0.59f, 0.30f, 1f), 0.84f, 0.64f, pirinc: true);
+            var lastik   = Mat("Lastik",    new Color(0.11f, 0.11f, 0.12f, 1f), 0.04f, 0.20f);
+            var farMat   = Mat("Far",       new Color(1.00f, 0.90f, 0.68f, 1f), 0.05f, 0.90f, parlak: true);
+            var camMat   = Mat("Cam360",    new Color(0.08f, 0.11f, 0.13f, 1f), 0.20f, 0.92f, cam: true);
+
+            // Ölçek: ~0.22 m genişlik, ~0.27 m uzunluk, ~0.125 m yükseklik (+Z = ön!)
+            // 1) Alt şasi ve koyu tampon tabanı
+            StillhouseGorsel.Parca(PrimitiveType.Cube, t, "AltSasi", new Vector3(0f, 0.044f, 0f), new Vector3(0.165f, 0.022f, 0.240f), demir);
+            var onTampon = StillhouseGorsel.Parca(PrimitiveType.Capsule, t, "OnTampon", new Vector3(0f, 0.042f, 0.124f), new Vector3(0.020f, 0.088f, 0.020f), demir);
+            onTampon.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            var arkaTampon = StillhouseGorsel.Parca(PrimitiveType.Capsule, t, "ArkaTampon", new Vector3(0f, 0.042f, -0.124f), new Vector3(0.018f, 0.084f, 0.018f), demir);
+            arkaTampon.localRotation = Quaternion.Euler(0f, 0f, 90f);
+
+            // 2) Yuvarlatılmış 1970'ler döküm emaye ana gövde (kutu + yuvarlak köşe silindirleri + hafif bombeli tavan)
+            StillhouseGorsel.Parca(PrimitiveType.Cube, t, "GovdeMerkez", new Vector3(0f, 0.078f, 0f), new Vector3(0.156f, 0.048f, 0.206f), emaye);
+            StillhouseGorsel.Parca(PrimitiveType.Cube, t, "GovdeEn",     new Vector3(0f, 0.078f, 0f), new Vector3(0.178f, 0.044f, 0.184f), emaye);
+            // 4 yuvarlatılmış dikey köşe
+            float[] kx = { -0.078f, 0.078f };
+            float[] kz = { -0.092f, 0.092f };
+            for (int ix = 0; ix < 2; ix++)
+                for (int iz = 0; iz < 2; iz++)
+                    StillhouseGorsel.Parca(PrimitiveType.Cylinder, t, $"Kose_{ix}_{iz}", new Vector3(kx[ix], 0.078f, kz[iz]), new Vector3(0.022f, 0.024f, 0.022f), emaye);
+            // Ön & arka yuvarlatılmış üst kaput kenarları
+            var onKenar = StillhouseGorsel.Parca(PrimitiveType.Capsule, t, "OnKaputKenar", new Vector3(0f, 0.098f, 0.096f), new Vector3(0.018f, 0.080f, 0.018f), emaye);
+            onKenar.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            var arkaKenar = StillhouseGorsel.Parca(PrimitiveType.Capsule, t, "ArkaKaputKenar", new Vector3(0f, 0.098f, -0.096f), new Vector3(0.018f, 0.080f, 0.018f), emaye);
+            arkaKenar.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            // Hafif kubbeli üst kapak
+            StillhouseGorsel.Parca(PrimitiveType.Cube, t, "UstKapak", new Vector3(0f, 0.104f, 0f), new Vector3(0.148f, 0.010f, 0.188f), emaye);
+
+            // 3) Antik pirinç bel şeridi (Seçenek B'nin imza detayı!)
+            StillhouseGorsel.Parca(PrimitiveType.Cube, t, "BelSeritOn",  new Vector3(0f, 0.076f, 0.105f),  new Vector3(0.158f, 0.006f, 0.006f), pirinc);
+            StillhouseGorsel.Parca(PrimitiveType.Cube, t, "BelSeritArk", new Vector3(0f, 0.076f, -0.105f), new Vector3(0.158f, 0.006f, 0.006f), pirinc);
+            StillhouseGorsel.Parca(PrimitiveType.Cube, t, "BelSeritSol", new Vector3(-0.090f, 0.076f, 0f), new Vector3(0.006f, 0.006f, 0.190f), pirinc);
+            StillhouseGorsel.Parca(PrimitiveType.Cube, t, "BelSeritSag", new Vector3(0.090f, 0.076f, 0f),  new Vector3(0.006f, 0.006f, 0.190f), pirinc);
+            // Üst kaput kenarında ince pirinç şerit (kameradan bakınca çok şık görünür)
+            StillhouseGorsel.Parca(PrimitiveType.Cube, t, "UstSeritOn", new Vector3(0f, 0.108f, 0.094f), new Vector3(0.144f, 0.0035f, 0.005f), pirinc);
+
+            // 4) Ön pirinç çerçeveli havalandırma ızgarası (Seçenek B ön yüzü)
+            StillhouseGorsel.Parca(PrimitiveType.Cube, t, "IzgaraCerceve", new Vector3(0f, 0.064f, 0.104f), new Vector3(0.068f, 0.022f, 0.006f), pirinc);
+            StillhouseGorsel.Parca(PrimitiveType.Cube, t, "IzgaraIc",      new Vector3(0f, 0.064f, 0.106f), new Vector3(0.060f, 0.016f, 0.004f), demir);
+            for (int g = -2; g <= 2; g++)
+                StillhouseGorsel.Parca(PrimitiveType.Cube, t, "Izgara_" + g, new Vector3(g * 0.011f, 0.064f, 0.108f), new Vector3(0.0025f, 0.014f, 0.002f), pirinc);
+
+            // 5) Çift yuvarlak sıcak pirinç çerçeveli far (ön yüze gömülü — kameraya çıkıntı yapmaz!)
+            for (int s = -1; s <= 1; s += 2)
+            {
+                var kasa = StillhouseGorsel.Parca(PrimitiveType.Cylinder, t, "FarKasa_" + s, new Vector3(s * 0.062f, 0.076f, 0.104f), new Vector3(0.026f, 0.008f, 0.026f), pirinc);
+                kasa.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                var cam = StillhouseGorsel.Parca(PrimitiveType.Sphere, t, "FarCam_" + s, new Vector3(s * 0.062f, 0.076f, 0.110f), new Vector3(0.020f, 0.020f, 0.008f), farMat);
+                cam.localRotation = Quaternion.identity;
+            }
+
+            // 6) Arka batarya kutusu & ince havalandırma (arkaya bakınca şık retro detay)
+            StillhouseGorsel.Parca(PrimitiveType.Cube, t, "ArkaBatarya", new Vector3(0f, 0.112f, -0.052f), new Vector3(0.092f, 0.014f, 0.054f), emayeKoy);
+            StillhouseGorsel.Parca(PrimitiveType.Cube, t, "ArkaBant",    new Vector3(0f, 0.119f, -0.052f), new Vector3(0.094f, 0.003f, 0.012f), pirinc);
+
+            // 7) Gizli / gömülü alçak 360° optik lens yuvası (tepede göze batan kule/küre YOK!)
+            StillhouseGorsel.Parca(PrimitiveType.Cylinder, t, "KameraHalka", new Vector3(0f, 0.111f, 0.005f), new Vector3(0.044f, 0.004f, 0.044f), pirinc);
+            StillhouseGorsel.Parca(PrimitiveType.Sphere,   t, "KameraCam",   new Vector3(0f, 0.113f, 0.005f), new Vector3(0.036f, 0.016f, 0.036f), camMat);
+
+            // 8) Arka solda ince pirinç anten (yalnız dış görünüm / arkaya bakışta zarif siluet)
+            if (!sahaModu)
+            {
+                StillhouseGorsel.Parca(PrimitiveType.Cylinder, t, "AntenTaban", new Vector3(-0.068f, 0.112f, -0.082f), new Vector3(0.012f, 0.006f, 0.012f), pirinc);
+                StillhouseGorsel.Parca(PrimitiveType.Cylinder, t, "AntenCubuk", new Vector3(-0.068f, 0.168f, -0.082f), new Vector3(0.0035f, 0.056f, 0.0035f), pirinc);
+                StillhouseGorsel.Parca(PrimitiveType.Sphere,   t, "AntenUc",    new Vector3(-0.068f, 0.226f, -0.082f), new Vector3(0.008f, 0.008f, 0.008f), pirinc);
+            }
+
+            // 9) 4 adet kalın lastik tekerlek + pirinç jant göbeği
+            float[] tx = { -0.104f, 0.104f };
+            float[] tz = { -0.072f, 0.072f };
+            for (int ix = 0; ix < 2; ix++)
+            {
+                for (int iz = 0; iz < 2; iz++)
+                {
+                    float sx = tx[ix];
+                    float sz = tz[iz];
+                    var teker = StillhouseGorsel.Parca(PrimitiveType.Cylinder, t, $"Teker_{ix}_{iz}", new Vector3(sx, 0.040f, sz), new Vector3(0.078f, 0.022f, 0.078f), lastik);
+                    teker.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                    var jant = StillhouseGorsel.Parca(PrimitiveType.Cylinder, t, $"Jant_{ix}_{iz}", new Vector3(sx + Mathf.Sign(sx) * 0.016f, 0.040f, sz), new Vector3(0.042f, 0.008f, 0.042f), pirinc);
+                    jant.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                    var aks = StillhouseGorsel.Parca(PrimitiveType.Cylinder, t, $"Aks_{ix}_{iz}", new Vector3(sx * 0.72f, 0.040f, sz), new Vector3(0.014f, 0.022f, 0.014f), demir);
+                    aks.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                }
+            }
+
+            foreach (var r in kok.GetComponentsInChildren<Renderer>(true))
+                r.shadowCastingMode = sahaModu ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
+            return kok;
         }
 
         void KaputKur()
         {
             var V = StillhouseGorsel.V;
-            if (V == null || V.robotModel == null) return;
+            if (V == null || V.hayalet == null) return;
             float kamH = _kam.transform.position.y > 0.05f ? _kam.transform.position.y : CanliOnKamera.KameraYukseklik;
             var tut = new GameObject("Kaput").transform;
             tut.SetParent(_seviye, false);
-            var robot = Instantiate(V.robotModel, tut, false);
-            var rendler = robot.GetComponentsInChildren<Renderer>(true);
-            Sinirlar(_seviye, rendler, out var mn, out var mx);
-            if (mx.x - mn.x < 1e-4f) return;
-            robot.transform.localScale *= RobotEnM / (mx.x - mn.x);
-            Sinirlar(_seviye, rendler, out mn, out mx);
-            // Gerçek 3B robot gövdesi kameranın tam altında: düz bakarken ön tamponun şık küçük kenarı görünür, aşağı/arkaya dönünce gövde ortaya çıkar!
-            robot.transform.localPosition += new Vector3(-(mn.x + mx.x) * 0.5f, -kamH - mn.y - 0.008f, -(mn.z + mx.z) * 0.5f + 0.045f);
 
             float kes = Mathf.Min(KesM, kamH - 0.036f);
+            var robot = SecenekBRobotKur(tut, V.hayalet, sahaModu: true, kesYukseklik: kes + 0.016f);
+            // Düz bakarken kaput ekranın en altında çok alçak (~%7-8) durur, 360° aşağı/arkaya dönünce tüm gövde görünür!
+            robot.transform.localPosition = new Vector3(0f, -kamH - 0.016f, 0.052f);
 
-            var tabanMat = PirincMalzeme(V, new Color(0.10f, 0.12f, 0.13f));
+            var tabanMat = PirincMalzeme(V, new Color(0.09f, 0.10f, 0.11f));
             var taban = StillhouseGorsel.Parca(PrimitiveType.Cylinder, tut, "AltOrtu",
-                new Vector3(0f, -kamH + 0.006f, 0f), new Vector3(0.24f, 0.006f, 0.24f), tabanMat);
+                new Vector3(0f, -kamH + 0.004f, 0f), new Vector3(0.24f, 0.005f, 0.24f), tabanMat);
             taban.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-            foreach (var r in rendler)
-            {
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                var eski = r.sharedMaterials;
-                var yeni = new Material[eski.Length];
-                for (int i = 0; i < eski.Length; i++)
-                {
-                    var m = new Material(V.hayalet) { name = eski[i] != null ? eski[i].name : "robot" };
-                    Color col = new Color(0.24f, 0.27f, 0.26f, 1f);
-                    if (eski[i] != null)
-                    {
-                        foreach (var ad in new[] { "baseColorTexture", "_BaseMap", "_MainTex" })
-                            if (eski[i].HasProperty(ad) && eski[i].GetTexture(ad) != null) { m.SetTexture("_BaseMap", eski[i].GetTexture(ad)); break; }
-                        foreach (var ad in new[] { "baseColorFactor", "_BaseColor", "_Color" })
-                            if (eski[i].HasProperty(ad)) { col = eski[i].GetColor(ad); break; }
-                    }
-                    string mnAd = eski[i] != null ? eski[i].name : "";
-                    bool pirinc = mnAd.Contains("Pirinc");
-                    bool parlak = mnAd.Contains("Far") || mnAd.Contains("Led");
-                    m.SetColor("_BaseColor", col);
-                    m.SetColor("_ShadeColor", parlak ? col : col * 0.42f);
-                    m.SetColor("_RimColor", pirinc ? new Color(0.95f, 0.78f, 0.42f, 1f) : parlak ? col : new Color(0.72f, 0.62f, 0.44f, 1f));
-                    m.SetFloat("_RimPower", pirinc ? 2.0f : 3.0f);
-                    m.SetFloat("_RimStrength", pirinc ? 0.90f : parlak ? 0.65f : 0.50f);
-                    m.SetFloat("_KesYukseklik", kes + 0.014f);
-                    m.SetFloat("_FenerEtkisi", parlak ? 0.05f : 0.22f);
-                    yeni[i] = m;
-                }
-                r.sharedMaterials = yeni;
-            }
             _robot = tut;
             _robotBazPos = tut.localPosition;
-            Debug.Log($"[RobotOnu] merkez 360° gövde hazır (kesim {kes * 100f:0} cm)");
+            Debug.Log($"[RobotOnu] Seçenek B 360° alçak kaput gövdesi hazır (kesim {kes * 100f:0} cm)");
         }
 
         void RafKur()
@@ -382,32 +484,19 @@ namespace ARaki.Stillhouse
             }
         }
 
-        /// <summary>Pirinç kanca: ekranın en alt ortasında zarif kol ve üzerinde belirgin biçimde duran seçili 3B alet.</summary>
+        /// <summary>Sağ alt köşede seçili 3B eşya tutucu noktası (kaba kanca kolu yok).</summary>
         void KancaKur()
         {
-            var V = StillhouseGorsel.V;
             _kanca = new GameObject("Kanca").transform;
             _kanca.SetParent(_seviye, false);
-            float kamH = CanliOnKamera.KameraYukseklik;
-            _kanca.localPosition = new Vector3(0f, -kamH + 0.014f, 0.220f);
-            var pirinc = PirincMalzeme(V);
-            var koyu = PirincMalzeme(V, new Color(0.18f, 0.16f, 0.14f));
-            StillhouseGorsel.Parca(PrimitiveType.Cylinder, _kanca, "kol", new Vector3(0f, 0f, -0.044f), new Vector3(0.009f, 0.050f, 0.009f), pirinc).localRotation = Quaternion.Euler(90f, 0f, 0f);
-            StillhouseGorsel.Parca(PrimitiveType.Cylinder, _kanca, "bilezik", new Vector3(0f, 0f, -0.008f), new Vector3(0.017f, 0.005f, 0.017f), koyu).localRotation = Quaternion.Euler(90f, 0f, 0f);
-            var catal = new GameObject("catal").transform;
-            catal.SetParent(_kanca, false);
-            catal.localPosition = new Vector3(0f, 0f, 0.010f);
-            for (int i = -1; i <= 1; i += 2)
-            {
-                var d = StillhouseGorsel.Parca(PrimitiveType.Cylinder, catal, "dis" + i, new Vector3(0.013f * i, -0.002f, 0.012f), new Vector3(0.005f, 0.015f, 0.005f), pirinc);
-                d.localRotation = Quaternion.Euler(72f, 0f, -18f * i);
-            }
+            _kanca.gameObject.SetActive(false);
+
+            float kamH = _kam != null && _kam.transform.position.y > 0.05f ? _kam.transform.position.y : CanliOnKamera.KameraYukseklik;
             _aletYeri = new GameObject("AletYeri").transform;
-            _aletYeri.SetParent(_kanca, false);
-            // Seçili alet kancanın tam üstünde, dik ve belirgin biçimde durur
-            _aletYeri.localPosition = new Vector3(0f, 0.004f, 0.022f);
+            _aletYeri.SetParent(_seviye, false);
+            // Ekranın sağ alt köşesinde, alçak kaputun hemen sağ omzunda ufak ve doğal konum
+            _aletYeri.localPosition = new Vector3(0.088f, -kamH + 0.068f, 0.195f);
             _aletYeri.gameObject.SetActive(false);
-            foreach (var r in _kanca.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         static Material PirincMalzeme(StillhouseVarliklar V, Color? renk = null)

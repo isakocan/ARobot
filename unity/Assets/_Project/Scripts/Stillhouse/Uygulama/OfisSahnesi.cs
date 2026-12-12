@@ -343,7 +343,7 @@ namespace ARaki.Stillhouse
             const float sehpaUstY = 0.445f;
             var standB = Yerlestir(v.ofisStand, "RobotStandi", new Vector3(-1.26f, sehpaUstY, 0.34f), 0.46f, true, 150f, false);
             float standUstY = standB.size.y > 0.05f ? standB.max.y - KokYer.y - 0.03f : sehpaUstY + 0.15f;
-            var robotB = Yerlestir(v.robotModel, "OfisRobotu", new Vector3(-1.26f, standUstY, 0.34f), 0.34f, true, 150f, false);
+            var robotB = YerlestirSecenekBRobot(v, "OfisRobotu", new Vector3(-1.26f, standUstY, 0.34f), 0.34f, 150f);
             _ofisRobotu = transform.Find("OfisRobotu");
             _robotMerkezDunya = robotB.center;
             var birlesikStand = standB;
@@ -396,6 +396,28 @@ namespace ARaki.Stillhouse
             var hedefDunya = KokYer + yerelHedef;
             float dy = merkezY ? (hedefDunya.y - b.center.y) : (hedefDunya.y - b.min.y);
             inst.transform.position += new Vector3(hedefDunya.x - b.center.x, dy, hedefDunya.z - b.center.z);
+            return DunyaSiniri(tut.gameObject);
+        }
+
+        Bounds YerlestirSecenekBRobot(StillhouseVarliklar v, string ad, Vector3 yerelHedef, float hedefOlcu, float yawDerece)
+        {
+            var shader = (v != null && v.lit != null) ? v.lit : Shader.Find("Universal Render Pipeline/Lit");
+            var tut = new GameObject(ad).transform;
+            tut.SetParent(transform, false);
+            tut.localPosition = yerelHedef;
+            tut.localRotation = Quaternion.Euler(0f, yawDerece, 0f);
+            var inst = RobotOnu.SecenekBRobotKur(tut, shader, sahaModu: false);
+            KatmanAyarla(tut.gameObject, Katman);
+
+            var b = DunyaSiniri(tut.gameObject);
+            float mevcut = Mathf.Max(b.size.x, b.size.z);
+            if (mevcut > 1e-4f)
+            {
+                inst.transform.localScale *= hedefOlcu / mevcut;
+                b = DunyaSiniri(tut.gameObject);
+            }
+            var hedefDunya = KokYer + yerelHedef;
+            inst.transform.position += new Vector3(hedefDunya.x - b.center.x, hedefDunya.y - b.min.y, hedefDunya.z - b.center.z);
             return DunyaSiniri(tut.gameObject);
         }
 
