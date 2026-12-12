@@ -108,7 +108,6 @@ namespace ARaki.Stillhouse
         public float BakisYaw;
         public float BakisPitch;
         public float Sarsinti01;
-        float _surusFazi;
 
         public SimulasyonKaynagi(SimulasyonEv ev, Camera kam, DerinlikGorunurlukSistemi derinlik, ArucoKonumlayici aruco)
         {
@@ -200,18 +199,14 @@ namespace ARaki.Stillhouse
             if (_kam == null) return;
             var k = Konum;
             float y = Yaw;
-            float hiz01 = Mathf.Clamp01(Mathf.Abs(_hiz) / 0.45f);
-            _surusFazi += Time.deltaTime * (7f + hiz01 * 14f);
-            // Çok hafif mekanik sürüş titreşimi + saldırı/yakalama anında gerçek 3B kamera sarsıntısı
-            float bobY = hiz01 > 0.04f ? Mathf.Sin(_surusFazi) * 0.0024f * hiz01 : 0f;
-            float bobRoll = hiz01 > 0.04f ? Mathf.Cos(_surusFazi * 0.5f) * 0.32f * hiz01 : 0f;
+            // Sürüşte kamera tamamen sabit ve pürüzsüz; sarsıntı yalnız darbe/saldırı anında
             float t = Time.unscaledTime * 34f;
             float sYaw = Sarsinti01 > 0.01f ? (Mathf.PerlinNoise(t, 1.3f) - 0.5f) * 3.8f * Sarsinti01 : 0f;
             float sPitch = Sarsinti01 > 0.01f ? (Mathf.PerlinNoise(2.7f, t) - 0.5f) * 2.8f * Sarsinti01 : 0f;
             float sRoll = Sarsinti01 > 0.01f ? (Mathf.PerlinNoise(t, 5.1f) - 0.5f) * 3.2f * Sarsinti01 : 0f;
             _kam.transform.SetPositionAndRotation(
-                new Vector3(k.x, CanliOnKamera.KameraYukseklik + bobY, k.y),
-                Quaternion.Euler(CanliOnKamera.Egim + BakisPitch + sPitch, y + BakisYaw + sYaw, bobRoll + sRoll));
+                new Vector3(k.x, CanliOnKamera.KameraYukseklik, k.y),
+                Quaternion.Euler(CanliOnKamera.Egim + BakisPitch + sPitch, y + BakisYaw + sYaw, sRoll));
         }
 
         public void Durdur()

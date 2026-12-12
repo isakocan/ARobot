@@ -241,18 +241,21 @@ namespace ARaki.Stillhouse
             _seviye.localRotation = Quaternion.Euler(-_kamEgim - bakisPitch, 0f, 0f) * Quaternion.Euler(0f, -bakisYaw, 0f);
         }
 
-        /// <summary>Sürüş hızı ve darbe/fren sarsıntısına göre 3B kaputta ince mekanik titreşim üretir.</summary>
+        /// <summary>Sürüşte kaput tamamen sabit kalır; yalnız darbe/saldırı sarsıntısında kısa tepki verir.</summary>
         public void GovdeTitreGuncelle(float hiz01, float sarsinti01)
         {
             if (_robot == null) return;
-            float dt = Time.deltaTime;
-            _govdeFazi += dt * (12f + hiz01 * 24f);
-            float motorTit = hiz01 > 0.03f ? 0.0014f * hiz01 : 0f;
-            float darbe = sarsinti01 > 0.02f ? 0.0045f * sarsinti01 : 0f;
-            float ox = Mathf.Sin(_govdeFazi * 1.7f) * (motorTit + darbe);
-            float oy = Mathf.Cos(_govdeFazi * 2.1f) * (motorTit * 0.8f + darbe);
-            float oz = sarsinti01 > 0.05f ? -darbe * 1.2f : 0f;
-            _robot.localPosition = _robotBazPos + new Vector3(ox, oy, oz);
+            if (sarsinti01 <= 0.02f)
+            {
+                _robot.localPosition = _robotBazPos;
+                return;
+            }
+            _govdeFazi += Time.deltaTime * 28f;
+            float darbe = 0.0040f * sarsinti01;
+            _robot.localPosition = _robotBazPos + new Vector3(
+                Mathf.Sin(_govdeFazi * 1.7f) * darbe,
+                Mathf.Cos(_govdeFazi * 2.1f) * darbe,
+                -darbe * 1.1f);
         }
 
         public void ModAyarla(int mod)
