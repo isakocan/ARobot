@@ -359,9 +359,11 @@ namespace ARaki.Stillhouse
         void Update()
         {
             float z = Time.time;
-            Color lamba = Kirik ? new Color(1f, 0.2f, 0.12f) : Kapi ? new Color(0.55f, 0.82f, 1f) : new Color(1f, 0.74f, 0.32f);
+            Color lamba = Kirik ? new Color(1f, 0.2f, 0.12f)
+                : Saklaniyor ? new Color(0.30f, 0.88f, 0.96f)
+                : Kapi ? new Color(0.55f, 0.82f, 1f) : new Color(1f, 0.74f, 0.32f);
             float yanma = Kirik ? (Mathf.PerlinNoise(z * 9f, 0.3f) > 0.45f ? 1f : 0.15f) : 0.75f + 0.25f * Mathf.Sin(z * 2.2f);
-            if (Saklaniyor) yanma = 1.3f;
+            if (Saklaniyor) yanma = 1.15f + 0.18f * Mathf.Sin(z * 2.6f);
             lamba = Color.Lerp(lamba, new Color(1f, 0.15f, 0.1f), Parlama);
             _lamba.SetColor("_BaseColor", lamba * (yanma + Parlama * 2f));
             if (_parilti != null) _parilti.localScale = Vector3.one * (Kapi ? 0.1f : 0.09f) * (1f + Parlama * 1.5f);
@@ -376,17 +378,41 @@ namespace ARaki.Stillhouse
     }
 
     /// <summary>
-    /// Bir Kapı veya Sinyal Kulesi ilk kez tanındığında robottan kuleye 2,8 sn boyunca akan sinyal dalgası animasyonu.
+    /// Seçenek 2 — Kuleye bağlanma anında tepeden dışa doğru yumuşakça genişleyen 3 camgöbeği frekans dalgası
+    /// ve kule tepesinden robota süzülen yumuşak yarı saydam ışık nabzı.
     /// </summary>
     public sealed class SinyalIsini : MonoBehaviour
     {
-        const float Sure = 2.8f;
-        const int NoktaSayisi = 9;
+        const float Sure = 2.6f;
+        const int DalgaSayisi = 3;
 
+        static Texture2D _halkaDoku;
         Transform _hedef;
-        Transform[] _noktalar;
-        Material _mat;
+        Transform[] _dalgalar;
+        Material[] _dalgaMat;
+        Transform _nabiz;
+        Material _nabizMat;
         float _t;
+
+        static Texture2D HalkaDoku()
+        {
+            if (_halkaDoku != null) return _halkaDoku;
+            const int S = 128;
+            var t = new Texture2D(S, S, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            float m = (S - 1) * 0.5f;
+            for (int y = 0; y < S; y++)
+                for (int x = 0; x < S; x++)
+                {
+                    float r = Vector2.Distance(new Vector2(x, y), new Vector2(m, m)) / m;
+                    // Yumuşak gaussian halka (sert çizgi yok!)
+                    float h = Mathf.Exp(-Mathf.Pow((r - 0.76f) / 0.11f, 2f));
+                    float ic = Mathf.Exp(-Mathf.Pow(r / 0.35f, 2f)) * 0.16f;
+                    float a = Mathf.Clamp01(h + ic);
+                    t.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            t.Apply();
+            return _halkaDoku = t;
+        }
 
         public static void Baslat(Transform hedef)
         {
@@ -399,10 +425,16 @@ namespace ARaki.Stillhouse
         void Kur(Transform hedef)
         {
             _hedef = hedef;
-            _mat = StillhouseGorsel.Efekt(new Color(0.42f, 0.88f, 1f, 0.9f), true, StillhouseGorsel.Yuvarlak, 0.15f, true);
-            _noktalar = new Transform[NoktaSayisi];
-            for (int i = 0; i < NoktaSayisi; i++)
-                _noktalar[i] = StillhouseGorsel.Parilti(transform, "s" + i, Vector3.zero, 0.08f, _mat);
+            _dalgalar = new Transform[DalgaSayisi];
+            _dalgaMat = new Material[DalgaSayisi];
+            var doku = HalkaDoku();
+            for (int i = 0; i < DalgaSayisi; i++)
+            {
+                _dalgaMat[i] = StillhouseGorsel.Efekt(new Color(0.32f, 0.90f, 0.96f, 0f), true, doku, 0.08f, true);
+                _dalgalar[i] = StillhouseGorsel.Parilti(transform, "dalga" + i, Vector3.zero, 0.12f, _dalgaMat[i]);
+            }
+            _nabizMat = StillhouseGorsel.Efekt(new Color(0.55f, 0.94f, 1f, 0f), true, StillhouseGorsel.Yuvarlak, 0.12f, true);
+            _nabiz = StillhouseGorsel.Parilti(transform, "nabiz", Vector3.zero, 0.14f, _nabizMat);
         }
 
         void Update()
@@ -411,21 +443,26 @@ namespace ARaki.Stillhouse
             var kam = Camera.main;
             if (_t >= Sure || _hedef == null || kam == null) { Destroy(gameObject); return; }
 
-            float oran = _t / Sure;
-            float alfa = Mathf.Sin(Mathf.Clamp01(oran) * Mathf.PI);
-            _mat.SetColor("_BaseColor", Color.Lerp(new Color(0.96f, 0.76f, 0.34f, alfa), new Color(0.35f, 0.85f, 1f, alfa), oran));
+            float genel = Mathf.Sin(Mathf.Clamp01(_t / Sure) * Mathf.PI);
+            Vector3 kuleTepe = _hedef.position + Vector3.up * 0.68f;
+            Vector3 robotOn = kam.transform.position + kam.transform.forward * 0.28f + Vector3.down * 0.10f;
 
-            Vector3 bas = kam.transform.position + kam.transform.forward * 0.25f + Vector3.down * 0.08f;
-            Vector3 bit = _hedef.position + Vector3.up * 0.34f;
-            for (int i = 0; i < NoktaSayisi; i++)
+            // 3 eşmerkezli yumuşak camgöbeği frekans dalgası
+            for (int i = 0; i < DalgaSayisi; i++)
             {
-                float u = ((_t * 1.45f) + (float)i / NoktaSayisi) % 1f;
-                Vector3 p = Vector3.Lerp(bas, bit, u);
-                p.y += Mathf.Sin(u * Mathf.PI) * 0.12f;
-                _noktalar[i].position = p;
-                float b = (0.045f + 0.055f * Mathf.Sin(u * Mathf.PI)) * (0.6f + 0.4f * alfa);
-                _noktalar[i].localScale = Vector3.one * b;
+                float faz = ((_t * 0.85f) + (float)i / DalgaSayisi) % 1f;
+                float a = Mathf.Sin(faz * Mathf.PI) * (1f - faz * 0.35f) * 0.58f * genel;
+                _dalgaMat[i].SetColor("_BaseColor", new Color(0.34f, 0.90f, 0.96f, a));
+                _dalgalar[i].position = kuleTepe;
+                _dalgalar[i].localScale = Vector3.one * (0.20f + faz * 0.92f);
             }
+
+            // Kule tepesinden robota yumuşakça süzülen yarı saydam sinyal nabzı
+            float u = (_t * 0.95f) % 1f;
+            _nabiz.position = Vector3.Lerp(kuleTepe, robotOn, u);
+            float na = Mathf.Sin(u * Mathf.PI) * 0.42f * genel;
+            _nabizMat.SetColor("_BaseColor", new Color(0.58f, 0.95f, 1f, na));
+            _nabiz.localScale = Vector3.one * (0.12f + 0.14f * Mathf.Sin(u * Mathf.PI));
         }
     }
 }

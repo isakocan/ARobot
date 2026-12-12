@@ -182,7 +182,7 @@ namespace ARaki.Stillhouse
                 _oncekiZaman = Time.unscaledTime;
                 _ilkKilit = true;
             }
-            else if (!(duruyor && konumFark < 0.025f && aciFark < 1.5f))
+            else if (!(duruyor && konumFark < 0.035f && aciFark < 2.0f))
             {
                 float k = 1f - Mathf.Exp(-(duruyor ? 6f : 12f) * dt);
                 _konum = Vector2.Lerp(_konum, _hedefKonum, k);

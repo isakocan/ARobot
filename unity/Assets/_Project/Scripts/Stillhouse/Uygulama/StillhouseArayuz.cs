@@ -2291,14 +2291,13 @@ namespace ARaki.Stillhouse
             if (beyaz > 0.01f) Kutu(tam, new Color(1, 1, 1, beyaz));
             if (tur.Saklaniyor)
             {
-                // Kule sinyalinde saklanma anı: ekran kenarları derinleşir, yumuşak koruma çemberi ve net ibare çıkar
-                float nabiz = 0.72f + 0.28f * Mathf.Sin(Time.unscaledTime * 2.4f);
-                GUI.DrawTexture(tam, _vinyet, ScaleMode.StretchToFill, true, 0f, new Color(0.02f, 0.04f, 0.06f, 0.88f), 0f, 0f);
-                Cerceve(new Rect(8, 8, W - 16, H - 16), new Color(Pirinc.r, Pirinc.g, Pirinc.b, 0.34f * nabiz), 18f, 4f);
-                var sb = new Rect((W - 440f) * 0.5f, 84f, 440f, 42f);
-                Kutu(sb, new Color(0.03f, 0.05f, 0.07f, 0.82f), 21f);
-                Cerceve(sb, PirincSoluk, 21f, 1.4f);
-                Yaz(sb, "●  KULE SİNYALİNDE SAKLANIYORSUN", 18, Kehribar, TextAnchor.MiddleCenter, _mono);
+                // Seçenek 2 (dozu %65 azaltılmış): sert çizgisiz, çok yumuşak camgöbeği kenar parıltısı ve sade ibare
+                float nabiz = 0.78f + 0.22f * Mathf.Sin(Time.unscaledTime * 2.0f);
+                GUI.DrawTexture(tam, _vinyet, ScaleMode.StretchToFill, true, 0f, new Color(0.06f, 0.32f, 0.38f, 0.28f * nabiz), 0f, 0f);
+                var sb = new Rect((W - 400f) * 0.5f, 84f, 400f, 36f);
+                Kutu(sb, new Color(0.03f, 0.06f, 0.08f, 0.68f), 18f);
+                Cerceve(sb, new Color(0.32f, 0.86f, 0.94f, 0.42f * nabiz), 18f, 1.2f);
+                Yaz(sb, "●  KULE SİNYALİNDE SAKLANIYORSUN", 16, new Color(0.68f, 0.94f, 0.98f, 0.92f), TextAnchor.MiddleCenter, _mono);
             }
             GUI.DrawTexture(tam, _vinyet, ScaleMode.StretchToFill, true, 0f, new Color(0, 0, 0, 0.35f), 0f, 0f);
         }

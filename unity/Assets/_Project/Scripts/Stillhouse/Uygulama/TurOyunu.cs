@@ -130,6 +130,7 @@ namespace ARaki.Stillhouse
         StillhouseVarliklar V => StillhouseGorsel.V;
 
         public float Kalan01 => Robot != null ? Robot.Batarya : 0f;
+        public float Ilgi01 => Mathf.Clamp01(_ilgi);
 
         // ------------------------------------------------------------ adlar
         public static string TurAdi(TurAleti a) => a switch
@@ -734,7 +735,8 @@ namespace ARaki.Stillhouse
                     : $"Kule bağlantısı ({kalibreKule}/{toplamKule}) · Evdeki diğer kuleyi bul.");
             }
 
-            YakinKule = enKisa < 0.78f ? enYakin : null;
+            // Kulelerin içine girmeden hemen yanında (~1.15m) durunca SAKLAN aktif olur
+            YakinKule = enKisa < 1.15f ? enYakin : null;
             float sinyalMenzil = Ilerleme.Var("anten") ? 4.2f : 3.2f;
             float kuleSinyal = Mathf.Clamp01(1.25f - saglamKisa / sinyalMenzil);
             Sinyal01 = Mathf.Min(Kaynak.Sinyal, Mathf.Max(0.12f, kuleSinyal));
@@ -1447,14 +1449,23 @@ namespace ARaki.Stillhouse
             bool dogru = teshis.HasValue && teshis.Value == Yaratik.Id;
             int kazanc = 0, tp = 0;
             if (dogru) { kazanc += Ayar.Egitim ? 75 : 90; tp += Ayar.Egitim ? 60 : 55; } else tp += Ayar.Egitim ? 25 : 20;
+            // Akıllı & temiz tespit ödülü: hasar almadan doğru teşhis (örtü açılana kadar beklemeden çözen kazanır!)
+            if (dogru && !Ayar.Egitim && Robot.Hasar == 0 && !Robot.Bozuldu)
+            {
+                kazanc += 30;
+                tp += 15;
+                Olay("Temiz tespit bonusu (hasarsız): +30 SK, +15 TP");
+            }
             if (_yakalandi) { kazanc += 120; tp += 55; v.HaftalikYakalama++; }
             kazanc += _fotoGeliri;
             tp += _fotoSayisi * 5;
             if (Ayar.SonIs && _sonIsKalibre) { kazanc += 220; tp += 70; v.SonIsYapildi = true; }
             int gider = _portalGideri;
             int sigorta = Robot.Bozuldu ? Ilerleme.SigortaPrimi : 0;
-            gider += sigorta;
-            int turSonuKesinti = _portalAvans + sigorta;
+            int onarim = (!Robot.Bozuldu && Robot.Hasar > 0) ? Robot.Hasar * 15 : 0;
+            if (onarim > 0) Olay($"Gövde onarımı ({Robot.Hasar} darbe): -{onarim} SK");
+            gider += sigorta + onarim;
+            int turSonuKesinti = _portalAvans + sigorta + onarim;
             v.Para = Mathf.Max(0, v.Para + kazanc - turSonuKesinti);
             v.TP += tp;
             v.ToplamFoto += _fotoSayisi;

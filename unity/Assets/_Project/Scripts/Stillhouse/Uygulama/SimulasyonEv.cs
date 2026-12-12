@@ -152,7 +152,16 @@ namespace ARaki.Stillhouse
 
             // 6 adet gerçek 18x18 cm duvar ArUco kâğıdı (ID 0 Kapı + ID 1..5 Sinyal Kulesi)
             foreach (var isr in DuvarIsaretleri)
+            {
                 ArucoKagidiKoy(isr, unlit);
+                if (!isr.Kapi)
+                {
+                    var n = new Vector2(Mathf.Sin(isr.AciRad), Mathf.Cos(isr.AciRad));
+                    float kx = isr.X + n.x * 0.22f;
+                    float kz = isr.Z + n.y * 0.22f;
+                    _engeller.Add(new Rect(kx - 0.22f, kz - 0.22f, 0.44f, 0.44f));
+                }
+            }
 
             // Her odada ayrı loş atmosfer ışığı (gerilimde kısılıp titrer)
             OdaIsigiEkle("HolLoş",     new Vector3(0f,     2.35f, 1.70f), new Color(0.52f, 0.62f, 0.72f), 0.95f, 5.5f);
