@@ -283,7 +283,7 @@ namespace ARaki.Stillhouse
             var tur = (TurAleti)Slotlar[i].Alet;
             float yr = Kaynak.Yaw * Mathf.Deg2Rad;
             var ileri = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr));
-            Vector2 hedef = Kaynak.Konum + ileri * 0.42f;
+            Vector2 hedef = Kaynak.Konum + ileri * 0.72f;
             var p3 = new Vector3(hedef.x, 0f, hedef.y);
             bool uygun = Derinlik == null || Derinlik.EsyaBirakilabilirMi(p3);
             if (!uygun)
@@ -1005,6 +1005,18 @@ namespace ARaki.Stillhouse
         }
 
         public string AktifOlay => _olay;
+
+        /// <summary>Kayıtlı odada "Oto-Tur İzleme" modu için 3B yaratığı kameranın önünde belirgin biçimde sergiler.</summary>
+        public void OtoYaratikGoster()
+        {
+            if (Aktor == null || Kaynak == null) return;
+            var p = Kaynak.Konum;
+            float yr = Kaynak.Yaw * Mathf.Deg2Rad;
+            var hedef = p + new Vector2(Mathf.Sin(yr), Mathf.Cos(yr)) * 1.9f;
+            Aktor.Belir(p, Kaynak.Yaw, hedef, false);
+            Bildir(Yaratik.Ad + " koridorda belirdi.");
+            Ses?.YaratikSesiCal(Yaratik.Id, 0.85f);
+        }
 
         // ------------------------------------------------------------ ekran ve eğitim
         void EkranEtkileri(float dt)

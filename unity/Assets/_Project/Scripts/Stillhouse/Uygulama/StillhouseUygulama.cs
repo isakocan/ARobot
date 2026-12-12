@@ -35,8 +35,8 @@ namespace ARaki.Stillhouse
         [SerializeField] TurOyunu tur;
 
         enum Ekran { Baglanti, Tanitim, Ofis, Tur, Rapor, Son }
-        enum Sekme { Isler, Posta, Kitap, Raporlar, Tedarik, Robot, Belge }
-        enum Katman { Yok, Defter, Menu, Kapi, Wifi, Onay }
+        enum Sekme { Isler, Posta, Kitap, Raporlar, Tedarik, Belge }
+        enum Katman { Yok, Defter, Menu, Kapi, Wifi, Ayarlar, Onay }
 
         Ekran _ekran = Ekran.Baglanti;
         Sekme? _acikOge;                 // null = 3B ofis masası tamamen açık
@@ -66,8 +66,14 @@ namespace ARaki.Stillhouse
         bool _kurulumAcildi;
         bool _otoGecisEngel;             // kullanıcı bilinçli olarak bağlantı ekranına döndüyse tekrar hemen ofise atma
         float _aramaBaslangic;
-        float _tanitimBaslangic;
-        const float TanitimSuresi = 18f;
+        int _tanitimSahne;
+        float _tanitimSahneZaman;
+        bool _otoIzleme;
+        float _otoSure;
+        int _otoAdim;
+        float _otoOncekiYaw;
+        Vector2 _otoJoy;
+        int _ofisEgitimAdim;             // 0: Bilgisayara bak, 1: Ekipman seç, 2: Hazırlıkta gönder, 3: Bitti
         string _agGecisHedef = "";
         float _agGecisAraZaman = -1f;
         bool _sifreGoster;
@@ -126,7 +132,7 @@ namespace ARaki.Stillhouse
             KuleleriKur(false);
             yield return null;
             _robotOnu = new GameObject("RobotOnuYonetici").AddComponent<RobotOnu>();
-            _robotOnu.Kur(kamera, Ilerleme.V.RobotOnu);
+            _robotOnu.Kur(kamera, 0);
             _ofis = new GameObject("OfisSahnesi").AddComponent<OfisSahnesi>();
             _ofis.Kur(varliklar, kamera);
             _ofis.ModAyarla(OfisSahnesi.KameraModu.Baglanti, "", 0f, Ilerleme.V.TasmaOldu, true);
@@ -253,7 +259,8 @@ namespace ARaki.Stillhouse
             _katman = Katman.Yok;
             _acikOge = null;
             _hazirlik = false;
-            _tanitimBaslangic = Time.unscaledTime;
+            _tanitimSahne = 0;
+            _tanitimSahneZaman = Time.unscaledTime;
             SahneGizle(true);
             _ofis?.ModAyarla(OfisSahnesi.KameraModu.Tanitim, "", 0f, Ilerleme.V.TasmaOldu, true);
             ses?.OrtamAyarla(false);
@@ -460,6 +467,8 @@ namespace ARaki.Stillhouse
         void TuruBaslat()
         {
             if (_robotlu && !RobotBagli) { Toast("Robot bağlı değil. Bağlantı ekranından kontrol et."); return; }
+            _otoIzleme = false;
+            _seciliSlot = 0;
             var ayar = _isAyari ?? SiradakiIs();
             for (int i = 0; i < 3; i++) ayar.Yukleme[i] = _yukleme[i];
             KuleleriKur(_robotlu);
@@ -564,9 +573,8 @@ namespace ARaki.Stillhouse
 
             if (_ekran == Ekran.Tanitim)
             {
-                float oran = Mathf.Clamp01((Time.unscaledTime - _tanitimBaslangic) / TanitimSuresi);
+                float oran = Mathf.Clamp01(_tanitimSahne / (float)Mathf.Max(1, TanitimSahneleri.Length - 1));
                 _ofis?.ModAyarla(OfisSahnesi.KameraModu.Tanitim, "", oran, Ilerleme.V.TasmaOldu);
-                if (oran >= 1f && !_otomatik) TanitimiBitir();
             }
 
             if (_agGecisAraZaman > 0f && Time.unscaledTime >= _agGecisAraZaman)
@@ -586,6 +594,10 @@ namespace ARaki.Stillhouse
                 int kancaSlot = tur.SeciliYakalama >= 0 && tur.Slotlar[tur.SeciliYakalama].Dolu ? tur.SeciliYakalama : _seciliSlot;
                 _robotOnu?.BakisGuncelle(_canli != null ? _canli.BakisYaw : 0f, _canli != null ? _canli.BakisPitch : 0f);
                 _robotOnu?.RafVeKancaGuncelle(tur.Slotlar, kancaSlot, tur.YakalamaDolum, tur.YakalamaTehlike);
+                if (_otoIzleme && !_robotlu && _katman == Katman.Yok)
+                {
+                    OtoIzlemeGuncelle(Time.deltaTime);
+                }
                 if (_robotlu && !bagli && tur.Aktif) tur.Sur(Vector2.zero);
             }
             else if (bagli && _aruco != null)
@@ -641,20 +653,21 @@ namespace ARaki.Stillhouse
             _katman = Katman.Yok;
             _demoWifiKurulum = false;
 
-            // 3) Sinematik tanıtım (orta kare)
+            // 3) Sinematik tanıtım (hikâye sahnesi 2)
             _robotlu = false;
             OnKameraGeometrisi.Uygula(kamera, arkaPlan, CanliOnKamera.En, CanliOnKamera.Boy, CanliOnKamera.YatayFov, CanliOnKamera.Egim);
             _ekran = Ekran.Tanitim;
-            _tanitimBaslangic = Time.unscaledTime - 5.2f;
-            _ofis?.ModAyarla(OfisSahnesi.KameraModu.Tanitim, "", 0.40f, false, true);
+            _tanitimSahne = 1;
+            _tanitimSahneZaman = Time.unscaledTime - 2f;
+            _ofis?.ModAyarla(OfisSahnesi.KameraModu.Tanitim, "", 0.25f, false, true);
             yield return Cek("03_tanitim", 10);
 
-            // 4) Gerçek 3B Ofis (tam görünüm, sol menü yok!)
+            // 4) Gerçek 3B Ofis (Posta önü açık, Robot Standı = Market!)
             OfiseGec();
             _ofis?.ModAyarla(OfisSahnesi.KameraModu.Ofis, "", 0f, false, true);
             yield return Cek("04_ofis_3b", 12);
 
-            // 5) 3B Ofis: Bilgisayar (CRT görev ekranı)
+            // 5) 3B Ofis: Bilgisayar (bombeli cam efektli CRT ekranı)
             OfisOgesiAc(Sekme.Isler, true);
             yield return Cek("05_ofis_bilgisayar", 10);
 
@@ -662,33 +675,82 @@ namespace ARaki.Stillhouse
             OfisOgesiAc(Sekme.Tedarik, true);
             yield return Cek("06_ofis_market", 10);
 
-            // 7) 3B Ofis: Saha Kitabı (kartlı yeni düzen + 3B hayalet portresi)
+            // 7) 3B Ofis: Saha Kitabı
             OfisOgesiAc(Sekme.Kitap, true);
             yield return Cek("07_ofis_kitap", 10);
 
-            // 8) 3B Ofis: Çalışan Belgesi (yeni kimlik kartı tasarımı)
+            // 8) 3B Ofis: Çalışan Belgesi
             OfisOgesiAc(Sekme.Belge, true);
             yield return Cek("08_ofis_belge", 10);
 
-            // 9) 3B Ofis: Robot Standı
-            OfisOgesiAc(Sekme.Robot, true);
-            yield return Cek("09_ofis_robot", 10);
+            // 9) Ayarlar katmanı
+            OfisOgesiKapat(true);
+            _katman = Katman.Ayarlar;
+            yield return Cek("09_ayarlar", 8);
+            _katman = Katman.Yok;
 
-            // 10) Hazırlık (10 alet + 3 slot)
+            // 10) Hazırlık
             HazirligaGec();
             yield return Cek("10_hazirlik", 8);
 
-            // 11) Tur: Tam ekran 3B Kapı, yeni zarif kaput, envanter çubuğu, ayrı Far/Foto/Telsiz + Termometre
+            // 11) Tur: Alçak 3B kaput, belirgin kanca aleti, yeni HUD + Oto-Tur tuşu
             TuruBaslat();
             yield return Cek("11_tur_yeni_hud", 18);
 
-            // 12) Yeni Defter (renkli enerji kartları + 3B yaratık kataloğu)
+            // 12) Yeni Defter
             _katman = Katman.Defter;
             yield return Cek("12_yeni_defter", 8);
             _katman = Katman.Yok;
 
             Debug.Log("[Stillhouse] yeni tasarım görüntüleri hazır: " + klasor);
             Application.Quit();
+        }
+
+        void OtoIzlemeBaslat(bool acik)
+        {
+            _otoIzleme = acik;
+            _otoSure = 0f;
+            _otoAdim = 0;
+            _otoJoy = Vector2.zero;
+            if (_kaynak != null) _otoOncekiYaw = _kaynak.Yaw;
+            if (acik) Toast("Oto-Tur izleme başladı. İstediğin an kontrolü alabilirsin.");
+        }
+
+        void OtoIzlemeGuncelle(float dt)
+        {
+            if (_kaynak == null || tur == null) return;
+            _otoSure += dt;
+            float dyaw = Mathf.DeltaAngle(_otoOncekiYaw, _kaynak.Yaw);
+            _otoOncekiYaw = _kaynak.Yaw;
+            float hedefX = Mathf.Clamp(dyaw * 0.45f, -0.75f, 0.75f);
+            float hedefY = (_otoSure > 3.2f && _otoSure < 4.5f) || (_otoSure > 7.2f && _otoSure < 8.4f) ? 0.15f : 0.90f;
+            _otoJoy = Vector2.Lerp(_otoJoy, new Vector2(hedefX, hedefY), 1f - Mathf.Exp(-6f * dt));
+
+            // 1) 3.8 sn: Mumu seç ve yere bırak (gerçekçi boyutta 3B mum yerde görünsün)
+            if (_otoAdim == 0 && _otoSure >= 3.8f)
+            {
+                _otoAdim = 1;
+                if (tur.Slotlar[0].Dolu) { _seciliSlot = 0; tur.SlotKullan(0); }
+            }
+            // 2) 7.6 sn: Tuzu seç ve yere dök
+            else if (_otoAdim == 1 && _otoSure >= 7.6f)
+            {
+                _otoAdim = 2;
+                int ti = Array.FindIndex(tur.Slotlar, s => s.Dolu);
+                if (ti >= 0) { _seciliSlot = ti; tur.SlotKullan(ti); }
+            }
+            // 3) 9.8 sn: 3B yaratığı koridorda belirgin biçimde göster!
+            else if (_otoAdim == 2 && _otoSure >= 9.8f)
+            {
+                _otoAdim = 3;
+                tur.OtoYaratikGoster();
+            }
+            // 4) 17 sn: Bir kez daha yaratık veya fotoğraf aksiyonu
+            else if (_otoAdim == 3 && _otoSure >= 17.0f)
+            {
+                _otoAdim = 4;
+                tur.FotografCek();
+            }
         }
     }
 }

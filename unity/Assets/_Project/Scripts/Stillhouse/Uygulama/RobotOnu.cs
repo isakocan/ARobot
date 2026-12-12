@@ -13,7 +13,7 @@ namespace ARaki.Stillhouse
     /// </summary>
     public sealed class RobotOnu : MonoBehaviour
     {
-        const float RobotEnM = 0.20f, KesM = 0.088f, KaputOran = 0.145f;
+        const float RobotEnM = 0.19f, KesM = 0.072f, KaputOran = 0.088f;
 
         Camera _kam;
         Transform _seviye, _robot, _kanca, _aletYeri;
@@ -106,8 +106,8 @@ namespace ARaki.Stillhouse
                     if (prefab != null)
                     {
                         _aletModeli = Instantiate(prefab, _aletYeri, false);
-                        Olcekle(_aletModeli.transform, _aletYeri, s.Yakalama ? 0.052f : 0.044f, false);
-                        Malzemele(_aletModeli, 0.55f, false);
+                        Olcekle(_aletModeli.transform, _aletYeri, s.Yakalama ? 0.062f : 0.056f, true);
+                        Malzemele(_aletModeli, 0.20f, true);
                     }
                 }
             }
@@ -173,16 +173,16 @@ namespace ARaki.Stillhouse
                 if (yon > 0f ? u > KaputOran : u < KaputOran) break;
                 ileri += yon;
             }
-            // Şık alçak ön kaput + alt örtü yalnız 360° aşağı bakınca gerçek donanımı örtecek kadar altta ve geride
-            robot.transform.localPosition += new Vector3(0f, -0.012f, ileri + 0.020f);
+            // Çok alçak, zarif ön kaput kenarı (~%8-9 ekran yüksekliği) — 360° aşağı bakınca tam 3B şasi görünür
+            robot.transform.localPosition += new Vector3(0f, -0.026f, ileri + 0.008f);
 
             // Kaput üst kapağı: gövde kesitinin içi boş görünmesin diye koyu zeytin-çelik kaput plakası + pirinç çıta
-            var kapakMat = PirincMalzeme(V, new Color(0.18f, 0.21f, 0.20f));
+            var kapakMat = PirincMalzeme(V, new Color(0.16f, 0.19f, 0.18f));
             var kapak = StillhouseGorsel.Parca(PrimitiveType.Cube, tut, "KaputKapak",
-                new Vector3(0f, kes - kamH - 0.008f, ileri + 0.014f), new Vector3(0.155f, 0.008f, 0.145f), kapakMat);
+                new Vector3(0f, kes - kamH - 0.024f, ileri + 0.002f), new Vector3(0.148f, 0.007f, 0.140f), kapakMat);
             kapak.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             var cita = StillhouseGorsel.Parca(PrimitiveType.Cube, tut, "PirincCita",
-                new Vector3(0f, kes - kamH - 0.003f, ileri + 0.084f), new Vector3(0.140f, 0.004f, 0.008f), PirincMalzeme(V));
+                new Vector3(0f, kes - kamH - 0.019f, ileri + 0.070f), new Vector3(0.132f, 0.004f, 0.007f), PirincMalzeme(V));
             cita.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             var tabanMat = PirincMalzeme(V, new Color(0.10f, 0.12f, 0.13f));
@@ -227,39 +227,40 @@ namespace ARaki.Stillhouse
         void RafKur()
         {
             float kamH = CanliOnKamera.KameraYukseklik;
-            float[] xs = { -0.068f, 0f, 0.068f };
+            float[] xs = { -0.072f, 0f, 0.072f };
             for (int i = 0; i < 3; i++)
             {
                 var t = new GameObject("Raf_" + i).transform;
                 t.SetParent(_seviye, false);
-                t.localPosition = new Vector3(xs[i], -kamH + 0.032f, 0.235f);
+                t.localPosition = new Vector3(xs[i], -kamH + 0.014f, 0.265f);
                 _rafYerleri[i] = t;
             }
         }
 
-        /// <summary>Pirinç kanca: ekranın alt ortasından öne uzanan kol ve seçili aleti tutan çatal.</summary>
+        /// <summary>Pirinç kanca: ekranın en alt ortasında zarif kol ve üzerinde belirgin biçimde duran seçili 3B alet.</summary>
         void KancaKur()
         {
             var V = StillhouseGorsel.V;
             _kanca = new GameObject("Kanca").transform;
             _kanca.SetParent(_seviye, false);
             float kamH = CanliOnKamera.KameraYukseklik;
-            _kanca.localPosition = new Vector3(0f, -kamH + 0.056f, 0.255f);
+            _kanca.localPosition = new Vector3(0f, -kamH + 0.018f, 0.275f);
             var pirinc = PirincMalzeme(V);
             var koyu = PirincMalzeme(V, new Color(0.18f, 0.16f, 0.14f));
-            StillhouseGorsel.Parca(PrimitiveType.Cylinder, _kanca, "kol", new Vector3(0f, 0f, -0.048f), new Vector3(0.011f, 0.056f, 0.011f), pirinc).localRotation = Quaternion.Euler(90f, 0f, 0f);
-            StillhouseGorsel.Parca(PrimitiveType.Cylinder, _kanca, "bilezik", new Vector3(0f, 0f, -0.010f), new Vector3(0.020f, 0.006f, 0.020f), koyu).localRotation = Quaternion.Euler(90f, 0f, 0f);
+            StillhouseGorsel.Parca(PrimitiveType.Cylinder, _kanca, "kol", new Vector3(0f, 0f, -0.044f), new Vector3(0.009f, 0.050f, 0.009f), pirinc).localRotation = Quaternion.Euler(90f, 0f, 0f);
+            StillhouseGorsel.Parca(PrimitiveType.Cylinder, _kanca, "bilezik", new Vector3(0f, 0f, -0.008f), new Vector3(0.017f, 0.005f, 0.017f), koyu).localRotation = Quaternion.Euler(90f, 0f, 0f);
             var catal = new GameObject("catal").transform;
             catal.SetParent(_kanca, false);
-            catal.localPosition = new Vector3(0f, 0f, 0.012f);
+            catal.localPosition = new Vector3(0f, 0f, 0.010f);
             for (int i = -1; i <= 1; i += 2)
             {
-                var d = StillhouseGorsel.Parca(PrimitiveType.Cylinder, catal, "dis" + i, new Vector3(0.014f * i, -0.004f, 0.012f), new Vector3(0.006f, 0.016f, 0.006f), pirinc);
-                d.localRotation = Quaternion.Euler(70f, 0f, -18f * i);
+                var d = StillhouseGorsel.Parca(PrimitiveType.Cylinder, catal, "dis" + i, new Vector3(0.013f * i, -0.002f, 0.012f), new Vector3(0.005f, 0.015f, 0.005f), pirinc);
+                d.localRotation = Quaternion.Euler(72f, 0f, -18f * i);
             }
             _aletYeri = new GameObject("AletYeri").transform;
             _aletYeri.SetParent(_kanca, false);
-            _aletYeri.localPosition = new Vector3(0f, 0.012f, 0.034f);
+            // Seçili alet kancanın tam üstünde, dik ve belirgin biçimde durur
+            _aletYeri.localPosition = new Vector3(0f, 0.004f, 0.022f);
             _aletYeri.gameObject.SetActive(false);
             foreach (var r in _kanca.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
@@ -274,7 +275,7 @@ namespace ARaki.Stillhouse
             return m;
         }
 
-        static void Malzemele(GameObject go, float fener, bool golge)
+        static void Malzemele(GameObject go, float fener, bool parlakVurgu)
         {
             var V = StillhouseGorsel.V;
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
@@ -285,16 +286,21 @@ namespace ARaki.Stillhouse
                 for (int i = 0; i < eski.Length; i++)
                 {
                     var m = new Material(V.hayalet) { name = "kanca_alet" };
+                    Color col = new Color(0.85f, 0.80f, 0.72f, 1f);
                     if (eski[i] != null)
                     {
                         foreach (var ad in new[] { "baseColorTexture", "_BaseMap", "_MainTex" })
                             if (eski[i].HasProperty(ad) && eski[i].GetTexture(ad) != null) { m.SetTexture("_BaseMap", eski[i].GetTexture(ad)); break; }
                         foreach (var ad in new[] { "baseColorFactor", "_BaseColor", "_Color" })
-                            if (eski[i].HasProperty(ad)) { m.SetColor("_BaseColor", eski[i].GetColor(ad)); break; }
+                            if (eski[i].HasProperty(ad)) { col = eski[i].GetColor(ad); break; }
                     }
+                    m.SetColor("_BaseColor", parlakVurgu ? Color.Lerp(col, Color.white, 0.20f) : col);
+                    m.SetColor("_ShadeColor", col * (parlakVurgu ? 0.65f : 0.45f));
+                    m.SetColor("_RimColor", parlakVurgu ? new Color(1f, 0.84f, 0.48f, 1f) : new Color(0.8f, 0.7f, 0.5f, 1f));
+                    m.SetFloat("_RimPower", parlakVurgu ? 2.0f : 3.0f);
+                    m.SetFloat("_RimStrength", parlakVurgu ? 0.85f : 0.35f);
                     m.SetFloat("_KesYukseklik", 10f);
                     m.SetFloat("_FenerEtkisi", fener);
-                    m.SetFloat("_RimStrength", 0.35f);
                     yeni[i] = m;
                 }
                 r.sharedMaterials = yeni;

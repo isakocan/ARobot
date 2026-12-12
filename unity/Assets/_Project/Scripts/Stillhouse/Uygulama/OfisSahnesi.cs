@@ -113,9 +113,10 @@ namespace ARaki.Stillhouse
         {
             if (_mod == KameraModu.Baglanti)
             {
-                float salinim = Mathf.Sin(t * 0.45f) * 0.05f;
-                _hedefPos = KokYer + new Vector3(-0.82f + salinim, 1.46f + Mathf.Cos(t * 0.35f) * 0.02f, -2.45f);
-                _hedefBak = KokYer + new Vector3(0.14f, 0.98f, 0.30f);
+                float salinim = Mathf.Sin(t * 0.45f) * 0.04f;
+                // Açılışta ofis masası sağ tarafa dengeli oturur, sol taraf koyu ve ferah kalır
+                _hedefPos = KokYer + new Vector3(-0.32f + salinim, 1.44f + Mathf.Cos(t * 0.35f) * 0.02f, -2.38f);
+                _hedefBak = KokYer + new Vector3(-0.48f, 0.96f, 0.35f);
             }
             else if (_mod == KameraModu.Tanitim)
             {
@@ -329,21 +330,16 @@ namespace ARaki.Stillhouse
             OgeKaydet("Kitap", "Saha Kitabı", transform.Find("SahaKitabi"), kitapB,
                 KokYer + new Vector3(-0.48f, masaUstY + 0.48f, -0.42f), KokYer + new Vector3(-0.48f, masaUstY + 0.06f, 0.04f));
 
-            // Market Kataloğu (masanın sağ önü — açılınca kamera 3B robota yaklaşır, robot sol yanda sergilenir!)
-            var katB = Yerlestir(v.ofisKatalog, "Katalog", new Vector3(0.46f, masaUstY, 0.02f), 0.31f, true, 160f, false);
-            OgeKaydet("Tedarik", "Market", transform.Find("Katalog"), katB,
-                KokYer + new Vector3(-0.78f, 0.90f, -0.48f), KokYer + new Vector3(-1.02f, 0.67f, 0.34f));
-
-            // Posta kutusu (masanın sağ arkası)
-            var postaB = Yerlestir(OfisModel(2), "PostaKutusu", new Vector3(0.58f, masaUstY, 0.40f), 0.25f, false, 162f, false);
+            // Posta kutusu (masanın sağında, önünde hiçbir engel yok!)
+            var postaB = Yerlestir(OfisModel(2), "PostaKutusu", new Vector3(0.50f, masaUstY, 0.22f), 0.27f, false, 166f, false);
             OgeKaydet("Posta", "Posta", transform.Find("PostaKutusu"), postaB,
-                KokYer + new Vector3(0.58f, masaUstY + 0.35f, -0.45f), KokYer + new Vector3(0.58f, masaUstY + 0.14f, 0.40f));
+                KokYer + new Vector3(0.50f, masaUstY + 0.35f, -0.45f), KokYer + new Vector3(0.50f, masaUstY + 0.14f, 0.22f));
 
             // Kahve kupası (dekor, masanın sol arkası)
             Yerlestir(OfisModel(1), "Kupa", new Vector3(-0.56f, masaUstY, 0.38f), 0.115f, false, 140f, false);
 
             // 5) ODADAKİ BÜYÜK EŞYALAR
-            // Robot Standı + üstünde gerçek 3B robot (sol yan sehpa üzerinde, tam görünür!)
+            // Sol yan sehpada 3B Robot Standı -> doğrudan MARKET (tıklayınca robot döner ve parçalar seçilir!)
             const float sehpaUstY = 0.445f;
             var standB = Yerlestir(v.ofisStand, "RobotStandi", new Vector3(-1.26f, sehpaUstY, 0.34f), 0.46f, true, 150f, false);
             float standUstY = standB.size.y > 0.05f ? standB.max.y - KokYer.y - 0.03f : sehpaUstY + 0.15f;
@@ -352,8 +348,8 @@ namespace ARaki.Stillhouse
             _robotMerkezDunya = robotB.center;
             var birlesikStand = standB;
             if (robotB.size.sqrMagnitude > 0.001f) birlesikStand.Encapsulate(robotB);
-            OgeKaydet("Robot", "Robot Standı", transform.Find("RobotStandi"), birlesikStand,
-                KokYer + new Vector3(-1.12f, 1.05f, -0.56f), KokYer + new Vector3(-1.26f, 0.68f, 0.34f));
+            OgeKaydet("Tedarik", "Market", transform.Find("RobotStandi"), birlesikStand,
+                KokYer + new Vector3(-0.78f, 0.90f, -0.48f), KokYer + new Vector3(-1.02f, 0.67f, 0.34f));
 
             // Dosya dolabı (sağ yanda çekmeceleri doğrudan kameraya dönük -> Raporlar)
             var dolapB = Yerlestir(v.ofisDolap, "DosyaDolabi", new Vector3(1.36f, 0f, 0.54f), 1.12f, false, 268f, false);

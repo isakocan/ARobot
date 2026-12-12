@@ -25,7 +25,7 @@ namespace ARaki.Stillhouse
         Color _bantRenk;
         float _boy;
 
-        static float Boy(TurAleti t) => t switch { TurAleti.Tuz => 0.10f, TurAleti.Mum => 0.13f, TurAleti.Diyapazon => 0.15f, TurAleti.Prizma => 0.10f, _ => 0.11f };
+        static float Boy(TurAleti t) => t switch { TurAleti.Tuz => 0.062f, TurAleti.Mum => 0.082f, TurAleti.Diyapazon => 0.095f, TurAleti.Prizma => 0.065f, _ => 0.075f };
 
         public static YerAleti Yap(TurOyunu t, TurAleti tur, Vector3 p, float yaw)
         {
@@ -39,11 +39,11 @@ namespace ARaki.Stillhouse
             {
                 case TurAleti.Mum:
                     y._alevMat = StillhouseGorsel.Efekt(new Color(1f, 0.62f, 0.22f, 1f), true, StillhouseGorsel.Yuvarlak, 0.6f);
-                    y._alev = StillhouseGorsel.Parilti(k, "alev", new Vector3(0f, y._boy * 1.02f, 0f), 0.05f, y._alevMat);
+                    y._alev = StillhouseGorsel.Parilti(k, "alev", new Vector3(0f, y._boy * 1.04f, 0f), 0.028f, y._alevMat);
                     break;
                 case TurAleti.Tuz:
                     y._izMat = StillhouseGorsel.Efekt(Color.white, false, StillhouseGorsel.TuzIzi(null));
-                    y._iz = StillhouseGorsel.YerDortgeni(k, "tuz", 0.2f, y._izMat);
+                    y._iz = StillhouseGorsel.YerDortgeni(k, "tuz", 0.16f, y._izMat);
                     break;
                 case TurAleti.Prizma:
                     y._bantMat = StillhouseGorsel.Efekt(new Color(1, 1, 1, 0), true, StillhouseGorsel.Kivilcim);

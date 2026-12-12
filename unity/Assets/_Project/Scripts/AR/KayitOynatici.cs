@@ -124,7 +124,18 @@ namespace ARaki.AR
             // Telefonda kayıt adb ile uygulama klasörüne atılır: .../Android/data/<paket>/files/<kayıt adı>
             return Path.Combine(Application.persistentDataPath, Path.GetFileName(yol.TrimEnd('/', '\\')));
 #else
-            return Path.GetFullPath(Path.Combine(Application.dataPath, "..", yol));
+            string ilk = Path.GetFullPath(Path.Combine(Application.dataPath, "..", yol));
+            if (File.Exists(Path.Combine(ilk, "bilgi.json"))) return ilk;
+            // Worktree veya build alt klasöründen doğrudan .exe çift tıklandığında üst klasörlerde veri_setleri'ni otomatik bul
+            string temiz = yol.Replace('\\', '/').TrimStart('.', '/');
+            var dir = new DirectoryInfo(Application.dataPath);
+            for (int i = 0; i < 8 && dir != null; i++)
+            {
+                string aday = Path.Combine(dir.FullName, temiz);
+                if (File.Exists(Path.Combine(aday, "bilgi.json"))) return aday;
+                dir = dir.Parent;
+            }
+            return ilk;
 #endif
         }
 
