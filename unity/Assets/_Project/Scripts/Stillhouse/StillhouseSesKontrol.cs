@@ -21,6 +21,7 @@ namespace ARaki.Stillhouse
         [SerializeField] AudioSource motorKaynak;
         [SerializeField] AudioSource ofisMuzikKaynak;
         AudioSource telsizArkaKaynak;
+        AudioSource perdeEfektKaynak;
 
         [Header("Ofis Muzigi ve Ortam")]
         [SerializeField] AudioClip muzikOfisNormalDongu;
@@ -103,6 +104,7 @@ namespace ARaki.Stillhouse
             if (motorKaynak == null) motorKaynak = KaynakEkle("Motor", true);
             if (ofisMuzikKaynak == null) ofisMuzikKaynak = KaynakEkle("OfisMuzik", true);
             if (telsizArkaKaynak == null) telsizArkaKaynak = KaynakEkle("TelsizArka", true);
+            if (perdeEfektKaynak == null) perdeEfektKaynak = KaynakEkle("PerdeEfekt", false);
         }
 
         static AudioClip TelsizArkaKlipUret()
@@ -242,18 +244,33 @@ namespace ARaki.Stillhouse
         public void BataryaDusukCal() => TekCal(bataryaDusuk, 0.8f);
         public void TelsizCizirtiCal() => TekCal(telsizCizirtiKisa, 0.52f);
         public void SogukUyariCal() => TekCal(termometreSogukUyari, 0.75f);
-        public void DiyapazonCal() => TekCal(diyapazonTini, 0.85f);
-        public void TuzDokuldu() => TekCal(tuzDokme, 0.8f);
+        public void DiyapazonCal(float perde = 1f, float ses = 0.85f) => PerdeliCal(diyapazonTini, perde, ses);
+        public void TuzDokuldu(float ses = 0.8f) => TekCal(tuzDokme, ses);
+        public void TuzIziCal() => PerdeliCal(tuzDokme, 1.22f, 0.42f);
+        public void MumHarladi() => PerdeliCal(ifritAlevHarlama, 1.18f, 0.46f);
         public void MumSondu() => TekCal(mumSonme, 0.85f);
+        public void AmpulTitredi(float ses = 0.52f) => PerdeliCal(telsizCizirtiKisa, 1.35f, ses);
         public void AmpulPatladi() => TekCal(ampulPatlama, 0.9f);
-        public void PrizmaYansidi() => TekCal(prizmaIsikYansima, 0.8f);
+        public void PrizmaYansidi(float ses = 0.8f) => TekCal(prizmaIsikYansima, ses);
         public void TermosKapandi() => TekCal(termosKapak, 0.9f);
         public void FanusKapandi() => TekCal(fanusKapanma, 0.9f);
         public void AynaParladi() => TekCal(aynaParlama, 0.85f);
+        public void KapatmaPenceresiCal() => PerdeliCal(cemberSec, 1.38f, 0.85f);
         public void YakalamaBasariliCal() => TekCal(yakalamaBasarili, 0.9f);
         public void YakalamaBasarisizCal() => TekCal(yakalamaBasarisiz, 0.9f);
         public void HasarCal() => TekCal(hasarCarpisma, 0.95f);
         public void TasmaUyariCal() => TekCal(tasmaUyari, 0.9f);
+
+        void PerdeliCal(AudioClip klip, float perde, float ses = 0.8f)
+        {
+            var src = perdeEfektKaynak != null ? perdeEfektKaynak : efektKaynak;
+            if (src == null || klip == null) return;
+            float simdi = Time.unscaledTime;
+            if (_sonCal.TryGetValue(klip, out float once) && simdi - once < 0.14f) return;
+            _sonCal[klip] = simdi;
+            src.pitch = Mathf.Clamp(perde, 0.55f, 1.75f);
+            src.PlayOneShot(klip, ses * 0.80f);
+        }
 
         void TekCal(AudioClip klip, float ses = 1f)
         {

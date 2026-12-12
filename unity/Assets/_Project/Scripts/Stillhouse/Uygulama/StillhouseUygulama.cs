@@ -467,8 +467,9 @@ namespace ARaki.Stillhouse
             var a = new TurAyari { Asama = Ilerleme.Asama };
             if (!v.EgitimBitti) { a.Egitim = true; a.Asama = OyunAsamasi.Tespit; a.Sabit = YaratikId.Karakoncolos; return a; }
             if (Ilerleme.SonIsHazir) { a.SonIs = true; a.Asama = OyunAsamasi.Tasma; return a; }
-            a.Zorluk = a.Asama == OyunAsamasi.Sonsuz ? v.SonsuzZorluk : Mathf.Clamp(1 + Ilerleme.Seviye / 3, 1, 4);
-            a.YakalamaIsi = a.Asama >= OyunAsamasi.Yakalama && v.IsNo % 2 == 0;
+            a.Zorluk = a.Asama == OyunAsamasi.Sonsuz ? v.SonsuzZorluk : Mathf.Clamp(1 + Ilerleme.Seviye / 2, 1, 4);
+            // Yakalama aşamasından sonra tüm standart işler muhafazaya açık: isteyen yakalar, isteyen yalnız tespitle döner
+            a.YakalamaIsi = a.Asama >= OyunAsamasi.Yakalama;
             return a;
         }
 
@@ -656,8 +657,9 @@ namespace ARaki.Stillhouse
                 _robotOnu?.BakisGuncelle(bYaw, bPitch);
                 _robotOnu?.RafVeKancaGuncelle(tur.Slotlar, kancaSlot, tur.YakalamaDolum, tur.YakalamaTehlike);
                 _robotOnu?.TilsimGuncelle(tur.Tilsim01, tur.Hiz01, _katman == Katman.Yok);
+                tur.KapiAcik = _katman == Katman.Kapi;
                 if (_mod == KaynakModu.Simulasyon && _simEv != null)
-                    _simEv.FarGuncelle(tur.Robot.FarAcik, Ilerleme.Var("far"));
+                    _simEv.FarGuncelle(tur.Robot.FarAcik, Ilerleme.Var("far"), tur.FarTitreme01);
                 if (_otoIzleme && _mod == KaynakModu.Kayit && _katman == Katman.Yok)
                 {
                     OtoIzlemeGuncelle(Time.deltaTime);

@@ -30,7 +30,7 @@ namespace ARaki.Stillhouse
     [Serializable]
     public sealed class IlerlemeVerisi
     {
-        public int Para = 150;
+        public int Para = 120;
         public int TP;
         public int IsNo = 1;
         public bool EgitimBitti;
@@ -89,7 +89,7 @@ namespace ARaki.Stillhouse
         public const int SeviyeTp = 100;
         public static int Seviye => 1 + V.TP / SeviyeTp;
         public static float SeviyeIlerleme => (V.TP % SeviyeTp) / (float)SeviyeTp;
-        public const int YakalamaSeviyesi = 3, TasmaSeviyesi = 6, SonIsSeviyesi = 8;
+        public const int YakalamaSeviyesi = 2, TasmaSeviyesi = 5, SonIsSeviyesi = 7;
 
         public static OyunAsamasi Asama
         {
@@ -105,8 +105,8 @@ namespace ARaki.Stillhouse
         public static bool SonIsHazir => V.TasmaOldu && Seviye >= SonIsSeviyesi && !V.SonIsYapildi && V.Son == 0;
         public static bool SonSecimBekliyor => V.SonIsYapildi && V.Son == 0;
         public static bool Var(string y) => V.Yukseltmeler.Contains(y);
-        public static int PortalUcreti => Asama >= OyunAsamasi.Tasma ? 0 : 25;
-        public static int SigortaPrimi => 40 + V.Bozulma * 15;
+        public static int PortalUcreti => Asama >= OyunAsamasi.Tasma ? 0 : 20;
+        public static int SigortaPrimi => Mathf.Min(95, 35 + V.Bozulma * 15);
 
         static readonly string[] Adresler = { "41 Hollis Lane", "9 Marrow Court", "17 Ashgrove Road", "3 Wren Terrace", "41 Hollis Lane", "22 Pell Street", "9 Marrow Court", "41 Hollis Lane" };
         static readonly string[] VakaAdlari =
@@ -154,7 +154,7 @@ namespace ARaki.Stillhouse
                 Kosul = v => Seviye(v) >= Ilerleme.YakalamaSeviyesi },
             new Eposta { Id = "op7_2", Kimden = "operatör 7", Konu = "hollis lane",
                 Metin = "41 hollis lane. bu ay üçüncü kez.\n\naynı ev. her seferinde içinde başka bir şey var. ev temiz diyorlar.\n\nsinyal kulelerine hiç yakından baktın mı",
-                Cevaplar = new[] { "Bana da Hollis Lane geldi.", "İşine bak bence." }, Kosul = v => Seviye(v) >= Ilerleme.YakalamaSeviyesi && v.IsNo >= 5 },
+                Cevaplar = new[] { "Bana da Hollis Lane geldi.", "İşine bak bence." }, Kosul = v => Seviye(v) >= Ilerleme.YakalamaSeviyesi && v.IsNo >= 4 },
             new Eposta { Id = "kota", Kimden = "Stillhouse Operasyon", Konu = "Haftalık Kota",
                 Metin = "Haftalık hedef: 3 yakalama.\n\nKota uyumu üç ayda bir incelenir. Beklentileri karşılayacağınıza güveniyoruz.",
                 Kosul = v => Seviye(v) >= Ilerleme.YakalamaSeviyesi + 1 },

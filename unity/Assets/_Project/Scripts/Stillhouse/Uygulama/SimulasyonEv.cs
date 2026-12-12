@@ -341,11 +341,15 @@ namespace ARaki.Stillhouse
             return t;
         }
 
-        public void FarGuncelle(bool acik, bool gucluFar)
+        public void FarGuncelle(bool acik, bool gucluFar, float titreme01 = 0f)
         {
             if (_farIsik == null || _kam == null) return;
             _farIsik.enabled = acik;
-            _farIsik.intensity = gucluFar ? 8.2f : 5.4f;
+            float baz = gucluFar ? 8.2f : 5.4f;
+            float tit = titreme01 > 0.02f
+                ? Mathf.Lerp(1f, Mathf.PerlinNoise(Time.unscaledTime * 22f, 3.7f) > 0.32f ? 0.92f : 0.18f, titreme01)
+                : 1f;
+            _farIsik.intensity = baz * tit;
             _farIsik.range = gucluFar ? 13f : 9.0f;
             _farIsik.transform.SetPositionAndRotation(_kam.position + _kam.forward * 0.06f, _kam.rotation);
         }

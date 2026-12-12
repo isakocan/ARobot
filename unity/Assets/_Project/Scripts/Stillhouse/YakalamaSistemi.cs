@@ -42,6 +42,8 @@ namespace ARaki.Stillhouse
         public float Dolum { get; private set; }
         /// <summary>Isı/aşırı yük tehlike göstergesi 0..1 (1 olursa alet bozulur/patlar/kaçar).</summary>
         public float Tehlike { get; private set; }
+        /// <summary>Alet o an aktif olarak yaratığı çekiyor/kaydediyor mu?</summary>
+        public bool Doluyor { get; private set; }
         public string SonMesaj { get; private set; } = "";
 
         public event Action<YakalamaDurumu, string> DurumDegisti;
@@ -50,7 +52,7 @@ namespace ARaki.Stillhouse
         {
             hedef = StillhouseKatalog.Getir(tur);
             uyanik = uyanikHal;
-            yalitimCarpani = yalitimliKapak ? 0.72f : 1.0f;
+            yalitimCarpani = yalitimliKapak ? 0.65f : 1.0f;
         }
 
         public void AletHazirla(YakalamaAleti alet)
@@ -58,12 +60,14 @@ namespace ARaki.Stillhouse
             SeciliAlet = alet;
             Dolum = 0f;
             Tehlike = 0f;
+            Doluyor = false;
             DurumAyarla(YakalamaDurumu.Hazir, $"{alet} on kancada hazir");
         }
 
         public YakalamaEtkiCiktisi Guncelle(YakalamaGirdisi g, out bool robotHasarAldi)
         {
             robotHasarAldi = false;
+            Doluyor = false;
             var etki = new YakalamaEtkiCiktisi();
 
             if (Durum == YakalamaDurumu.HazirDegil || Durum == YakalamaDurumu.Yakalandi || Durum == YakalamaDurumu.Basarisiz)
@@ -72,6 +76,13 @@ namespace ARaki.Stillhouse
             if (Durum == YakalamaDurumu.Hazir)
             {
                 if (!g.KullanBasili) return etki;
+
+                // Yakında yakalanacak görünür bir varlık yoksa boş odaya basıldığında haksız hasar verme
+                if (g.YaratikMesafesi > 3.0f)
+                {
+                    SonMesaj = "Yakinda varlik yok";
+                    return etki;
+                }
 
                 // Baskın enerji yanlışsa alet çalışmaz ve robot hasar alır
                 if (SeciliAlet != hedef.YakalamaAleti)
@@ -84,46 +95,47 @@ namespace ARaki.Stillhouse
                 DurumAyarla(YakalamaDurumu.Aktif, "Yakalama basladi");
             }
 
-            float hizCarpani = uyanik ? 1.25f : 1.0f;
+            float hizCarpani = uyanik ? 1.22f : 1.0f;
             float dt = g.DeltaZaman;
 
             // 1. Alete özel dolum ve mesafe koşulları
             bool doluyor = AletKosuluUygunMu(g, out float dolumHizi);
-            if (doluyor && g.KullanBasili)
+            Doluyor = doluyor && g.KullanBasili;
+            if (Doluyor)
                 Dolum = Mathf.Clamp01(Dolum + dolumHizi * dt);
             else
-                Dolum = Mathf.Clamp01(Dolum - 0.14f * dt);
+                Dolum = Mathf.Clamp01(Dolum - 0.12f * dt);
 
             // 2. İkincil enerji etkileri (docs/oyun-wiki.md bölüm 8)
-            if (hedef.IkincilEnerjiVarMi(Enerji.Madde))
+            if (hedef.IkincilEnerjiVarMi(Enerji.Madde) && Doluyor)
             {
                 float yon = hedef.Id == YaratikId.Karakoncolos ? -1f : 1f; // Karakoncolos çeker, diğerleri iter
-                etki.ItmeCekmeKuvveti = yon * (uyanik ? 1.35f : 0.85f);
+                etki.ItmeCekmeKuvveti = yon * (uyanik ? 1.25f : 0.85f);
             }
 
             if (hedef.IkincilEnerjiVarMi(Enerji.Isi))
             {
                 // Alet ısınır (Ayna, Fanus buğu) ya da donar (Gramofon iğnesi, Leyden ağzı)
-                Tehlike = Mathf.Clamp01(Tehlike + 0.14f * hizCarpani * yalitimCarpani * dt);
+                Tehlike = Mathf.Clamp01(Tehlike + 0.12f * hizCarpani * yalitimCarpani * dt);
             }
 
             if (hedef.IkincilEnerjiVarMi(Enerji.Elektrik))
             {
-                etki.KameraParazit = hedef.Id == YaratikId.Dullahan ? 0.95f : 0.55f;
-                etki.KontrolGecikmesi = hedef.Id == YaratikId.Changeling ? 0.35f : 0.12f;
-                if (hedef.Id == YaratikId.Kikimora && !g.FarAcik && Dolum > 0.45f && Dolum < 0.52f)
+                etki.KameraParazit = hedef.Id == YaratikId.Dullahan ? 0.92f : 0.50f;
+                etki.KontrolGecikmesi = hedef.Id == YaratikId.Changeling ? 0.28f : 0.10f;
+                if (hedef.Id == YaratikId.Kikimora && !g.FarAcik && Dolum > 0.44f && Dolum < 0.52f)
                     etki.FariZorlaAc = true;
             }
 
-            // Leyden Şişesi dolduktan sonra fazla tutulursa patlar
-            if (SeciliAlet == YakalamaAleti.LeydenSisesi && Dolum >= 0.92f && g.KullanBasili)
-                Tehlike = Mathf.Clamp01(Tehlike + 0.45f * yalitimCarpani * dt);
+            // Leyden Şişesi dolduktan sonra fazla tutulursa patlar (15 fps / 200-400 ms gecikmeye adil pencere)
+            if (SeciliAlet == YakalamaAleti.LeydenSisesi && Dolum >= 0.90f && g.KullanBasili)
+                Tehlike = Mathf.Clamp01(Tehlike + 0.36f * yalitimCarpani * dt);
 
             // Termos dolunca kapak zamanında kapanmazsa kaçar
-            if (SeciliAlet == YakalamaAleti.Termos && Dolum >= 0.90f && !g.KapatTetiklendi)
-                Tehlike = Mathf.Clamp01(Tehlike + 0.35f * yalitimCarpani * dt);
+            if (SeciliAlet == YakalamaAleti.Termos && Dolum >= 0.88f && !g.KapatTetiklendi)
+                Tehlike = Mathf.Clamp01(Tehlike + 0.28f * yalitimCarpani * dt);
 
-            if (Dolum >= 0.88f && Durum == YakalamaDurumu.Aktif)
+            if (Dolum >= 0.84f && Durum == YakalamaDurumu.Aktif)
                 DurumAyarla(YakalamaDurumu.KapatmaPenceresi, "Simdi kapat!");
 
             if (Durum == YakalamaDurumu.KapatmaPenceresi && (g.KapatTetiklendi || !g.KullanBasili))
@@ -143,38 +155,38 @@ namespace ARaki.Stillhouse
 
         bool AletKosuluUygunMu(YakalamaGirdisi g, out float hiz)
         {
-            hiz = 0.26f;
+            hiz = 0.28f;
             switch (SeciliAlet)
             {
                 case YakalamaAleti.CamFanus:
-                    // Çok yaklaşmak gerekir (< 1.1 m)
-                    hiz = 0.42f;
-                    return g.YaratikMesafesi <= 1.1f;
+                    // Yaklaşmak gerekir (< 1.35 m; 15 fps + gecikmede adil ama hâlâ tehlikeli)
+                    hiz = 0.46f;
+                    return g.YaratikMesafesi <= 1.35f;
 
                 case YakalamaAleti.Gramofon:
                     // Kayıtta robot kıpırdamaz; Kikimora far açıkken susar
                     if (g.RobotHareketEdiyor) return false;
                     if (hedef.Id == YaratikId.Kikimora && g.FarAcik) return false;
-                    hiz = 0.24f;
-                    return g.YaratikMesafesi <= 2.4f;
+                    hiz = 0.26f;
+                    return g.YaratikMesafesi <= 2.5f;
 
                 case YakalamaAleti.Termos:
                     // Ifrit far yakılınca daha hızlı dolar; Karakoncolos'ta yüksek gerilim
-                    hiz = (hedef.Id == YaratikId.Ifrit && g.FarAcik) ? 0.38f : 0.25f;
-                    return g.YaratikMesafesi <= 2.0f;
+                    hiz = (hedef.Id == YaratikId.Ifrit && g.FarAcik) ? 0.40f : 0.27f;
+                    return g.YaratikMesafesi <= 2.15f;
 
                 case YakalamaAleti.Ayna:
                     // Lampad'ın kendi meşalesi yeter, Changeling için far açık olmalı
                     if (hedef.Id == YaratikId.Changeling && !g.FarAcik) return false;
-                    hiz = 0.30f;
-                    return g.YaratikMesafesi <= 2.2f;
+                    hiz = 0.32f;
+                    return g.YaratikMesafesi <= 2.35f;
 
                 case YakalamaAleti.LeydenSisesi:
-                    // Wisp'te far kapalı olmalı, Gremlin'de çok hızlı dolar
+                    // Wisp'te far kapalı olmalı, Gremlin'de hızlı dolar (hareket ederken daha hızlı)
                     if (hedef.Id == YaratikId.Wisp && g.FarAcik) return false;
                     if (hedef.Id == YaratikId.Gremlin && !g.RobotHareketEdiyor) return false;
-                    hiz = hedef.Id == YaratikId.Gremlin ? 0.48f : 0.28f;
-                    return g.YaratikMesafesi <= 2.2f;
+                    hiz = hedef.Id == YaratikId.Gremlin ? 0.44f : 0.30f;
+                    return g.YaratikMesafesi <= 2.35f;
 
                 default:
                     return false;

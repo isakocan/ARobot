@@ -62,22 +62,26 @@ namespace ARaki.Stillhouse
 
         public OyunAsamasi Asama => asama;
         public float BolgeYaricapi => bolgeYaricapi;
+        bool _egitim;
+        bool _yalitimliKapak;
 
         /// <summary>Uygulama turu kurarken çağırır: aşama, zorluk ve (eğitim için) sabit yaratık.</summary>
-        public void Ayarla(OyunAsamasi a, int z, YaratikId? sabit, float yaricap)
+        public void Ayarla(OyunAsamasi a, int z, YaratikId? sabit, float yaricap, bool egitim = false, bool yalitimliKapak = false)
         {
             asama = a;
             zorluk = Mathf.Clamp(z, 1, 5);
             rastgeleYaratik = !sabit.HasValue;
             if (sabit.HasValue) sabitYaratik = sabit.Value;
             bolgeYaricapi = yaricap;
+            _egitim = egitim;
+            _yalitimliKapak = yalitimliKapak;
         }
 
         /// <summary>Taşma anında yakalama aletleri uyanık kurallarla yeniden kurulur.</summary>
         public void Uyandir()
         {
             asama = OyunAsamasi.Tasma;
-            Yakalama = new YakalamaSistemi(AktifYaratik.Id, true);
+            Yakalama = new YakalamaSistemi(AktifYaratik.Id, true, _yalitimliKapak);
         }
 
         public void YeniTurBaslat(Vector2 bolgeMerkezi, int? tohum = null)
@@ -89,8 +93,8 @@ namespace ARaki.Stillhouse
             BolgeMerkezi = bolgeMerkezi;
             Robot = new RobotDurumu();
             Defter = new DefterMantigi();
-            Tepkiler = new AletTepkiSistemi(tur, zorluk, tohum);
-            Yakalama = new YakalamaSistemi(tur, UyanikTur);
+            Tepkiler = new AletTepkiSistemi(tur, zorluk, tohum, _egitim);
+            Yakalama = new YakalamaSistemi(tur, UyanikTur, _yalitimliKapak);
         }
 
         public void RobotGuncelle(float dt, bool hareketEdiyor)

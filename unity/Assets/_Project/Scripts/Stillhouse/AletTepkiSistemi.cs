@@ -37,13 +37,13 @@ namespace ARaki.Stillhouse
         public float AyniYerYaricapi { get; set; } = 0.55f;
         public IReadOnlyList<TepkiSonucu> TurKaydi => turKaydi;
 
-        public AletTepkiSistemi(YaratikId tur, int zorluk = 1, int? tohum = null)
+        public AletTepkiSistemi(YaratikId tur, int zorluk = 1, int? tohum = null, bool egitim = false)
         {
             yaratik = StillhouseKatalog.Getir(tur);
             zorluk = Mathf.Clamp(zorluk, 1, 5);
-            sansKorumasiLimiti = 2 + zorluk; // kolayda 3, zorda 7 denemede kesin tepki
-            bazGercekOlasilik = Mathf.Clamp(0.62f - 0.06f * (zorluk - 1), 0.32f, 0.70f);
-            bazSahteOlasilik = Mathf.Clamp(0.08f + 0.04f * (zorluk - 1), 0.06f, 0.28f);
+            sansKorumasiLimiti = egitim ? 2 : 2 + zorluk; // eğitimde 2, kolayda 3, zorda 7 denemede kesin tepki
+            bazGercekOlasilik = egitim ? 0.85f : Mathf.Clamp(0.68f - 0.06f * (zorluk - 1), 0.36f, 0.72f);
+            bazSahteOlasilik = egitim ? 0f : Mathf.Clamp(0.08f + 0.035f * (zorluk - 1), 0.06f, 0.24f);
             rng = tohum.HasValue ? new System.Random(tohum.Value) : new System.Random();
         }
 

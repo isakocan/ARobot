@@ -23,7 +23,8 @@ namespace ARaki.Stillhouse
 
         public int Hasar { get; private set; }
         public int MaksHasar { get; set; } = 3;
-        public bool Bozuldu => Hasar >= MaksHasar || Batarya <= 0f;
+        public int EfektifMaksHasar => MaksHasar + (ZirhliTampon ? 1 : 0);
+        public bool Bozuldu => Hasar >= EfektifMaksHasar || Batarya <= 0f;
 
         public int BozulmaSayisi { get; private set; }
         public int CekilenFotografSayisi { get; private set; }
@@ -67,14 +68,16 @@ namespace ARaki.Stillhouse
                 Vites.Hizli => 0.45f,
                 _ => 0f
             };
-            if (SessizDisli) hiz *= 0.85f;
-            if (ZirhliTampon) hiz *= 0.90f;
+            if (SessizDisli) hiz *= 0.92f;
+            if (ZirhliTampon) hiz *= 0.94f;
+            // Hasar biriktikçe robot hafifçe ağırlaşır (karar: hasar birikir, yavaşlar)
+            if (Hasar > 0) hiz *= Mathf.Max(0.76f, 1f - Hasar * 0.07f);
             return hiz;
         }
 
         public float MotorSesYaricapi(bool hareketEdiyor, bool uyanikDullahan = false)
         {
-            if (!hareketEdiyor) return TelsizAcik ? 0.4f : 0f;
+            if (!hareketEdiyor) return 0f;
             float r = AktifVites switch
             {
                 Vites.Yavas => 0.5f,
@@ -111,8 +114,8 @@ namespace ARaki.Stillhouse
         public void HasarAl(int miktar = 1)
         {
             if (Bozuldu) return;
-            Hasar = Mathf.Min(Hasar + miktar, MaksHasar + (ZirhliTampon ? 1 : 0));
-            if (Hasar >= MaksHasar + (ZirhliTampon ? 1 : 0))
+            Hasar = Mathf.Min(Hasar + miktar, EfektifMaksHasar);
+            if (Hasar >= EfektifMaksHasar)
             {
                 BozulmaSayisi++;
                 FarAcik = false;
@@ -121,7 +124,7 @@ namespace ARaki.Stillhouse
             DurumDegisti?.Invoke();
         }
 
-        public int PortalAc(OyunAsamasi asama, int bazPortalUcreti = 25)
+        public int PortalAc(OyunAsamasi asama, int bazPortalUcreti = 20)
         {
             AcilanPortalSayisi++;
             DurumDegisti?.Invoke();
@@ -149,8 +152,8 @@ namespace ARaki.Stillhouse
             DurumDegisti?.Invoke();
         }
 
-        public int OtomatikSigortaKesintisi(int bazPrim = 40) =>
-            Bozuldu ? bazPrim + (BozulmaSayisi - 1) * 15 : 0;
+        public int OtomatikSigortaKesintisi(int bazPrim = 35) =>
+            Bozuldu ? Mathf.Min(95, bazPrim + Mathf.Max(0, BozulmaSayisi - 1) * 15) : 0;
 
         public bool SlotaKoy(int indeks, string esyaAdi)
         {

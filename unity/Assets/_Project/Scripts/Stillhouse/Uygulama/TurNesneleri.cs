@@ -10,18 +10,18 @@ namespace ARaki.Stillhouse
         public TurAleti Tur;
         public GameObject Kok;
         public Vector3 Konum;
-        public float SonrakiDeneme = 10f;
-        public float Omur = 80f;
-        public bool Sondu, Bitti, Calinti, YakinUyarildi;
+        public float SonrakiDeneme = 4.5f;
+        public float Omur = 85f;
+        public bool Sondu, Bitti, Calinti, YakinUyarildi, FarUyarildi, GercekTepkiAldi, Tasindi;
         public Slot CalintiSlot;
-        public float Uzakta;
+        public float Uzakta, YakinSure, FarsizSure;
         public readonly List<string> Denemeler = new List<string>();
 
-        Transform _alev, _bant, _isik, _model;
-        Material _alevMat, _bantMat, _isikMat, _izMat;
+        Transform _alev, _bant, _isik, _model, _duman, _halka;
+        Material _alevMat, _bantMat, _isikMat, _izMat, _dumanMat, _halkaMat;
         Renderer _iz;
-        float _harla, _titre, _cinla, _bantGuc, _ampul;
-        bool _buz, _patladi, _erimeKapali;
+        float _harla, _titre, _cinla, _bantGuc, _ampul, _dumanSure, _tuzParla;
+        bool _buz, _patladi, _erimeKapali, _sogukDuman, _cinlaGercek;
         Color _bantRenk;
         float _boy;
 
@@ -31,7 +31,7 @@ namespace ARaki.Stillhouse
         public static YerAleti Yap(TurOyunu t, TurAleti tur, Vector3 p, float yaw)
         {
             var V = StillhouseGorsel.V;
-            var y = new YerAleti { Tur = tur, Konum = p, _boy = Boy(tur), SonrakiDeneme = 9f + (float)t.Rng.NextDouble() * 6f };
+            var y = new YerAleti { Tur = tur, Konum = p, _boy = Boy(tur), SonrakiDeneme = 3.5f + (float)t.Rng.NextDouble() * 2.0f };
             y.Kok = StillhouseGorsel.ModelKoku(TurOyunu.TurAdi(tur), V.turAletiModelleri[(int)tur], y._boy, 0f, null, 1f, null, t.EfektKok);
             y.Kok.transform.SetPositionAndRotation(p, Quaternion.Euler(0f, yaw, 0f));
             y._model = y.Kok.transform.GetChild(0);
@@ -40,7 +40,9 @@ namespace ARaki.Stillhouse
             {
                 case TurAleti.Mum:
                     y._alevMat = StillhouseGorsel.Efekt(new Color(1f, 0.62f, 0.22f, 1f), true, StillhouseGorsel.Yuvarlak, 0.6f);
-                    y._alev = StillhouseGorsel.Parilti(k, "alev", new Vector3(0f, y._boy * 1.04f, 0f), 0.018f, y._alevMat);
+                    y._alev = StillhouseGorsel.Parilti(k, "alev", new Vector3(0f, y._boy * 1.04f, 0f), 0.020f, y._alevMat);
+                    y._dumanMat = StillhouseGorsel.Efekt(new Color(0.70f, 0.88f, 1f, 0f), true, StillhouseGorsel.Yuvarlak, 0.4f);
+                    y._duman = StillhouseGorsel.Parilti(k, "duman", new Vector3(0f, y._boy * 1.1f, 0f), 0f, y._dumanMat);
                     break;
                 case TurAleti.Tuz:
                     // Tuz şişesi yere bırakılmaz, içindeki tuz yere genişçe saçılır!
@@ -50,14 +52,17 @@ namespace ARaki.Stillhouse
                     break;
                 case TurAleti.Prizma:
                     y._bantMat = StillhouseGorsel.Efekt(new Color(1, 1, 1, 0), true, StillhouseGorsel.Kivilcim);
-                    y._bant = StillhouseGorsel.Parilti(k, "bant", new Vector3(0f, y._boy * 0.6f, 0f), 0f, y._bantMat);
+                    y._bant = StillhouseGorsel.Parilti(k, "bant", new Vector3(0f, y._boy * 0.72f, 0f), 0f, y._bantMat);
+                    break;
+                case TurAleti.Diyapazon:
+                    y._halkaMat = StillhouseGorsel.Efekt(new Color(0.88f, 0.92f, 1f, 0f), true, StillhouseGorsel.Halka);
+                    y._halka = StillhouseGorsel.YerDortgeni(k, "sesHalka", 0.01f, y._halkaMat, 0.032f).transform;
                     break;
                 case TurAleti.Ampul:
-                case TurAleti.Diyapazon:
                     break;
             }
             y._isikMat = StillhouseGorsel.Efekt(new Color(1f, 0.9f, 0.6f, 0f), true, StillhouseGorsel.Yuvarlak);
-            y._isik = StillhouseGorsel.Parilti(k, "isik", new Vector3(0f, y._boy * 0.7f, 0f), 0f, y._isikMat);
+            y._isik = StillhouseGorsel.Parilti(k, "isik", new Vector3(0f, y._boy * 0.75f, 0f), 0f, y._isikMat);
             return y;
         }
 
@@ -74,19 +79,20 @@ namespace ARaki.Stillhouse
             return y;
         }
 
-        public void Harla(float guc) { _harla = 1f + guc; }
+        public void Harla(float guc) { _harla = 1.2f + guc; }
         public void Titret(float s) { _titre = s; }
-        public void Sondur() { Sondu = true; _harla = 0f; if (Tur == TurAleti.Mum) Bitti = true; }
-        public void Cinla(float s, bool buz) { _cinla = s; _buz = buz; }
-        public void Bant(Color c, float guc) { _bantRenk = c; _bantGuc = Mathf.Clamp(guc, 0.25f, 1f); }
-        public void Ampul(float guc, bool patla) { _ampul = 1.5f + guc; if (patla) _patladi = true; }
+        public void Sondur(bool soguk = false) { Sondu = true; _harla = 0f; _dumanSure = 2.6f; _sogukDuman = soguk; if (Tur == TurAleti.Mum) Bitti = true; }
+        public void Cinla(float s, bool buz, bool gercek = true) { _cinla = s; _buz = buz; _cinlaGercek = gercek; }
+        public void Bant(Color c, float guc) { _bantRenk = c; _bantGuc = Mathf.Clamp(guc, 0.28f, 1f); }
+        public void Ampul(float guc, bool patla) { _ampul = 2.0f + guc; if (patla) _patladi = true; }
 
         public void TuzIzi(YaratikId? kim, float guc)
         {
             if (_izMat == null) return;
             _izMat.SetTexture("_BaseMap", StillhouseGorsel.TuzIzi(kim));
-            _izMat.SetColor("_BaseColor", new Color(1, 1, 1, Mathf.Lerp(0.82f, 1f, guc)));
+            _izMat.SetColor("_BaseColor", new Color(1, 1, 1, Mathf.Lerp(0.84f, 1f, guc)));
             if (_iz != null) _iz.transform.localScale = Vector3.one * (kim.HasValue ? 0.56f : 0.50f);
+            _tuzParla = kim.HasValue ? 1.5f : 0.7f;
         }
 
         public void Tasi(Vector3 fark)
@@ -108,43 +114,76 @@ namespace ARaki.Stillhouse
             if (Tur == TurAleti.Mum)
             {
                 if (!Sondu) Omur -= dt;
-                _harla = Mathf.MoveTowards(_harla, 0f, dt * 0.15f);
+                _harla = Mathf.MoveTowards(_harla, 0f, dt * 0.14f);
                 _titre = Mathf.MoveTowards(_titre, 0f, dt);
-                float erime = Mathf.Clamp01(Omur / 80f);
-                float s = Sondu ? 0f : (0.018f + 0.032f * _harla) * (1f + 0.15f * Mathf.PerlinNoise(z * 8f, 0f)) * (_titre > 0f ? (Mathf.PerlinNoise(z * 25f, 1f) > 0.5f ? 0.3f : 1f) : 1f);
-                _alev.localScale = new Vector3(s * 0.75f, s * 1.35f, s);
+                _dumanSure = Mathf.MoveTowards(_dumanSure, 0f, dt);
+                float erime = Mathf.Clamp01(Omur / 85f);
+                float s = Sondu ? 0f : (0.020f + 0.042f * _harla) * (1f + 0.15f * Mathf.PerlinNoise(z * 8f, 0f)) * (_titre > 0f ? (Mathf.PerlinNoise(z * 25f, 1f) > 0.5f ? 0.22f : 1.05f) : 1f);
+                _alev.localScale = new Vector3(s * 0.78f, s * 1.48f, s);
                 _alev.localPosition = new Vector3(0f, _boy * 1.04f, 0f);
                 // ModelGorunum'un _model.localScale'ını ASLA ezme — erimeyi kök üzerinden uygula!
                 Kok.transform.localScale = new Vector3(1f, Mathf.Lerp(0.55f, 1f, erime), 1f);
-                _alevMat.SetColor("_BaseColor", Color.Lerp(new Color(1f, 0.62f, 0.22f), new Color(1f, 0.85f, 0.45f), _harla * 0.5f) * (1.2f + _harla));
-                _isik.localScale = Vector3.one * (Sondu ? 0f : 0.065f + 0.035f * _harla);
-                _isikMat.SetColor("_BaseColor", new Color(1f, 0.6f, 0.25f, 0.32f));
+                _alevMat.SetColor("_BaseColor", Color.Lerp(new Color(1f, 0.62f, 0.22f), new Color(1f, 0.88f, 0.45f), _harla * 0.5f) * (1.25f + _harla * 1.2f));
+                _isik.localScale = Vector3.one * (Sondu ? (_dumanSure > 0f && _sogukDuman ? 0.14f * (_dumanSure / 2.6f) : 0f) : 0.075f + 0.060f * _harla);
+                _isikMat.SetColor("_BaseColor", Sondu && _sogukDuman ? new Color(0.55f, 0.85f, 1f, 0.55f) : new Color(1f, 0.62f, 0.24f, 0.36f + _harla * 0.18f));
+                if (_duman != null && _dumanMat != null)
+                {
+                    float d01 = _dumanSure / 2.6f;
+                    float yuksel = 1f - d01;
+                    _duman.localPosition = new Vector3(Mathf.Sin(z * 3.5f) * 0.014f * yuksel, _boy * 1.05f + yuksel * 0.16f, 0f);
+                    _duman.localScale = Vector3.one * (d01 > 0.01f ? Mathf.Lerp(0.04f, 0.14f, yuksel) : 0f);
+                    Color dr = _sogukDuman ? new Color(0.68f, 0.90f, 1f, d01 * 0.72f) : new Color(0.75f, 0.74f, 0.72f, d01 * 0.45f);
+                    _dumanMat.SetColor("_BaseColor", dr);
+                }
+            }
+            else if (Tur == TurAleti.Tuz)
+            {
+                _tuzParla = Mathf.MoveTowards(_tuzParla, 0f, dt);
+                _isik.localScale = Vector3.one * (_tuzParla > 0f ? 0.20f * Mathf.Clamp01(_tuzParla) : 0f);
+                _isikMat.SetColor("_BaseColor", new Color(0.95f, 0.96f, 1f, 0.34f * Mathf.Clamp01(_tuzParla)));
             }
             else if (Tur == TurAleti.Diyapazon)
             {
                 _cinla = Mathf.MoveTowards(_cinla, 0f, dt);
-                float t = _cinla > 0f ? Mathf.Sin(z * (_buz ? 18f : 60f)) * 0.006f * Mathf.Clamp01(_cinla) : 0f;
+                float aktif = Mathf.Clamp01(_cinla);
+                float t = _cinla > 0f ? Mathf.Sin(z * (_buz ? 16f : 52f)) * 0.012f * aktif : 0f;
                 Kok.transform.position = Konum + new Vector3(t, 0f, 0f);
-                _isik.localScale = Vector3.one * (_cinla > 0f ? 0.12f * Mathf.Clamp01(_cinla) : 0f);
-                _isikMat.SetColor("_BaseColor", _buz ? new Color(0.6f, 0.85f, 1f, 0.6f) : new Color(0.9f, 0.9f, 1f, 0.35f));
+                _isik.localScale = Vector3.one * (_cinla > 0f ? (_cinlaGercek ? 0.18f : 0.10f) * aktif : 0f);
+                _isikMat.SetColor("_BaseColor", _buz ? new Color(0.55f, 0.88f, 1f, 0.75f) : new Color(0.96f, 0.88f, 0.68f, _cinlaGercek ? 0.55f : 0.28f));
+                if (_halka != null && _halkaMat != null)
+                {
+                    if (_cinla > 0f)
+                    {
+                        float dalga = Mathf.Repeat(z * (_buz ? 0.9f : 1.85f), 1f);
+                        float maksCap = _cinlaGercek ? 0.54f : 0.24f;
+                        _halka.localScale = Vector3.one * Mathf.Lerp(0.08f, maksCap, dalga);
+                        Color hr = _buz ? new Color(0.52f, 0.88f, 1f, (1f - dalga) * 0.75f * aktif)
+                                        : new Color(0.98f, 0.84f, 0.52f, (1f - dalga) * (_cinlaGercek ? 0.70f : 0.32f) * aktif);
+                        _halkaMat.SetColor("_BaseColor", hr);
+                    }
+                    else
+                    {
+                        _halka.localScale = Vector3.zero;
+                    }
+                }
             }
             else if (Tur == TurAleti.Prizma)
             {
-                // Prizma far ister: tepki bandı far açıkken görünür, kısa sürede söner
-                _bantGuc = Mathf.MoveTowards(_bantGuc, 0f, dt * 0.12f);
-                float g = farIsigi ? _bantGuc : _bantGuc * 0.2f;
-                _bant.localScale = new Vector3(0.22f, 0.06f, 1f) * (g > 0.01f ? 1f : 0f);
-                _bantMat.SetColor("_BaseColor", new Color(_bantRenk.r, _bantRenk.g, _bantRenk.b, 1f) * (g * 2f));
-                _isik.localScale = Vector3.one * (farIsigi ? 0.1f : 0f);
-                _isikMat.SetColor("_BaseColor", new Color(1f, 1f, 1f, 0.25f));
+                // Prizma far ister: tepki bandı far açıkken belirgin görünür, karanlıkta solar
+                _bantGuc = Mathf.MoveTowards(_bantGuc, 0f, dt * 0.09f);
+                float g = farIsigi ? _bantGuc : _bantGuc * 0.18f;
+                _bant.localScale = new Vector3(0.30f, 0.085f, 1f) * (g > 0.01f ? 1f : 0f);
+                _bantMat.SetColor("_BaseColor", new Color(_bantRenk.r, _bantRenk.g, _bantRenk.b, 1f) * (g * 2.4f));
+                _isik.localScale = Vector3.one * (farIsigi ? (0.12f + g * 0.08f) : 0f);
+                _isikMat.SetColor("_BaseColor", new Color(1f, 0.98f, 0.92f, 0.30f));
             }
             else if (Tur == TurAleti.Ampul)
             {
-                _ampul = Mathf.MoveTowards(_ampul, 0f, dt * 0.6f);
-                float yan = _patladi && _ampul < 1f ? 0f : _ampul > 0f ? (Mathf.PerlinNoise(z * 14f, 2f) > 0.4f ? Mathf.Clamp01(_ampul) : 0.1f) : 0f;
-                _isik.localScale = Vector3.one * 0.18f * yan;
-                _isikMat.SetColor("_BaseColor", new Color(1f, 0.92f, 0.6f, 0.7f) * (1f + yan));
-                if (_patladi && _ampul < 1f) Kok.transform.localScale = new Vector3(1f, 0.55f, 1f);
+                _ampul = Mathf.MoveTowards(_ampul, 0f, dt * 0.55f);
+                float yan = _patladi && _ampul < 1.2f ? 0f : _ampul > 0f ? (Mathf.PerlinNoise(z * 14f, 2f) > 0.36f ? Mathf.Clamp01(_ampul) : 0.18f) : 0f;
+                _isik.localScale = Vector3.one * 0.26f * yan;
+                _isikMat.SetColor("_BaseColor", new Color(1f, 0.92f, 0.62f, 0.82f) * (1f + yan * 1.15f));
+                if (_patladi && _ampul < 1.2f) Kok.transform.localScale = new Vector3(1f, 0.55f, 1f);
             }
         }
     }
@@ -190,7 +229,12 @@ namespace ARaki.Stillhouse
         DerinlikliARObjesi _ob;
         Vector2 _p, _hedef;
         float _yaw, _alfa, _hedefAlfa, _gizliSure, _gezSure, _takili, _hiz, _uyanmaHiz = 1f;
+        float _donmaSure, _merakSure;
         bool _yakalandi, _golgeGizli;
+
+        public bool YakalamaDirenci { get; set; }
+        public void Don(float sure) => _donmaSure = Mathf.Max(_donmaSure, sure);
+        public void Meraklan(float sure) => _merakSure = Mathf.Max(_merakSure, sure);
 
         public float GercekMesafe => Durum == Hal.Gizli ? Vector2.Distance(_t.BolgeMerkezi, KameraKonum) : Mesafe;
         public bool Gorunur => _ob != null ? _ob.MevcutGorunurluk > 0.3f : _alfa > 0.3f;
@@ -278,6 +322,7 @@ namespace ARaki.Stillhouse
                 float d = 1.0f + (float)_t.Rng.NextDouble() * 0.9f;
                 float yr = aci * Mathf.Deg2Rad;
                 var c = robot + new Vector2(Mathf.Sin(yr), Mathf.Cos(yr)) * d;
+                if (_t.Ev != null && !_t.Ev.AcikZeminMi(c)) continue;
                 int durum = harita != null ? harita.HucreDurumu(c.x, c.y) : 1;
                 if (durum == -1) continue;
                 float puan = durum == 1 ? 2f : 0f;
@@ -377,7 +422,7 @@ namespace ARaki.Stillhouse
             if (_kok != null) Object.Destroy(_kok);
         }
 
-        public void Guncelle(float dt, Vector2 robot, float robotYaw, bool hareket, bool far, bool saklan)
+        public void Guncelle(float dt, Vector2 robot, float robotYaw, bool hareket, bool far, bool saklan, float farAcikSure = 0f)
         {
             if (_kok == null) return;
             if (_ob == null) _ob = _kok.GetComponent<DerinlikliARObjesi>();
@@ -387,6 +432,8 @@ namespace ARaki.Stillhouse
                 if (g != null) { g.localScale = Vector3.zero; _golgeGizli = true; }
             }
             Mesafe = Vector2.Distance(_p, robot);
+            if (_donmaSure > 0f) _donmaSure = Mathf.Max(0f, _donmaSure - dt);
+            if (_merakSure > 0f) _merakSure = Mathf.Max(0f, _merakSure - dt);
             var tb = Tablo[(int)_id];
             float hiz = 0f;
             switch (Durum)
@@ -402,18 +449,21 @@ namespace ARaki.Stillhouse
                         float a = (float)_t.Rng.NextDouble() * Mathf.PI * 2f;
                         _hedef = _t.BolgeMerkezi + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 0.8f;
                     }
-                    hiz = tb.hiz * 0.6f;
-                    if (Yuru(_hedef, hiz, dt) == false) _takili += dt;
-                    if (_gezSure <= 0f || _takili > 1.2f) Kac(14f);
+                    hiz = _donmaSure > 0f ? 0f : tb.hiz * (_merakSure > 0f ? 0.35f : 0.6f);
+                    if (YakalamaDirenci) hiz *= 0.35f;
+                    if (hiz > 0f && Yuru(_merakSure > 0f ? robot : _hedef, hiz, dt) == false) _takili += dt;
+                    if (_gezSure <= 0f || _takili > 1.8f) Kac(12f);
                     break;
                 case Hal.Yaklasiyor:
                     hiz = tb.hiz * _uyanmaHiz;
+                    if (_donmaSure > 0f) hiz = 0f;                                        // Changeling aynada bir an donar
                     if (_id == YaratikId.Kikimora && hareket) hiz = 0f;                   // hareket edince donar
-                    if (_id == YaratikId.Barghest) hiz *= 1.25f;
-                    if (_id == YaratikId.Kobold && far) { Kac(12f); break; }              // sürekli far gözünü kamaştırır
+                    if (_id == YaratikId.Barghest) hiz *= 1.20f;
+                    if (_id == YaratikId.Kobold && far && farAcikSure > 1.4f) { Kac(11f); break; } // sürekli far gözünü kamaştırır, kısa yanıp sönme meraklandırır
                     if (Kopya) hiz *= 0.5f;
-                    if (Mesafe > 3.6f || (saklan && Mesafe > 1.0f)) { Kac(10f); break; }
-                    if (hiz > 0f && !Yuru(robot, hiz, dt)) { _takili += dt; if (_takili > 1.6f) Kac(8f); }
+                    if (YakalamaDirenci) hiz *= 0.35f;                                    // yakalama aleti tutarken yaratık direnir, haksız anında vuruş olmaz
+                    if (Mesafe > 3.8f || (saklan && Mesafe > 1.1f)) { Kac(10f); break; }
+                    if (hiz > 0f && !Yuru(robot, hiz, dt)) { _takili += dt; if (_takili > 1.8f) Kac(8f); }
                     else _takili = 0f;
                     break;
                 case Hal.Kaciyor:
@@ -452,6 +502,7 @@ namespace ARaki.Stillhouse
                 float yr = (istenen + sap) * Mathf.Deg2Rad;
                 var adim = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr)) * hiz * dt;
                 var ileri = _p + adim * 6f;
+                if (_t.Ev != null && !_t.Ev.AcikZeminMi(ileri)) continue;
                 if (harita != null && harita.HucreDurumu(ileri.x, ileri.y) == -1) continue;
                 _p += adim;
                 _yaw = Mathf.MoveTowardsAngle(_yaw, istenen + sap, 240f * dt);

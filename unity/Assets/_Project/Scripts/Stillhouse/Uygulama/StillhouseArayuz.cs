@@ -1480,7 +1480,7 @@ namespace ARaki.Stillhouse
             ("far",      "Far",     "Güçlü Halojen Far",   "Far ışığı karanlıkta daha uzağa ulaşır, prizma izleri daha net seçilir.", 80, new Vector3(0.0f, 0.03f, 0.13f)),
             ("tampon",   "Tampon",  "Zırhlı Ön Tampon",    "Robot bir yaratık darbesine daha dayanır, hemen bozulmaz.", 110, new Vector3(0.0f, -0.05f, 0.14f)),
             ("kapak",    "Kanca",   "Yalıtımlı Kapak",     "Yakalama aletlerinde kapanma penceresi uzar, kaçırma riski azalır.", 140, new Vector3(0.11f, -0.02f, 0.08f)),
-            ("lens",     "Kamera",  "Telefoto Lens",       "Yaratık fotoğrafları iki kat (30 SK) kredi kazandırır.", 100, new Vector3(0.0f, 0.14f, 0.02f)),
+            ("lens",     "Kamera",  "Telefoto Lens",       "Yaratık fotoğrafları çok daha fazla kredi (45–75 SK) kazandırır.", 100, new Vector3(0.0f, 0.14f, 0.02f)),
             ("tuz_kese", "Kese",    "Büyük Tuz Kesesi",    "Tuz aleti 3 yerine 5 kez dökülebilir.", 60, new Vector3(0.12f, 0.04f, -0.05f)),
             ("anten",    "Anten",   "Güçlü Sinyal Anteni", "Sinyal kulelerinin kapsama alanını genişletir, uzak odalarda bağlantı daha geç zayıflar.", 130, new Vector3(-0.11f, 0.13f, -0.06f)),
         };
@@ -1747,7 +1747,7 @@ namespace ARaki.Stillhouse
             float pil = tur.Kalan01;
             float sinyal = Mathf.Min(_kaynak != null ? _kaynak.Sinyal : 1f, tur.Sinyal01);
             float tl = tur.Tilsim01;
-            float canOran = Mathf.Clamp01((rb.MaksHasar - rb.Hasar) / (float)Mathf.Max(1, rb.MaksHasar));
+            float canOran = Mathf.Clamp01((rb.EfektifMaksHasar - rb.Hasar) / (float)Mathf.Max(1, rb.EfektifMaksHasar));
 
             var medMerkez = new Vector2(x + 56f, y + 54f);
             float barX = medMerkez.x + 42f;
@@ -1765,8 +1765,8 @@ namespace ARaki.Stillhouse
                 // İnce üst parlama (3B cam çubuk hissi)
                 Kutu(new Rect(doluR.x, doluR.y, doluR.width, 4f), new Color(1f, 0.55f, 0.48f, 0.35f), 1f);
             }
-            for (int i = 1; i < rb.MaksHasar; i++)
-                Kutu(new Rect(canIc.x + canIc.width * (i / (float)rb.MaksHasar), canIc.y - 1f, 2f, canIc.height + 2f), new Color(0.04f, 0.05f, 0.06f, 0.95f));
+            for (int i = 1; i < rb.EfektifMaksHasar; i++)
+                Kutu(new Rect(canIc.x + canIc.width * (i / (float)rb.EfektifMaksHasar), canIc.y - 1f, 2f, canIc.height + 2f), new Color(0.04f, 0.05f, 0.06f, 0.95f));
 
             // 2) Can barının hemen altında net Pil (%100) + Sinyal çubukları
             float altY = medMerkez.y + 18f;
@@ -2020,9 +2020,10 @@ namespace ARaki.Stillhouse
                 var kp = Sahibi("kullan") ?? Yakala(kr, "kullan");
                 bool basili = (kp != null && !kp.Bitti) || (kb != null && kb.spaceKey.isPressed);
                 tur.YakalamaBasili = basili;
-                Kutu(kr, basili ? new Color(0.76f, 0.24f, 0.16f, 0.94f) : new Color(0.24f, 0.09f, 0.07f, 0.88f), 12f);
-                Cerceve(kr, Bakir, 12f, 1.8f);
-                Yaz(kr, basili ? "TUTULUYOR..." : "KULLAN", 26, Metin, TextAnchor.MiddleCenter, _baslik);
+                bool pencere = tur.YakalamaDurum == YakalamaDurumu.KapatmaPenceresi;
+                Kutu(kr, pencere ? new Color(0.90f, 0.66f, 0.22f, 0.96f) : basili ? new Color(0.76f, 0.24f, 0.16f, 0.94f) : new Color(0.24f, 0.09f, 0.07f, 0.88f), 12f);
+                Cerceve(kr, pencere ? Kehribar : Bakir, 12f, pencere ? 2.4f : 1.8f);
+                Yaz(kr, pencere ? "ŞİMDİ BIRAK!" : basili ? "TUTULUYOR..." : "KULLAN", 26, pencere ? Celik : Metin, TextAnchor.MiddleCenter, _baslik);
             }
             else
             {
@@ -2580,8 +2581,12 @@ namespace ARaki.Stillhouse
                 _katman = Katman.Yok;
                 return;
             }
-            string pt = ucret == 0 ? "PORTALI AÇ  ·  YENİ EKİPMAN & PİL  (ÜCRETSİZ)" : $"PORTALI AÇ  ·  YENİ EKİPMAN & PİL  (-{ucret} SK)";
-            if (Tus(new Rect(x + 258f, altY, w - 258f, 64f), pt, true, Ilerleme.V.Para >= ucret, 23))
+            string pt = ucret == 0
+                ? "PORTALI AÇ  ·  YENİ EKİPMAN & PİL  (ÜCRETSİZ)"
+                : Ilerleme.V.Para >= ucret
+                    ? $"PORTALI AÇ  ·  YENİ EKİPMAN & PİL  (-{ucret} SK)"
+                    : $"PORTALI AÇ  ·  YENİ EKİPMAN & PİL  (-{ucret} SK AVANS)";
+            if (Tus(new Rect(x + 258f, altY, w - 258f, 64f), pt, true, true, 23))
             {
                 if (tur.PortalAc() >= 0)
                 {

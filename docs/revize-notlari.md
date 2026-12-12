@@ -1,6 +1,6 @@
 # Stillhouse Inc. — Revize ve İyileştirme Listesi
 
-Son güncelleme: 2026-12-11
+Son güncelleme: 2026-12-12
 
 ## A) Hızlı Düzeltmeler & 4 Temel Çekirdek Sorunu (Tamamlandı — 11 Ara)
 - [x] **Ters derinlik / fren / açık zemin hatası:** `CanliOnKamera` ters çevirme kaldırıldı, MiDaS doğrudan GPU `RenderTexture` alıyor, anlık ön sensör kontrolüyle ileri sürüş takılmıyor, engel varsa ekranda temaya uygun `"Ön sensör: engel"` uyarısı çıkıyor.
@@ -28,6 +28,12 @@ Son güncelleme: 2026-12-11
   - Hazırlık ekranında 5 Tür + 5 Yakalama aleti ve 3 slot birlikte netleştirildi.
 - [x] **Ses efektleri:** Tekrar spam'ini önleyen bekleme süresi ve daha dengeli ses seviyeleri ayarlandı.
 - [x] **AR sabitliği (ucuz görsel odometri):** `GorselOdometri.cs` + `ZUPT` canlı robota bağlandı.
+
+## B2) Oynanış Dengesi ve Hissiyat İyileştirmeleri (Tamamlandı — 12 Ara)
+- [x] **Tempo ve bekleme:** Alet bırakınca robot çok yakındaysa ya da Prizma'da far kapalıysa sayaç boşa yanmaz, ilk tepki bekleme süresi 3.5–5.5 sn ve devam aralığı 5–8.5 sn oldu, bölge yarıçapı 1.75 m'ye ve terk edilen alet süresi 45 sn'ye çıktı. Kare hızına bağlı rastgelelik kaldırılıp saldırı/saklanma sonrası nefes arası (gerilim-rahatlama dalgası) eklendi.
+- [x] **Tepkiler ve belirsizlik:** Mumda soğuk sönme buharı ve harlama sesi, Diyapazon'da görünen ses halkaları ve yaratığa özel perde, Prizma'da 3.2–4.4 m yönlü far algısı, Ampul'de elektrik çıtırtısı ve Tuz'da temas parıltısı/sesi eklendi. Eğitim'de ve Kapı yanında sahte Tılsım/alet alarmı kapatıldı, kaldırılan Telsiz'den kalan Dullahan/Karakoncolos/eğitim hataları temizlendi. Elektrikli yaratık, saldırı ve düşük pilde kontrollü far titremesi bağlandı.
+- [x] **Yakalama ve tehlike:** Bozuk iki market yükseltmesi düzeltildi (Zırhlı Ön Tampon 4. can dilimi ve Yalıtımlı Kapak kapanma penceresi). İtme/çekme kuvveti sürüşe fiziksel olarak bağlandı, yakalama sırasında yaratık direnciyle yavaşlatma (Barghest/Fanus adil oldu), Changeling aynada donması, Kobold kısa far merakı, boş odada yanlış alet hasar koruması ve temiz kule saklanması eklendi.
+- [x] **Ekonomi ve ilerleme:** Fotoğraf açığı kapatıldı (tur başı en fazla 3 kare, 3.5 sn bekleme, normal 25/45 SK ve tehlike anı 45/75 SK). Yakalama 2., Taşma 5., Son İş 7. seviyeye çekildi, portal 20 SK + parasız kalınca şirket avansı ile kilitlenme önlendi, sigorta 35–95 SK arası sınırlandı, %20 ve %10 batarya uyarı sesleri bağlandı.
 
 ## C) Sıradaki Fiziksel Robot Testi (Robot Yanına Gelince)
 - [ ] Yeni `robot_paneli.py` dosyasını Jetson'a aktar (çoklu Wi-Fi kaydetme için).
