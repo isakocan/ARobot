@@ -262,7 +262,7 @@ namespace ARaki.Stillhouse
         {
             _mod = Mathf.Clamp(mod, 0, 2);
             if (_robot != null) _robot.gameObject.SetActive(_mod == 0);
-            if (_kanca != null) _kanca.gameObject.SetActive(false);
+            if (_kanca != null) _kanca.gameObject.SetActive(_aletModeli != null && _mod != 1);
             if (_aletYeri != null) _aletYeri.gameObject.SetActive(_aletModeli != null && _mod != 1);
             for (int i = 0; i < 3; i++)
                 if (_rafYerleri[i] != null) _rafYerleri[i].gameObject.SetActive(_mod == 0);
@@ -304,14 +304,15 @@ namespace ARaki.Stillhouse
                 }
             }
 
-            // Kanca kolu kapalı — yalnız seçili 3B eşya sağ altta sade ve doğal görünür
-            if (_kanca != null) _kanca.gameObject.SetActive(false);
-            if (_aletYeri != null) _aletYeri.gameObject.SetActive(_aletModeli != null && _mod != 1);
+            // Tam ortadaki K4 3 pençeli pirinç kavrayıcı + içindeki seçili 3B eşya (asla havada durmaz!)
+            bool kancaGoster = _aletModeli != null && _mod != 1;
+            if (_kanca != null) _kanca.gameObject.SetActive(kancaGoster);
+            if (_aletYeri != null) _aletYeri.gameObject.SetActive(kancaGoster);
             if (_aletModeli != null)
             {
                 _sallanma += Time.deltaTime * (1.6f + 8f * tehlike);
-                float s = Mathf.Sin(_sallanma) * (1.4f + 6f * tehlike);
-                _aletYeri.localRotation = Quaternion.Euler(s, -18f + Mathf.Sin(Time.time * 0.9f) * 4f, s * 0.45f);
+                float s = Mathf.Sin(_sallanma) * (1.2f + 5f * tehlike);
+                _aletYeri.localRotation = Quaternion.Euler(s, -12f + Mathf.Sin(Time.time * 0.9f) * 3f, s * 0.4f);
             }
         }
 
@@ -460,9 +461,9 @@ namespace ARaki.Stillhouse
             tut.SetParent(_seviye, false);
             var robot = Instantiate(V.robotModel, tut, false);
 
-            // 1. şahısta 360° kamera çubuğu kameranın kendi yerinde olduğu için gizlenir (Ofis/Markette görünür!)
+            // 1. şahısta 360° kamera çubuğu ve tampon altındaki görünmeyen kanca gizlenir (kaput üstündeki K4 kıskacı eşyayı kavrar!)
             foreach (var tr in robot.GetComponentsInChildren<Transform>(true))
-                if (tr.name.StartsWith("kamera_360")) tr.gameObject.SetActive(false);
+                if (tr.name.StartsWith("kamera_360") || tr.name.StartsWith("kanca_k4")) tr.gameObject.SetActive(false);
 
             var rendler = robot.GetComponentsInChildren<Renderer>(false);
             Sinirlar(_seviye, rendler, out var mn, out var mx);
@@ -541,17 +542,42 @@ namespace ARaki.Stillhouse
             }
         }
 
-        /// <summary>Tam ortadaki K4 3 pençeli pirinç kavrayıcının içindeki seçili 3B eşya noktası.</summary>
+        /// <summary>Tam ortada kaput ön dudağından çıkan K4 3 pençeli pirinç kavrayıcı ve içindeki seçili 3B eşya.</summary>
         Vector3 _kancaUcKonum;
         void KancaKur()
         {
-            _kanca = new GameObject("Kanca").transform;
-            _kanca.SetParent(_seviye, false);
+            var V = StillhouseGorsel.V;
+            _kanca = new GameObject("KancaK4").transform;
+            _kanca.SetParent(_robot != null ? _robot : _seviye, false);
+            _kanca.localPosition = _kancaUcKonum;
+
+            var pirinc = PirincMalzeme(V, new Color(0.78f, 0.60f, 0.29f));
+            var demir  = PirincMalzeme(V, new Color(0.14f, 0.15f, 0.16f));
+
+            // Kaput dudağından öne çıkan kısa koyu demir bilek + pirinç yaka
+            var bilek = StillhouseGorsel.Parca(PrimitiveType.Cylinder, _kanca, "bilek", new Vector3(0f, -0.002f, -0.018f), new Vector3(0.014f, 0.018f, 0.014f), demir);
+            bilek.localRotation = Quaternion.Euler(78f, 0f, 0f);
+            var yaka = StillhouseGorsel.Parca(PrimitiveType.Cylinder, _kanca, "yaka", new Vector3(0f, 0.001f, -0.004f), new Vector3(0.020f, 0.005f, 0.020f), pirinc);
+            yaka.localRotation = Quaternion.Euler(78f, 0f, 0f);
+
+            // Eşyanın tabanını 3 yönden fiziksel olarak saran K4 3 pençeli pirinç tırnaklar
+            for (int k = 0; k < 3; k++)
+            {
+                float a = (k * 120f - 90f) * Mathf.Deg2Rad;
+                float r = 0.014f;
+                var tirnak = StillhouseGorsel.Parca(PrimitiveType.Cube, _kanca, "pence_" + k,
+                    new Vector3(Mathf.Cos(a) * r, 0.006f, 0.005f + Mathf.Sin(a) * r),
+                    new Vector3(0.0045f, 0.018f, 0.0055f), pirinc);
+                tirnak.localRotation = Quaternion.Euler(Mathf.Sin(a) * 18f, 0f, -Mathf.Cos(a) * 18f);
+            }
+            foreach (var r in _kanca.GetComponentsInChildren<Renderer>(true))
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _kanca.gameObject.SetActive(false);
 
             _aletYeri = new GameObject("AletYeri").transform;
-            _aletYeri.SetParent(_robot != null ? _robot : _seviye, false);
-            _aletYeri.localPosition = _kancaUcKonum;
+            _aletYeri.SetParent(_kanca, false);
+            // Eşyanın tabanı doğrudan 3 pirinç tırnağın tam ortasına oturur!
+            _aletYeri.localPosition = new Vector3(0f, 0.002f, 0.005f);
             _aletYeri.gameObject.SetActive(false);
         }
 
