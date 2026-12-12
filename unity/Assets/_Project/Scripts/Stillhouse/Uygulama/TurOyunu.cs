@@ -229,9 +229,10 @@ namespace ARaki.Stillhouse
             Rapor = null;
             TurSuresi = 0f;
             _ilgi = 0f;
-            _bekleme = 8f;
-            _nefesArasi = 12f;
-            _gorunmeSayaci = 20f + (float)_rng.NextDouble() * 10f;
+            _bekleme = 6f;
+            _nefesArasi = 14f;
+            _sonGorunme = -30f;
+            _gorunmeSayaci = 6.5f + (float)_rng.NextDouble() * 3.0f;
             _hasarKorumasi = 0f;
             _farAcikSure = 0f;
             _sonFarAcmaZamani = -10f;
@@ -1011,9 +1012,9 @@ namespace ARaki.Stillhouse
             bool bolgede = dBolge < Cekirdek.BolgeYaricapi;
             float ses = Robot.MotorSesYaricapi(Hareket, UyanikTur && id == YaratikId.Dullahan);
             float kazanc = 0f;
-            if (bolgede) kazanc += 0.018f;
+            if (bolgede) kazanc += 0.015f;
             float sesDuy = id == YaratikId.Gremlin ? 1.9f : id == YaratikId.Dullahan ? (Robot.AktifVites == Vites.Yavas ? 0.65f : Robot.AktifVites == Vites.Hizli ? 2.6f : 1.85f) : id == YaratikId.Barghest ? 1.3f : 0.7f;
-            if (Hareket && Aktor.GercekMesafe < ses + 0.85f) kazanc += 0.042f * sesDuy;
+            if (Hareket && Aktor.GercekMesafe < ses + 0.85f) kazanc += 0.034f * sesDuy;
             if (id == YaratikId.Kikimora) kazanc += !Hareket && bolgede ? 0.055f : Hareket ? -0.03f : 0f;
             if (id == YaratikId.Gremlin && _hareketsiz > 3f) kazanc -= 0.05f;
             if (id == YaratikId.Kobold && Robot.FarAcik && _farAcikSure > 1.4f) kazanc -= 0.035f;
@@ -1027,17 +1028,17 @@ namespace ARaki.Stillhouse
             if (id == YaratikId.Karakoncolos && bolgede && _hareketsiz > 7.5f) Buz01 = Mathf.Max(Buz01, Mathf.Clamp01((_hareketsiz - 7.5f) / 4f) * 0.6f);
 
             _bekleme -= dt;
-            if (bolgede && _ilgi > 0.25f && Aktor.Durum == YaratikAktor.Hal.Gizli) _gorunmeSayaci -= dt;
+            if (bolgede && _ilgi >= 0.14f && Aktor.Durum == YaratikAktor.Hal.Gizli) _gorunmeSayaci -= dt;
             if (Aktor.Durum == YaratikAktor.Hal.Gizli && _bekleme <= 0f && !Robot.Bozuldu && !_sonIsKalibre && !_yakalandi && !KapiAcik)
             {
-                bool saldir = _ilgi >= 0.72f && _nefesArasi <= 0f;
-                bool gorun = bolgede && _ilgi > 0.25f && _gorunmeSayaci <= 0f && (TurSuresi - _sonGorunme > 22f);
+                bool saldir = _ilgi >= 0.84f && _nefesArasi <= 0f;
+                bool gorun = bolgede && _ilgi >= 0.18f && _gorunmeSayaci <= 0f && (TurSuresi - _sonGorunme > 13f);
                 if (saldir || gorun)
                 {
                     if (Aktor.Belir(p, Kaynak.Yaw, _bolge, saldir))
                     {
                         _sonGorunme = TurSuresi;
-                        _gorunmeSayaci = 20f + (float)_rng.NextDouble() * 12f;
+                        _gorunmeSayaci = 9f + (float)_rng.NextDouble() * 5f;
                         SesYonu(Aktor.Konum2, out float panY, out bool arkY);
                         if (saldir) Ses?.YaratikSesiCal(id, 0.88f, panY, arkY);
                         else Ses?.YaratikSesiCal(id, 0.45f, panY, arkY);

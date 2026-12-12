@@ -370,8 +370,8 @@ namespace ARaki.Stillhouse
             float enIyiPuan = float.MinValue;
             for (int i = 0; i < 24; i++)
             {
-                float aci = robotYaw + ((float)_t.Rng.NextDouble() - 0.5f) * 100f;
-                float d = 1.0f + (float)_t.Rng.NextDouble() * 0.9f;
+                float aci = robotYaw + ((float)_t.Rng.NextDouble() - 0.5f) * 90f;
+                float d = (saldir ? 1.45f : 1.15f) + (float)_t.Rng.NextDouble() * 0.75f;
                 float yr = aci * Mathf.Deg2Rad;
                 var c = robot + new Vector2(Mathf.Sin(yr), Mathf.Cos(yr)) * d;
                 if (_t.Ev != null && !_t.Ev.AcikZeminMi(c)) continue;
@@ -387,7 +387,7 @@ namespace ARaki.Stillhouse
             _yaw = Mathf.Atan2(robot.x - _p.x, robot.y - _p.y) * Mathf.Rad2Deg;
             Durum = saldir ? Hal.Yaklasiyor : Hal.Geziyor;
             _hedef = bolge;
-            _gezSure = 7f;
+            _gezSure = 9.5f;
             _hedefAlfa = 1f;
             _takili = 0f;
             Sondu = false;
@@ -539,9 +539,9 @@ namespace ARaki.Stillhouse
             GorunumKademe hedefKademe;
             if (AcikSergile || _yakalandi || yakalamaAcik)
                 hedefKademe = GorunumKademe.Tam3B;
-            else if (!Kopya && ((Durum == Hal.Yaklasiyor && Mesafe < 1.65f) || kizginlik >= 0.85f))
+            else if (!Kopya && ((Durum == Hal.Yaklasiyor && Mesafe < 1.15f) || kizginlik >= 0.92f))
                 hedefKademe = GorunumKademe.Ofke3B;
-            else if (kizginlik >= 0.35f || Durum == Hal.Yaklasiyor)
+            else if (kizginlik >= 0.42f || Durum == Hal.Yaklasiyor)
                 hedefKademe = GorunumKademe.Huzursuz;
             else
                 hedefKademe = GorunumKademe.Sakli;
@@ -602,35 +602,36 @@ namespace ARaki.Stillhouse
                 if (_anomaliMerkez != null && _anomaliMerkezMat != null)
                 {
                     _anomaliMerkez.localPosition = new Vector3(salinimX, govdeY, 0f);
-                    _anomaliMerkez.localScale = new Vector3(govdeW, govdeH, 1f);
-                    _anomaliMerkezMat.SetColor("_BaseColor", new Color(0.014f, 0.017f, 0.024f, dumanAlfa * a));
+                    _anomaliMerkez.localScale = new Vector3(govdeW * 1.12f, govdeH * 1.12f, 1f);
+                    _anomaliMerkezMat.SetColor("_BaseColor", new Color(0.018f, 0.024f, 0.036f, Mathf.Min(0.94f, dumanAlfa * 1.08f) * a));
                 }
                 if (_anomaliBas != null)
                 {
                     _anomaliBas.localPosition = new Vector3(salinimX * 1.15f, basY, 0f);
-                    _anomaliBas.localScale = ofke ? Vector3.zero : Vector3.one * basBoy;
+                    _anomaliBas.localScale = ofke ? Vector3.zero : Vector3.one * (basBoy * 1.14f);
                 }
                 if (_anomaliDumanMat != null)
-                    _anomaliDumanMat.SetColor("_BaseColor", ofke ? new Color(0.08f, 0.028f, 0.025f, 0.52f * a) : new Color(0.032f, 0.042f, 0.058f, 0.64f * a));
+                    _anomaliDumanMat.SetColor("_BaseColor", ofke ? new Color(0.11f, 0.032f, 0.026f, 0.58f * a) : new Color(0.055f, 0.075f, 0.105f, 0.72f * a));
                 for (int i = 0; i < _anomaliDuman.Length; i++)
                 {
                     if (_anomaliDuman[i] == null) continue;
                     float hizCarpan = _aile == Aile.Suzulen ? (ofke ? 4.4f : 2.5f) : (ofke ? 3.8f : 1.9f);
                     float faz = _animFazi * 0.55f + t * (hizCarpan + i * 0.45f) + i * 1.57f;
-                    float rx = dumanYaricap * (ofke ? 1.25f : 1f);
+                    float rx = dumanYaricap * (ofke ? 1.25f : 1.05f);
                     float dy = _aile == Aile.Alcak ? (0.06f + (i % 2) * 0.06f) : (0.09f + i * 0.055f);
                     // Hareket ederken duman kuyruğu hafifçe geriye (-Z yerel) savrulur
                     float kuyrukZ = -hareketOran * 0.055f * (i + 1) * 0.4f;
                     _anomaliDuman[i].localPosition = new Vector3(salinimX + Mathf.Cos(faz) * rx, dy + salinimY + Mathf.Sin(faz * 1.3f) * 0.022f, kuyrukZ + Mathf.Sin(faz) * rx * 0.65f);
-                    _anomaliDuman[i].localScale = Vector3.one * ((ofke ? 0.19f : 0.155f) + 0.04f * Mathf.Sin(faz * 1.6f));
+                    _anomaliDuman[i].localScale = Vector3.one * ((ofke ? 0.21f : 0.185f) + 0.045f * Mathf.Sin(faz * 1.6f));
                 }
                 if (_anomaliHalka != null && _anomaliHalkaMat != null)
                 {
                     float hNabiz = 0.88f + 0.20f * Mathf.Sin(t * (ofke ? 8.5f : 4.2f));
                     _anomaliHalka.localPosition = new Vector3(salinimX, govdeY, 0f);
-                    _anomaliHalka.localScale = new Vector3(govdeW * 1.15f * hNabiz, govdeH * 1.05f * hNabiz, 1f);
-                    Color hr = ofke ? new Color(0.92f, 0.30f, 0.20f, 0.36f * a * hNabiz)
-                                    : new Color(0.36f, 0.46f, 0.54f, (gozAcik ? 0.34f : 0.24f) * a * hNabiz);
+                    _anomaliHalka.localScale = new Vector3(govdeW * 1.26f * hNabiz, govdeH * 1.16f * hNabiz, 1f);
+                    Color hr = ofke ? new Color(0.98f, 0.32f, 0.20f, 0.52f * a * hNabiz)
+                                    : gozAcik ? new Color(0.54f, 0.76f, 0.92f, 0.60f * a * hNabiz)
+                                    : new Color(0.46f, 0.64f, 0.78f, 0.48f * a * hNabiz);
                     _anomaliHalkaMat.SetColor("_BaseColor", hr);
                 }
                 // Kademe 2 (Huzursuz Gölge): parlayan iki göz kameraya dönük biçimde gölgenin içinden bakar
@@ -638,16 +639,16 @@ namespace ARaki.Stillhouse
                 {
                     if (gozAcik && a > 0.1f)
                     {
-                        float gNabiz = 0.80f + 0.20f * Mathf.Sin(t * 7.5f);
+                        float gNabiz = 0.84f + 0.20f * Mathf.Sin(t * 7.5f);
                         float gozY = _aile == Aile.Alcak ? basY - 0.005f : basY + 0.005f;
                         var kam = Camera.main;
                         Vector3 sag = kam != null ? _kok.transform.InverseTransformDirection(kam.transform.right) : Vector3.right;
                         Vector3 ileri = kam != null ? _kok.transform.InverseTransformDirection(-kam.transform.forward) : Vector3.forward;
-                        Vector3 merkez = new Vector3(salinimX * 1.1f, gozY, 0f) + ileri * 0.06f;
-                        _gozSol.localPosition = merkez - sag * 0.024f;
-                        _gozSag.localPosition = merkez + sag * 0.024f;
-                        _gozSol.localScale = _gozSag.localScale = Vector3.one * (0.024f * gNabiz);
-                        Color gr = Durum == Hal.Yaklasiyor ? new Color(1f, 0.42f, 0.30f, 0.95f * a) : new Color(0.84f, 0.94f, 1f, 0.88f * a);
+                        Vector3 merkez = new Vector3(salinimX * 1.1f, gozY, 0f) + ileri * 0.07f;
+                        _gozSol.localPosition = merkez - sag * 0.028f;
+                        _gozSag.localPosition = merkez + sag * 0.028f;
+                        _gozSol.localScale = _gozSag.localScale = Vector3.one * (0.036f * gNabiz);
+                        Color gr = Durum == Hal.Yaklasiyor ? new Color(1.45f, 0.46f, 0.26f, a) : new Color(0.95f, 1.15f, 1.35f, a);
                         _gozMat.SetColor("_BaseColor", gr);
                     }
                     else
