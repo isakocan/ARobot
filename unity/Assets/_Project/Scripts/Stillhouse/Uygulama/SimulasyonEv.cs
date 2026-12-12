@@ -183,13 +183,13 @@ namespace ARaki.Stillhouse
         public void DerinlikVeVoGuncelle(Vector2 gercekKonum, float gercekYawDeg, float bakisYaw, float bakisPitch)
         {
             if (_derinlikKam == null) return;
-            // Gerçek robotun ön kamerası gibi fiziksel evi görür (AR objelerini görmez -> MiDaS gerçek derinlik çıkarır!)
+            // Gerçek 360° robotta ön derinlik penceresi HER ZAMAN robotun fiziksel ön eksenine bakar (kullanıcı aşağı/yana bakınca eğilmez!)
             _derinlikKam.transform.SetPositionAndRotation(
                 new Vector3(gercekKonum.x, CanliOnKamera.KameraYukseklik, gercekKonum.y),
-                Quaternion.Euler(CanliOnKamera.Egim + bakisPitch, gercekYawDeg + bakisYaw, 0f));
+                Quaternion.Euler(CanliOnKamera.Egim, gercekYawDeg, 0f));
 
             float simdi = Time.unscaledTime;
-            if (_midas != null && _midas.Hazir && !_midas.Mesgul && Mathf.Abs(bakisYaw) < 22f && Mathf.Abs(bakisPitch) < 16f && simdi - _sonMidasZaman > 0.09f)
+            if (_midas != null && _midas.Hazir && !_midas.Mesgul && simdi - _sonMidasZaman > 0.09f)
             {
                 _sonMidasZaman = simdi;
                 _midas.Isle(_derinlikRt);
@@ -235,11 +235,11 @@ namespace ARaki.Stillhouse
                 // Bölme duvarı görüşü kapatıyor mu?
                 if (!GoruyorMu(gercekKonum, new Vector2(m.X, m.Z))) continue;
 
-                // Gerçekçi hafif sensör gürültüsü (dururken ~0.5 cm, hareketliyken ~1.2 cm)
-                float g = duruyor ? 0.005f : 0.012f;
-                float nX = ((float)rng.NextDouble() - 0.5f) * 2f * g;
-                float nZ = ((float)rng.NextDouble() - 0.5f) * 2f * g;
-                float nA = ((float)rng.NextDouble() - 0.5f) * (duruyor ? 0.008f : 0.018f);
+                // Dururken sıfır gürültü (kule altında saklanırken ileri-geri kaymaz!), hareketliyken hafif gerçekçi sensör gürültüsü
+                float g = duruyor ? 0f : 0.010f;
+                float nX = g > 0f ? ((float)rng.NextDouble() - 0.5f) * 2f * g : 0f;
+                float nZ = g > 0f ? ((float)rng.NextDouble() - 0.5f) * 2f * g : 0f;
+                float nA = duruyor ? 0f : ((float)rng.NextDouble() - 0.5f) * 0.014f;
 
                 float gx = (dx * ct - dz * stt) + nX;
                 float gz = (dx * stt + dz * ct) + nZ;

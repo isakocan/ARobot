@@ -133,6 +133,8 @@ namespace ARaki.Stillhouse
             float simdi = Time.unscaledTime;
             float dt = _sonVoZaman > 0f ? Mathf.Clamp(simdi - _sonVoZaman, 0.03f, 0.5f) : 0.067f;
             _sonVoZaman = simdi;
+            // Robot tamamen durgun/saklanırken görsel odometri kare kayması eklemesin (sabit dursun!)
+            if (durgun) return;
             if (_vo.KareIsle(rgba, CanliOnKamera.YatayFov, CanliOnKamera.Egim, CanliOnKamera.KameraYukseklik,
                 bakisYaw, durgun, out float dfwd, out float dyaw))
             {
@@ -260,6 +262,8 @@ namespace ARaki.Stillhouse
             float simdi = Time.unscaledTime;
             float dt = _sonVoZaman > 0f ? Mathf.Clamp(simdi - _sonVoZaman, 0.03f, 0.5f) : 0.067f;
             _sonVoZaman = simdi;
+            // Robot tamamen durgun/saklanırken görsel odometri kare kayması eklemesin (sabit dursun!)
+            if (durgun) return;
             if (_vo.KareIsle(rgba, CanliOnKamera.YatayFov, CanliOnKamera.Egim, CanliOnKamera.KameraYukseklik,
                 bakisYaw, durgun, out float dfwd, out float dyaw))
             {

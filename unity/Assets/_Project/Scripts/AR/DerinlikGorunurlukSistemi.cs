@@ -163,10 +163,11 @@ namespace ARaki.AR
             float e = kameraEgimDerece * Mathf.Deg2Rad;
             float cosE = Mathf.Cos(e), sinE = Mathf.Sin(e);
 
-            int u0 = Mathf.RoundToInt(w * 0.34f);
-            int u1 = Mathf.RoundToInt(w * 0.66f);
-            int v0 = Mathf.RoundToInt(h * 0.54f);
-            int v1 = Mathf.RoundToInt(h * 0.86f);
+            int u0 = Mathf.RoundToInt(w * 0.35f);
+            int u1 = Mathf.RoundToInt(w * 0.65f);
+            // Alt zemin/halı bandı (0.68..0.86) yerine gerçekten önümüze yükselen duvar/mobilya bandına (0.36..0.64) bak!
+            int v0 = Mathf.RoundToInt(h * 0.36f);
+            int v1 = Mathf.RoundToInt(h * 0.64f);
             int toplam = 0, engel = 0;
             float enYakin = 9.9f;
 
@@ -181,8 +182,8 @@ namespace ARaki.AR
                     float d = z[row + u];
                     if (float.IsNaN(d) || float.IsInfinity(d) || d <= 0.08f) continue;
                     toplam++;
-                    // Gerçek engel: beklenen düz zeminden belirgin biçimde daha yakın (MiDaS gürültüsüne dayanıklı)
-                    if (d >= frenMinMesafeM && d <= frenMaxMesafeM && d < zf * 0.62f)
+                    // Gerçek engel: beklenen düz zeminden belirgin biçimde daha yakın (halı/far parlamasına dayanıklı)
+                    if (d >= Mathf.Max(0.24f, frenMinMesafeM) && d <= frenMaxMesafeM && d < zf * 0.50f)
                     {
                         engel++;
                         if (d < enYakin) enYakin = d;
@@ -190,7 +191,7 @@ namespace ARaki.AR
                 }
             }
             // İlk 4 ısınma karesinde ölçek oturana kadar sahte engel uyarısı üretme
-            _anlikOnEngel = _islenenKare >= 4 && toplam > 10 && ((float)engel / toplam) >= 0.36f;
+            _anlikOnEngel = _islenenKare >= 4 && toplam > 10 && ((float)engel / toplam) >= 0.44f;
             _anlikOnMesafe = enYakin;
         }
 

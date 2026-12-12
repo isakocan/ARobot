@@ -297,8 +297,8 @@ namespace ARaki.Stillhouse
                     if (prefab != null)
                     {
                         _aletModeli = Instantiate(prefab, _aletYeri, false);
-                        // Ekranı kapatmadan sağ altta ufak ve net 3B eşya
-                        Olcekle(_aletModeli.transform, _aletYeri, s.Yakalama ? 0.034f : 0.028f, true);
+                        // Kaputun ön-üst ortasında net ve belirgin 3B eşya boyutu
+                        Olcekle(_aletModeli.transform, _aletYeri, s.Yakalama ? 0.052f : 0.044f, true);
                         Malzemele(_aletModeli, 0.36f, true);
                     }
                 }
@@ -478,11 +478,12 @@ namespace ARaki.Stillhouse
                 new Vector3(0f, -kamH + 0.004f, 0f), new Vector3(0.24f, 0.005f, 0.24f), tabanMat);
             taban.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-            Renderer kancaPenceR = null;
+            Renderer kancaPenceR = null, govdeR = null;
             foreach (var r in rendler)
             {
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 if (r.name.Contains("kanca_k4_pence")) kancaPenceR = r;
+                if (r.name == "govde" || r.name.Contains("govde")) govdeR = r;
                 var eski = r.sharedMaterials;
                 var yeni = new Material[eski.Length];
                 for (int i = 0; i < eski.Length; i++)
@@ -511,19 +512,19 @@ namespace ARaki.Stillhouse
                 r.sharedMaterials = yeni;
             }
 
-            // Seçili eşya tam ortadaki K4 3 pençeli pirinç kavrayıcının içine oturur!
+            // Seçili eşya tam ortada kaputun ön dudağının hemen üstünde, düz bakışta bile tamamen görünür!
             _robot = tut;
             _robotBazPos = tut.localPosition;
-            if (kancaPenceR != null)
+            if (govdeR != null)
             {
-                Sinirlar(tut, new[] { kancaPenceR }, out var kMn, out var kMx);
-                _kancaUcKonum = new Vector3(0f, kMn.y + 0.004f, (kMn.z + kMx.z) * 0.5f + 0.006f);
+                Sinirlar(tut, new[] { govdeR }, out var gMn, out var gMx);
+                _kancaUcKonum = new Vector3(0f, gMx.y + 0.002f, gMx.z + 0.012f);
             }
             else
             {
-                _kancaUcKonum = new Vector3(0f, -kamH + 0.042f, 0.215f);
+                _kancaUcKonum = new Vector3(0f, -kamH + 0.095f, 0.175f);
             }
-            Debug.Log($"[RobotOnu] V1-Antrasit + ortalı K4 kanca hazır (kesim {kes * 100f:0} cm)");
+            Debug.Log($"[RobotOnu] V1-Antrasit + ortalı K4 kanca hazır (kesim {kes * 100f:0} cm, aletY={_kancaUcKonum.y:0.000}, aletZ={_kancaUcKonum.z:0.000})");
         }
 
         void RafKur()
