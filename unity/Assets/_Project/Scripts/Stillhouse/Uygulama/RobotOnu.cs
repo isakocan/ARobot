@@ -16,7 +16,8 @@ namespace ARaki.Stillhouse
         const float RobotEnM = 0.23f, KesM = 0.086f;
 
         Camera _kam;
-        Transform _seviye, _robot, _kanca, _aletYeri;
+        Transform _seviye, _robot, _kanca, _aletYeri, _tilsimKok, _tilsimSarkac, _tilsimParilti;
+        Material _tilsimPariltiMat;
         Transform[] _rafYerleri = new Transform[3];
         GameObject[] _rafModelleri = new GameObject[3];
         int[] _rafAnahtar = { -1, -1, -1 };
@@ -24,7 +25,7 @@ namespace ARaki.Stillhouse
         GameObject _aletModeli;
         int _aletAnahtar = -1;
         int _mod = -1;
-        float _sallanma;
+        float _sallanma, _tilsimSalinim;
         float _kamEgim;
 
         public int Mod => _mod;
@@ -39,8 +40,64 @@ namespace ARaki.Stillhouse
             _seviye.localRotation = Quaternion.Euler(-_kamEgim, 0f, 0f);
             KaputKur();
             KancaKur();
+            TilsimKur();
             RafKur();
             ModAyarla(mod);
+        }
+
+        /// <summary>Robotun sol ön direğine asılı gerçek 3B pirinç Tılsım: sürüşte sallanır, enerji dalgalanmasında titrer ve parlar.</summary>
+        void TilsimKur()
+        {
+            var V = StillhouseGorsel.V;
+            float kamH = CanliOnKamera.KameraYukseklik;
+            _tilsimKok = new GameObject("RobotTilsim").transform;
+            _tilsimKok.SetParent(_seviye, false);
+            // Robotun sol ön direğinde — madalyonun tamamı kaputun üstünde canlı sallanırken net görünür
+            _tilsimKok.localPosition = new Vector3(-0.086f, -kamH + 0.102f, 0.178f);
+
+            var pirinc = PirincMalzeme(V);
+            // İnce pirinç çubuk + üst kıvrım
+            StillhouseGorsel.Parca(PrimitiveType.Cylinder, _tilsimKok, "direk", new Vector3(0f, -0.038f, 0f), new Vector3(0.004f, 0.040f, 0.004f), pirinc);
+            StillhouseGorsel.Parca(PrimitiveType.Cylinder, _tilsimKok, "kol", new Vector3(0.008f, 0.002f, 0f), new Vector3(0.0035f, 0.009f, 0.0035f), pirinc).localRotation = Quaternion.Euler(0f, 0f, 90f);
+
+            _tilsimSarkac = new GameObject("TilsimSarkac").transform;
+            _tilsimSarkac.SetParent(_tilsimKok, false);
+            _tilsimSarkac.localPosition = new Vector3(0.015f, 0.001f, 0f);
+
+            GameObject prefab = V != null && V.ofisModelleri != null && V.ofisModelleri.Length > 4 ? V.ofisModelleri[4] : null;
+            if (prefab != null)
+            {
+                var mdl = Instantiate(prefab, _tilsimSarkac, false);
+                Olcekle(mdl.transform, _tilsimSarkac, 0.036f, false);
+                Malzemele(mdl, 0.18f, true);
+            }
+            else
+            {
+                var mad = StillhouseGorsel.Parca(PrimitiveType.Cylinder, _tilsimSarkac, "madalyon", new Vector3(0f, -0.016f, 0f), new Vector3(0.022f, 0.004f, 0.022f), pirinc);
+                mad.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            }
+
+            _tilsimPariltiMat = StillhouseGorsel.Efekt(new Color(1f, 0.72f, 0.25f, 0f), true, StillhouseGorsel.Yuvarlak, 0.4f);
+            _tilsimParilti = StillhouseGorsel.Parilti(_tilsimSarkac, "tilsimParilti", new Vector3(0f, -0.018f, 0f), 0.048f, _tilsimPariltiMat);
+            foreach (var r in _tilsimKok.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        public void TilsimGuncelle(float tilsim01, float hiz01)
+        {
+            if (_tilsimSarkac == null) return;
+            float t = Time.time;
+            _tilsimSalinim += Time.deltaTime * (2.6f + hiz01 * 5.5f + tilsim01 * 18f);
+            // Sürüşte yumuşak sarkaç sallanması + enerji yakınlaştıkça keskin gergin titreme!
+            float surusSalinim = Mathf.Sin(t * 3.8f) * (2.5f + hiz01 * 11f);
+            float titresimZ = tilsim01 > 0.12f ? Mathf.Sin(_tilsimSalinim) * (tilsim01 * 22f) : 0f;
+            float titresimX = tilsim01 > 0.12f ? Mathf.Cos(_tilsimSalinim * 1.37f) * (tilsim01 * 14f) : 0f;
+            _tilsimSarkac.localRotation = Quaternion.Euler(titresimX - hiz01 * 8f, 0f, surusSalinim + titresimZ);
+            if (_tilsimPariltiMat != null && _tilsimParilti != null)
+            {
+                float par = Mathf.Clamp01((tilsim01 - 0.18f) / 0.82f);
+                _tilsimPariltiMat.SetColor("_BaseColor", new Color(1f, 0.72f, 0.28f, par * 0.72f));
+                _tilsimParilti.localScale = Vector3.one * (0.032f + par * 0.045f);
+            }
         }
 
         /// <summary>

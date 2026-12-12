@@ -158,9 +158,24 @@ namespace ARaki.Stillhouse
             Temizle();
             _rng = new System.Random();
             var adaylar = Kuleler.FindAll(k => !k.Kapi);
-            if (adaylar.Count == 0) adaylar = Kuleler;
-            _bolgeKulesi = adaylar[_rng.Next(adaylar.Count)];
-            _bolge = _bolgeKulesi.Konum + _bolgeKulesi.Normal * 0.9f;
+            if (adaylar.Count > 0)
+            {
+                _bolgeKulesi = adaylar[_rng.Next(adaylar.Count)];
+                _bolge = _bolgeKulesi.Konum + _bolgeKulesi.Normal * 0.9f;
+            }
+            else if (Ev != null && SimulasyonEv.DuvarIsaretleri.Length > 1)
+            {
+                // Simülasyon Ev'de kuleler henüz ArUco ile keşfedilmediyse bile yaratık evin gerçek odalarından birindedir!
+                var m = SimulasyonEv.DuvarIsaretleri[1 + _rng.Next(SimulasyonEv.DuvarIsaretleri.Length - 1)];
+                var n = new Vector2(Mathf.Sin(m.AciRad), Mathf.Cos(m.AciRad));
+                _bolgeKulesi = Kuleler.Count > 0 ? Kuleler[0] : new Kule { Ad = m.Ad, Konum = new Vector2(m.X, m.Z), Normal = n };
+                _bolge = new Vector2(m.X, m.Z) + n * 0.95f;
+            }
+            else
+            {
+                _bolgeKulesi = Kuleler.Count > 0 ? Kuleler[0] : new Kule { Ad = "Salon", Konum = new Vector2(0f, 2f), Normal = Vector2.up };
+                _bolge = _bolgeKulesi.Konum + _bolgeKulesi.Normal * 0.9f;
+            }
             Cekirdek.Ayarla(ayar.Asama, ayar.Zorluk, ayar.Egitim ? YaratikId.Karakoncolos : ayar.Sabit, 1.4f);
             Cekirdek.YeniTurBaslat(_bolge);
             UyanikTur = ayar.Asama >= OyunAsamasi.Tasma && Ilerleme.V.TasmaOldu;
@@ -302,7 +317,7 @@ namespace ARaki.Stillhouse
             var ileri = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr));
             Vector2 hedef = Kaynak.Konum + ileri * 0.72f;
             var p3 = new Vector3(hedef.x, 0f, hedef.y);
-            bool uygun = Ev != null ? Ev.AcikZeminMi(hedef) : (Derinlik == null || Derinlik.EsyaBirakilabilirMi(p3));
+            bool uygun = (Ev == null || Ev.AcikZeminMi(hedef)) && (Derinlik == null || Derinlik.EsyaBirakilabilirMi(p3));
             if (!uygun)
             {
                 Bildir("Buraya koymak iyi olmaz. Önündeki açık zemine bırak.");
@@ -488,7 +503,7 @@ namespace ARaki.Stillhouse
                 var d = kapi.Onu - p;
                 KapiYonu = Mathf.DeltaAngle(Kaynak.Yaw, Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg);
             }
-            Ses?.CevreSiddetiGuncelle(Tilsim01, Parazit01, Hiz01, Robot.TelsizAcik && !Robot.Bozuldu, TelsizSeviye);
+            Ses?.CevreSiddetiGuncelle(Tilsim01, Parazit01, Hiz01, false, 0f);
         }
 
         void RobotBozuldu()
@@ -592,42 +607,44 @@ namespace ARaki.Stillhouse
 
         void Sensorler(Vector2 p, float dt)
         {
+            // Şirket yapımı Tılsım: başta hata payı yüksektir (yanlış alarm verebilir), evde durdukça kendini kalibre eder.
+            // Yaratık türüne göre yanılma payı değişir; bu yüzden oyuncu tek başına Tılsım'a güvenmek yerine aletlerle bölgeyi doğrular!
             float d = Vector2.Distance(p, _bolge);
-            float yakin = Mathf.Clamp01(1f - (d - 0.3f) / 2.2f);
-            float etki = Yaratik.Tip == VarlikTipi.Ruhsal ? 1f : 0.75f;
-            float hedef = yakin * etki * (0.75f + 0.25f * Mathf.PerlinNoise(Time.time * 0.7f, 3.1f));
-            if (Aktor != null && Aktor.Gorunur) hedef = Mathf.Max(hedef, Mathf.Clamp01(1.2f - Aktor.Mesafe / 2f));
+            float yakin = Mathf.Clamp01(1f - (d - 0.35f) / 2.4f);
+            float kalibrasyon = Mathf.Clamp01(TurSuresi / 75f);
+            float turHata = (Yaratik.Id == YaratikId.Changeling || Yaratik.Id == YaratikId.Gremlin || Yaratik.Id == YaratikId.Kobold)
+                ? 0.56f
+                : (Yaratik.Tip == VarlikTipi.Ruhsal ? 0.22f : 0.36f);
+            float yalanciDalga = Mathf.PerlinNoise(Time.time * 0.24f + 9.7f, p.x * 0.45f + p.y * 0.45f);
+            float hataPayi = (1f - kalibrasyon * 0.80f) * turHata * Mathf.Clamp01((yalanciDalga - 0.25f) * 1.45f);
+            float gercekEtki = yakin * (Yaratik.Tip == VarlikTipi.Ruhsal ? 1f : 0.82f);
+            float hedef = Mathf.Clamp01(Mathf.Max(gercekEtki, hataPayi));
+            if (Aktor != null && Aktor.Gorunur) hedef = Mathf.Max(hedef, Mathf.Clamp01(1.15f - Aktor.Mesafe / 2.2f));
             if (Robot.Bozuldu) hedef = 0f;
-            Tilsim01 = Mathf.Lerp(Tilsim01, hedef, 1f - Mathf.Exp(-2.5f * dt));
+            Tilsim01 = Mathf.Lerp(Tilsim01, hedef, 1f - Mathf.Exp(-2.4f * dt));
 
-            _sicakSaat -= dt;
-            if (_sicakSaat <= 0f)
-            {
-                _sicakSaat = 1.4f;
-                float okuma = Cekirdek.TermometreOku(p);
-                if (Robot.Bozuldu) okuma = 0f;
-                Sicaklik = Mathf.Lerp(Sicaklik, okuma, 0.45f);
-                if (_olay == "Zemheri") Sicaklik = -6f;
-            }
+            // Odada boş bekleyip Tılsım'ın kalibre olmasını beklemek risklidir: yaratık zamanla hırslanır!
+            if (_hareketsiz > 6f && !Saklaniyor && !Robot.Bozuldu)
+                _ilgi = Mathf.Clamp(_ilgi + 0.018f * IlgiCarpani * dt, 0f, 1.3f);
 
-            // Telsiz: robotun gerçek buzzer'ı. Yakındaki tehlikeyi hissettirir, bazen boşuna öter.
-            float tehlike = Aktor != null ? Mathf.Clamp01(1.4f - Aktor.GercekMesafe / 2.2f) * Mathf.Clamp01(_ilgi + 0.3f) : 0f;
-            if (Yaratik.Id == YaratikId.Karakoncolos && Aktor != null && Aktor.GercekMesafe < 1.4f) tehlike = 0f; // çok yakında susar
-            TelsizSeviye = Robot.TelsizAcik && !Robot.Bozuldu ? tehlike : 0f;
+            // Doğrudan ev içinden gelen yaratık sesleri (Telsiz kaldırıldı — karanlıkta doğrudan duyulur!)
+            float tehlike = Aktor != null ? Mathf.Clamp01(1.4f - Aktor.GercekMesafe / 2.6f) * Mathf.Clamp01(_ilgi + 0.32f) : 0f;
+            if (Yaratik.Id == YaratikId.Karakoncolos && Aktor != null && Aktor.GercekMesafe < 1.5f) tehlike = 0f; // çok yakında her şey susar
+            TelsizSeviye = !Robot.Bozuldu ? tehlike : 0f;
             _sonCizirti -= dt;
-            if (Robot.TelsizAcik && !Robot.Bozuldu && _sonCizirti <= 0f)
+            if (!Robot.Bozuldu && _sonCizirti <= 0f)
             {
-                bool cal = _rng.NextDouble() < TelsizSeviye * 0.6f || _rng.NextDouble() < 0.015f;
+                bool cal = tehlike > 0.28f && _rng.NextDouble() < tehlike * 0.55f;
                 if (cal)
                 {
-                    _sonCizirti = 2.5f + (float)_rng.NextDouble() * 2f;
-                    if (Yaratik.Id == YaratikId.Kikimora && _rng.NextDouble() < 0.4)
-                        Ses?.YaratikSesiCal(_rng.NextDouble() < 0.5 ? YaratikId.Dullahan : YaratikId.Barghest, 0.5f);
-                    else Ses?.TelsizCizirtiCal();
-                    Buzzer(Yaratik.Id == YaratikId.Dullahan && tehlike > 0.4f ? "EF_NAL" : Yaratik.Id == YaratikId.Kikimora && tehlike > 0.5f ? "EF_TIK" : "EF_TELSIZ");
-                    if (Yaratik.Id == YaratikId.Dullahan) _ilgi += 0.08f;   // cızırtı da sestir
+                    _sonCizirti = 4.5f + (float)_rng.NextDouble() * 4.5f;
+                    if (Yaratik.Id == YaratikId.Kikimora && _rng.NextDouble() < 0.5)
+                        Ses?.YaratikSesiCal(_rng.NextDouble() < 0.5 ? YaratikId.Dullahan : YaratikId.Barghest, 0.35f + tehlike * 0.3f);
+                    else
+                        Ses?.YaratikSesiCal(Yaratik.Id, 0.30f + tehlike * 0.42f);
+                    Buzzer(Yaratik.Id == YaratikId.Dullahan ? "EF_NAL" : Yaratik.Id == YaratikId.Kikimora ? "EF_TIK" : "EF_TELSIZ");
                 }
-                else _sonCizirti = 0.8f;
+                else _sonCizirti = 1.4f;
             }
         }
 

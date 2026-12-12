@@ -51,6 +51,7 @@ namespace ARaki.Stillhouse
         RobotOnu _robotOnu;
         OfisSahnesi _ofis;
         ArucoKonumlayici _aruco;
+        ArucoKonumlayici _simAruco;
         Transform _kuleKok;
         readonly RobotPanelClient _panel = new RobotPanelClient();
         string _panelMesaj = "";
@@ -96,14 +97,17 @@ namespace ARaki.Stillhouse
             StillhouseGorsel.V = varliklar;
             ModelGorunum.HayaletShader = varliklar.hayalet;
             ModelGorunum.GolgeShader = varliklar.golge;
-            _aruco = new ArucoKonumlayici();
-            _aruco.HaritaDegisti += KuleHaritadanGuncelle;
-            _aruco.IsaretKilitlendi += KuleSinyalAnimasyonu;
+            _aruco = new ArucoKonumlayici("stillhouse_oda.json");
+            _aruco.HaritaDegisti += isr => KuleHaritadanGuncelle(KaynakModu.Robot, isr);
+            _aruco.IsaretKilitlendi += id => KuleSinyalAnimasyonu(KaynakModu.Robot, id);
+            _simAruco = new ArucoKonumlayici("stillhouse_sim_oda.json");
+            _simAruco.HaritaDegisti += isr => KuleHaritadanGuncelle(KaynakModu.Simulasyon, isr);
+            _simAruco.IsaretKilitlendi += id => KuleSinyalAnimasyonu(KaynakModu.Simulasyon, id);
         }
 
-        void KuleSinyalAnimasyonu(int id)
+        void KuleSinyalAnimasyonu(KaynakModu kaynakMod, int id)
         {
-            if (!_robotlu || _ekran != Ekran.Tur) return;
+            if (_mod != kaynakMod || _ekran != Ekran.Tur) return;
             string ad = id == 0 ? "Kapı" : $"Sinyal Kulesi #{id}";
             var k = tur?.Kuleler?.Find(x => x.Ad == ad);
             if (k?.Gorsel != null)
@@ -125,17 +129,18 @@ namespace ARaki.Stillhouse
             Epostalar.Dagit();
             _kitap = SahaKitabi.Sayfalar(varliklar.sahaKitabi);
             if (oynatici != null) { oynatici.Klavye = false; oynatici.Oynuyor = false; }
-            // Canlı robot modunda MiDaS derinliği KayitOynatici'dan bağımsız olarak doğrudan sisteme akar
+            // Hem canlı robot hem 3B Simülasyon Ev modunda MiDaS derinliği doğrudan derinlik sistemine akar!
             if (midas != null)
                 midas.DerinlikHazir += (z, w, h) =>
                 {
-                    if (_robotlu && _ekran == Ekran.Tur) derinlik?.DerinlikKaresiIsle(z, w, h);
+                    if ((_mod == KaynakModu.Robot || _mod == KaynakModu.Simulasyon) && _ekran == Ekran.Tur)
+                        derinlik?.DerinlikKaresiIsle(z, w, h);
                 };
             yield return null;   // KayitOynatici.Start kaydı yüklesin
             _kayitVar = oynatici != null && oynatici.Hazir;
             if (_kayitVar) { oynatici.DisHiz = 0f; oynatici.KareGoster(0); }
             _simEv = new GameObject("SimulasyonEv").AddComponent<SimulasyonEv>();
-            _simEv.Kur(varliklar, kamera);
+            _simEv.Kur(varliklar, kamera, midas);
             KuleleriKur(KaynakModu.Simulasyon);
             yield return null;
             _robotOnu = new GameObject("RobotOnuYonetici").AddComponent<RobotOnu>();
@@ -167,8 +172,13 @@ namespace ARaki.Stillhouse
                 foreach (var isr in _aruco.Isaretler) KuleEkleVeyaGuncelle(isr, false);
                 return;
             }
-            var liste = mod == KaynakModu.Simulasyon ? SimulasyonEv.EvIsaretleri : Isaretler;
-            foreach (var (ad, x, z, aci, kapi) in liste)
+            if (mod == KaynakModu.Simulasyon && _simAruco != null)
+            {
+                // Gerçek robottaki gibi yalnız ArUco ile keşfedilen/kayıtlı işaretler kuleye dönüşür!
+                foreach (var isr in _simAruco.Isaretler) KuleEkleVeyaGuncelle(isr, false);
+                return;
+            }
+            foreach (var (ad, x, z, aci, kapi) in Isaretler)
             {
                 var n = new Vector2(Mathf.Sin(aci), Mathf.Cos(aci));
                 var k = new Kule { Ad = ad, Konum = new Vector2(x, z), Normal = n, Kapi = kapi };
@@ -178,9 +188,9 @@ namespace ARaki.Stillhouse
             }
         }
 
-        void KuleHaritadanGuncelle(ArucoKonumlayici.IsaretKaydi isr)
+        void KuleHaritadanGuncelle(KaynakModu kaynakMod, ArucoKonumlayici.IsaretKaydi isr)
         {
-            if (!_robotlu) return;
+            if (_mod != kaynakMod) return;
             KuleEkleVeyaGuncelle(isr, true);
         }
 
@@ -519,11 +529,12 @@ namespace ARaki.Stillhouse
             }
             else if (_mod == KaynakModu.Simulasyon)
             {
-                _simKaynak = new SimulasyonKaynagi(_simEv, kamera);
+                _simAruco?.OturumSifirla();
+                _simKaynak = new SimulasyonKaynagi(_simEv, kamera, derinlik, _simAruco);
                 _kaynak = _simKaynak;
                 tur.Link = null;
                 tur.Ev = _simEv;
-                tur.Derinlik = null;
+                tur.Derinlik = derinlik;
             }
             else
             {
@@ -644,6 +655,7 @@ namespace ARaki.Stillhouse
                 float bPitch = _mod == KaynakModu.Robot && _canli != null ? _canli.BakisPitch : (_mod == KaynakModu.Simulasyon && _simKaynak != null ? _simKaynak.BakisPitch : 0f);
                 _robotOnu?.BakisGuncelle(bYaw, bPitch);
                 _robotOnu?.RafVeKancaGuncelle(tur.Slotlar, kancaSlot, tur.YakalamaDolum, tur.YakalamaTehlike);
+                _robotOnu?.TilsimGuncelle(tur.Tilsim01, tur.Hiz01);
                 if (_mod == KaynakModu.Simulasyon && _simEv != null)
                     _simEv.FarGuncelle(tur.Robot.FarAcik, Ilerleme.Var("far"));
                 if (_otoIzleme && _mod == KaynakModu.Kayit && _katman == Katman.Yok)

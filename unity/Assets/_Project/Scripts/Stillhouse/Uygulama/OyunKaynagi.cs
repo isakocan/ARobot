@@ -84,38 +84,68 @@ namespace ARaki.Stillhouse
     }
 
     /// <summary>
-    /// 3B Simülasyon Ev sürüş kaynağı: PC veya telefonda gerçek robot olmadan tüm evi özgürce sürerek test etmeni sağlar.
-    /// WASD / oklar / joystick ile tam ileri-geri-dönüş + 360° bakış + duvar/mobilya çarpışması.
+    /// Gerçek robot hattının birebir 3B Simülasyon Ev kaynağı:
+    /// Fiziksel robotun 3B evdeki gerçek hareketini sürer, duvarlardaki ArUco kâğıtlarını görüp
+    /// gerçek ArucoKonumlayici + GorselOdometri + MidasDerinlik + DerinlikGorunurlukSistemi'ni besler!
+    /// Gerçekte nasıl çalışacaksa (kule kilitleme, örtme, ön engel freni) birebir burada görünür.
     /// </summary>
     public sealed class SimulasyonKaynagi : IOyunKaynagi
     {
         readonly SimulasyonEv _ev;
         readonly Camera _kam;
-        Vector2 _konum = new Vector2(0f, 0.10f);
-        float _yaw;
+        readonly DerinlikGorunurlukSistemi _derinlik;
+        readonly ArucoKonumlayici _aruco;
+        readonly GorselOdometri _vo = new GorselOdometri();
+        readonly System.Random _rng = new System.Random(1978);
+
+        Vector2 _gercekKonum = new Vector2(0f, 0.65f);
+        float _gercekYaw;
         float _hiz;
         float _istenenIleri, _istenenDonus, _maksHiz = 0.55f;
+        float _sonArucoZaman = -1f, _sonVoZaman = -1f;
+        int _arucoKare = 1;
 
         public float BakisYaw;
         public float BakisPitch;
 
-        public SimulasyonKaynagi(SimulasyonEv ev, Camera kam)
+        public SimulasyonKaynagi(SimulasyonEv ev, Camera kam, DerinlikGorunurlukSistemi derinlik, ArucoKonumlayici aruco)
         {
             _ev = ev;
             _kam = kam;
+            _derinlik = derinlik;
+            _aruco = aruco;
+            if (_ev != null) _ev.VoKaresiGeldi = VoIsle;
             if (_kam != null)
             {
                 _kam.rect = new Rect(0f, 0f, 1f, 1f);
                 _kam.fieldOfView = 62f;
             }
+            // İlk karede Kapı (ID 0) gözlemini hemen işle ki başlangıç pozu kilitlensin
+            ArucoAdimi(0.05f);
             KamerayiGuncelle();
+        }
+
+        void VoIsle(Unity.Collections.NativeArray<byte> rgba, float bakisYaw)
+        {
+            if (_aruco == null) return;
+            bool durgun = Mathf.Abs(_hiz) < 0.02f && Mathf.Abs(_istenenDonus) < 0.03f;
+            float simdi = Time.unscaledTime;
+            float dt = _sonVoZaman > 0f ? Mathf.Clamp(simdi - _sonVoZaman, 0.03f, 0.5f) : 0.067f;
+            _sonVoZaman = simdi;
+            if (_vo.KareIsle(rgba, CanliOnKamera.YatayFov, CanliOnKamera.Egim, CanliOnKamera.KameraYukseklik,
+                bakisYaw, durgun, out float dfwd, out float dyaw))
+            {
+                _aruco.GorselOdometriEkle(dfwd, dyaw, durgun, dt);
+            }
         }
 
         public bool Robotlu => false;
         public bool Hazir => _ev != null;
-        public string Durum => "Simülasyon Ev";
-        public Vector2 Konum => _konum;
-        public float Yaw => _yaw;
+        public string Durum => _aruco != null && _aruco.KonumKilitli
+            ? $"Simülasyon Ev · ArUco ({_aruco.GorenBilinen})"
+            : "Simülasyon Ev · Kapı ArUco aranıyor";
+        public Vector2 Konum => _aruco != null && _aruco.KonumKilitli ? _aruco.Konum : _gercekKonum;
+        public float Yaw => _aruco != null && _aruco.KonumKilitli ? _aruco.YawDerece : _gercekYaw;
         public float Hiz => _hiz;
         public float Sinyal => 1f;
 
@@ -129,27 +159,57 @@ namespace ARaki.Stillhouse
         public void Guncelle(float dt)
         {
             if (dt <= 0f) return;
-            _yaw = Mathf.Repeat(_yaw + _istenenDonus * 110f * dt + 180f, 360f) - 180f;
-            float hedefHiz = _istenenIleri * _maksHiz;
+            float ileri = _istenenIleri;
+            if (_derinlik != null && _derinlik.CarpismaFreniAktif && ileri > 0f) ileri = 0f;
+
+            _gercekYaw = Mathf.Repeat(_gercekYaw + _istenenDonus * 110f * dt + 180f, 360f) - 180f;
+            float hedefHiz = ileri * _maksHiz;
             _hiz = Mathf.Lerp(_hiz, hedefHiz, 1f - Mathf.Exp(-8f * dt));
             if (Mathf.Abs(_hiz) < 0.005f && Mathf.Abs(hedefHiz) < 0.005f) _hiz = 0f;
 
-            float yr = _yaw * Mathf.Deg2Rad;
-            var ileri = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr));
-            var hedef = _konum + ileri * (_hiz * dt);
-            _konum = _ev != null ? _ev.CarpismaCoz(_konum, hedef) : hedef;
+            float yr = _gercekYaw * Mathf.Deg2Rad;
+            var ileriV = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr));
+            var hedef = _gercekKonum + ileriV * (_hiz * dt);
+            _gercekKonum = _ev != null ? _ev.CarpismaCoz(_gercekKonum, hedef) : hedef;
+
+            // Gerçek MiDaS derinlik ve Görsel Odometri kamerasını fiziksel ev pozunda çalıştır
+            _ev?.DerinlikVeVoGuncelle(_gercekKonum, _gercekYaw, BakisYaw, BakisPitch);
+
+            // 10 Hz gerçek ArUco gözlem adımı
+            if (Time.unscaledTime - _sonArucoZaman >= 0.10f)
+                ArucoAdimi(dt);
+            else if (_aruco != null)
+                _aruco.Guncelle(null, dt);
+
             KamerayiGuncelle();
+        }
+
+        void ArucoAdimi(float dt)
+        {
+            if (_ev == null || _aruco == null) return;
+            _sonArucoZaman = Time.unscaledTime;
+            bool duruyor = Mathf.Abs(_hiz) < 0.02f && Mathf.Abs(_istenenDonus) < 0.03f;
+            var st = _ev.GozlemUret(_gercekKonum, _gercekYaw, duruyor, _arucoKare++, _rng);
+            _aruco.Guncelle(st, dt);
         }
 
         void KamerayiGuncelle()
         {
             if (_kam == null) return;
+            var k = Konum;
+            float y = Yaw;
             _kam.transform.SetPositionAndRotation(
-                new Vector3(_konum.x, CanliOnKamera.KameraYukseklik, _konum.y),
-                Quaternion.Euler(CanliOnKamera.Egim + BakisPitch, _yaw + BakisYaw, 0f));
+                new Vector3(k.x, CanliOnKamera.KameraYukseklik, k.y),
+                Quaternion.Euler(CanliOnKamera.Egim + BakisPitch, y + BakisYaw, 0f));
         }
 
-        public void Durdur() { _istenenIleri = 0f; _istenenDonus = 0f; _hiz = 0f; }
+        public void Durdur()
+        {
+            _istenenIleri = 0f;
+            _istenenDonus = 0f;
+            _hiz = 0f;
+            if (_ev != null && _ev.VoKaresiGeldi == VoIsle) _ev.VoKaresiGeldi = null;
+        }
     }
 
     /// <summary>

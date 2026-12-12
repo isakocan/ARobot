@@ -523,17 +523,17 @@ namespace ARaki.Stillhouse
              "İçeri giren son operatör geri dönmedi.",
              "Şirketin bodrum katındaki 8 numaralı masa iki aydır boştu. Bugün o sandalyeye sen oturdun. Duvarın köşesindeki kart artık senin adını taşıyor, önünde eski bir şirket terminali ve solunda küçük, tekerlekli bir keşif robotu duruyor."),
 
-            ("BÖLÜM 03  ·  NEDEN İNSAN GİRMEZ?",
+            ("BÖLÜM 03  ·  ENERJİ FORMLARI VE TILSIM",
              "Kapının altından yalnızca robot geçer.",
-             "Bu evlerdeki varlıklar insan kokusuna, sıcaklığına ve paniğin sesine hızla tepki verir. O yüzden sen güvenli ofisinden hiç çıkmazsın. Tüm gözlerin ve kulakların bu küçük robotun kamerası, termometresi, telsizi ve ön kancasıdır."),
+             "Bu evlerdeki varlıklar etten kemikten değildir; her biri üç farklı enerjiden oluşan ve bir baskın enerji taşıyan gölge formlardır. İnsan sıcaklığına ve paniğe hızla tepki verdikleri için içeri yalnız robot girer. Robotun sol önüne asılı pirinç Tılsım şirket yapımıdır: enerji dalgalanmalarını hisseder ama ilk dakikalarda yanılabilir, odada durdukça kendini kalibre eder."),
 
             ("BÖLÜM 04  ·  SİNYAL KULELERİ",
              "Karanlıkta hayatta kalmanın tek kuralı.",
-             "Gönderildiğin her evde bağlantını ayakta tutan eski pirinç kuleler ve bir çıkış Kapısı vardır. Bir varlık seni fark edip yaklaştığında kaçacak yerin yoktur — ama bir kulenin sinyaline sığınıp motoru susturursan karanlık seni göremez."),
+             "Gönderildiğin her evde bağlantını ayakta tutan eski pirinç kuleler ve bir çıkış Kapısı vardır. Odada boş bekleyip Tılsım'ın kalibre olmasını beklersen içerideki varlık hırslanır. Bir varlık yaklaştığında bir kulenin sinyaline sığınıp motoru susturursan karanlık seni göremez."),
 
             ("BÖLÜM 05  ·  SENİN AMACIN",
-             "İzi bul, türü teşhis et, canlı dön.",
-             "Her varlık arkasında üç farklı enerji belirtisi bırakır: Madde, Ses, Isı, Işık ya da Elektrik. Yanına aldığın aletleri zemine bırak, geri çekilip tepkiyi izle, Saha Kitabı'ndan türleri ele ve bataryan bitmeden Kapı'ya dönüp raporunu yaz. Kazandığın kredilerle robotunu geliştir."),
+             "Aletlerle bölgeyi bul, türü teşhis et.",
+             "Tılsım tek başına kesin yer vermez; yanındaki bitmeyen aletleri zemine bırakıp geri alarak gerçek bölgeyi sen keşfedersin. Madde, Ses, Isı, Işık ya da Elektrik izlerini gözünle gör, Saha Kitabı'ndan türleri ele ve bataryan bitmeden Kapı'ya dön. Kazandığın kredilerle robotunu geliştir."),
 
             ("BÖLÜM 06  ·  İLK VARDİYA",
              "Monitör az önce yandı.",
@@ -1646,10 +1646,10 @@ namespace ARaki.Stillhouse
             if (Tus(new Rect(x + yari + 20f, y, yari, 62), "KAYITLI EV HARİTASINI SIFIRLA", false, true, 22))
                 Onayla("Ev haritası sıfırlansın mı?", "Kayıtlı sinyal kulelerinin konumları silinir. Bir sonraki girişte robot kuleleri yeni yerlerinden tekrar öğrenir.", "SIFIRLA", () =>
                 {
-                    _aruco?.HaritayiSifirla();
+                    (_mod == KaynakModu.Simulasyon ? _simAruco : _aruco)?.HaritayiSifirla();
                     Ilerleme.V.OdaKuruldu = false;
                     Ilerleme.Kaydet();
-                    Toast("Ev haritası sıfırlandı. Bir sonraki görevde kule kurulumu önerilecek.");
+                    Toast("Ev haritası sıfırlandı. Bir sonraki girişte kuleler duvardaki işaretlerden yeniden öğrenilecek.");
                 });
 
             // 4) Robot ve Bağlantı
@@ -1742,75 +1742,33 @@ namespace ARaki.Stillhouse
             if (rb == null) return;
             EkranEtkileri();
 
-            // --- sol üst kompakt taktik kamera monitörü (sade 2 satır: üstte pil/sinyal/ısı/zırh, altta Tılsım nabzı + canlı Telsiz frekans barı)
-            float x = _solBosluk + 10f, y = 18f;
+            // --- sol üst: kutusuz, tertemiz minimal kamera göstergeleri (Pil · Sinyal · Hasar/Can barı)
+            // Tılsım artık doğrudan 3B robotun sol ön direğinde asılıdır — oyuncu canlı olarak oradan izler!
+            float x = _solBosluk + 14f, y = 24f;
             float pil = tur.Kalan01;
             float sinyal = Mathf.Min(_kaynak != null ? _kaynak.Sinyal : 1f, tur.Sinyal01);
-            float tl = tur.Tilsim01;
 
-            // İnce yarı saydam koyu cam şerit (hantal kutu yok)
-            var hudKutu = new Rect(x - 6f, y, 368f, 92f);
-            Kutu(hudKutu, new Color(0.02f, 0.03f, 0.04f, 0.62f), 10f);
-            Kutu(new Rect(hudKutu.x, hudKutu.y + 8f, 2.5f, hudKutu.height - 16f), tl > 0.5f ? Kehribar : PirincSoluk, 1.5f);
+            // 1) Pil (sade simge + yüzde)
+            var pr = new Rect(x, y + 6f, 34f, 18f);
+            Cerceve(pr, pil < 0.2f ? Bakir : new Color(1, 1, 1, 0.78f), 3f, 1.6f);
+            Kutu(new Rect(pr.xMax, pr.y + 5f, 3f, 8f), pil < 0.2f ? Bakir : new Color(1, 1, 1, 0.78f), 1f);
+            Kutu(new Rect(pr.x + 3f, pr.y + 3f, (pr.width - 6f) * pil, pr.height - 6f), pil < 0.2f ? Bakir : Yesil, 1.5f);
+            Yaz(new Rect(x + 42f, y, 66f, 30f), $"%{pil * 100f:0}", 21, pil < 0.2f ? Bakir : Metin, TextAnchor.MiddleLeft, _mono);
 
-            // Satır 1: Pil · Sinyal · Sıcaklık · Gövde (çok kompakt, tek bakışta okunur)
-            var pr = new Rect(x + 10f, y + 14f, 30f, 16f);
-            Cerceve(pr, pil < 0.2f ? Bakir : Metin, 2.5f, 1.5f);
-            Kutu(new Rect(pr.xMax, pr.y + 4.5f, 2.5f, 7f), pil < 0.2f ? Bakir : Metin, 1f);
-            Kutu(new Rect(pr.x + 2.5f, pr.y + 2.5f, (pr.width - 5f) * pil, pr.height - 5f), pil < 0.2f ? Bakir : Yesil, 1f);
-            Yaz(new Rect(x + 46f, y + 7f, 64f, 30f), $"%{pil * 100f:0}", 21, pil < 0.2f ? Bakir : Metin, TextAnchor.MiddleLeft, _mono);
+            // 2) Sinyal çubuğu
+            SinyalCubugu(new Rect(x + 118f, y + 4f, 30f, 22f), sinyal);
 
-            SinyalCubugu(new Rect(x + 114f, y + 12f, 28f, 20f), sinyal);
-
-            bool soguk = tur.Sicaklik < 10f;
-            bool sicak = tur.Sicaklik > 26f;
-            Color isiRenk = soguk ? new Color32(115, 208, 255, 255) : sicak ? new Color32(242, 114, 72, 255) : Metin;
-            Yaz(new Rect(x + 154f, y + 7f, 78f, 30f), $"{tur.Sicaklik:0}°C", 21, isiRenk, TextAnchor.MiddleLeft, _mono);
-
-            // Gövde durumu: 3 ince zarif çizgi
-            float hx = x + 244f;
-            for (int i = 0; i < rb.MaksHasar; i++)
-            {
-                bool saglam = i < (rb.MaksHasar - rb.Hasar);
-                Kutu(new Rect(hx + i * 32f, y + 18f, 26f, 8f), saglam ? new Color(0.46f, 0.78f, 0.56f, 0.90f) : new Color(0.77f, 0.25f, 0.18f, 0.85f), 4f);
-            }
-
-            Kutu(new Rect(x + 10f, y + 43f, hudKutu.width - 26f, 1f), new Color(1, 1, 1, 0.08f));
-
-            // Satır 2 Sol: Tılsım (elmas yerine yumuşak analog nabız halkası + seviye çizgisi!)
-            var tm = new Vector2(x + 24f, y + 67f);
-            Color tc = Color.Lerp(new Color(0.48f, 0.54f, 0.58f), Kehribar, tl);
-            if (tl > 0.12f)
-            {
-                float halkaF = Mathf.Repeat(Time.unscaledTime * (0.9f + tl * 2.2f), 1f);
-                Halka(tm, 6f + halkaF * (10f + tl * 8f), new Color(Kehribar.r, Kehribar.g, Kehribar.b, (1f - halkaF) * 0.75f * tl), 1.6f);
-            }
-            Daire(tm, 4.5f + tl * 2.5f, tc);
-            var tBar = new Rect(x + 42f, y + 64f, 78f, 6f);
-            Kutu(tBar, new Color(1, 1, 1, 0.10f), 3f);
-            Kutu(new Rect(tBar.x, tBar.y, tBar.width * tl, tBar.height), tc, 3f);
-            Yaz(new Rect(x + 42f, y + 48f, 84f, 16f), tl > 0.55f ? "YAKIN" : "TILSIM", 12, tl > 0.55f ? Kehribar : Soluk, TextAnchor.MiddleLeft, _mono);
-
-            // Satır 2 Sağ: Canlı Telsiz Frekans Göstergesi (açıkken dalga hareket eder ve frekans yazar!)
-            float fx = x + 136f;
-            if (rb.TelsizAcik && !rb.Bozuldu)
-            {
-                float fr = 88.4f + Mathf.Sin(Time.unscaledTime * 1.4f) * 0.1f + tur.TelsizSeviye * 0.6f;
-                Yaz(new Rect(fx, y + 47f, 108f, 18f), $"FM {fr:0.0} MHz", 13, tur.TelsizSeviye > 0.25f ? Kehribar : Yesil, TextAnchor.MiddleLeft, _mono);
-                // 12 canlı analog frekans çubuğu
-                for (int i = 0; i < 12; i++)
-                {
-                    float g = Mathf.PerlinNoise(Time.unscaledTime * (5f + tur.TelsizSeviye * 14f), i * 1.7f);
-                    float seviye = Mathf.Clamp01(0.18f + g * (0.32f + tur.TelsizSeviye * 0.75f));
-                    float bh = 4f + seviye * 16f;
-                    Color bc = tur.TelsizSeviye > 0.35f ? Color.Lerp(Kehribar, Bakir, seviye) : new Color(0.46f, 0.80f, 0.56f, 0.85f);
-                    Kutu(new Rect(fx + 106f + i * 9f, y + 81f - bh, 6f, bh), bc, 2f);
-                }
-            }
-            else
-            {
-                Yaz(new Rect(fx, y + 54f, 200f, 24f), "TELSİZ KAPALI", 14, new Color(0.48f, 0.52f, 0.56f, 0.72f), TextAnchor.MiddleLeft, _mono);
-            }
+            // 3) HASAR / CAN BARI (net, can barı gibi anlaşılır)
+            float canOran = Mathf.Clamp01((rb.MaksHasar - rb.Hasar) / (float)Mathf.Max(1, rb.MaksHasar));
+            Color canRenk = canOran > 0.6f ? Yesil : canOran > 0.3f ? Kehribar : Bakir;
+            Yaz(new Rect(x, y + 40f, 76f, 20f), "HASAR", 14, rb.Hasar > 0 ? canRenk : Soluk, TextAnchor.MiddleLeft, _mono);
+            var canArka = new Rect(x + 74f, y + 45f, 126f, 10f);
+            Kutu(canArka, new Color(0.04f, 0.05f, 0.06f, 0.72f), 5f);
+            Cerceve(canArka, new Color(1, 1, 1, 0.16f), 5f, 1f);
+            if (canOran > 0.01f) Kutu(new Rect(canArka.x + 1.5f, canArka.y + 1.5f, (canArka.width - 3f) * canOran, canArka.height - 3f), canRenk, 4f);
+            // Bölme çizgileri (3 kademe can/hasar)
+            for (int i = 1; i < rb.MaksHasar; i++)
+                Kutu(new Rect(canArka.x + canArka.width * (i / (float)rb.MaksHasar), canArka.y + 1f, 1.5f, canArka.height - 2f), new Color(0.02f, 0.03f, 0.04f, 0.85f));
 
             // --- üst orta görev mesajı: KALICI DURMAZ, yeni mesaj gelince 6.5 sn görünüp yumuşakça kaybolur!
             bool otoGoster = _mod == KaynakModu.Kayit;
@@ -1935,30 +1893,19 @@ namespace ARaki.Stillhouse
             float mx = sx - 52f;
             const float R = 36f;
 
-            // 1) FAR (mini ikon)
+            // Sade 2 yardımcı: yalnızca FAR ve FOTO (Telsiz kaldırıldı!)
             var farM = new Vector2(mx, 168f);
             var farR = new Rect(farM.x - R, farM.y - R, R * 2f, R * 2f);
-            Daire(farM, R, rb.FarAcik ? new Color(0.95f, 0.72f, 0.30f, 0.90f) : new Color(0.05f, 0.06f, 0.08f, 0.62f));
-            Halka(farM, R, rb.FarAcik ? Kehribar : PirincSoluk, 2f);
+            Daire(farM, R, rb.FarAcik ? new Color(0.95f, 0.72f, 0.30f, 0.90f) : new Color(0.04f, 0.05f, 0.06f, 0.62f));
+            Halka(farM, R, rb.FarAcik ? Kehribar : PirincSoluk, 1.8f);
             FarSimgesiCiz(new Vector2(farM.x, farM.y - 7f), rb.FarAcik ? Celik : Metin, rb.FarAcik, 0.72f);
             Yaz(new Rect(farM.x - R, farM.y + 11f, R * 2f, 20f), "FAR", 13, rb.FarAcik ? Celik : Soluk, TextAnchor.MiddleCenter, _mono);
             if (Tik(farR) || (kb != null && kb.fKey.wasPressedThisFrame)) { tur.FarDegistir(); Titret(); }
 
-            // 2) TELSİZ (mini ikon)
-            var telM = new Vector2(mx, 256f);
-            var telR = new Rect(telM.x - R, telM.y - R, R * 2f, R * 2f);
-            bool telAcik = rb.TelsizAcik;
-            Daire(telM, R, telAcik ? new Color(0.84f, 0.58f, 0.24f, 0.85f) : new Color(0.05f, 0.06f, 0.08f, 0.62f));
-            Halka(telM, R, telAcik ? Kehribar : PirincSoluk, 2f);
-            TelsizSimgesiCiz(new Vector2(telM.x, telM.y - 7f), telAcik ? Celik : Soluk, telAcik, 0.72f);
-            Yaz(new Rect(telM.x - R, telM.y + 11f, R * 2f, 20f), "TELSİZ", 12, telAcik ? Celik : Soluk, TextAnchor.MiddleCenter, _mono);
-            if (Tik(telR) || (kb != null && kb.tKey.wasPressedThisFrame)) { tur.TelsizDegistir(); Titret(); }
-
-            // 3) FOTO (mini ikon)
-            var fotoM = new Vector2(mx, 344f);
+            var fotoM = new Vector2(mx, 258f);
             var fotoR = new Rect(fotoM.x - R, fotoM.y - R, R * 2f, R * 2f);
-            Daire(fotoM, R, new Color(0.06f, 0.08f, 0.10f, Basili(fotoR) ? 0.90f : 0.66f));
-            Halka(fotoM, R, Pirinc, 2f);
+            Daire(fotoM, R, new Color(0.04f, 0.05f, 0.06f, Basili(fotoR) ? 0.90f : 0.62f));
+            Halka(fotoM, R, PirincSoluk, 1.8f);
             FotoSimgesiCiz(new Vector2(fotoM.x, fotoM.y - 7f), Metin, 0.72f);
             Yaz(new Rect(fotoM.x - R, fotoM.y + 11f, R * 2f, 20f), "FOTO", 13, Kehribar, TextAnchor.MiddleCenter, _mono);
             if (Tik(fotoR) || (kb != null && kb.cKey.wasPressedThisFrame)) { tur.FotografCek(); Titret(); }

@@ -50,14 +50,12 @@ Temel ekipmanı şirket verir. Paranla portal, ekstra eşya ve kozmetik (robotun
 
 ## 5. Robotun üstündeki sensörler (slot kaplamaz)
 
-| Sensör | Ne yapar | Kime daha duyarlı |
+| Sensör | Ne yapar | Özellik |
 |---|---|---|
-| **Tılsım** | Robotta asılı madalyon. Bölgeye yaklaşınca titrer. | Ruhsal türler |
-| **Termometre** | Normal ev 18-26°C. Bölgede düşer ya da yükselir. | Isı türleri (ama başkaları da oynatabilir) |
-| **Telsiz** | Robotun gerçek buzzer'ından cızırtı ve sesler. Tehlike yakınsa saklan. | Ses türleri |
-| **Kamera** | Fotoğrafı oyuncu çeker. Yaratık genelde tehlike anında görünür. | Hepsi |
+| **Tılsım** | Robotun sol önüne asılı şirket yapımı pirinç madalyon. Enerji dalgalanmalarında titrer ve hafif parlar. | Başta hata payı yüksektir (yanlış alarm verebilir), evde durdukça kendini kalibre eder. Ama boş bekledikçe varlık hırslanır. |
+| **Kamera** | Fotoğrafı oyuncu çeker. Yaratık genelde tehlike anında ya da flaşta netleşir. | Ekstra kredi kazandırır. |
 
-Sensörler hemen ipucu vermez. Bazen susar, bazen boşuna öter. Bedava ipucu yok.
+Sensörler tek başına kesin yer vermez. Bölgeyi doğrulamak için bitmeyen tür aletlerini koyup geri almak gerekir.
 
 ---
 
@@ -136,10 +134,10 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 *Türk folkloru. Zemheri denen en soğuk kış gecelerinde dışarıda dolaşan kıllı bir yaratık. Yolculara adlarıyla seslenir.*
 
 - **Enerji:** Madde · Ses · **Isı** (soğuk)
-- **İzleri:** Bölgesinde termometre 10°C'nin altına düşer. Yakılan mum söner. Dökülen tuzun üstünde kırağı oluşur. Diyapazon buz tutar, çınlaması boğuklaşıp kesilir.
+- **İzleri:** Yakılan mum söner. Dökülen tuzun üstünde kırağı oluşur. Diyapazon buz tutar, çınlaması boğuklaşıp kesilir.
 - **Huyu:** Sakinken bir köşede bekler. Sinirlenirse robotun önüne geçip yolunu keser. Robot bir süre hiç kıpırdamazsa soğuk nefesi kamerada buğu olarak görünür.
-- **Dikkat:** Yaklaştığında telsizdeki cızırtı tamamen kesilir. Telsiz susarsa Karakoncolos çok yakındadır.
-- **Yakalama:** Termos ile yakalanır. Termos açılınca ağır bedeniyle robotu kendine doğru çeker. Telsizden adınla seslendiğinde robotu kıpırdatma, yoksa kaçar.
+- **Dikkat:** Yaklaştığında evdeki tüm sesler bir anda kesilir. Oda fazla sessizleşirse Karakoncolos çok yakındadır.
+- **Yakalama:** Termos ile yakalanır. Termos açılınca ağır bedeniyle robotu kendine doğru çeker. Karanlıktan adınla seslendiğinde robotu kıpırdatma, yoksa kaçar.
 
 ### 2. Kobold
 *Alman folkloru. Küçük ve yaramaz bir ev ruhu. Parlak şeylere bayılır. Kobalt metalinin adı ondan gelir.*
@@ -156,7 +154,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 - **Enerji:** Madde · Ses · **Elektrik**
 - **İzleri:** Ampul titrer ve sık sık patlar. Dökülen tuzda tırnak izleri kalır. Diyapazon, biri çatalına vuruyormuş gibi metalik tıkırdar.
 - **Huyu:** Makinelere bayılır, bu yüzden robota ilgi duyar ve motor sesine gelir. Robota yaklaşırsa farı söndürebilir, kamerayı parazitlendirebilir.
-- **Dikkat:** Isı türü değildir ama yanındayken termometre anlamsız değerler gösterir. Termometreye bakıp Isı işaretleme.
+- **Dikkat:** Yakınındayken robotun Tılsım'ı sık sık bozulup yanlış alarm verir. Yalnızca Tılsım'a bakıp bölgeye karar verme.
 - **Yakalama:** Leyden Şişesi ile yakalanır. Elektriği şişeyi çok hızlı doldurur, geç kapatılırsa şişe patlar. Robot durursa ilgisini kaybedip uzaklaşır. Yanındayken robotun üstüne atlayıp onu savurabilir.
 
 ### 4. Ifrit
@@ -165,7 +163,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 - **Enerji:** Madde · **Isı** (sıcak) · Işık
 - **İzleri:** Mum harlar ve alevi yükselir. Prizmaya ışık tutulunca turuncu bant belirgin çıkar. Dökülen tuz isle kararır.
 - **Huyu:** Uzun süre sakin kalır, ama sinirlenince en tehlikeli yaratıklardan biri olur. Yanında yanan mum eriyip sönerse bunu hakaret sayar ve öfkeyle ortaya çıkar. Ona yakın mum koyan bu tehlikeyi göze almış olur.
-- **Dikkat:** Isısını saklar, termometre normal gösterir. Onun sıcaklığını yalnızca mum ele verir.
+- **Dikkat:** Öfkelenmediği sürece sessizdir. Onun sıcaklığını yalnızca mumun harlaması ve tuzdaki is ele verir.
 - **Yakalama:** Termos ile yakalanır. Far kapalıyken alevi karanlıkta parlar ve yerini belli eder. Far yakılırsa bunu meydan okuma sayar: termos daha çabuk dolar ama Ifrit daha çabuk saldırır.
 
 ### 5. Barghest
@@ -201,8 +199,8 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 - **Enerji:** **Ses** · Isı (soğuk) · Elektrik
 - **İzleri:** Diyapazon nal sesi ritmiyle, vuruş vuruş çınlar. Mum söner. Uzaktaki ampul titreyerek yanıp söner.
 - **Huyu:** Gözleri yoktur, sesle avlanır ve robotun motor sesine yönelir. Robot durup beklerse nal sesi yaklaşır ve kamerada başsız bir gölge belirir.
-- **Dikkat:** Telsizin cızırtısı da bir sestir. Telsiz açık kaldıkça Dullahan robotu daha kolay bulur, kapatırsan da uyarıları duyamazsın.
-- **Yakalama:** Gramofon ile yakalanır. Telsizin sesiyle kışkırtılınca kırbacını şaklatır ve bu ses plağa kaydedilir. Soğuğu gramofonun iğnesini dondurur, kayıt uzarsa iğne takılır. Kayıt sırasında kamera kararır, olanları yalnızca seslerden anlarsın.
+- **Dikkat:** Motorun ve diyapazonun çıkardığı en ufak ses bile onu üstüne çeker. Hızlı sürüşten kaçın ve kulenin gölgesinde durmayı bil.
+- **Yakalama:** Gramofon ile yakalanır. Kırbacını şaklattığında ses plağa kaydedilir. Soğuğu gramofonun iğnesini dondurur, kayıt uzarsa iğne takılır. Kayıt sırasında kamera kararır, olanları yalnızca seslerden anlarsın.
 
 ### 9. Kikimora
 *Slav folkloru. Geceleri evde ip eğiren, tıkırdayan küçük bir ev ruhu. Uyuyanların göğsüne çöküp kâbus gördürdüğüne inanılır.*
@@ -210,7 +208,7 @@ Her yakalama aleti 2 yaratığa düşer. Isı türlerinin 3'ü sıcak, 3'ü soğ
 - **Enerji:** **Ses** · Işık · Elektrik
 - **İzleri:** Diyapazon düzenli bir tık tık ritmiyle titrer. Prizmaya ışık tutulunca koyu bir gölge bandı çıkar. Ampul kısa kısa yanıp söner.
 - **Huyu:** Sinsidir. Robot dururken sessizce yaklaşır, robot hareket edince olduğu yerde donar. Uzun süre kıpırdamayan robotun yanında tıkırdamaya başlar.
-- **Dikkat:** Başka yaratıkların seslerini taklit eder. Telsizde nal sesi ya da hırlama duyarsan bunun Kikimora olabileceğini unutma.
+- **Dikkat:** Başka yaratıkların seslerini taklit eder. Karanlıktan nal sesi ya da hırlama duyarsan bunun Kikimora olabileceğini unutma.
 - **Yakalama:** Gramofon ile yakalanır. Karanlıkta sabırla beklenirse tıkırtısı ritme döner ve plağa kaydedilir. Kayıt sırasında robotun farını kendi kendine yakar, far yanınca susar, bu yüzden farı hemen yeniden kapatmak gerekir.
 
 ### 10. Wisp

@@ -34,6 +34,7 @@ namespace ARaki.Stillhouse
         const string DosyaAdi = "stillhouse_oda.json";
         const int EnBuyukKuleId = 7;   // Yalnız bastırılan geçerli ID 0 (Kapı) ve ID 1..7 (Kuleler)
 
+        readonly string _dosyaAdi;
         readonly Dictionary<int, IsaretKaydi> _harita = new Dictionary<int, IsaretKaydi>();
         readonly Dictionary<int, int> _adaySayac = new Dictionary<int, int>();
         readonly HashSet<int> _kilitAnimasyonuGosterildi = new HashSet<int>();
@@ -66,10 +67,11 @@ namespace ARaki.Stillhouse
         /// <summary>Bir Kapı/Kule oturumda ilk kez ArUco ile kilitlendiğinde (sinyal ışını animasyonu için) tetiklenir.</summary>
         public event Action<int> IsaretKilitlendi;
 
-        static string Yol => Path.Combine(Application.persistentDataPath, DosyaAdi);
+        string Yol => Path.Combine(Application.persistentDataPath, _dosyaAdi);
 
-        public ArucoKonumlayici()
+        public ArucoKonumlayici(string dosyaAdi = DosyaAdi)
         {
+            _dosyaAdi = string.IsNullOrEmpty(dosyaAdi) ? DosyaAdi : dosyaAdi;
             Yukle();
         }
 
@@ -233,42 +235,57 @@ namespace ARaki.Stillhouse
 
             GorenBilinen = bilinen;
             SonGorulenOzet = ozet;
-            if (bilinen == 0 || sumW <= 0f) return;
 
-            var yeniKonum = new Vector2(sumX / sumW, sumZ / sumW);
-            float yeniTheta = Mathf.Atan2(sumSin, sumCos);
-
-            // Gerçek ArUco konum farkından hız ölç (motor komutundan değil)
+            Vector2 yeniKonum;
+            float yeniTheta;
             float simdi = Time.unscaledTime;
-            if (KonumKilitli && _oncekiZaman > 0f)
-            {
-                float dtPoz = simdi - _oncekiZaman;
-                if (dtPoz > 0.05f && dtPoz < 1.5f)
-                {
-                    var fark = yeniKonum - _oncekiKonum;
-                    var ileri = new Vector2(Mathf.Sin(yeniTheta), Mathf.Cos(yeniTheta));
-                    float anlikHiz = Mathf.Clamp(Vector2.Dot(fark, ileri) / dtPoz, -0.6f, 0.6f);
-                    Hiz = Mathf.Lerp(Hiz, anlikHiz, 0.45f);
-                }
-            }
-            _oncekiKonum = yeniKonum;
-            _oncekiZaman = simdi;
 
-            // hat.py SE(2) kazanç kuralı: dururken çok yumuşak (0.04, 0 titreme), hareketliyken akıcı
-            if (!KonumKilitli)
+            if (bilinen > 0 && sumW > 0f)
             {
-                _hedefKonum = yeniKonum;
-                _hedefYawRad = yeniTheta;
+                yeniKonum = new Vector2(sumX / sumW, sumZ / sumW);
+                yeniTheta = Mathf.Atan2(sumSin, sumCos);
+
+                // Gerçek ArUco konum farkından hız ölç (motor komutundan değil)
+                if (KonumKilitli && _oncekiZaman > 0f)
+                {
+                    float dtPoz = simdi - _oncekiZaman;
+                    if (dtPoz > 0.05f && dtPoz < 1.5f)
+                    {
+                        var fark = yeniKonum - _oncekiKonum;
+                        var ileri = new Vector2(Mathf.Sin(yeniTheta), Mathf.Cos(yeniTheta));
+                        float anlikHiz = Mathf.Clamp(Vector2.Dot(fark, ileri) / dtPoz, -0.6f, 0.6f);
+                        Hiz = Mathf.Lerp(Hiz, anlikHiz, 0.45f);
+                    }
+                }
+                _oncekiKonum = yeniKonum;
+                _oncekiZaman = simdi;
+
+                // hat.py SE(2) kazanç kuralı: dururken çok yumuşak (0.05, 0 titreme), hareketliyken akıcı
+                if (!KonumKilitli)
+                {
+                    _hedefKonum = yeniKonum;
+                    _hedefYawRad = yeniTheta;
+                }
+                else
+                {
+                    float kazanc = duruyor ? 0.05f : (bilinen >= 2 ? 0.72f : 0.55f);
+                    _hedefKonum = Vector2.Lerp(_hedefKonum, yeniKonum, kazanc);
+                    float dAci = WrapRad(yeniTheta - _hedefYawRad);
+                    _hedefYawRad = WrapRad(_hedefYawRad + dAci * kazanc);
+                }
+                KonumKilitli = true;
+                _sonKilitZaman = simdi;
+            }
+            else if (KonumKilitli)
+            {
+                // Arka odada yalnız yeni bir kule (ID 1..7) görünüyorsa mevcut kilitli/VO pozundan haritaya ekle
+                yeniKonum = _konum;
+                yeniTheta = _yawRad;
             }
             else
             {
-                float kazanc = duruyor ? 0.05f : (bilinen >= 2 ? 0.72f : 0.55f);
-                _hedefKonum = Vector2.Lerp(_hedefKonum, yeniKonum, kazanc);
-                float dAci = WrapRad(yeniTheta - _hedefYawRad);
-                _hedefYawRad = WrapRad(_hedefYawRad + dAci * kazanc);
+                return;
             }
-            KonumKilitli = true;
-            _sonKilitZaman = simdi;
 
             // 2) Aynı karede görülen diğer ID 1..7 işaretlerini haritaya otomatik ekle / incelt (sahte desenlere karşı en az 2 temiz gözlem)
             float cT = Mathf.Cos(yeniTheta), sT = Mathf.Sin(yeniTheta);
