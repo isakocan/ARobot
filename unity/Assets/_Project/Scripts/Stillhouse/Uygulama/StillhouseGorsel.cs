@@ -103,59 +103,107 @@ namespace ARaki.Stillhouse
             return t;
         }
 
-        /// <summary>Tuzdaki iz: yaratığa göre kırağı, minik ayak, tırnak, is, iri pençe, belirsiz leke.</summary>
+        /// <summary>Yere dökülen saçılmış beyaz tuz yığını + yaratık geçince üstüne basılan belirgin izler.</summary>
         public static Texture2D TuzIzi(YaratikId? kim)
         {
             int k = kim.HasValue ? (int)kim.Value : 99;
             if (_izler.TryGetValue(k, out var t)) return t;
-            var rng = new System.Random(k * 31 + 7);
             const int n = 128;
             var px = new Color[n * n];
-            void Nokta(float cx, float cy, float r, float a)
+
+            // 1) Önce her zaman zengin, organik biçimde yere saçılmış beyaz-krem tuz taneleri ve yığını
+            var tuzRng = new System.Random(777);
+            void TuzNokta(float cx, float cy, float r, float a)
             {
-                for (int y = 0; y < n; y++)
-                    for (int x = 0; x < n; x++)
+                int x0 = Mathf.Max(0, Mathf.FloorToInt((cx - r) * n));
+                int x1 = Mathf.Min(n - 1, Mathf.CeilToInt((cx + r) * n));
+                int y0 = Mathf.Max(0, Mathf.FloorToInt((cy - r) * n));
+                int y1 = Mathf.Min(n - 1, Mathf.CeilToInt((cy + r) * n));
+                for (int y = y0; y <= y1; y++)
+                    for (int x = x0; x <= x1; x++)
                     {
-                        float d = new Vector2(x / (float)n - cx, y / (float)n - cy).magnitude;
-                        if (d < r) px[y * n + x].a = Mathf.Max(px[y * n + x].a, a * (1f - d / r));
+                        float d = new Vector2((x + 0.5f) / n - cx, (y + 0.5f) / n - cy).magnitude;
+                        if (d < r)
+                        {
+                            float w = a * Mathf.SmoothStep(1f, 0f, d / r);
+                            int idx = y * n + x;
+                            float yeniA = Mathf.Clamp01(px[idx].a + w * (1f - px[idx].a * 0.55f));
+                            px[idx] = new Color(0.95f, 0.94f, 0.90f, yeniA);
+                        }
                     }
             }
-            Color renk = Color.white;
-            switch (kim)
+            // Merkezde hafif düzensiz döküm yığını
+            for (int i = 0; i < 18; i++)
             {
-                case YaratikId.Karakoncolos:   // kırağı: açık mavi buz kristalleri
-                    renk = new Color(0.8f, 0.92f, 1f);
-                    for (int i = 0; i < 70; i++) Nokta((float)rng.NextDouble() * 0.8f + 0.1f, (float)rng.NextDouble() * 0.8f + 0.1f, 0.02f + (float)rng.NextDouble() * 0.05f, 0.9f);
-                    break;
-                case YaratikId.Kobold:         // minik ayak izleri, çift çift
-                    renk = new Color(0.12f, 0.1f, 0.09f);
-                    for (int i = 0; i < 6; i++) { float y = 0.15f + i * 0.13f; float x = 0.45f + (i % 2) * 0.12f; Nokta(x, y, 0.035f, 0.85f); Nokta(x + 0.02f, y + 0.04f, 0.018f, 0.85f); }
-                    break;
-                case YaratikId.Gremlin:        // tırnak izleri: ince çizgiler
-                    renk = new Color(0.15f, 0.13f, 0.12f);
-                    for (int c = 0; c < 4; c++) for (int s = 0; s < 22; s++) Nokta(0.3f + c * 0.12f + s * 0.008f, 0.25f + s * 0.022f, 0.012f, 0.9f);
-                    break;
-                case YaratikId.Ifrit:          // isle kararma
-                    renk = new Color(0.05f, 0.04f, 0.035f);
-                    Nokta(0.5f, 0.5f, 0.42f, 0.85f);
-                    for (int i = 0; i < 12; i++) Nokta(0.5f + ((float)rng.NextDouble() - 0.5f) * 0.6f, 0.5f + ((float)rng.NextDouble() - 0.5f) * 0.6f, 0.12f, 0.6f);
-                    break;
-                case YaratikId.Barghest:       // iri pençe: büyük taban + 4 parmak
-                    renk = new Color(0.1f, 0.08f, 0.07f);
-                    Nokta(0.5f, 0.42f, 0.14f, 0.9f);
-                    for (int i = 0; i < 4; i++) Nokta(0.32f + i * 0.12f, 0.66f + (i == 1 || i == 2 ? 0.05f : 0f), 0.06f, 0.9f);
-                    break;
-                case YaratikId.Changeling:     // silik, yarım kalmış iz
-                    renk = new Color(0.4f, 0.42f, 0.5f);
-                    for (int i = 0; i < 5; i++) Nokta(0.3f + i * 0.1f, 0.3f + i * 0.09f, 0.05f, 0.35f);
-                    break;
-                default:                       // dökülen tuz yığını (iz yok)
-                    renk = new Color(0.95f, 0.95f, 0.92f);
-                    Nokta(0.5f, 0.5f, 0.35f, 0.95f);
-                    for (int i = 0; i < 40; i++) Nokta(0.5f + ((float)rng.NextDouble() - 0.5f) * 0.8f, 0.5f + ((float)rng.NextDouble() - 0.5f) * 0.8f, 0.02f, 0.9f);
-                    break;
+                float ang = (float)tuzRng.NextDouble() * Mathf.PI * 2f;
+                float dist = (float)tuzRng.NextDouble() * 0.22f;
+                TuzNokta(0.5f + Mathf.Cos(ang) * dist, 0.5f + Mathf.Sin(ang) * dist, 0.11f + (float)tuzRng.NextDouble() * 0.08f, 0.78f);
             }
-            for (int i = 0; i < px.Length; i++) px[i] = new Color(renk.r, renk.g, renk.b, px[i].a);
+            // Çevreye saçılan belirgin tuz tanecikleri ve kümeler
+            for (int i = 0; i < 240; i++)
+            {
+                float ang = (float)tuzRng.NextDouble() * Mathf.PI * 2f;
+                float dist = Mathf.Pow((float)tuzRng.NextDouble(), 0.65f) * 0.45f;
+                float r = 0.009f + (float)tuzRng.NextDouble() * 0.022f;
+                TuzNokta(0.5f + Mathf.Cos(ang) * dist, 0.5f + Mathf.Sin(ang) * dist, r, 0.85f);
+            }
+
+            // 2) Yaratık izi varsa beyaz tuz yığınının ÜSTÜNE işlenir (iz net ve doğal görünür!)
+            if (kim.HasValue)
+            {
+                var rng = new System.Random(k * 31 + 7);
+                void IzBoya(float cx, float cy, float r, Color col, float guc)
+                {
+                    int x0 = Mathf.Max(0, Mathf.FloorToInt((cx - r) * n));
+                    int x1 = Mathf.Min(n - 1, Mathf.CeilToInt((cx + r) * n));
+                    int y0 = Mathf.Max(0, Mathf.FloorToInt((cy - r) * n));
+                    int y1 = Mathf.Min(n - 1, Mathf.CeilToInt((cy + r) * n));
+                    for (int y = y0; y <= y1; y++)
+                        for (int x = x0; x <= x1; x++)
+                        {
+                            float d = new Vector2((x + 0.5f) / n - cx, (y + 0.5f) / n - cy).magnitude;
+                            if (d < r)
+                            {
+                                float w = guc * (1f - d / r);
+                                int idx = y * n + x;
+                                var eski = px[idx];
+                                Color kar = Color.Lerp(eski, col, w);
+                                kar.a = Mathf.Max(eski.a, w * 0.92f);
+                                px[idx] = kar;
+                            }
+                        }
+                }
+                switch (kim.Value)
+                {
+                    case YaratikId.Karakoncolos:   // buzlu mavi kırağı kristalleri
+                        var buz = new Color(0.52f, 0.82f, 1f);
+                        for (int i = 0; i < 65; i++) IzBoya(0.2f + (float)rng.NextDouble() * 0.6f, 0.2f + (float)rng.NextDouble() * 0.6f, 0.025f + (float)rng.NextDouble() * 0.045f, buz, 0.88f);
+                        break;
+                    case YaratikId.Kobold:         // minik çift ayak izleri
+                        var koyu = new Color(0.10f, 0.08f, 0.07f);
+                        for (int i = 0; i < 6; i++) { float yy = 0.22f + i * 0.11f; float xx = 0.42f + (i % 2) * 0.14f; IzBoya(xx, yy, 0.036f, koyu, 0.95f); IzBoya(xx + 0.02f, yy + 0.04f, 0.022f, koyu, 0.95f); }
+                        break;
+                    case YaratikId.Gremlin:        // 4 paralel pençe/tırnak çiziği
+                        var ciz = new Color(0.11f, 0.09f, 0.08f);
+                        for (int c = 0; c < 4; c++) for (int s = 0; s < 22; s++) IzBoya(0.30f + c * 0.11f + s * 0.006f, 0.24f + s * 0.022f, 0.015f, ciz, 0.95f);
+                        break;
+                    case YaratikId.Ifrit:          // yanık siyah is halkası
+                        var isR = new Color(0.05f, 0.04f, 0.035f);
+                        IzBoya(0.5f, 0.5f, 0.32f, isR, 0.88f);
+                        for (int i = 0; i < 12; i++) IzBoya(0.5f + ((float)rng.NextDouble() - 0.5f) * 0.45f, 0.5f + ((float)rng.NextDouble() - 0.5f) * 0.45f, 0.09f, isR, 0.72f);
+                        break;
+                    case YaratikId.Barghest:       // iri pençe izi (taban + 4 parmak)
+                        var pence = new Color(0.08f, 0.06f, 0.05f);
+                        IzBoya(0.5f, 0.44f, 0.11f, pence, 0.96f);
+                        for (int i = 0; i < 4; i++) IzBoya(0.34f + i * 0.105f, 0.62f + (i == 1 || i == 2 ? 0.045f : 0f), 0.048f, pence, 0.96f);
+                        break;
+                    default:                       // silik yarım iz
+                        var silik = new Color(0.32f, 0.34f, 0.40f);
+                        for (int i = 0; i < 5; i++) IzBoya(0.32f + i * 0.09f, 0.34f + i * 0.08f, 0.045f, silik, 0.65f);
+                        break;
+                }
+            }
+
             t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
             t.SetPixels(px);
             t.Apply();

@@ -13,7 +13,7 @@ namespace ARaki.Stillhouse
     /// </summary>
     public sealed class RobotOnu : MonoBehaviour
     {
-        const float RobotEnM = 0.19f, KesM = 0.072f, KaputOran = 0.088f;
+        const float RobotEnM = 0.23f, KesM = 0.086f;
 
         Camera _kam;
         Transform _seviye, _robot, _kanca, _aletYeri;
@@ -43,11 +43,15 @@ namespace ARaki.Stillhouse
             ModAyarla(mod);
         }
 
-        /// <summary>360° bakış açısına göre 3B robot gövdesini gerçek robotun ekseninde sabit tutar (aşağı bakınca 3B gövde görünür).</summary>
+        /// <summary>
+        /// 360° bakış açısına göre 3B robot gövdesini gerçek robotun ekseninde tam yatay sabit tutar.
+        /// Kamera robotun tam üst-ortasındadır: aşağı bakınca ön gövde, arkaya dönüp aşağı bakınca arka gövde görünür!
+        /// </summary>
         public void BakisGuncelle(float bakisYaw, float bakisPitch)
         {
             if (_seviye == null || _kam == null) return;
-            _seviye.localRotation = Quaternion.Euler(-_kamEgim - bakisPitch, -bakisYaw, 0f);
+            // Kamera rotasyonu Ry(yaw+bakisYaw)*Rx(egim+bakisPitch) olduğundan tam tersi Rx(-egim-bakisPitch)*Ry(-bakisYaw) olur!
+            _seviye.localRotation = Quaternion.Euler(-_kamEgim - bakisPitch, 0f, 0f) * Quaternion.Euler(0f, -bakisYaw, 0f);
         }
 
         public void ModAyarla(int mod)
@@ -117,50 +121,15 @@ namespace ARaki.Stillhouse
             if (mx.x - mn.x < 1e-4f) return;
             robot.transform.localScale *= RobotEnM / (mx.x - mn.x);
             Sinirlar(_seviye, rendler, out mn, out mx);
-            robot.transform.localPosition += new Vector3(-(mn.x + mx.x) * 0.5f, -kamH - mn.y, -(mn.z + mx.z) * 0.5f);
+            // Robotu doğrudan kameranın tam ALT-ORTASINA oturt (gerçek 360° kamera konumu!)
+            // Böylece öne bakarken yalnız şık ön tampon ucu, 180° arkaya dönüp aşağı bakınca robotun arkası görünür.
+            robot.transform.localPosition += new Vector3(-(mn.x + mx.x) * 0.5f, -kamH - mn.y, -(mn.z + mx.z) * 0.5f + 0.015f);
 
-            float kes = KesM;
-            // Üstteki beyaz kamera kubbesini kesin kes ki yalnız şık koyu yeşil/pirinç ön kaput ve kanca görünsün
-            kes = Mathf.Min(kes, kamH - 0.032f);
-            var koseler = new List<Vector3>();
-            foreach (var r in rendler)
-            {
-                var me = Agi(r);
-                if (me == null) continue;
-                var vs = me.vertices;
-                for (int sm = 0; sm < me.subMeshCount; sm++)
-                {
-                    foreach (int i in me.GetIndices(sm))
-                    {
-                        var p = _seviye.InverseTransformPoint(r.transform.TransformPoint(vs[i]));
-                        if (p.y + kamH <= kes) koseler.Add(p);
-                    }
-                }
-            }
-            float EnUst(float kay)
-            {
-                float u = 0f;
-                foreach (var p in koseler)
-                {
-                    var v = _kam.WorldToViewportPoint(_seviye.TransformPoint(p + new Vector3(0f, 0f, kay)));
-                    if (v.z > 0f) u = Mathf.Max(u, v.y);
-                }
-                return u;
-            }
-            float ileri = 0f;
-            float yon = EnUst(0f) < KaputOran ? 0.005f : -0.005f;
-            for (int adim = 0; adim < 80; adim++)
-            {
-                float u = EnUst(ileri + yon);
-                if (yon > 0f ? u > KaputOran : u < KaputOran) break;
-                ileri += yon;
-            }
-            // Çok alçak, gerçekçi 3B robot ön tamponu ve farları (~%7-8 yükseklik) — kaba yapay küp yok!
-            robot.transform.localPosition += new Vector3(0f, -0.022f, ileri + 0.004f);
+            float kes = Mathf.Min(KesM, kamH - 0.036f);
 
             var tabanMat = PirincMalzeme(V, new Color(0.10f, 0.12f, 0.13f));
             var taban = StillhouseGorsel.Parca(PrimitiveType.Cylinder, tut, "AltOrtu",
-                new Vector3(0f, -kamH + 0.006f, -0.02f), new Vector3(0.24f, 0.006f, 0.24f), tabanMat);
+                new Vector3(0f, -kamH + 0.006f, 0f), new Vector3(0.24f, 0.006f, 0.24f), tabanMat);
             taban.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             foreach (var r in rendler)
@@ -194,7 +163,7 @@ namespace ARaki.Stillhouse
                 r.sharedMaterials = yeni;
             }
             _robot = tut;
-            Debug.Log($"[RobotOnu] kaput: {kes * 100f:0} cm üstü kesik, {ileri * 100f:0} cm öne kaydırıldı");
+            Debug.Log($"[RobotOnu] merkez 360° gövde hazır (kesim {kes * 100f:0} cm)");
         }
 
         void RafKur()
@@ -217,7 +186,7 @@ namespace ARaki.Stillhouse
             _kanca = new GameObject("Kanca").transform;
             _kanca.SetParent(_seviye, false);
             float kamH = CanliOnKamera.KameraYukseklik;
-            _kanca.localPosition = new Vector3(0f, -kamH + 0.018f, 0.275f);
+            _kanca.localPosition = new Vector3(0f, -kamH + 0.036f, 0.195f);
             var pirinc = PirincMalzeme(V);
             var koyu = PirincMalzeme(V, new Color(0.18f, 0.16f, 0.14f));
             StillhouseGorsel.Parca(PrimitiveType.Cylinder, _kanca, "kol", new Vector3(0f, 0f, -0.044f), new Vector3(0.009f, 0.050f, 0.009f), pirinc).localRotation = Quaternion.Euler(90f, 0f, 0f);

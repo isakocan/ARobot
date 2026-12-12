@@ -89,6 +89,7 @@ namespace ARaki.Stillhouse
         public YerAleti YakinAlet { get; private set; }
         public string BaglamTusu { get; private set; } = "";
         public string Gorev { get; private set; } = "";
+        public float GorevDegisimZamani { get; private set; } = -20f;
         public string Bildirim { get; private set; } = "";
         public float BildirimZamani { get; private set; } = -10f;
         public bool UyanikTur { get; private set; }
@@ -191,10 +192,10 @@ namespace ARaki.Stillhouse
             TurSuresi = 0f;
             _ilgi = 0f;
             _bekleme = 6f;
-            Gorev = ayar.KuleKurulum ? "Yeni evin kule bağlantısı: robotu sürüp evdeki Sinyal Kulelerini sırayla kilitle." :
-                    ayar.Egitim ? "Önce sürüşü dene: sol alttaki çubukla (veya WASD) biraz ileri sür." :
-                    ayar.SonIs ? "Ana kuleye git ve kalibre et." :
-                    ayar.YakalamaIsi ? "Yaratığı bul, türünü belirle ve yakala." : "Yaratığın 3 enerjisini bul ve türünü belirle.";
+            GorevAyarla(ayar.KuleKurulum ? "Evdeki pirinç sinyal kulelerini bulup haritaya bağla." :
+                    ayar.Egitim ? "Ev sessiz görünüyor. Sol çubukla yavaşça içeri doğru ilerle." :
+                    ayar.SonIs ? "Ana kuleye ulaşıp sinyali yeniden dengele." :
+                    ayar.YakalamaIsi ? "İçerideki varlığı izle, türünü doğrula ve muhafaza altına al." : "İçeride bir şey var. İzlerini topla, türünü deftere işle.");
             Debug.Log($"[Tur] başladı: {(ayar.KuleKurulum ? "Kule Kurulumu" : Yaratik.Ad)}, bölge {_bolgeKulesi.Ad}, aşama {ayar.Asama}, uyanık {UyanikTur}");
         }
 
@@ -213,6 +214,13 @@ namespace ARaki.Stillhouse
             _olay = "";
             Saklaniyor = false;
             Parazit01 = Buz01 = Kamasma01 = Karanlik01 = Statik01 = 0f;
+        }
+
+        public void GorevAyarla(string s)
+        {
+            if (Gorev == s) return;
+            Gorev = s;
+            GorevDegisimZamani = Time.unscaledTime;
         }
 
         public void Bildir(string s, float sure = 3.5f)
@@ -306,7 +314,6 @@ namespace ARaki.Stillhouse
             if (tur == TurAleti.Tuz) { Ses?.TuzDokuldu(); Slotlar[i].Kalan--; if (Slotlar[i].Kalan <= 0) Slotlar[i] = default; }
             else Slotlar[i] = default;
             Ses?.CemberSecildi();
-            Bildir(TurAdi(tur) + " bırakıldı. Biraz uzaklaş ve izle.");
             if (_egitimAdim == 2 && tur == TurAleti.Mum) EgitimIlerle();
             // Kobold yeni dökülen tuza dayanamaz
             if (tur == TurAleti.Tuz && Yaratik.Id == YaratikId.Kobold && Vector2.Distance(hedef, _bolge) < 1.6f) _ilgi += 0.3f;
@@ -481,7 +488,7 @@ namespace ARaki.Stillhouse
                 var d = kapi.Onu - p;
                 KapiYonu = Mathf.DeltaAngle(Kaynak.Yaw, Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg);
             }
-            Ses?.CevreSiddetiGuncelle(Tilsim01, Parazit01, Hiz01);
+            Ses?.CevreSiddetiGuncelle(Tilsim01, Parazit01, Hiz01, Robot.TelsizAcik && !Robot.Bozuldu, TelsizSeviye);
         }
 
         void RobotBozuldu()
@@ -537,9 +544,9 @@ namespace ARaki.Stillhouse
             }
             if (Ayar != null && Ayar.KuleKurulum && toplamKule > 0)
             {
-                Gorev = kalibreKule >= toplamKule
-                    ? "Tüm sinyal kuleleri bağlandı! Kapı'ya dönüp ev haritasını kaydet."
-                    : $"Kule bağlantısı ({kalibreKule}/{toplamKule}): Evdeki diğer Sinyal Kulesini bul.";
+                GorevAyarla(kalibreKule >= toplamKule
+                    ? "Tüm sinyal kuleleri bağlandı. Kapı'ya dönüp ev haritasını kaydet."
+                    : $"Kule bağlantısı ({kalibreKule}/{toplamKule}) · Evdeki diğer kuleyi bul.");
             }
 
             YakinKule = enKisa < 0.78f ? enYakin : null;
@@ -658,16 +665,17 @@ namespace ARaki.Stillhouse
                 }
                 y.SonrakiDeneme -= dt;
                 if (y.SonrakiDeneme > 0f) continue;
-                y.SonrakiDeneme = 4.5f + (float)_rng.NextDouble() * 3f;
+                // Gerilim ve durgunluk: tepki hemen gelmez, sessiz bir bekleyişin ardından aniden gelir
+                y.SonrakiDeneme = 8.5f + (float)_rng.NextDouble() * 6.5f;
                 if (d > 3.5f) continue;
+                if (d < 0.95f) continue;
                 if (y.Tur == TurAleti.Mum && y.Sondu) continue;
                 var sonuc = Cekirdek.TurAletiDene(y.Tur, a2, p);
                 if (sonuc.Tip == TepkiTipi.RobotCokYakin)
                 {
-                    if (!y.YakinUyarildi) { y.YakinUyarildi = true; Bildir("Aletin dibinde beklersen yaklaşmaz. Biraz uzaklaş."); }
                     continue;
                 }
-                // Eğitimde ilk denemede tepki mutlaka gelir
+                // Eğitimde uzaklaşıp bekleyince ilk tepki mutlaka gelir
                 if (Ayar.Egitim && _egitimAdim == 3 && sonuc.Tip == TepkiTipi.TepkiYok && Yaratik.EnerjiVarMi(sonuc.Enerji) && Vector2.Distance(a2, _bolge) < 1.6f)
                     sonuc.Tip = TepkiTipi.GercekTepki;
                 if (sonuc.Tip == TepkiTipi.TepkiYok) { y.Denemeler.Add("tepki yok"); continue; }
@@ -760,7 +768,7 @@ namespace ARaki.Stillhouse
                     if (id == YaratikId.Barghest) Ses?.YaratikSesiCal(YaratikId.Barghest, 0.45f);
                     break;
             }
-            Bildir(yazi);
+            // Metinle ipucu verilmez: oyuncu mumu, tuz izini, çınlamayı ya da ampulü kendisi görüp duyar (gerilim ve belirsizlik!)
             Buzzer("EF_ZIL");
         }
 
@@ -1124,15 +1132,15 @@ namespace ARaki.Stillhouse
         {
             _egitimAdim++;
             _egitimSaat = TurSuresi;
-            Gorev = _egitimAdim switch
+            GorevAyarla(_egitimAdim switch
             {
-                1 => "Sinyal Kulesi'ne doğru git. Sol üstteki Tılsım parlarsa bölgedesin.",
-                2 => "Bölgedesin. Sağ alttan MUM'u seçip KULLAN'a basarak yere bırak.",
-                3 => "Mumdan biraz uzaklaş ve izle. Dibinde beklersen yaratık yaklaşmaz.",
-                4 => "Mum söndü: soğuk bir Isı. DEFTER'i aç ve Isı'yı işaretle.",
-                5 => "Telsiz cızırdarsa tehlike yakındır. Kulenin yanına gidip SAKLAN.",
-                _ => "Kalan enerjileri bul. Defterden teşhisi seç, Kapı'ya dönüp işi bitir.",
-            };
+                1 => "Tılsım hareketlenene kadar odaların derinliğine doğru ilerle.",
+                2 => "Hava ağırlaştı. Yanındaki mumu zemine bırakabilirsin.",
+                3 => "Biraz geri çekil ve sessizce izle. Yakında durursan kendini göstermez.",
+                4 => "Gördüğünü unutmadan Defter'e not düşebilirsin.",
+                5 => "Telsizde ses yükselirse en yakın sinyal kulesinin gölgesine sığın.",
+                _ => "Emin olduğunda teşhisini Defter'de işaretle ve Kapı'ya dön.",
+            });
             if (_egitimAdim >= 6) _egitimAdim = -1;
             Ses?.EpostaGeldi();
         }
@@ -1186,7 +1194,15 @@ namespace ARaki.Stillhouse
             };
             for (int i = 0; i < 5; i++) r.Isaretler[i] = (int)Cekirdek.Defter.IsaretGetir((Enerji)i);
             foreach (var y in Yerdekiler)
-                foreach (var d in y.Denemeler) r.Denemeler.Add(TurAdi(y.Tur) + ": " + d);
+            {
+                int yokSay = 0;
+                foreach (var d in y.Denemeler)
+                {
+                    if (d == "tepki yok") yokSay++;
+                    else r.Denemeler.Add(TurAdi(y.Tur) + ": " + d);
+                }
+                if (yokSay > 0) r.Denemeler.Add($"{TurAdi(y.Tur)}: {yokSay} ölçümde iz yok");
+            }
             foreach (var t in Cekirdek.Tepkiler.TurKaydi)
                 if (t.Tip == TepkiTipi.SahteTepki) r.Olaylar.Add("Yanıltma: " + TurAdi(t.Alet) + " boşuna tepki verdi");
             r.Olaylar.AddRange(_olaylar);

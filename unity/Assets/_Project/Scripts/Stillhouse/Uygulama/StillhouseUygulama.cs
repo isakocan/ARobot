@@ -117,6 +117,7 @@ namespace ARaki.Stillhouse
         IEnumerator Start()
         {
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            Application.runInBackground = true;
             Application.targetFrameRate = 30;
             CizimOlceginiAyarla();
             _kameraMaske = kamera.cullingMask;
@@ -744,18 +745,29 @@ namespace ARaki.Stillhouse
             HazirligaGec();
             yield return Cek("10_hazirlik", 8);
 
-            // 11) Tur: Oynanabilir 3B Simülasyon Ev + robot oranlı küçük Mum + yeni şık üst HUD
+            // 11) Tur: 3B Simülasyon Ev + yeni kompakt sol üst HUD + canlı Telsiz frekans barı + saçılmış Tuz + küçük Mum
             TuruBaslat();
             for (int f = 0; f < 14; f++) { _simKaynak?.Sur(0.85f, 0.25f, 0.65f); yield return null; }
             _simKaynak?.Sur(0f, 0f, 0f);
-            if (tur.Slotlar[0].Dolu) { _seciliSlot = 0; tur.SlotKullan(0); } // yere orantılı küçük 3B Mum bırak
+            if (tur.Slotlar[0].Dolu) { _seciliSlot = 0; tur.SlotKullan(0); } // Mum
+            if (tur.Slotlar[1].Dolu) { _seciliSlot = 1; tur.SlotKullan(1); } // Tuz (geniş saçılmış)
             yield return Cek("11_tur_yeni_hud", 16);
 
-            // 12) Yeni Defter (fotoğrafsız & ikonsuz dedektif kataloğu, 1 kanıt işaretli)
+            // 12) Teşhis Defteri
             tur.DefterIsaret(Enerji.Isi);
             _katman = Katman.Defter;
             yield return Cek("12_yeni_defter", 8);
             _katman = Katman.Yok;
+
+            // 13) Kapı Portalı (ekipman değiştirme ekranı)
+            _katman = Katman.Kapi;
+            yield return Cek("13_kapi_portal", 8);
+            _katman = Katman.Yok;
+
+            // 14) Daktilo Fişi Rapor Ekranı
+            TuruBitir();
+            _raporBaslangic -= 999f;
+            yield return Cek("14_rapor_fisi", 10);
 
             Debug.Log("[Stillhouse] yeni tasarım görüntüleri hazır: " + klasor);
             Application.Quit();

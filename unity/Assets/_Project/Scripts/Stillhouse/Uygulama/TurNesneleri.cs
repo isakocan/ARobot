@@ -10,7 +10,7 @@ namespace ARaki.Stillhouse
         public TurAleti Tur;
         public GameObject Kok;
         public Vector3 Konum;
-        public float SonrakiDeneme = 3f;
+        public float SonrakiDeneme = 10f;
         public float Omur = 80f;
         public bool Sondu, Bitti, Calinti, YakinUyarildi;
         public Slot CalintiSlot;
@@ -31,7 +31,7 @@ namespace ARaki.Stillhouse
         public static YerAleti Yap(TurOyunu t, TurAleti tur, Vector3 p, float yaw)
         {
             var V = StillhouseGorsel.V;
-            var y = new YerAleti { Tur = tur, Konum = p, _boy = Boy(tur) };
+            var y = new YerAleti { Tur = tur, Konum = p, _boy = Boy(tur), SonrakiDeneme = 9f + (float)t.Rng.NextDouble() * 6f };
             y.Kok = StillhouseGorsel.ModelKoku(TurOyunu.TurAdi(tur), V.turAletiModelleri[(int)tur], y._boy, 0f, null, 1f, null, t.EfektKok);
             y.Kok.transform.SetPositionAndRotation(p, Quaternion.Euler(0f, yaw, 0f));
             y._model = y.Kok.transform.GetChild(0);
@@ -43,8 +43,10 @@ namespace ARaki.Stillhouse
                     y._alev = StillhouseGorsel.Parilti(k, "alev", new Vector3(0f, y._boy * 1.04f, 0f), 0.018f, y._alevMat);
                     break;
                 case TurAleti.Tuz:
-                    y._izMat = StillhouseGorsel.Efekt(Color.white, false, StillhouseGorsel.TuzIzi(null));
-                    y._iz = StillhouseGorsel.YerDortgeni(k, "tuz", 0.16f, y._izMat);
+                    // Tuz şişesi yere bırakılmaz, içindeki tuz yere genişçe saçılır!
+                    y._model.gameObject.SetActive(false);
+                    y._izMat = StillhouseGorsel.Efekt(Color.white, false, StillhouseGorsel.TuzIzi(null), 0.55f);
+                    y._iz = StillhouseGorsel.YerDortgeni(k, "tuz", 0.48f, y._izMat, 0.006f);
                     break;
                 case TurAleti.Prizma:
                     y._bantMat = StillhouseGorsel.Efekt(new Color(1, 1, 1, 0), true, StillhouseGorsel.Kivilcim);
@@ -83,8 +85,8 @@ namespace ARaki.Stillhouse
         {
             if (_izMat == null) return;
             _izMat.SetTexture("_BaseMap", StillhouseGorsel.TuzIzi(kim));
-            _izMat.SetColor("_BaseColor", new Color(1, 1, 1, Mathf.Lerp(0.6f, 1f, guc)));
-            if (_iz != null) _iz.transform.localScale = Vector3.one * (kim.HasValue ? 0.3f : 0.22f);
+            _izMat.SetColor("_BaseColor", new Color(1, 1, 1, Mathf.Lerp(0.82f, 1f, guc)));
+            if (_iz != null) _iz.transform.localScale = Vector3.one * (kim.HasValue ? 0.56f : 0.50f);
         }
 
         public void Tasi(Vector3 fark)
@@ -109,7 +111,7 @@ namespace ARaki.Stillhouse
                 _harla = Mathf.MoveTowards(_harla, 0f, dt * 0.15f);
                 _titre = Mathf.MoveTowards(_titre, 0f, dt);
                 float erime = Mathf.Clamp01(Omur / 80f);
-                float s = Sondu ? 0f : (0.018f + 0.014f * _harla) * (1f + 0.15f * Mathf.PerlinNoise(z * 8f, 0f)) * (_titre > 0f ? (Mathf.PerlinNoise(z * 25f, 1f) > 0.5f ? 0.3f : 1f) : 1f);
+                float s = Sondu ? 0f : (0.018f + 0.032f * _harla) * (1f + 0.15f * Mathf.PerlinNoise(z * 8f, 0f)) * (_titre > 0f ? (Mathf.PerlinNoise(z * 25f, 1f) > 0.5f ? 0.3f : 1f) : 1f);
                 _alev.localScale = new Vector3(s * 0.75f, s * 1.35f, s);
                 _alev.localPosition = new Vector3(0f, _boy * 1.04f, 0f);
                 // ModelGorunum'un _model.localScale'ını ASLA ezme — erimeyi kök üzerinden uygula!
@@ -179,8 +181,11 @@ namespace ARaki.Stillhouse
 
         TurOyunu _t;
         YaratikId _id;
-        GameObject _kok, _olayKok, _karalti;
+        GameObject _kok, _olayKok, _sis;
         Renderer[] _gercekRendler;
+        Material[][] _orijinalMatlar;
+        Material _siluetMat;
+        bool _siluetHazir, _siluetAktif;
         ModelGorunum _mg;
         DerinlikliARObjesi _ob;
         Vector2 _p, _hedef;
@@ -209,37 +214,56 @@ namespace ARaki.Stillhouse
             var a = new YaratikAktor { _t = t, _id = id, Kopya = kopya, _uyanmaHiz = t.UyanikTur ? 1.3f : 1f };
             a._kok = StillhouseGorsel.ModelKoku(id.ToString() + (kopya ? "_kopya" : ""), V.yaratikModelleri[(int)id], tb.boy, tb.havada, kopya ? null : V.yaratikSesleri[(int)id], tb.saydam, tb.yuru, t.EfektKok);
             a._mg = a._kok.GetComponent<ModelGorunum>();
-            a._gercekRendler = a._kok.GetComponentsInChildren<Renderer>(true);
-            // Tespit sırasında yaratığın tipi hemen anlaşılmasın: tüm türler başta gizemli dumanlı karaltı olarak görünür!
-            a._karalti = KaraltiKur(a._kok.transform);
-            a.KaraltiUygula(true);
+            // İlk tespitlerde yaratık net görünmez: yalnızca karanlık, belirsiz, dumanlı bir silüet
+            var sisMat = StillhouseGorsel.Efekt(new Color(0.02f, 0.025f, 0.035f, 0.28f), false, StillhouseGorsel.Yuvarlak, 0.35f);
+            a._sis = StillhouseGorsel.Parilti(a._kok.transform, "SiluetSis", new Vector3(0f, tb.boy * 0.55f, 0f), tb.boy * 1.45f, sisMat).gameObject;
             a._kok.transform.position = new Vector3(0f, -50f, 0f);
             return a;
         }
 
-        static GameObject KaraltiKur(Transform ebeveyn)
+        void SiluetHazirla()
         {
-            var g = new GameObject("Karalti");
-            g.transform.SetParent(ebeveyn, false);
-            var golgeMat = StillhouseGorsel.Hayalet(new Color(0.03f, 0.04f, 0.05f), new Color(0.28f, 0.34f, 0.42f), 0.35f, 0.86f);
-            StillhouseGorsel.Parca(PrimitiveType.Capsule, g.transform, "govde", new Vector3(0f, 0.16f, 0f), new Vector3(0.11f, 0.14f, 0.11f), golgeMat);
-            StillhouseGorsel.Parca(PrimitiveType.Sphere, g.transform, "bas", new Vector3(0f, 0.31f, 0f), new Vector3(0.085f, 0.095f, 0.085f), golgeMat);
-            var sis = StillhouseGorsel.Efekt(new Color(0.05f, 0.07f, 0.09f, 0.55f), false, StillhouseGorsel.Yuvarlak, 0.6f);
-            StillhouseGorsel.Parilti(g.transform, "duman", new Vector3(0f, 0.18f, 0f), 0.36f, sis);
-            var goz = StillhouseGorsel.Efekt(new Color(0.75f, 0.85f, 0.95f, 0.65f), true, StillhouseGorsel.Yuvarlak, 0.25f);
-            StillhouseGorsel.Parilti(g.transform, "gozL", new Vector3(-0.018f, 0.315f, 0.036f), 0.022f, goz);
-            StillhouseGorsel.Parilti(g.transform, "gozR", new Vector3(0.018f, 0.315f, 0.036f), 0.022f, goz);
-            return g;
+            if (_siluetHazir || _kok == null) return;
+            var list = new List<Renderer>();
+            foreach (var r in _kok.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null) continue;
+                if (_sis != null && r.transform.IsChildOf(_sis.transform)) continue;
+                if (r.gameObject.name == "TemasGolgesi") continue;
+                list.Add(r);
+            }
+            if (list.Count == 0) return;
+            // ModelGorunum.Start() henüz malzemeleri çevirmediyse bir kare bekle
+            if (list[0].sharedMaterial == null || list[0].sharedMaterial.shader != StillhouseGorsel.V?.hayalet) return;
+            _gercekRendler = list.ToArray();
+            _orijinalMatlar = new Material[_gercekRendler.Length][];
+            for (int i = 0; i < _gercekRendler.Length; i++) _orijinalMatlar[i] = _gercekRendler[i].sharedMaterials;
+            _siluetMat = StillhouseGorsel.Hayalet(new Color(0.01f, 0.012f, 0.018f), new Color(0.11f, 0.14f, 0.18f), 0.18f, 0.28f);
+            _siluetMat.SetFloat("_RimStrength", 0.22f);
+            _siluetMat.SetFloat("_RimPower", 3.6f);
+            _siluetHazir = true;
+            _siluetAktif = false;
         }
 
         void KaraltiUygula(bool gizliTip)
         {
-            if (_karalti != null) _karalti.SetActive(gizliTip);
-            if (_gercekRendler != null)
+            SiluetHazirla();
+            if (_sis != null) _sis.SetActive(gizliTip);
+            if (!_siluetHazir || _siluetAktif == gizliTip) return;
+            _siluetAktif = gizliTip;
+            for (int i = 0; i < _gercekRendler.Length; i++)
             {
-                for (int i = 0; i < _gercekRendler.Length; i++)
-                    if (_gercekRendler[i] != null && (_karalti == null || !_gercekRendler[i].transform.IsChildOf(_karalti.transform)))
-                        _gercekRendler[i].enabled = !gizliTip;
+                if (_gercekRendler[i] == null) continue;
+                if (gizliTip)
+                {
+                    var arr = new Material[_orijinalMatlar[i].Length];
+                    for (int j = 0; j < arr.Length; j++) arr[j] = _siluetMat;
+                    _gercekRendler[i].sharedMaterials = arr;
+                }
+                else
+                {
+                    _gercekRendler[i].sharedMaterials = _orijinalMatlar[i];
+                }
             }
         }
 
@@ -409,10 +433,10 @@ namespace ARaki.Stillhouse
                 || _t.FotoFlas > 0.15f
                 || (_t.Cekirdek.Defter.SeciliTeshis.HasValue && _t.Cekirdek.Defter.SeciliTeshis.Value == _id && Mesafe < 1.35f);
             KaraltiUygula(!gercekAcik);
-            if (_karalti != null && _karalti.activeSelf)
+            if (_sis != null && _sis.activeSelf)
             {
-                float tit = 1f + 0.06f * Mathf.Sin(Time.time * 7.5f);
-                _karalti.transform.localScale = new Vector3(tit, 1f + 0.04f * Mathf.Cos(Time.time * 5.2f), tit);
+                float tit = 1f + 0.08f * Mathf.Sin(Time.time * 4.5f);
+                _sis.transform.localScale = Vector3.one * (tb.boy * 1.45f * tit);
             }
             Yerlestir(hiz);
         }

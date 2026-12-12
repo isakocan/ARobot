@@ -20,6 +20,7 @@ namespace ARaki.Stillhouse
         [SerializeField] AudioSource parazitKaynak;
         [SerializeField] AudioSource motorKaynak;
         [SerializeField] AudioSource ofisMuzikKaynak;
+        AudioSource telsizArkaKaynak;
 
         [Header("Ofis Muzigi ve Ortam")]
         [SerializeField] AudioClip muzikOfisNormalDongu;
@@ -91,6 +92,7 @@ namespace ARaki.Stillhouse
         float hedefTilsim;
         float hedefParazit;
         float hedefMotorHiz;
+        float hedefTelsiz;
 
         void Awake()
         {
@@ -100,6 +102,38 @@ namespace ARaki.Stillhouse
             if (parazitKaynak == null) parazitKaynak = KaynakEkle("Parazit", true);
             if (motorKaynak == null) motorKaynak = KaynakEkle("Motor", true);
             if (ofisMuzikKaynak == null) ofisMuzikKaynak = KaynakEkle("OfisMuzik", true);
+            if (telsizArkaKaynak == null) telsizArkaKaynak = KaynakEkle("TelsizArka", true);
+        }
+
+        static AudioClip TelsizArkaKlipUret()
+        {
+            const int sr = 22050;
+            const int n = sr * 4;
+            var data = new float[n];
+            var rng = new System.Random(1978);
+            float lp1 = 0f, lp2 = 0f, hp = 0f, prev = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)sr;
+                float raw = ((float)rng.NextDouble() * 2f - 1f) * 0.25f;
+                // Çok hafif sıcak analog taşıyıcı uğultusu + yumuşak bant sınırlı radyo nefesi
+                raw += 0.045f * Mathf.Sin(2f * Mathf.PI * 112f * t);
+                raw *= 0.88f + 0.12f * Mathf.Sin(2f * Mathf.PI * 0.75f * t);
+                lp1 += 0.14f * (raw - lp1);
+                lp2 += 0.14f * (lp1 - lp2);
+                hp = 0.95f * (hp + lp2 - prev);
+                prev = lp2;
+                data[i] = Mathf.Clamp(hp * 0.85f, -0.4f, 0.4f);
+            }
+            // Kusursuz döngü için ilk/son 800 örnekte yumuşak geçiş
+            for (int i = 0; i < 800; i++)
+            {
+                float w = i / 800f;
+                data[i] = Mathf.Lerp(data[n - 800 + i], data[i], w);
+            }
+            var c = AudioClip.Create("TelsizArkaHiss", n, 1, sr, false);
+            c.SetData(data, 0);
+            return c;
         }
 
         void OnEnable()
@@ -111,6 +145,8 @@ namespace ARaki.Stillhouse
             DonguBaslat(tilsimKaynak, tilsimUgultu, 0f);
             DonguBaslat(parazitKaynak, elektrikParazitDongu, 0f);
             DonguBaslat(motorKaynak, motorRobotDongu, 0f);
+            if (telsizArkaKaynak != null && telsizArkaKaynak.clip == null)
+                DonguBaslat(telsizArkaKaynak, TelsizArkaKlipUret(), 0f);
         }
 
         void OnDisable()
@@ -126,6 +162,8 @@ namespace ARaki.Stillhouse
                 tilsimKaynak.volume = Mathf.Lerp(tilsimKaynak.volume, hedefTilsim * maksTilsimSes, k);
             if (parazitKaynak != null)
                 parazitKaynak.volume = Mathf.Lerp(parazitKaynak.volume, hedefParazit * maksParazitSes, k);
+            if (telsizArkaKaynak != null)
+                telsizArkaKaynak.volume = Mathf.Lerp(telsizArkaKaynak.volume, hedefTelsiz, k);
             if (motorKaynak != null)
             {
                 float hedefSes = hedefMotorHiz > 0.02f ? Mathf.Lerp(0.25f, 1.0f, hedefMotorHiz) * maksMotorSes : 0f;
@@ -154,14 +192,15 @@ namespace ARaki.Stillhouse
         {
             if (ortamKaynak == null) return;
             ortamKaynak.volume = acik ? ortamSes : 0f;
-            if (!acik) { hedefTilsim = hedefParazit = hedefMotorHiz = 0f; }
+            if (!acik) { hedefTilsim = hedefParazit = hedefMotorHiz = hedefTelsiz = 0f; }
         }
 
-        public void CevreSiddetiGuncelle(float tilsimYakinlik01, float elektrikParazit01, float motorHiz01 = 0f)
+        public void CevreSiddetiGuncelle(float tilsimYakinlik01, float elektrikParazit01, float motorHiz01 = 0f, bool telsizAcik = false, float telsizSeviye01 = 0f)
         {
             hedefTilsim = Mathf.Clamp01(tilsimYakinlik01);
             hedefParazit = Mathf.Clamp01(elektrikParazit01);
             hedefMotorHiz = Mathf.Clamp01(motorHiz01);
+            hedefTelsiz = telsizAcik ? Mathf.Lerp(0.065f, 0.22f, Mathf.Clamp01(telsizSeviye01)) : 0f;
         }
 
         void AletCemberiDegisti(bool acik)
@@ -201,7 +240,7 @@ namespace ARaki.Stillhouse
         public void DonanimUyariCal() => TekCal(donanimUyariBip, 0.7f);
         public void FrenUyarisiCal() => TekCal(frenUyari, 0.8f);
         public void BataryaDusukCal() => TekCal(bataryaDusuk, 0.8f);
-        public void TelsizCizirtiCal() => TekCal(telsizCizirtiKisa, 0.8f);
+        public void TelsizCizirtiCal() => TekCal(telsizCizirtiKisa, 0.52f);
         public void SogukUyariCal() => TekCal(termometreSogukUyari, 0.75f);
         public void DiyapazonCal() => TekCal(diyapazonTini, 0.85f);
         public void TuzDokuldu() => TekCal(tuzDokme, 0.8f);
