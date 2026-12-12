@@ -297,8 +297,8 @@ namespace ARaki.Stillhouse
                     if (prefab != null)
                     {
                         _aletModeli = Instantiate(prefab, _aletYeri, false);
-                        // Kaputun ön dudağına tam oturan, orta görüşü kapatmayan kompakt 3B eşya
-                        Olcekle(_aletModeli.transform, _aletYeri, s.Yakalama ? 0.040f : 0.034f, true);
+                        // Kancanın içinde net görünen, ekranı kapatmayan zarif ve kompakt 3B eşya
+                        Olcekle(_aletModeli.transform, _aletYeri, s.Yakalama ? 0.032f : 0.027f, true);
                         Malzemele(_aletModeli, 0.36f, true);
                     }
                 }
@@ -519,8 +519,8 @@ namespace ARaki.Stillhouse
             if (govdeR != null)
             {
                 Sinirlar(tut, new[] { govdeR }, out var gMn, out var gMx);
-                // Arka batarya çıkıntısının altındaki gerçek ön kaput dudağına tam oturur (havada durmaz!)
-                _kancaUcKonum = new Vector3(0f, gMx.y - 0.022f, gMx.z + 0.008f);
+                // Kaputun ön dudağına iyice yapışık, ekranı kapatmayan konum
+                _kancaUcKonum = new Vector3(0f, gMx.y - 0.024f, gMx.z + 0.005f);
             }
             else
             {
@@ -554,21 +554,21 @@ namespace ARaki.Stillhouse
             var pirinc = PirincMalzeme(V, new Color(0.78f, 0.60f, 0.29f));
             var demir  = PirincMalzeme(V, new Color(0.14f, 0.15f, 0.16f));
 
-            // Kaput dudağından öne çıkan kısa koyu demir bilek + pirinç yaka
-            var bilek = StillhouseGorsel.Parca(PrimitiveType.Cylinder, _kanca, "bilek", new Vector3(0f, -0.002f, -0.018f), new Vector3(0.014f, 0.018f, 0.014f), demir);
-            bilek.localRotation = Quaternion.Euler(78f, 0f, 0f);
-            var yaka = StillhouseGorsel.Parca(PrimitiveType.Cylinder, _kanca, "yaka", new Vector3(0f, 0.001f, -0.004f), new Vector3(0.020f, 0.005f, 0.020f), pirinc);
-            yaka.localRotation = Quaternion.Euler(78f, 0f, 0f);
+            // Kaput dudağından öne çıkan çok ince koyu demir bilek + narin pirinç yaka
+            var bilek = StillhouseGorsel.Parca(PrimitiveType.Cylinder, _kanca, "bilek", new Vector3(0f, -0.002f, -0.012f), new Vector3(0.008f, 0.014f, 0.008f), demir);
+            bilek.localRotation = Quaternion.Euler(80f, 0f, 0f);
+            var yaka = StillhouseGorsel.Parca(PrimitiveType.Cylinder, _kanca, "yaka", new Vector3(0f, 0f, -0.001f), new Vector3(0.011f, 0.003f, 0.011f), pirinc);
+            yaka.localRotation = Quaternion.Euler(80f, 0f, 0f);
 
-            // Eşyanın tabanını 3 yönden fiziksel olarak saran K4 3 pençeli pirinç tırnaklar
+            // Eşyanın yalnız en alt kenarını zarifçe kavrayan 3 ince pirinç tırnak (eşyanın tamamı net görünür!)
             for (int k = 0; k < 3; k++)
             {
                 float a = (k * 120f - 90f) * Mathf.Deg2Rad;
-                float r = 0.014f;
+                float r = 0.0095f;
                 var tirnak = StillhouseGorsel.Parca(PrimitiveType.Cube, _kanca, "pence_" + k,
-                    new Vector3(Mathf.Cos(a) * r, 0.006f, 0.005f + Mathf.Sin(a) * r),
-                    new Vector3(0.0045f, 0.018f, 0.0055f), pirinc);
-                tirnak.localRotation = Quaternion.Euler(Mathf.Sin(a) * 18f, 0f, -Mathf.Cos(a) * 18f);
+                    new Vector3(Mathf.Cos(a) * r, 0.004f, 0.006f + Mathf.Sin(a) * r),
+                    new Vector3(0.0028f, 0.011f, 0.0032f), pirinc);
+                tirnak.localRotation = Quaternion.Euler(Mathf.Sin(a) * 20f, 0f, -Mathf.Cos(a) * 20f);
             }
             foreach (var r in _kanca.GetComponentsInChildren<Renderer>(true))
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -576,8 +576,8 @@ namespace ARaki.Stillhouse
 
             _aletYeri = new GameObject("AletYeri").transform;
             _aletYeri.SetParent(_kanca, false);
-            // Eşyanın tabanı doğrudan 3 pirinç tırnağın tam ortasına oturur!
-            _aletYeri.localPosition = new Vector3(0f, 0.002f, 0.005f);
+            // Eşya 3 narin pirinç tırnağın tam ortasına oturur, tamamı rahatça görünür!
+            _aletYeri.localPosition = new Vector3(0f, 0.0025f, 0.0075f);
             _aletYeri.gameObject.SetActive(false);
         }
 
