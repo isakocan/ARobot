@@ -451,24 +451,76 @@ namespace ARaki.Stillhouse
         void KaputKur()
         {
             var V = StillhouseGorsel.V;
-            if (V == null || V.hayalet == null) return;
+            if (V == null || V.robotModel == null) return;
             float kamH = _kam.transform.position.y > 0.05f ? _kam.transform.position.y : CanliOnKamera.KameraYukseklik;
             var tut = new GameObject("Kaput").transform;
             tut.SetParent(_seviye, false);
+            var robot = Instantiate(V.robotModel, tut, false);
 
-            float kes = Mathf.Min(KesM, kamH - 0.036f);
-            var robot = SecenekBRobotKur(tut, V.hayalet, sahaModu: true, kesYukseklik: kes + 0.016f);
-            // Düz bakarken kaput ekranın en altında çok alçak (~%7-8) durur, 360° aşağı/arkaya dönünce tüm gövde görünür!
-            robot.transform.localPosition = new Vector3(0f, -kamH - 0.016f, 0.052f);
+            // 1. şahısta 360° kamera çubuğu kameranın kendi yerinde olduğu için gizlenir (Ofis/Markette görünür!)
+            foreach (var tr in robot.GetComponentsInChildren<Transform>(true))
+                if (tr.name.StartsWith("kamera_360")) tr.gameObject.SetActive(false);
 
+            var rendler = robot.GetComponentsInChildren<Renderer>(false);
+            Sinirlar(_seviye, rendler, out var mn, out var mx);
+            if (mx.x - mn.x < 1e-4f) return;
+            robot.transform.localScale *= RobotEnM / (mx.x - mn.x);
+            Sinirlar(_seviye, rendler, out mn, out mx);
+            // V1 gövde (V4 koyu antrasit) + tam ortada K4 3 pençeli kanca: kaput en altta alçak, kanca ortada net!
+            robot.transform.localPosition += new Vector3(-(mn.x + mx.x) * 0.5f, -kamH - mn.y - 0.012f, -(mn.z + mx.z) * 0.5f + 0.062f);
+
+            float kes = Mathf.Min(KesM, kamH - 0.024f);
             var tabanMat = PirincMalzeme(V, new Color(0.09f, 0.10f, 0.11f));
             var taban = StillhouseGorsel.Parca(PrimitiveType.Cylinder, tut, "AltOrtu",
                 new Vector3(0f, -kamH + 0.004f, 0f), new Vector3(0.24f, 0.005f, 0.24f), tabanMat);
             taban.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
+            Renderer kancaPenceR = null;
+            foreach (var r in rendler)
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (r.name.Contains("kanca_k4_pence")) kancaPenceR = r;
+                var eski = r.sharedMaterials;
+                var yeni = new Material[eski.Length];
+                for (int i = 0; i < eski.Length; i++)
+                {
+                    var m = new Material(V.hayalet) { name = eski[i] != null ? eski[i].name : "robot" };
+                    Color col = new Color(0.18f, 0.20f, 0.21f, 1f);
+                    if (eski[i] != null)
+                    {
+                        foreach (var ad in new[] { "baseColorTexture", "_BaseMap", "_MainTex" })
+                            if (eski[i].HasProperty(ad) && eski[i].GetTexture(ad) != null) { m.SetTexture("_BaseMap", eski[i].GetTexture(ad)); break; }
+                        foreach (var ad in new[] { "baseColorFactor", "_BaseColor", "_Color" })
+                            if (eski[i].HasProperty(ad)) { col = eski[i].GetColor(ad); break; }
+                    }
+                    string mnAd = eski[i] != null ? eski[i].name : "";
+                    bool pirinc = mnAd.Contains("Pirinc");
+                    bool parlak = mnAd.Contains("Far") || mnAd.Contains("Led");
+                    m.SetColor("_BaseColor", col);
+                    m.SetColor("_ShadeColor", parlak ? col : col * 0.42f);
+                    m.SetColor("_RimColor", pirinc ? new Color(0.95f, 0.78f, 0.42f, 1f) : parlak ? col : new Color(0.72f, 0.65f, 0.52f, 1f));
+                    m.SetFloat("_RimPower", pirinc ? 2.0f : 3.0f);
+                    m.SetFloat("_RimStrength", pirinc ? 0.88f : parlak ? 0.65f : 0.45f);
+                    m.SetFloat("_KesYukseklik", 10f);
+                    m.SetFloat("_FenerEtkisi", parlak ? 0.05f : 0.24f);
+                    yeni[i] = m;
+                }
+                r.sharedMaterials = yeni;
+            }
+
+            // Seçili eşya tam ortadaki K4 3 pençeli pirinç kavrayıcının içine oturur!
             _robot = tut;
             _robotBazPos = tut.localPosition;
-            Debug.Log($"[RobotOnu] Seçenek B 360° alçak kaput gövdesi hazır (kesim {kes * 100f:0} cm)");
+            if (kancaPenceR != null)
+            {
+                Sinirlar(tut, new[] { kancaPenceR }, out var kMn, out var kMx);
+                _kancaUcKonum = new Vector3(0f, kMn.y + 0.004f, (kMn.z + kMx.z) * 0.5f + 0.006f);
+            }
+            else
+            {
+                _kancaUcKonum = new Vector3(0f, -kamH + 0.042f, 0.215f);
+            }
+            Debug.Log($"[RobotOnu] V1-Antrasit + ortalı K4 kanca hazır (kesim {kes * 100f:0} cm)");
         }
 
         void RafKur()
@@ -484,18 +536,17 @@ namespace ARaki.Stillhouse
             }
         }
 
-        /// <summary>Sağ alt köşede seçili 3B eşya tutucu noktası (kaba kanca kolu yok).</summary>
+        /// <summary>Tam ortadaki K4 3 pençeli pirinç kavrayıcının içindeki seçili 3B eşya noktası.</summary>
+        Vector3 _kancaUcKonum;
         void KancaKur()
         {
             _kanca = new GameObject("Kanca").transform;
             _kanca.SetParent(_seviye, false);
             _kanca.gameObject.SetActive(false);
 
-            float kamH = _kam != null && _kam.transform.position.y > 0.05f ? _kam.transform.position.y : CanliOnKamera.KameraYukseklik;
             _aletYeri = new GameObject("AletYeri").transform;
-            _aletYeri.SetParent(_seviye, false);
-            // Ekranın sağ alt köşesinde, alçak kaputun hemen sağ omzunda ufak ve doğal konum
-            _aletYeri.localPosition = new Vector3(0.088f, -kamH + 0.068f, 0.195f);
+            _aletYeri.SetParent(_robot != null ? _robot : _seviye, false);
+            _aletYeri.localPosition = _kancaUcKonum;
             _aletYeri.gameObject.SetActive(false);
         }
 
