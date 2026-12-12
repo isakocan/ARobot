@@ -655,7 +655,7 @@ namespace ARaki.Stillhouse
                 float bPitch = _mod == KaynakModu.Robot && _canli != null ? _canli.BakisPitch : (_mod == KaynakModu.Simulasyon && _simKaynak != null ? _simKaynak.BakisPitch : 0f);
                 _robotOnu?.BakisGuncelle(bYaw, bPitch);
                 _robotOnu?.RafVeKancaGuncelle(tur.Slotlar, kancaSlot, tur.YakalamaDolum, tur.YakalamaTehlike);
-                _robotOnu?.TilsimGuncelle(tur.Tilsim01, tur.Hiz01);
+                _robotOnu?.TilsimGuncelle(tur.Tilsim01, tur.Hiz01, _katman == Katman.Yok);
                 if (_mod == KaynakModu.Simulasyon && _simEv != null)
                     _simEv.FarGuncelle(tur.Robot.FarAcik, Ilerleme.Var("far"));
                 if (_otoIzleme && _mod == KaynakModu.Kayit && _katman == Katman.Yok)
@@ -664,9 +664,10 @@ namespace ARaki.Stillhouse
                 }
                 if (_robotlu && !bagli && tur.Aktif) tur.Sur(Vector2.zero);
             }
-            else if (bagli && _aruco != null)
+            else
             {
-                _aruco.Guncelle(link.Status, Time.deltaTime);
+                _robotOnu?.TilsimGuncelle(0f, 0f, false);
+                if (bagli && _aruco != null) _aruco.Guncelle(link.Status, Time.deltaTime);
             }
 
             if ((_katman == Katman.Wifi || (_ekran == Ekran.Baglanti && bagli && _panel.Status == null)) && Time.unscaledTime - _panel.StatusAt > 3f && !_panel.Busy)

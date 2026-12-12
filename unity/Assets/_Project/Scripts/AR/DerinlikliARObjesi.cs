@@ -19,6 +19,8 @@ namespace ARaki.AR
         MaterialPropertyBlock _mpb;
 
         public bool EsyayaGirinceErisin { get => esyayaGirinceErisin; set => esyayaGirinceErisin = value; }
+        /// <summary>Duvara sabit Kapı ve Sinyal Kuleleri: duvardan erimez ve 2 m ötesinde silikleşip kaybolmaz.</summary>
+        public bool DuvarSabiti { get; set; }
         /// <summary>Sahnenin verdiği görünürlük (belirme / eşyanın içine girip erime / sahnede yok): örtmeyle çarpılır.</summary>
         public float SenaryoAlfa { get; set; } = 1f;
         public float IsinYaricapi => isinYaricapi;

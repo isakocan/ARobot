@@ -210,7 +210,7 @@ namespace ARaki.Stillhouse
                 ozet += $"ID {g.id} ({g.mesafe:0.0}m)";
 
                 if (!_harita.TryGetValue(g.id, out var m)) continue;
-                if (g.mesafe > 3.5f) continue;
+                if (g.mesafe > 5.0f) continue;
                 if (kesinVar && g.belirsiz) continue;
 
                 float theta = WrapRad(m.aci - g.aci);
@@ -292,16 +292,14 @@ namespace ARaki.Stillhouse
             bool degisti = false;
             foreach (var g in liste)
             {
-                if (g.id <= 0 || g.id > EnBuyukKuleId || g.belirsiz || g.mesafe > 2.6f || g.kenar_px < 18f) continue;
+                if (g.id <= 0 || g.id > EnBuyukKuleId || g.mesafe > 4.2f || g.kenar_px < 15f) continue;
                 float mx = yeniKonum.x + (g.x * cT + g.z * sT);
                 float mz = yeniKonum.y + (-g.x * sT + g.z * cT);
                 float ma = WrapRad(yeniTheta + g.aci);
 
                 if (!_harita.TryGetValue(g.id, out var kayit))
                 {
-                    _adaySayac.TryGetValue(g.id, out int s);
-                    _adaySayac[g.id] = s + 1;
-                    if (s + 1 < 2) continue;
+                    // Uzaktan ilk temiz gözlemde hemen AR Sinyal Kulesini yerleştirip ArUco'yu ört!
                     kayit = new IsaretKaydi { id = g.id, x = mx, z = mz, aci = ma, gozlem = 1 };
                     _harita[g.id] = kayit;
                     degisti = true;

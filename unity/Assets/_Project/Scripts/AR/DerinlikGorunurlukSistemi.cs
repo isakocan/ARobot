@@ -116,10 +116,13 @@ namespace ARaki.AR
             if (_durumlar.Remove(nesne)) _nesneler.Remove(nesne);
         }
 
+        int _islenenKare;
+
         public void HaritayiSifirla()
         {
             Harita.Sifirla();
             _emaHazir = false;
+            _islenenKare = 0;
             _frenSayaci = 0;
             _anlikOnEngel = false;
             _anlikOnMesafe = 9.9f;
@@ -143,6 +146,7 @@ namespace ARaki.AR
             Harita.KameraHazirla(genislik, yukseklik, kameraYukseklikM, kameraEgimDerece, yatayFovDerece);
             Harita.KareIsle(derinlikMetre, genislik, yukseklik, kamKonum, kamDonus);
 
+            _islenenKare++;
             YumusakDerinlikDokusuGuncelle(derinlikMetre, genislik, yukseklik);
             AnlikOnEngelHesapla(derinlikMetre, genislik, yukseklik);
             FrenDurumunuGuncelle(kamKonum, kam.forward);
@@ -177,15 +181,16 @@ namespace ARaki.AR
                     float d = z[row + u];
                     if (float.IsNaN(d) || float.IsInfinity(d) || d <= 0.08f) continue;
                     toplam++;
-                    // Gerçek engel: 26–52 cm arası ve beklenen düz zeminden belirgin biçimde daha yakın
-                    if (d >= frenMinMesafeM && d <= frenMaxMesafeM && d < zf * 0.72f)
+                    // Gerçek engel: beklenen düz zeminden belirgin biçimde daha yakın (MiDaS gürültüsüne dayanıklı)
+                    if (d >= frenMinMesafeM && d <= frenMaxMesafeM && d < zf * 0.62f)
                     {
                         engel++;
                         if (d < enYakin) enYakin = d;
                     }
                 }
             }
-            _anlikOnEngel = toplam > 10 && ((float)engel / toplam) >= 0.28f;
+            // İlk 4 ısınma karesinde ölçek oturana kadar sahte engel uyarısı üretme
+            _anlikOnEngel = _islenenKare >= 4 && toplam > 10 && ((float)engel / toplam) >= 0.36f;
             _anlikOnMesafe = enYakin;
         }
 
@@ -238,20 +243,23 @@ namespace ARaki.AR
                 float hedefAlfa = st.Gizli ? 0f : 1f;
                 st.Alfa += Mathf.Clamp(hedefAlfa - st.Alfa, -maxAdim, maxAdim);
 
-                // Yaratık haritadaki dolu eşyaya yaklaşınca son 20 cm'de yumuşakça erir
                 float girisAlfa = 1f;
-                if (nesne.EsyayaGirinceErisin && esyaGirisBandiM > 1e-3f)
+                float menzilAlfa = 1f;
+                if (!nesne.DuvarSabiti)
                 {
-                    float dEngel = Harita.EnYakinEngelMesafesi(pos.x, pos.z, esyaGirisBandiM * 2f);
-                    girisAlfa = Mathf.Clamp01(dEngel / esyaGirisBandiM);
+                    // Yaratık haritadaki dolu eşyaya yaklaşınca son 20 cm'de yumuşakça erir
+                    if (nesne.EsyayaGirinceErisin && esyaGirisBandiM > 1e-3f)
+                    {
+                        float dEngel = Harita.EnYakinEngelMesafesi(pos.x, pos.z, esyaGirisBandiM * 2f);
+                        girisAlfa = Mathf.Clamp01(dEngel / esyaGirisBandiM);
+                    }
+                    // 1,6 m'den uzaklaşan yaratık/alet karanlıkta solar, 2,0 m'de yok olur
+                    float uzak = Mathf.Sqrt((pos.x - kamKonum.x) * (pos.x - kamKonum.x)
+                                          + (pos.z - kamKonum.z) * (pos.z - kamKonum.z));
+                    menzilAlfa = Mathf.Clamp01((menzilYokOlmaM - uzak) / Mathf.Max(menzilYokOlmaM - menzilSolmaBaslangicM, 0.05f));
                 }
 
-                // 1,6 m'den uzaklaşan nesne karanlıkta solar, 2,0 m'de yok olur
-                float uzak = Mathf.Sqrt((pos.x - kamKonum.x) * (pos.x - kamKonum.x)
-                                      + (pos.z - kamKonum.z) * (pos.z - kamKonum.z));
-                float menzilAlfa = Mathf.Clamp01((menzilYokOlmaM - uzak) / Mathf.Max(menzilYokOlmaM - menzilSolmaBaslangicM, 0.05f));
-
-                float sonAlfa = Mathf.Min(st.Alfa, Mathf.Min(girisAlfa, menzilAlfa));
+                float sonAlfa = nesne.DuvarSabiti ? Mathf.Max(0.95f, st.Alfa) : Mathf.Min(st.Alfa, Mathf.Min(girisAlfa, menzilAlfa));
                 nesne.GorunurlukUygula(sonAlfa);
             }
         }
@@ -262,11 +270,12 @@ namespace ARaki.AR
             bool hamFren = _anlikOnEngel;
             OnEngelMesafesiM = _anlikOnMesafe;
 
+            int onay = Mathf.Max(frenOnayKaresi, 4);
             _frenSayaci = hamFren
-                ? Mathf.Min(_frenSayaci + 1, frenOnayKaresi + 1)
+                ? Mathf.Min(_frenSayaci + 1, onay + 1)
                 : 0;
 
-            bool yeniAktif = _frenSayaci >= frenOnayKaresi;
+            bool yeniAktif = _frenSayaci >= onay;
             if (yeniAktif != CarpismaFreniAktif)
             {
                 CarpismaFreniAktif = yeniAktif;

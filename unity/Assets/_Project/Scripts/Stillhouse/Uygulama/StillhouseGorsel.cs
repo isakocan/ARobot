@@ -300,20 +300,28 @@ namespace ARaki.Stillhouse
             var model = Kapi ? V?.kapiModel : V?.kuleModel;
             if (model != null)
             {
-                // ArUco kâğıdını tamamen örtecek boyut ve zemin hizası
-                float boy = Kapi ? 0.76f : 0.62f;
-                StillhouseGorsel.ModelKoku(Kapi ? "KapiModel" : "KuleModel", model, boy, 0f, null, 1f, null, t);
+                // ArUco kâğıdını her açıdan %100 örten büyük boyut + duvar arka plakası (asla silikleşmez!)
+                float boy = Kapi ? 0.84f : 0.74f;
+                var kok = StillhouseGorsel.ModelKoku(Kapi ? "KapiModel" : "KuleModel", model, boy, 0f, null, 1f, null, t);
+                kok.transform.localPosition = new Vector3(0f, 0f, 0.055f);
+                var ob = kok.GetComponent<DerinlikliARObjesi>() ?? kok.AddComponent<DerinlikliARObjesi>();
+                ob.DuvarSabiti = true;
+                ob.EsyayaGirinceErisin = false;
+                // Duvardaki 22x22 cm beyaz ArUco kâğıdını her açıdan tamamen gizleyen koyu pirinç-demir montaj plakası
+                var plakaMat = StillhouseGorsel.Hayalet(new Color(0.11f, 0.12f, 0.13f), new Color(0.55f, 0.44f, 0.24f), 0.35f, 1f);
+                plakaMat.SetFloat("_RimStrength", 0.35f);
+                StillhouseGorsel.Parca(PrimitiveType.Cube, t, "ArucoOrtuPlaka", new Vector3(0f, 0.24f, 0.028f), new Vector3(0.38f, 0.38f, 0.025f), plakaMat);
                 if (Kapi)
                 {
                     // Kapının dairesel iç boşluğundan hafif derin mavi portal ışığı sızar (garip sarı halka yok)
                     _portal = StillhouseGorsel.Efekt(new Color(0.26f, 0.62f, 0.88f, 0.42f), true, StillhouseGorsel.Yuvarlak, 0.25f);
                     var p = Ilkel.Yap(PrimitiveType.Quad, "portal", t);
-                    p.transform.localPosition = new Vector3(0f, boy * 0.44f, 0.025f);
+                    p.transform.localPosition = new Vector3(0f, boy * 0.44f, 0.085f);
                     p.transform.localScale = new Vector3(boy * 0.38f, boy * 0.38f, 1f);
                     p.GetComponent<Renderer>().sharedMaterial = _portal;
                     _portalYuz = p.transform;
                 }
-                _parilti = StillhouseGorsel.Parilti(t, "lamba", new Vector3(0, boy + 0.03f, 0.03f), Kapi ? 0.14f : 0.12f, _lamba);
+                _parilti = StillhouseGorsel.Parilti(t, "lamba", new Vector3(0, boy + 0.03f, 0.07f), Kapi ? 0.14f : 0.12f, _lamba);
             }
             else
             {

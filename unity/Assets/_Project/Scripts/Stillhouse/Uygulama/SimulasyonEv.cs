@@ -224,7 +224,7 @@ namespace ARaki.Stillhouse
                 float dx = m.X - gercekKonum.x;
                 float dz = m.Z - gercekKonum.y;
                 float mesafe = Mathf.Sqrt(dx * dx + dz * dz);
-                if (mesafe < 0.25f || mesafe > 3.45f) continue;
+                if (mesafe < 0.25f || mesafe > 5.2f) continue;
 
                 // İşaretin ön yüzü robota dönük mü? (arka yüzünden okunamaz)
                 var mNorm = new Vector2(Mathf.Sin(m.AciRad), Mathf.Cos(m.AciRad));

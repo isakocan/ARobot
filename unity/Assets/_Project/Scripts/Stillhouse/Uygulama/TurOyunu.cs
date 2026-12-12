@@ -357,9 +357,16 @@ namespace ARaki.Stillhouse
             {
                 case "SAKLAN":
                     Saklaniyor = true;
+                    // Saklanınca far otomatik söner ki karanlıkta ve sinyal gölgesinde güvende olduğun hemen belli olsun!
+                    if (Robot.FarAcik)
+                    {
+                        Robot.FarAcik = false;
+                        if (Link != null) Link.State.Led = false;
+                        Ses?.FarDegisti(false);
+                    }
                     if (YakinKule?.Gorsel != null) YakinKule.Gorsel.Saklaniyor = true;
                     Ses?.KuleyeSaklandi();
-                    Bildir("Kulenin sinyaline saklandın. Robot kıpırdamaz.");
+                    Bildir("Kule sinyaline sığındın. Farlar söndü, robot kıpırdamaz.");
                     Olay("Kulede saklanma: " + YakinKule?.Ad);
                     if (_egitimAdim == 5) EgitimIlerle();
                     // Gözü önünde saklanmak işe yaramayabilir
