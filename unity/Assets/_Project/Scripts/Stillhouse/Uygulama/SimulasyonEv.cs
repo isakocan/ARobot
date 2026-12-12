@@ -33,17 +33,21 @@ namespace ARaki.Stillhouse
             }
         }
 
-        // ID 0 (Kapı) tam (0, 0, açı=0) başlangıç referansı — ArucoKonumlayici ile birebir!
+        // ID 0 (Kapı) tam (0, 0, açı=0) başlangıç referansı + 5 ayrı oda/koridor Sinyal Kulesi (toplam 6 ArUco!)
         public static readonly DuvarAruco[] DuvarIsaretleri =
         {
             new DuvarAruco(0, "Kapı",             0.00f,  0.00f,    0f, true),
-            new DuvarAruco(1, "Sinyal Kulesi #1", 2.25f,  2.15f, -135f, false),
-            new DuvarAruco(2, "Sinyal Kulesi #2", -1.95f, 4.35f,   45f, false),
+            new DuvarAruco(1, "Sinyal Kulesi #1", -4.48f, 2.75f,   90f, false), // Salon (batı duvarı)
+            new DuvarAruco(2, "Sinyal Kulesi #2",  4.48f, 2.75f,  -90f, false), // Mutfak (doğu duvarı)
+            new DuvarAruco(3, "Sinyal Kulesi #3",  0.00f, 7.38f,  180f, false), // Kuzey Koridoru (uç duvar)
+            new DuvarAruco(4, "Sinyal Kulesi #4", -4.48f, 5.95f,   90f, false), // Çalışma Odası (batı duvarı)
+            new DuvarAruco(5, "Sinyal Kulesi #5",  4.48f, 5.95f,  -90f, false), // Yatak Odası (doğu duvarı)
         };
 
         readonly List<Rect> _engeller = new List<Rect>();
         readonly List<Rect> _duvarGorusEngeli = new List<Rect>();
-        Light _farIsik, _salonIsik, _arkaIsik;
+        readonly List<(Light l, float baz)> _odaIsiklari = new List<(Light, float)>();
+        Light _farIsik, _aydinlikOdaIsik;
         Transform _kam;
 
         // Gerçek MiDaS + Görsel Odometri beslemesi için yalnız fiziksel evi gören kamera (AR objelerini görmez)
@@ -54,7 +58,7 @@ namespace ARaki.Stillhouse
         float _sonMidasZaman = -1f;
         public Action<NativeArray<byte>, float> VoKaresiGeldi;
 
-        const float MinX = -2.80f, MaxX = 2.80f, MinZ = 0.24f, MaxZ = 4.95f;
+        const float MinX = -4.22f, MaxX = 4.22f, MinZ = 0.25f, MaxZ = 7.12f;
         const float RobotYaricap = 0.24f;
 
         public void Kur(StillhouseVarliklar v, Camera anaKamera, MidasDerinlik midas)
@@ -79,51 +83,84 @@ namespace ARaki.Stillhouse
             var tavan = Mat(new Color(0.12f, 0.13f, 0.13f), 0.05f);
             var ahsap = Mat(new Color(0.22f, 0.15f, 0.10f), 0.28f);
             var koltuk = Mat(new Color(0.18f, 0.16f, 0.18f), 0.10f);
+            var kumas = Mat(new Color(0.16f, 0.19f, 0.22f), 0.08f);
+            var mutfakTas = Mat(new Color(0.24f, 0.25f, 0.24f), 0.30f);
             var supurgelik = Mat(new Color(0.10f, 0.08f, 0.07f), 0.22f);
             var pirinc = Mat(new Color(0.65f, 0.50f, 0.26f), 0.55f, 0.65f);
 
-            // Zemin ve tavan (6.2m x 5.6m, Güney duvarı tam z = -0.06 -> ID 0 Kapı (0, 0) üstünde!)
-            Kutu("Zemin", new Vector3(0f, -0.05f, 2.55f), new Vector3(6.2f, 0.1f, 5.6f), zemin);
-            Kutu("Tavan", new Vector3(0f, 2.65f, 2.55f), new Vector3(6.2f, 0.1f, 5.6f), tavan);
+            // 6 ArUco'lu çok odalı ev (9.2m x 7.6m: Giriş Holü, Salon, Mutfak, Kuzey Koridoru, Çalışma Odası, Yatak Odası)
+            Kutu("Zemin", new Vector3(0f, -0.05f, 3.68f), new Vector3(9.25f, 0.1f, 7.65f), zemin);
+            Kutu("Tavan", new Vector3(0f, 2.65f, 3.68f), new Vector3(9.25f, 0.1f, 7.65f), tavan);
 
-            // Dış duvarlar
-            Kutu("DuvarGuney", new Vector3(0f, 1.3f, -0.08f), new Vector3(6.2f, 2.7f, 0.12f), duvar);
-            Kutu("DuvarKuzey", new Vector3(0f, 1.3f, 5.30f), new Vector3(6.2f, 2.7f, 0.12f), duvar);
-            Kutu("DuvarBati",  new Vector3(-3.08f, 1.3f, 2.60f), new Vector3(0.12f, 2.7f, 5.6f), duvar);
-            Kutu("DuvarDogu",  new Vector3(3.08f, 1.3f, 2.60f), new Vector3(0.12f, 2.7f, 5.6f), duvar);
+            // Dış duvarlar (Güney iç yüz z = -0.04, Kuzey z = 7.40, Batı x = -4.50, Doğu x = +4.50)
+            Kutu("DuvarGuney", new Vector3(0f, 1.3f, -0.10f), new Vector3(9.25f, 2.7f, 0.12f), duvar);
+            Kutu("DuvarKuzey", new Vector3(0f, 1.3f, 7.46f),  new Vector3(9.25f, 2.7f, 0.12f), duvar);
+            Kutu("DuvarBati",  new Vector3(-4.56f, 1.3f, 3.68f), new Vector3(0.12f, 2.7f, 7.65f), duvar);
+            Kutu("DuvarDogu",  new Vector3(4.56f,  1.3f, 3.68f), new Vector3(0.12f, 2.7f, 7.65f), duvar);
 
             // Süpürgelikler
-            Kutu("SupGuney", new Vector3(0f, 0.06f, -0.01f), new Vector3(6.0f, 0.12f, 0.03f), supurgelik);
-            Kutu("SupKuzey", new Vector3(0f, 0.06f, 5.23f), new Vector3(6.0f, 0.12f, 0.03f), supurgelik);
-            Kutu("SupBati",  new Vector3(-3.01f, 0.06f, 2.60f), new Vector3(0.03f, 0.12f, 5.4f), supurgelik);
-            Kutu("SupDogu",  new Vector3(3.01f, 0.06f, 2.60f), new Vector3(0.03f, 0.12f, 5.4f), supurgelik);
+            Kutu("SupGuney", new Vector3(0f, 0.06f, -0.02f), new Vector3(9.0f, 0.12f, 0.03f), supurgelik);
+            Kutu("SupKuzey", new Vector3(0f, 0.06f, 7.39f),  new Vector3(9.0f, 0.12f, 0.03f), supurgelik);
+            Kutu("SupBati",  new Vector3(-4.49f, 0.06f, 3.68f), new Vector3(0.03f, 0.12f, 7.44f), supurgelik);
+            Kutu("SupDogu",  new Vector3(4.49f,  0.06f, 3.68f), new Vector3(0.03f, 0.12f, 7.44f), supurgelik);
 
-            // Ara bölme duvarı (z = 2.95, ortada 1.60m genişliğinde açık geçiş kapısı!)
-            DuvarEngel("BolmeSol", new Vector3(-1.95f, 1.3f, 2.95f), new Vector3(2.30f, 2.7f, 0.14f), duvar);
-            DuvarEngel("BolmeSag", new Vector3(1.95f, 1.3f, 2.95f), new Vector3(2.30f, 2.7f, 0.14f), duvar);
-            Kutu("KapiUstu", new Vector3(0f, 2.25f, 2.95f), new Vector3(1.62f, 0.80f, 0.16f), duvar);
-            Kutu("PervazSol", new Vector3(-0.80f, 0.95f, 2.95f), new Vector3(0.06f, 1.90f, 0.18f), supurgelik);
-            Kutu("PervazSag", new Vector3(0.80f, 0.95f, 2.95f), new Vector3(0.06f, 1.90f, 0.18f), supurgelik);
+            // Orta yatay bölme duvarı (z = 3.65, ortada 1.90m genişliğinde ana koridor geçişi)
+            DuvarEngel("MidBolmeSol", new Vector3(-2.725f, 1.3f, 3.65f), new Vector3(3.55f, 2.7f, 0.14f), duvar);
+            DuvarEngel("MidBolmeSag", new Vector3(2.725f,  1.3f, 3.65f), new Vector3(3.55f, 2.7f, 0.14f), duvar);
+            Kutu("MidUst", new Vector3(0f, 2.28f, 3.65f), new Vector3(1.92f, 0.74f, 0.16f), duvar);
 
-            // Salon dekorları
-            Kutu("SalonHali", new Vector3(0f, 0.004f, 1.45f), new Vector3(2.2f, 0.008f, 1.5f), hali);
-            Mobilya("Koltuk", new Vector3(-2.35f, 0.34f, 1.45f), new Vector3(0.85f, 0.68f, 1.85f), koltuk);
-            Mobilya("Sehpa",  new Vector3(-1.15f, 0.19f, 1.45f), new Vector3(0.55f, 0.38f, 0.92f), ahsap);
-            Mobilya("Dolap",  new Vector3(2.55f, 0.52f, 0.70f), new Vector3(0.58f, 1.04f, 1.15f), ahsap);
+            // Güney oda duvarları (Salon batıda x = -1.45, Mutfak doğuda x = +1.45, her birinde 1.75m geniş kapı)
+            DuvarEngel("SalonDuvarG", new Vector3(-1.45f, 1.3f, 0.38f), new Vector3(0.14f, 2.7f, 0.84f), duvar);
+            DuvarEngel("SalonDuvarK", new Vector3(-1.45f, 1.3f, 3.10f), new Vector3(0.14f, 2.7f, 1.10f), duvar);
+            Kutu("SalonKapiUst", new Vector3(-1.45f, 2.28f, 1.675f), new Vector3(0.16f, 0.74f, 1.78f), duvar);
 
-            // Arka oda dekorları
-            Kutu("ArkaHali", new Vector3(0.2f, 0.004f, 4.10f), new Vector3(2.0f, 0.008f, 1.4f), Mat(new Color(0.15f, 0.19f, 0.18f), 0.06f));
-            Mobilya("ArkaMasa", new Vector3(2.15f, 0.38f, 4.40f), new Vector3(1.10f, 0.76f, 0.65f), ahsap);
-            Mobilya("Kitaplik", new Vector3(-2.65f, 0.78f, 3.60f), new Vector3(0.45f, 1.56f, 1.05f), ahsap);
-            Kutu("LambaDirek", new Vector3(2.45f, 0.72f, 4.80f), new Vector3(0.04f, 1.44f, 0.04f), pirinc);
+            DuvarEngel("MutfakDuvarG", new Vector3(1.45f, 1.3f, 0.38f), new Vector3(0.14f, 2.7f, 0.84f), duvar);
+            DuvarEngel("MutfakDuvarK", new Vector3(1.45f, 1.3f, 3.10f), new Vector3(0.14f, 2.7f, 1.10f), duvar);
+            Kutu("MutfakKapiUst", new Vector3(1.45f, 2.28f, 1.675f), new Vector3(0.16f, 0.74f, 1.78f), duvar);
 
-            // Gerçek 18x18 cm duvar ArUco kâğıtları (AR kulesi kilitlenmeden önce duvarda birebir görünür!)
+            // Kuzey oda duvarları (Çalışma Odası x = -1.35, Yatak Odası x = +1.35, her birinde 1.75m geniş kapı)
+            DuvarEngel("CalismaDuvarG", new Vector3(-1.35f, 1.3f, 4.05f), new Vector3(0.14f, 2.7f, 0.80f), duvar);
+            DuvarEngel("CalismaDuvarK", new Vector3(-1.35f, 1.3f, 6.80f), new Vector3(0.14f, 2.7f, 1.20f), duvar);
+            Kutu("CalismaKapiUst", new Vector3(-1.35f, 2.28f, 5.325f), new Vector3(0.16f, 0.74f, 1.78f), duvar);
+
+            DuvarEngel("YatakDuvarG", new Vector3(1.35f, 1.3f, 4.05f), new Vector3(0.14f, 2.7f, 0.80f), duvar);
+            DuvarEngel("YatakDuvarK", new Vector3(1.35f, 1.3f, 6.80f), new Vector3(0.14f, 2.7f, 1.20f), duvar);
+            Kutu("YatakKapiUst", new Vector3(1.35f, 2.28f, 5.325f), new Vector3(0.16f, 0.74f, 1.78f), duvar);
+
+            // Koridor yolluğu
+            Kutu("KoridorHali", new Vector3(0f, 0.004f, 3.60f), new Vector3(1.15f, 0.008f, 5.4f), Mat(new Color(0.20f, 0.13f, 0.12f), 0.06f));
+
+            // 1) Salon dekorları (güney-batı)
+            Kutu("SalonHali", new Vector3(-3.00f, 0.004f, 1.85f), new Vector3(2.1f, 0.008f, 1.8f), hali);
+            Mobilya("Koltuk", new Vector3(-3.95f, 0.34f, 1.05f), new Vector3(0.85f, 0.68f, 1.55f), koltuk);
+            Mobilya("Sehpa",  new Vector3(-2.75f, 0.19f, 1.15f), new Vector3(0.55f, 0.38f, 0.85f), ahsap);
+
+            // 2) Mutfak dekorları (güney-doğu)
+            Mobilya("Tezgah",     new Vector3(4.05f, 0.45f, 0.95f), new Vector3(0.70f, 0.90f, 1.75f), mutfakTas);
+            Mobilya("MutfakMasa", new Vector3(2.75f, 0.38f, 1.20f), new Vector3(0.75f, 0.76f, 0.75f), ahsap);
+
+            // 3) Çalışma Odası dekorları (kuzey-batı)
+            Kutu("CalismaHali", new Vector3(-2.95f, 0.004f, 5.45f), new Vector3(1.9f, 0.008f, 1.6f), Mat(new Color(0.14f, 0.18f, 0.17f), 0.06f));
+            Mobilya("CalismaMasa", new Vector3(-2.85f, 0.38f, 6.90f), new Vector3(1.25f, 0.76f, 0.62f), ahsap);
+            Mobilya("Kitaplik",    new Vector3(-4.15f, 0.82f, 4.40f), new Vector3(0.46f, 1.64f, 1.10f), ahsap);
+
+            // 4) Yatak Odası dekorları (kuzey-doğu)
+            Kutu("YatakHali", new Vector3(2.95f, 0.004f, 5.65f), new Vector3(1.9f, 0.008f, 1.6f), Mat(new Color(0.17f, 0.15f, 0.19f), 0.06f));
+            Mobilya("Yatak",   new Vector3(3.55f, 0.28f, 4.55f), new Vector3(1.45f, 0.56f, 1.20f), kumas);
+            Mobilya("Komodin", new Vector3(2.35f, 0.26f, 7.05f), new Vector3(0.55f, 0.52f, 0.45f), ahsap);
+            Kutu("LambaDirek", new Vector3(4.20f, 0.72f, 7.10f), new Vector3(0.04f, 1.44f, 0.04f), pirinc);
+
+            // 6 adet gerçek 18x18 cm duvar ArUco kâğıdı (ID 0 Kapı + ID 1..5 Sinyal Kulesi)
             foreach (var isr in DuvarIsaretleri)
                 ArucoKagidiKoy(isr, unlit);
 
-            // Loş ev ışıkları (gerilimde ve yaratık varlığında hafifçe tepki verir)
-            _salonIsik = Isik("SalonLoş", new Vector3(0f, 2.35f, 1.45f), new Color(0.56f, 0.63f, 0.70f), 1.15f, 7.2f);
-            _arkaIsik = Isik("ArkaOdaLoş", new Vector3(0f, 2.35f, 4.15f), new Color(0.62f, 0.54f, 0.45f), 0.98f, 6.8f);
+            // Her odada ayrı loş atmosfer ışığı (gerilimde kısılıp titrer)
+            OdaIsigiEkle("HolLoş",     new Vector3(0f,     2.35f, 1.70f), new Color(0.52f, 0.62f, 0.72f), 0.95f, 5.5f);
+            OdaIsigiEkle("SalonLoş",   new Vector3(-3.00f, 2.35f, 1.85f), new Color(0.64f, 0.58f, 0.48f), 1.05f, 6.0f);
+            OdaIsigiEkle("MutfakLoş",  new Vector3(3.00f,  2.35f, 1.85f), new Color(0.58f, 0.66f, 0.64f), 1.00f, 6.0f);
+            OdaIsigiEkle("KoridorLoş", new Vector3(0f,     2.35f, 5.65f), new Color(0.50f, 0.56f, 0.64f), 0.85f, 5.5f);
+            OdaIsigiEkle("CalismaLoş", new Vector3(-2.95f, 2.35f, 5.55f), new Color(0.66f, 0.56f, 0.44f), 0.98f, 6.0f);
+            OdaIsigiEkle("YatakLoş",   new Vector3(2.95f,  2.35f, 5.55f), new Color(0.56f, 0.52f, 0.64f), 0.92f, 6.0f);
             Isik("KapiLoş", new Vector3(0f, 1.1f, 0.45f), new Color(0.45f, 0.66f, 0.85f), 0.78f, 3.0f);
 
             // Robotun canlı SpotLight farı
@@ -138,10 +175,32 @@ namespace ARaki.Stillhouse
             _farIsik.innerSpotAngle = 36f;
             _farIsik.shadows = LightShadows.None;
 
+            // Gerçek evdeki gibi: oyuncu karanlık+fener görürken MiDaS/VO kamerası aydınlık odayı görür!
+            _aydinlikOdaIsik = Isik("AydinlikDerinlikIsik", new Vector3(0f, 2.55f, 3.60f), Color.white, 5.2f, 18f);
+            _aydinlikOdaIsik.enabled = false;
+            UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering += KameraOncesiIsik;
+            UnityEngine.Rendering.RenderPipelineManager.endCameraRendering += KameraSonrasiIsik;
+
             // MiDaS derinlik + Görsel Odometri için yalnız fiziksel evi (katman 29) gören gizli kamera
             DerinlikKamerasiKur();
 
             gameObject.SetActive(false);
+        }
+
+        void OnDestroy()
+        {
+            UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering -= KameraOncesiIsik;
+            UnityEngine.Rendering.RenderPipelineManager.endCameraRendering -= KameraSonrasiIsik;
+        }
+
+        void KameraOncesiIsik(UnityEngine.Rendering.ScriptableRenderContext ctx, Camera cam)
+        {
+            if (cam == _derinlikKam && _aydinlikOdaIsik != null) _aydinlikOdaIsik.enabled = true;
+        }
+
+        void KameraSonrasiIsik(UnityEngine.Rendering.ScriptableRenderContext ctx, Camera cam)
+        {
+            if (cam == _derinlikKam && _aydinlikOdaIsik != null) _aydinlikOdaIsik.enabled = false;
         }
 
         void DerinlikKamerasiKur()
@@ -315,12 +374,15 @@ namespace ARaki.Stillhouse
 
         static Texture2D ArucoDokuUret(int id)
         {
-            // Gerçek 4x4 ArUco yüksek kontrastlı ikili matris + siyah çerçeve + beyaz kâğıt kenarı (8x8 hücre)
+            // 6 benzersiz 4x4 ArUco yüksek kontrastlı ikili matris + siyah çerçeve + beyaz kâğıt kenarı (8x8 hücre)
             int[,] desen = id switch
             {
                 0 => new[,] { { 1, 0, 1, 1 }, { 0, 1, 0, 1 }, { 0, 0, 1, 1 }, { 0, 0, 1, 0 } },
                 1 => new[,] { { 0, 0, 0, 0 }, { 1, 1, 1, 1 }, { 1, 0, 0, 1 }, { 1, 0, 1, 0 } },
-                _ => new[,] { { 0, 0, 1, 1 }, { 0, 0, 1, 1 }, { 0, 0, 1, 0 }, { 1, 1, 0, 1 } },
+                2 => new[,] { { 0, 0, 1, 1 }, { 0, 0, 1, 1 }, { 0, 0, 1, 0 }, { 1, 1, 0, 1 } },
+                3 => new[,] { { 1, 1, 0, 0 }, { 1, 0, 1, 0 }, { 0, 1, 1, 0 }, { 1, 0, 0, 1 } },
+                4 => new[,] { { 0, 1, 0, 1 }, { 1, 0, 0, 1 }, { 1, 1, 0, 0 }, { 0, 1, 1, 1 } },
+                _ => new[,] { { 1, 0, 0, 1 }, { 0, 1, 1, 0 }, { 1, 0, 1, 1 }, { 0, 1, 0, 0 } },
             };
             const int N = 128;
             var t = new Texture2D(N, N, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
@@ -361,8 +423,13 @@ namespace ARaki.Stillhouse
             RenderSettings.fogDensity = Mathf.Lerp(RenderSettings.fogDensity, Mathf.Clamp(sisYogunluk, 0.14f, 0.44f), 1f - Mathf.Exp(-3f * Time.unscaledDeltaTime));
             float odaKisma = Mathf.Lerp(1f, 0.58f, Mathf.Clamp01(tehlike01));
             float odaTit = titreme01 > 0.35f ? Mathf.Lerp(1f, tit, 0.45f) : 1f;
-            if (_salonIsik != null) _salonIsik.intensity = 1.15f * odaKisma * odaTit;
-            if (_arkaIsik != null) _arkaIsik.intensity = 0.98f * odaKisma * odaTit;
+            for (int i = 0; i < _odaIsiklari.Count; i++)
+                if (_odaIsiklari[i].l != null) _odaIsiklari[i].l.intensity = _odaIsiklari[i].baz * odaKisma * odaTit;
+        }
+
+        void OdaIsigiEkle(string ad, Vector3 pos, Color renk, float guc, float menzil)
+        {
+            _odaIsiklari.Add((Isik(ad, pos, renk, guc, menzil), guc));
         }
 
         void OnDisable()

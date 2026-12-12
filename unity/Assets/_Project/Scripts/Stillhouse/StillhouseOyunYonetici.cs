@@ -84,10 +84,17 @@ namespace ARaki.Stillhouse
             Yakalama = new YakalamaSistemi(AktifYaratik.Id, true, _yalitimliKapak, zorluk);
         }
 
-        public void YeniTurBaslat(Vector2 bolgeMerkezi, int? tohum = null)
+        public void YeniTurBaslat(Vector2 bolgeMerkezi, int? tohum = null, YaratikId? haricTut = null)
         {
-            var rng = tohum.HasValue ? new System.Random(tohum.Value) : new System.Random();
-            var tur = rastgeleYaratik ? (YaratikId)rng.Next(0, 10) : sabitYaratik;
+            var rng = tohum.HasValue ? new System.Random(tohum.Value) : new System.Random(Guid.NewGuid().GetHashCode());
+            YaratikId tur;
+            if (rastgeleYaratik)
+            {
+                int sec = rng.Next(0, 10);
+                if (haricTut.HasValue && sec == (int)haricTut.Value) sec = (sec + 1 + rng.Next(0, 9)) % 10;
+                tur = (YaratikId)sec;
+            }
+            else tur = sabitYaratik;
 
             AktifYaratik = StillhouseKatalog.Getir(tur);
             BolgeMerkezi = bolgeMerkezi;

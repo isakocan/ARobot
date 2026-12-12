@@ -100,7 +100,7 @@ namespace ARaki.Stillhouse
             _aruco = new ArucoKonumlayici("stillhouse_oda.json");
             _aruco.HaritaDegisti += isr => KuleHaritadanGuncelle(KaynakModu.Robot, isr);
             _aruco.IsaretKilitlendi += id => KuleSinyalAnimasyonu(KaynakModu.Robot, id);
-            _simAruco = new ArucoKonumlayici("stillhouse_sim_oda.json");
+            _simAruco = new ArucoKonumlayici("stillhouse_sim_ev6.json");
             _simAruco.HaritaDegisti += isr => KuleHaritadanGuncelle(KaynakModu.Simulasyon, isr);
             _simAruco.IsaretKilitlendi += id => KuleSinyalAnimasyonu(KaynakModu.Simulasyon, id);
             if (tur != null) tur.HaptikGuclu += Titret;
@@ -771,7 +771,8 @@ namespace ARaki.Stillhouse
             for (int f = 0; f < 14; f++) { _simKaynak?.Sur(0.85f, 0.25f, 0.65f); yield return null; }
             _simKaynak?.Sur(0f, 0f, 0f);
             if (tur.Slotlar[0].Dolu) { _seciliSlot = 0; tur.SlotKullan(0); } // Mum
-            if (tur.Slotlar[1].Dolu) { _seciliSlot = 1; tur.SlotKullan(1); } // Tuz (geniş saçılmış)
+            if (tur.Slotlar[1].Dolu) { _seciliSlot = 1; tur.SlotKullan(1); } // Tuz
+            if (tur.Slotlar[2].Dolu) _seciliSlot = 2; // Eldeki 3B eşya görünsün!
             yield return Cek("11_tur_yeni_hud", 16);
 
             // 12) Teşhis Defteri

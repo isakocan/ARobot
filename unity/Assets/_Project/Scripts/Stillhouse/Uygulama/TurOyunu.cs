@@ -121,6 +121,9 @@ namespace ARaki.Stillhouse
         readonly Queue<(float t, Vector2 j)> _gecikme = new Queue<(float, Vector2)>();
         readonly List<string> _olaylar = new List<string>();
         int _portalSayisi, _portalGideri, _portalAvans, _fotoSayisi, _fotoGeliri;
+        int _sonSimBolgeIdx = -1;
+        string _sonKuleBolgeAd = "";
+        YaratikId? _sonYaratik;
         bool _yakalandi, _yakalamaDenendi;
         System.Random _rng = new System.Random();
         Transform _efektKok;
@@ -163,28 +166,40 @@ namespace ARaki.Stillhouse
         {
             Ayar = ayar;
             Temizle();
-            _rng = new System.Random();
-            var adaylar = Kuleler.FindAll(k => !k.Kapi);
-            if (adaylar.Count > 0)
+            _rng = new System.Random(Guid.NewGuid().GetHashCode());
+            if (Ev != null && SimulasyonEv.DuvarIsaretleri.Length > 1)
             {
-                _bolgeKulesi = adaylar[_rng.Next(adaylar.Count)];
-                _bolge = _bolgeKulesi.Konum + _bolgeKulesi.Normal * 0.9f;
-            }
-            else if (Ev != null && SimulasyonEv.DuvarIsaretleri.Length > 1)
-            {
-                // Simülasyon Ev'de kuleler henüz ArUco ile keşfedilmediyse bile yaratık evin gerçek odalarından birindedir!
-                var m = SimulasyonEv.DuvarIsaretleri[1 + _rng.Next(SimulasyonEv.DuvarIsaretleri.Length - 1)];
+                // 6 ArUco'lu Simülasyon Ev: tüm 5 oda kulesi arasından gerçek rastgele seçim (aynı oda üst üste gelmez!)
+                int nKule = SimulasyonEv.DuvarIsaretleri.Length - 1;
+                int idx = 1 + _rng.Next(nKule);
+                if (nKule > 1 && idx == _sonSimBolgeIdx)
+                    idx = 1 + ((idx - 1 + 1 + _rng.Next(nKule - 1)) % nKule);
+                _sonSimBolgeIdx = idx;
+                var m = SimulasyonEv.DuvarIsaretleri[idx];
                 var n = new Vector2(Mathf.Sin(m.AciRad), Mathf.Cos(m.AciRad));
-                _bolgeKulesi = Kuleler.Count > 0 ? Kuleler[0] : new Kule { Ad = m.Ad, Konum = new Vector2(m.X, m.Z), Normal = n };
-                _bolge = new Vector2(m.X, m.Z) + n * 0.95f;
+                _bolgeKulesi = Kuleler.Find(x => x.Ad == m.Ad) ?? new Kule { Ad = m.Ad, Konum = new Vector2(m.X, m.Z), Normal = n };
+                _bolge = new Vector2(m.X, m.Z) + n * 1.05f;
             }
             else
             {
-                _bolgeKulesi = Kuleler.Count > 0 ? Kuleler[0] : new Kule { Ad = "Salon", Konum = new Vector2(0f, 2f), Normal = Vector2.up };
-                _bolge = _bolgeKulesi.Konum + _bolgeKulesi.Normal * 0.9f;
+                var adaylar = Kuleler.FindAll(k => !k.Kapi);
+                if (adaylar.Count > 0)
+                {
+                    var havuz = adaylar.Count > 1 ? adaylar.FindAll(k => k.Ad != _sonKuleBolgeAd) : adaylar;
+                    if (havuz.Count == 0) havuz = adaylar;
+                    _bolgeKulesi = havuz[_rng.Next(havuz.Count)];
+                    _sonKuleBolgeAd = _bolgeKulesi.Ad;
+                    _bolge = _bolgeKulesi.Konum + _bolgeKulesi.Normal * 0.95f;
+                }
+                else
+                {
+                    _bolgeKulesi = Kuleler.Count > 0 ? Kuleler[0] : new Kule { Ad = "Salon", Konum = new Vector2(0f, 2f), Normal = Vector2.up };
+                    _bolge = _bolgeKulesi.Konum + _bolgeKulesi.Normal * 0.95f;
+                }
             }
             Cekirdek.Ayarla(ayar.Asama, ayar.Zorluk, ayar.Egitim ? YaratikId.Karakoncolos : ayar.Sabit, 1.75f, ayar.Egitim, Ilerleme.Var("kapak"));
-            Cekirdek.YeniTurBaslat(_bolge);
+            Cekirdek.YeniTurBaslat(_bolge, null, ayar.Egitim || ayar.Sabit.HasValue ? null : _sonYaratik);
+            if (!ayar.KuleKurulum && !ayar.Egitim) _sonYaratik = Cekirdek.AktifYaratik.Id;
             UyanikTur = ayar.Asama >= OyunAsamasi.Tasma && Ilerleme.V.TasmaOldu;
             if (UyanikTur) Cekirdek.Uyandir();
             Robot.MaksBataryaSaniye = Ilerleme.Var("batarya") ? 660f : 480f;
@@ -1356,6 +1371,7 @@ namespace ARaki.Stillhouse
             var p = Kaynak.Konum;
             float yr = Kaynak.Yaw * Mathf.Deg2Rad;
             var hedef = p + new Vector2(Mathf.Sin(yr), Mathf.Cos(yr)) * 1.9f;
+            Aktor.AcikSergile = true;
             Aktor.Belir(p, Kaynak.Yaw, hedef, false);
             Bildir(Yaratik.Ad + " koridorda belirdi.");
             Ses?.YaratikSesiCal(Yaratik.Id, 0.85f);

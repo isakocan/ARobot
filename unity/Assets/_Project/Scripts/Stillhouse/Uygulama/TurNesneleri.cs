@@ -220,14 +220,12 @@ namespace ARaki.Stillhouse
 
         TurOyunu _t;
         YaratikId _id;
-        GameObject _kok, _olayKok, _sis, _yemKok;
-        Transform _karanlikIsik, _yemParilti;
-        Material _karanlikIsikMat, _yemMat;
+        GameObject _kok, _olayKok, _anomaliKok, _gercekModelGo, _yemKok;
+        Transform _anomaliMerkez, _anomaliHalka, _karanlikIsik, _yemParilti;
+        Transform[] _anomaliDuman = new Transform[3];
+        Material _anomaliMerkezMat, _anomaliDumanMat, _anomaliHalkaMat, _karanlikIsikMat, _yemMat;
         Vector2 _yemKonum;
-        Renderer[] _gercekRendler;
-        Material[][] _orijinalMatlar;
-        Material _siluetMat;
-        bool _siluetHazir, _siluetAktif;
+        bool _karaltiHazir, _karaltiAktif;
         ModelGorunum _mg;
         DerinlikliARObjesi _ob;
         Vector2 _p, _hedef;
@@ -236,6 +234,7 @@ namespace ARaki.Stillhouse
         bool _yakalandi, _golgeGizli;
 
         public bool YakalamaDirenci { get; set; }
+        public bool AcikSergile { get; set; }
         public void Don(float sure) => _donmaSure = Mathf.Max(_donmaSure, sure);
         public void Meraklan(float sure) => _merakSure = Mathf.Max(_merakSure, sure);
 
@@ -263,15 +262,26 @@ namespace ARaki.Stillhouse
             var a = new YaratikAktor { _t = t, _id = id, Kopya = kopya, _uyanmaHiz = t.UyanikTur ? 1.24f : 1f, _zorlukHiz = zHiz };
             a._kok = StillhouseGorsel.ModelKoku(id.ToString() + (kopya ? "_kopya" : ""), V.yaratikModelleri[(int)id], tb.boy, tb.havada, kopya ? null : V.yaratikSesleri[(int)id], tb.saydam, tb.yuru, t.EfektKok);
             a._mg = a._kok.GetComponent<ModelGorunum>();
-            // İlk tespitlerde yaratık net görünmez: yalnızca karanlık, belirsiz, dumanlı bir silüet
-            var sisMat = StillhouseGorsel.Efekt(new Color(0.02f, 0.025f, 0.035f, 0.28f), false, StillhouseGorsel.Yuvarlak, 0.35f);
-            a._sis = StillhouseGorsel.Parilti(a._kok.transform, "SiluetSis", new Vector3(0f, tb.boy * 0.55f, 0f), tb.boy * 1.45f, sisMat).gameObject;
-            // Wisp & Ifrit: far kapalıyken karanlıkta parlayan özgün ışık çekirdeği (oyun-wiki.md)
+            if (a._kok.transform.childCount > 0) a._gercekModelGo = a._kok.transform.GetChild(0).gameObject;
+
+            // Ortak, türünü ASLA ele vermeyen şekilsiz karaltı anomali formu (10 yaratığın hepsinde aynı nötr yükseklik ve duman!)
+            // Gerçek 3B model yalnız doğru yakalama aleti kilitlendiğinde örtü yırtılarak ortaya çıkar.
+            a._anomaliKok = new GameObject("KaraltiAnomali");
+            a._anomaliKok.transform.SetParent(a._kok.transform, false);
+            a._anomaliMerkezMat = StillhouseGorsel.Efekt(new Color(0.015f, 0.018f, 0.025f, 0.82f), false, StillhouseGorsel.Yuvarlak, 0.55f);
+            a._anomaliMerkez = StillhouseGorsel.Parilti(a._anomaliKok.transform, "MerkezDuman", new Vector3(0f, 0.16f, 0f), 0.28f, a._anomaliMerkezMat);
+            a._anomaliDumanMat = StillhouseGorsel.Efekt(new Color(0.04f, 0.05f, 0.07f, 0.62f), false, StillhouseGorsel.Yuvarlak, 0.70f);
+            for (int i = 0; i < 3; i++)
+                a._anomaliDuman[i] = StillhouseGorsel.Parilti(a._anomaliKok.transform, "Duman_" + i, new Vector3(0f, 0.12f + i * 0.06f, 0f), 0.19f, a._anomaliDumanMat);
+            a._anomaliHalkaMat = StillhouseGorsel.Efekt(new Color(0.28f, 0.34f, 0.40f, 0.28f), true, StillhouseGorsel.Halka, 0.40f);
+            a._anomaliHalka = StillhouseGorsel.Parilti(a._anomaliKok.transform, "SpektralHalka", new Vector3(0f, 0.16f, 0f), 0.26f, a._anomaliHalkaMat);
+
+            // Wisp & Ifrit: far kapalıyken karanlıkta seçilen çok ince davranışsal parıltı (silüet/tür vermez, wiki ipucu)
             if (!kopya && (id == YaratikId.Wisp || id == YaratikId.Ifrit))
             {
                 Color kc = id == YaratikId.Wisp ? new Color(0.55f, 0.85f, 1f, 0f) : new Color(1f, 0.48f, 0.14f, 0f);
                 a._karanlikIsikMat = StillhouseGorsel.Efekt(kc, true, StillhouseGorsel.Yuvarlak, 0.45f);
-                a._karanlikIsik = StillhouseGorsel.Parilti(a._kok.transform, "KaranlikParilti", new Vector3(0f, tb.boy * 0.65f + tb.havada, 0f), 0f, a._karanlikIsikMat);
+                a._karanlikIsik = StillhouseGorsel.Parilti(a._kok.transform, "KaranlikParilti", new Vector3(0f, 0.17f, 0f), 0f, a._karanlikIsikMat);
             }
             // Lampad: uzakta yanıp sönen yanıltıcı meşale ışığı, takip edeni bölgesinin dışına çeker (oyun-wiki.md)
             if (!kopya && id == YaratikId.Lampad)
@@ -287,50 +297,14 @@ namespace ARaki.Stillhouse
             return a;
         }
 
-        void SiluetHazirla()
-        {
-            if (_siluetHazir || _kok == null) return;
-            var list = new List<Renderer>();
-            foreach (var r in _kok.GetComponentsInChildren<Renderer>(true))
-            {
-                if (r == null) continue;
-                if (_sis != null && r.transform.IsChildOf(_sis.transform)) continue;
-                if (r.gameObject.name == "TemasGolgesi") continue;
-                list.Add(r);
-            }
-            if (list.Count == 0) return;
-            // ModelGorunum.Start() henüz malzemeleri çevirmediyse bir kare bekle
-            if (list[0].sharedMaterial == null || list[0].sharedMaterial.shader != StillhouseGorsel.V?.hayalet) return;
-            _gercekRendler = list.ToArray();
-            _orijinalMatlar = new Material[_gercekRendler.Length][];
-            for (int i = 0; i < _gercekRendler.Length; i++) _orijinalMatlar[i] = _gercekRendler[i].sharedMaterials;
-            _siluetMat = StillhouseGorsel.Hayalet(new Color(0.01f, 0.012f, 0.018f), new Color(0.11f, 0.14f, 0.18f), 0.18f, 0.28f);
-            _siluetMat.SetFloat("_RimStrength", 0.22f);
-            _siluetMat.SetFloat("_RimPower", 3.6f);
-            _siluetHazir = true;
-            _siluetAktif = false;
-        }
-
         void KaraltiUygula(bool gizliTip)
         {
-            SiluetHazirla();
-            if (_sis != null) _sis.SetActive(gizliTip);
-            if (!_siluetHazir || _siluetAktif == gizliTip) return;
-            _siluetAktif = gizliTip;
-            for (int i = 0; i < _gercekRendler.Length; i++)
-            {
-                if (_gercekRendler[i] == null) continue;
-                if (gizliTip)
-                {
-                    var arr = new Material[_orijinalMatlar[i].Length];
-                    for (int j = 0; j < arr.Length; j++) arr[j] = _siluetMat;
-                    _gercekRendler[i].sharedMaterials = arr;
-                }
-                else
-                {
-                    _gercekRendler[i].sharedMaterials = _orijinalMatlar[i];
-                }
-            }
+            if (_karaltiHazir && _karaltiAktif == gizliTip) return;
+            _karaltiHazir = true;
+            _karaltiAktif = gizliTip;
+            if (_anomaliKok != null) _anomaliKok.SetActive(gizliTip);
+            // Gerçek 3B model GameObject'i doğrudan kapatılır (DerinlikliARObjesi r.enabled yazsa bile silüet asla sızmaz!)
+            if (_gercekModelGo != null) _gercekModelGo.SetActive(!gizliTip);
         }
 
         public bool Belir(Vector2 robot, float robotYaw, Vector2 bolge, bool saldir)
@@ -501,23 +475,45 @@ namespace ARaki.Stillhouse
             float gorunurluk = _hedefAlfa;
             if (_id == YaratikId.Wisp && far) gorunurluk = 0f;
             _alfa = Mathf.MoveTowards(_alfa, gorunurluk, dt / 0.6f);
-            // Normal tespitte tipinden tanınmasın: yalnız yakalama anı, fotoğraf flaşı ya da doğru teşhisle çok yaklaşınca netleşir
-            bool gercekAcik = (_t.YakalamaBasili && _t.YakalamaDolum > 0.25f)
-                || _t.FotoFlas > 0.15f
-                || (_t.Cekirdek.Defter.SeciliTeshis.HasValue && _t.Cekirdek.Defter.SeciliTeshis.Value == _id && Mesafe < 1.35f);
+            // Türü alet kullanmadan silüetten anlaşılmasın: gerçek 3B yaratık yalnız doğru yakalama aleti kilitlenince (veya Oto-Tur'da) ortaya çıkar!
+            bool yakalamaAcik = !Kopya && _t.YakalamaBasili && _t.YakalamaDolum > 0.14f
+                && (_t.YakalamaDurum == YakalamaDurumu.Aktif || _t.YakalamaDurum == YakalamaDurumu.KapatmaPenceresi);
+            bool gercekAcik = AcikSergile || _yakalandi || yakalamaAcik;
             KaraltiUygula(!gercekAcik);
-            if (_sis != null && _sis.activeSelf)
+            if (_anomaliKok != null && _anomaliKok.activeSelf)
             {
-                float tit = 1f + 0.08f * Mathf.Sin(Time.time * 4.5f);
-                _sis.transform.localScale = Vector3.one * (tb.boy * 1.45f * tit);
+                float t = Time.time;
+                float a = _alfa;
+                float nefes = 1f + 0.10f * Mathf.Sin(t * 3.4f);
+                if (_anomaliMerkez != null && _anomaliMerkezMat != null)
+                {
+                    _anomaliMerkez.localPosition = new Vector3(Mathf.Sin(t * 1.9f) * 0.018f, 0.16f + Mathf.Cos(t * 2.5f) * 0.015f, 0f);
+                    _anomaliMerkez.localScale = new Vector3(0.24f * nefes, 0.33f * (2f - nefes * 0.92f), 1f);
+                    _anomaliMerkezMat.SetColor("_BaseColor", new Color(0.012f, 0.015f, 0.022f, 0.86f * a));
+                }
+                if (_anomaliDumanMat != null)
+                    _anomaliDumanMat.SetColor("_BaseColor", new Color(0.035f, 0.045f, 0.062f, 0.64f * a));
+                for (int i = 0; i < 3; i++)
+                {
+                    if (_anomaliDuman[i] == null) continue;
+                    float faz = t * (2.1f + i * 0.65f) + i * 2.09f;
+                    _anomaliDuman[i].localPosition = new Vector3(Mathf.Cos(faz) * 0.075f, 0.10f + i * 0.065f + Mathf.Sin(faz * 1.4f) * 0.028f, Mathf.Sin(faz) * 0.075f);
+                    _anomaliDuman[i].localScale = Vector3.one * (0.16f + 0.05f * Mathf.Sin(faz * 1.7f));
+                }
+                if (_anomaliHalka != null && _anomaliHalkaMat != null)
+                {
+                    float hNabiz = 0.88f + 0.22f * Mathf.Sin(t * 4.8f);
+                    _anomaliHalka.localScale = Vector3.one * (0.25f * hNabiz);
+                    _anomaliHalkaMat.SetColor("_BaseColor", new Color(0.32f, 0.38f, 0.46f, 0.26f * a * hNabiz));
+                }
             }
-            // Wisp ve Ifrit karanlık parıltısı (far kapalıyken karanlıkta seçilir)
+            // Wisp ve Ifrit karanlık parıltısı (far kapalıyken karanlıkta hafifçe seçilir)
             if (_karanlikIsik != null && _karanlikIsikMat != null)
             {
                 bool goster = !_yakalandi && _alfa > 0.08f && !far;
-                float guc = goster ? _alfa * (0.72f + 0.28f * Mathf.Sin(Time.time * (_id == YaratikId.Wisp ? 3.8f : 7.2f))) : 0f;
-                _karanlikIsik.localScale = Vector3.one * (guc > 0.02f ? (_id == YaratikId.Wisp ? 0.28f : 0.36f) * (0.85f + 0.25f * guc) : 0f);
-                Color kc = _id == YaratikId.Wisp ? new Color(0.55f, 0.85f, 1f, guc * 0.85f) : new Color(1f, 0.46f, 0.14f, guc * 0.82f);
+                float guc = goster ? _alfa * (0.62f + 0.28f * Mathf.Sin(Time.time * (_id == YaratikId.Wisp ? 3.8f : 7.2f))) : 0f;
+                _karanlikIsik.localScale = Vector3.one * (guc > 0.02f ? (_id == YaratikId.Wisp ? 0.16f : 0.20f) * (0.85f + 0.22f * guc) : 0f);
+                Color kc = _id == YaratikId.Wisp ? new Color(0.55f, 0.85f, 1f, guc * 0.58f) : new Color(1f, 0.46f, 0.14f, guc * 0.56f);
                 _karanlikIsikMat.SetColor("_BaseColor", kc);
             }
             // Lampad yanıltıcı meşalesi: robot peşinden geldikçe bölgesinin dışına doğru süzülür
