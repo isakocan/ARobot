@@ -297,8 +297,8 @@ namespace ARaki.Stillhouse
                     if (prefab != null)
                     {
                         _aletModeli = Instantiate(prefab, _aletYeri, false);
-                        // Kaputun ön-üst ortasında net ve belirgin 3B eşya boyutu
-                        Olcekle(_aletModeli.transform, _aletYeri, s.Yakalama ? 0.052f : 0.044f, true);
+                        // Kaputun ön dudağına tam oturan, orta görüşü kapatmayan kompakt 3B eşya
+                        Olcekle(_aletModeli.transform, _aletYeri, s.Yakalama ? 0.040f : 0.034f, true);
                         Malzemele(_aletModeli, 0.36f, true);
                     }
                 }
@@ -518,7 +518,8 @@ namespace ARaki.Stillhouse
             if (govdeR != null)
             {
                 Sinirlar(tut, new[] { govdeR }, out var gMn, out var gMx);
-                _kancaUcKonum = new Vector3(0f, gMx.y + 0.002f, gMx.z + 0.012f);
+                // Arka batarya çıkıntısının altındaki gerçek ön kaput dudağına tam oturur (havada durmaz!)
+                _kancaUcKonum = new Vector3(0f, gMx.y - 0.022f, gMx.z + 0.008f);
             }
             else
             {

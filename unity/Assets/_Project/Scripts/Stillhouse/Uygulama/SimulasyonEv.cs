@@ -187,12 +187,6 @@ namespace ARaki.Stillhouse
             gameObject.SetActive(false);
         }
 
-        void OnDestroy()
-        {
-            UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering -= KameraOncesiIsik;
-            UnityEngine.Rendering.RenderPipelineManager.endCameraRendering -= KameraSonrasiIsik;
-        }
-
         void KameraOncesiIsik(UnityEngine.Rendering.ScriptableRenderContext ctx, Camera cam)
         {
             if (cam == _derinlikKam && _aydinlikOdaIsik != null) _aydinlikOdaIsik.enabled = true;
@@ -504,6 +498,8 @@ namespace ARaki.Stillhouse
 
         void OnDestroy()
         {
+            UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering -= KameraOncesiIsik;
+            UnityEngine.Rendering.RenderPipelineManager.endCameraRendering -= KameraSonrasiIsik;
             if (_derinlikRt != null) _derinlikRt.Release();
             if (_voRt != null) _voRt.Release();
         }
