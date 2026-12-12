@@ -5,21 +5,27 @@ using UnityEngine;
 namespace ARaki.Stillhouse
 {
     /// <summary>
-    /// Ekranın altındaki robot önü. Üç seçenek (Robot standında ve MENÜ'de değiştirilir):
-    /// 0 kaput: robotun burnu alttan ~%19 (araba kaputu gibi), 1 gizli: hiçbir şey çizilmez,
-    /// 2 kanca ucu: yalnız pirinç kanca ve uçtaki alet görünür. Kancada yakalama aleti hazırsa üç seçenekte de görünür.
-    /// Robot modeli kameraya bağlıdır, zemine paralel durur. Gövde kapağının üstü kesilir (anten ve kubbe görüşü kapatmasın).
+    /// Mario Kart tarzı 3B robot gövdesi + ön alet rafı + pirinç kanca:
+    /// - 0 kaput: robotun ön burnu ekranın alt ~%16'sında görünür, 360° aşağı bakınca gerçek robotu örter.
+    /// - 1 gizli: gövde kapalı (yalnız kancada alet varken kanca ucu görünür).
+    /// - 2 kanca ucu: yalnız pirinç kanca ve seçili alet görünür.
+    /// - Yüklü 3 alet robotun ön rafında 3B olarak durur, seçilen alet kanca ucuna geçer.
     /// </summary>
     public sealed class RobotOnu : MonoBehaviour
     {
-        const float RobotEnM = 0.20f, KesM = 0.10f, KaputOran = 0.115f;
+        const float RobotEnM = 0.20f, KesM = 0.088f, KaputOran = 0.145f;
 
         Camera _kam;
         Transform _seviye, _robot, _kanca, _aletYeri;
+        Transform[] _rafYerleri = new Transform[3];
+        GameObject[] _rafModelleri = new GameObject[3];
+        int[] _rafAnahtar = { -1, -1, -1 };
+
         GameObject _aletModeli;
-        int _aletId = -1;
+        int _aletAnahtar = -1;
         int _mod = -1;
         float _sallanma;
+        float _kamEgim;
 
         public int Mod => _mod;
 
@@ -27,46 +33,92 @@ namespace ARaki.Stillhouse
         {
             _kam = kam;
             if (kam.nearClipPlane > 0.01f) kam.nearClipPlane = 0.01f;
+            _kamEgim = kam.transform.localEulerAngles.x;
             _seviye = new GameObject("RobotOnu").transform;
             _seviye.SetParent(kam.transform, false);
-            _seviye.localRotation = Quaternion.Euler(-kam.transform.localEulerAngles.x, 0f, 0f);
+            _seviye.localRotation = Quaternion.Euler(-_kamEgim, 0f, 0f);
             KaputKur();
             KancaKur();
+            RafKur();
             ModAyarla(mod);
+        }
+
+        /// <summary>360° bakış açısına göre 3B robot gövdesini gerçek robotun ekseninde sabit tutar (aşağı bakınca 3B gövde görünür).</summary>
+        public void BakisGuncelle(float bakisYaw, float bakisPitch)
+        {
+            if (_seviye == null || _kam == null) return;
+            _seviye.localRotation = Quaternion.Euler(-_kamEgim - bakisPitch, -bakisYaw, 0f);
         }
 
         public void ModAyarla(int mod)
         {
             _mod = Mathf.Clamp(mod, 0, 2);
             if (_robot != null) _robot.gameObject.SetActive(_mod == 0);
-            if (_kanca != null) _kanca.gameObject.SetActive(_mod == 2);
+            if (_kanca != null) _kanca.gameObject.SetActive(_mod == 2 || _aletModeli != null);
+            for (int i = 0; i < 3; i++)
+                if (_rafYerleri[i] != null) _rafYerleri[i].gameObject.SetActive(_mod == 0);
         }
 
-        /// <summary>Kancadaki yakalama aleti (-1: yok). Hazırlanınca kanca ucunda sallanır.</summary>
-        public void KancadakiAlet(int yakalamaAleti, float dolum, float tehlike)
+        /// <summary>
+        /// Yüklü 3 aleti 3B ön rafta gösterir, seçili aleti öne pirinç kancaya alır (Mario Kart etkileşimli gövde hissi).
+        /// </summary>
+        public void RafVeKancaGuncelle(Slot[] slotlar, int seciliSlot, float dolum, float tehlike)
         {
-            if (_seviye == null) return;
-            if (yakalamaAleti != _aletId)
+            if (_seviye == null || slotlar == null) return;
+            var V = StillhouseGorsel.V;
+
+            // 1) 3'lü ön raf (seçili olmayan dolu slotlar kaputun üstünde dizili durur)
+            for (int i = 0; i < 3 && i < slotlar.Length; i++)
             {
-                _aletId = yakalamaAleti;
-                if (_aletModeli != null) Destroy(_aletModeli);
-                _aletModeli = null;
-                var V = StillhouseGorsel.V;
-                if (yakalamaAleti >= 0 && V != null && V.yakalamaModelleri[yakalamaAleti] != null)
+                var s = slotlar[i];
+                bool rafta = _mod == 0 && s.Dolu && i != seciliSlot;
+                int anahtar = rafta ? ((s.Yakalama ? 100 : 0) + s.Alet) : -1;
+                if (anahtar != _rafAnahtar[i])
                 {
-                    _aletModeli = Instantiate(V.yakalamaModelleri[yakalamaAleti], _aletYeri, false);
-                    Olcekle(_aletModeli.transform, _aletYeri, 0.055f);
-                    Malzemele(_aletModeli, 0.5f, false);
+                    _rafAnahtar[i] = anahtar;
+                    if (_rafModelleri[i] != null) Destroy(_rafModelleri[i]);
+                    _rafModelleri[i] = null;
+                    if (anahtar >= 0 && V != null)
+                    {
+                        var prefab = s.Yakalama ? V.yakalamaModelleri[s.Alet] : V.turAletiModelleri[s.Alet];
+                        if (prefab != null)
+                        {
+                            _rafModelleri[i] = Instantiate(prefab, _rafYerleri[i], false);
+                            Olcekle(_rafModelleri[i].transform, _rafYerleri[i], 0.036f, true);
+                            Malzemele(_rafModelleri[i], 0.55f, false);
+                        }
+                    }
                 }
             }
+
+            // 2) Kanca ucundaki seçili alet (hem Tür hem Yakalama aleti seçilince kancada görünür!)
+            bool kancaDolu = seciliSlot >= 0 && seciliSlot < slotlar.Length && slotlar[seciliSlot].Dolu;
+            int kancaAnahtar = kancaDolu ? ((slotlar[seciliSlot].Yakalama ? 100 : 0) + slotlar[seciliSlot].Alet) : -1;
+            if (kancaAnahtar != _aletAnahtar)
+            {
+                _aletAnahtar = kancaAnahtar;
+                if (_aletModeli != null) Destroy(_aletModeli);
+                _aletModeli = null;
+                if (kancaDolu && V != null)
+                {
+                    var s = slotlar[seciliSlot];
+                    var prefab = s.Yakalama ? V.yakalamaModelleri[s.Alet] : V.turAletiModelleri[s.Alet];
+                    if (prefab != null)
+                    {
+                        _aletModeli = Instantiate(prefab, _aletYeri, false);
+                        Olcekle(_aletModeli.transform, _aletYeri, s.Yakalama ? 0.052f : 0.044f, false);
+                        Malzemele(_aletModeli, 0.55f, false);
+                    }
+                }
+            }
+
             _aletYeri.gameObject.SetActive(_aletModeli != null);
-            // Kanca ucu her modda aletle birlikte görünür; gizli modda yalnız alet hazırken
             if (_kanca != null) _kanca.gameObject.SetActive(_mod == 2 || _aletModeli != null);
             if (_aletModeli != null)
             {
-                _sallanma += Time.deltaTime * (2f + 10f * tehlike);
-                float s = Mathf.Sin(_sallanma) * (3f + 9f * tehlike);
-                _aletYeri.localRotation = Quaternion.Euler(s, 0f, s * 0.6f) * Quaternion.Euler(0f, Time.time * 20f * dolum, 0f);
+                _sallanma += Time.deltaTime * (1.8f + 10f * tehlike);
+                float s = Mathf.Sin(_sallanma) * (2.2f + 9f * tehlike);
+                _aletYeri.localRotation = Quaternion.Euler(s, 0f, s * 0.55f) * Quaternion.Euler(0f, Time.time * (14f + 22f * dolum), 0f);
             }
         }
 
@@ -86,23 +138,8 @@ namespace ARaki.Stillhouse
             robot.transform.localPosition += new Vector3(-(mn.x + mx.x) * 0.5f, -kamH - mn.y, -(mn.z + mx.z) * 0.5f);
 
             float kes = KesM;
-            foreach (var r in rendler)
-            {
-                var me = Agi(r);
-                if (me == null) continue;
-                var mats = r.sharedMaterials;
-                for (int i = 0; i < me.subMeshCount && i < mats.Length; i++)
-                {
-                    if (mats[i] == null || !mats[i].name.Contains("Govde")) continue;
-                    var b = me.GetSubMesh(i).bounds;
-                    for (int c = 0; c < 8; c++)
-                    {
-                        var k = b.center + Vector3.Scale(b.extents, new Vector3((c & 1) == 0 ? -1 : 1, (c & 2) == 0 ? -1 : 1, (c & 4) == 0 ? -1 : 1));
-                        kes = Mathf.Max(kes, _seviye.InverseTransformPoint(r.transform.TransformPoint(k)).y + kamH + 0.001f);
-                    }
-                }
-            }
-            kes = Mathf.Min(kes, kamH - 0.01f);
+            // Üstteki beyaz kamera kubbesini kesin kes ki yalnız şık koyu yeşil/pirinç ön kaput ve kanca görünsün
+            kes = Mathf.Min(kes, kamH - 0.032f);
             var koseler = new List<Vector3>();
             foreach (var r in rendler)
             {
@@ -118,7 +155,6 @@ namespace ARaki.Stillhouse
                     }
                 }
             }
-            // Kamera henüz yerinde değilse ekran oranı yanlış ölçülür: kamera yerel uzayında ölç
             float EnUst(float kay)
             {
                 float u = 0f;
@@ -137,8 +173,23 @@ namespace ARaki.Stillhouse
                 if (yon > 0f ? u > KaputOran : u < KaputOran) break;
                 ileri += yon;
             }
-            // Robotun içinden bakıyormuş hissi: zarif alt kaput kenarı, görüşü kapatmaz
-            robot.transform.localPosition += new Vector3(0f, -0.022f, ileri + 0.012f);
+            // Şık alçak ön kaput + alt örtü yalnız 360° aşağı bakınca gerçek donanımı örtecek kadar altta ve geride
+            robot.transform.localPosition += new Vector3(0f, -0.012f, ileri + 0.020f);
+
+            // Kaput üst kapağı: gövde kesitinin içi boş görünmesin diye koyu zeytin-çelik kaput plakası + pirinç çıta
+            var kapakMat = PirincMalzeme(V, new Color(0.18f, 0.21f, 0.20f));
+            var kapak = StillhouseGorsel.Parca(PrimitiveType.Cube, tut, "KaputKapak",
+                new Vector3(0f, kes - kamH - 0.008f, ileri + 0.014f), new Vector3(0.155f, 0.008f, 0.145f), kapakMat);
+            kapak.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var cita = StillhouseGorsel.Parca(PrimitiveType.Cube, tut, "PirincCita",
+                new Vector3(0f, kes - kamH - 0.003f, ileri + 0.084f), new Vector3(0.140f, 0.004f, 0.008f), PirincMalzeme(V));
+            cita.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+            var tabanMat = PirincMalzeme(V, new Color(0.10f, 0.12f, 0.13f));
+            var taban = StillhouseGorsel.Parca(PrimitiveType.Cylinder, tut, "AltOrtu",
+                new Vector3(0f, -kamH + 0.006f, -0.02f), new Vector3(0.24f, 0.006f, 0.24f), tabanMat);
+            taban.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
             foreach (var r in rendler)
             {
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -147,7 +198,7 @@ namespace ARaki.Stillhouse
                 for (int i = 0; i < eski.Length; i++)
                 {
                     var m = new Material(V.hayalet) { name = eski[i] != null ? eski[i].name : "robot" };
-                    Color col = new Color(0.22f, 0.24f, 0.23f, 1f);
+                    Color col = new Color(0.24f, 0.27f, 0.26f, 1f);
                     if (eski[i] != null)
                     {
                         foreach (var ad in new[] { "baseColorTexture", "_BaseMap", "_MainTex" })
@@ -159,12 +210,12 @@ namespace ARaki.Stillhouse
                     bool pirinc = mnAd.Contains("Pirinc");
                     bool parlak = mnAd.Contains("Far") || mnAd.Contains("Led");
                     m.SetColor("_BaseColor", col);
-                    m.SetColor("_ShadeColor", parlak ? col : col * 0.38f);
-                    m.SetColor("_RimColor", pirinc ? new Color(0.95f, 0.78f, 0.42f, 1f) : parlak ? col : new Color(0.65f, 0.56f, 0.40f, 1f));
-                    m.SetFloat("_RimPower", pirinc ? 2.2f : 3.2f);
-                    m.SetFloat("_RimStrength", pirinc ? 0.85f : parlak ? 0.6f : 0.45f);
-                    m.SetFloat("_KesYukseklik", kes + 0.015f);
-                    m.SetFloat("_FenerEtkisi", parlak ? 0.05f : 0.18f);
+                    m.SetColor("_ShadeColor", parlak ? col : col * 0.42f);
+                    m.SetColor("_RimColor", pirinc ? new Color(0.95f, 0.78f, 0.42f, 1f) : parlak ? col : new Color(0.72f, 0.62f, 0.44f, 1f));
+                    m.SetFloat("_RimPower", pirinc ? 2.0f : 3.0f);
+                    m.SetFloat("_RimStrength", pirinc ? 0.90f : parlak ? 0.65f : 0.50f);
+                    m.SetFloat("_KesYukseklik", kes);
+                    m.SetFloat("_FenerEtkisi", parlak ? 0.05f : 0.22f);
                     yeni[i] = m;
                 }
                 r.sharedMaterials = yeni;
@@ -173,19 +224,31 @@ namespace ARaki.Stillhouse
             Debug.Log($"[RobotOnu] kaput: {kes * 100f:0} cm üstü kesik, {ileri * 100f:0} cm öne kaydırıldı");
         }
 
-        /// <summary>Pirinç kanca: ekranın alt ortasından öne uzanan kol ve uçta aleti tutan çatal.</summary>
+        void RafKur()
+        {
+            float kamH = CanliOnKamera.KameraYukseklik;
+            float[] xs = { -0.068f, 0f, 0.068f };
+            for (int i = 0; i < 3; i++)
+            {
+                var t = new GameObject("Raf_" + i).transform;
+                t.SetParent(_seviye, false);
+                t.localPosition = new Vector3(xs[i], -kamH + 0.032f, 0.235f);
+                _rafYerleri[i] = t;
+            }
+        }
+
+        /// <summary>Pirinç kanca: ekranın alt ortasından öne uzanan kol ve seçili aleti tutan çatal.</summary>
         void KancaKur()
         {
             var V = StillhouseGorsel.V;
             _kanca = new GameObject("Kanca").transform;
             _kanca.SetParent(_seviye, false);
             float kamH = CanliOnKamera.KameraYukseklik;
-            // Kameranın altında, alt kenarda görünecek kadar önde
-            _kanca.localPosition = new Vector3(0f, -kamH + 0.035f, 0.17f);
+            _kanca.localPosition = new Vector3(0f, -kamH + 0.056f, 0.255f);
             var pirinc = PirincMalzeme(V);
             var koyu = PirincMalzeme(V, new Color(0.18f, 0.16f, 0.14f));
-            StillhouseGorsel.Parca(PrimitiveType.Cylinder, _kanca, "kol", new Vector3(0f, 0f, -0.05f), new Vector3(0.012f, 0.06f, 0.012f), pirinc).localRotation = Quaternion.Euler(90f, 0f, 0f);
-            StillhouseGorsel.Parca(PrimitiveType.Cylinder, _kanca, "bilezik", new Vector3(0f, 0f, -0.012f), new Vector3(0.022f, 0.006f, 0.022f), koyu).localRotation = Quaternion.Euler(90f, 0f, 0f);
+            StillhouseGorsel.Parca(PrimitiveType.Cylinder, _kanca, "kol", new Vector3(0f, 0f, -0.048f), new Vector3(0.011f, 0.056f, 0.011f), pirinc).localRotation = Quaternion.Euler(90f, 0f, 0f);
+            StillhouseGorsel.Parca(PrimitiveType.Cylinder, _kanca, "bilezik", new Vector3(0f, 0f, -0.010f), new Vector3(0.020f, 0.006f, 0.020f), koyu).localRotation = Quaternion.Euler(90f, 0f, 0f);
             var catal = new GameObject("catal").transform;
             catal.SetParent(_kanca, false);
             catal.localPosition = new Vector3(0f, 0f, 0.012f);
@@ -196,7 +259,7 @@ namespace ARaki.Stillhouse
             }
             _aletYeri = new GameObject("AletYeri").transform;
             _aletYeri.SetParent(_kanca, false);
-            _aletYeri.localPosition = new Vector3(0f, -0.03f, 0.03f);
+            _aletYeri.localPosition = new Vector3(0f, 0.012f, 0.034f);
             _aletYeri.gameObject.SetActive(false);
             foreach (var r in _kanca.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
@@ -204,7 +267,7 @@ namespace ARaki.Stillhouse
         static Material PirincMalzeme(StillhouseVarliklar V, Color? renk = null)
         {
             var m = new Material(V != null && V.hayalet != null ? V.hayalet : Shader.Find("ARaki/HayaletCozulme")) { name = "kanca" };
-            m.SetColor("_BaseColor", renk ?? new Color(0.78f, 0.6f, 0.3f));
+            m.SetColor("_BaseColor", renk ?? new Color(0.80f, 0.62f, 0.32f));
             m.SetFloat("_KesYukseklik", 10f);
             m.SetFloat("_FenerEtkisi", 0.4f);
             m.SetFloat("_RimStrength", 0.35f);
@@ -231,14 +294,14 @@ namespace ARaki.Stillhouse
                     }
                     m.SetFloat("_KesYukseklik", 10f);
                     m.SetFloat("_FenerEtkisi", fener);
-                    m.SetFloat("_RimStrength", 0.3f);
+                    m.SetFloat("_RimStrength", 0.35f);
                     yeni[i] = m;
                 }
                 r.sharedMaterials = yeni;
             }
         }
 
-        static void Olcekle(Transform model, Transform cerceve, float boy)
+        static void Olcekle(Transform model, Transform cerceve, float boy, bool tabanOtur)
         {
             var rendler = model.GetComponentsInChildren<Renderer>(true);
             Sinirlar(cerceve, rendler, out var mn, out var mx);
@@ -246,7 +309,7 @@ namespace ARaki.Stillhouse
             if (b < 1e-5f) return;
             model.localScale *= boy / b;
             Sinirlar(cerceve, rendler, out mn, out mx);
-            model.localPosition -= new Vector3((mn.x + mx.x) * 0.5f, mx.y, (mn.z + mx.z) * 0.5f);
+            model.localPosition -= new Vector3((mn.x + mx.x) * 0.5f, tabanOtur ? mn.y : mx.y, (mn.z + mx.z) * 0.5f);
         }
 
         static Mesh Agi(Renderer r) => r is SkinnedMeshRenderer smr ? smr.sharedMesh : (r.TryGetComponent<MeshFilter>(out var mf) ? mf.sharedMesh : null);

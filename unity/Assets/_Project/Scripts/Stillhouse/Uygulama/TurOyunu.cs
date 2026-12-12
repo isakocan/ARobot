@@ -1045,7 +1045,7 @@ namespace ARaki.Stillhouse
             Gorev = _egitimAdim switch
             {
                 1 => "Sinyal Kulesi'ne doğru git. Sol üstteki Tılsım parlarsa bölgedesin.",
-                2 => "Bölgedesin. Alt çubuktan MUM'a dokun ve yere bırak.",
+                2 => "Bölgedesin. Sağ alttan MUM'u seçip KULLAN'a basarak yere bırak.",
                 3 => "Mumdan biraz uzaklaş ve izle. Dibinde beklersen yaratık yaklaşmaz.",
                 4 => "Mum söndü: soğuk bir Isı. DEFTER'i aç ve Isı'yı işaretle.",
                 5 => "Telsiz cızırdarsa tehlike yakındır. Kulenin yanına gidip SAKLAN.",

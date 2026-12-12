@@ -18,6 +18,7 @@ namespace ARaki.Stillhouse
         public GameObject[] ofisModelleri;                            // bitki, kupa, posta_kutusu, saat, tilsim, termometre
         public GameObject ofisMasa, ofisBilgisayar, ofisDolap, ofisStand, ofisKitap, ofisKatalog, ofisBelge, ofisPosterModel, ofisFloresan, ofisSandalye;
         public Texture2D poster;
+        public Texture2D crtCerceve, acikDefter, personelKarti;
         public Texture2D[] ikonlar;                                   // ad sırası: StillhouseArayuz.IkonAdlari
         public Font baslikFont, govdeFont, monoFont;
         public Shader hayalet, golge, efekt, kutu, lit;

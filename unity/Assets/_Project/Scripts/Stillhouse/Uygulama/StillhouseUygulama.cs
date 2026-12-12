@@ -577,7 +577,15 @@ namespace ARaki.Stillhouse
 
             if (_ekran == Ekran.Tur)
             {
-                _robotOnu?.KancadakiAlet(tur.SeciliYakalama >= 0 && tur.Slotlar[tur.SeciliYakalama].Dolu ? tur.Slotlar[tur.SeciliYakalama].Alet : -1, tur.YakalamaDolum, tur.YakalamaTehlike);
+                // Seçili slot boşaldıysa bir sonraki dolu slota geç
+                if (_seciliSlot < 0 || _seciliSlot >= 3 || !tur.Slotlar[_seciliSlot].Dolu)
+                {
+                    _seciliSlot = -1;
+                    for (int i = 0; i < 3; i++) if (tur.Slotlar[i].Dolu) { _seciliSlot = i; break; }
+                }
+                int kancaSlot = tur.SeciliYakalama >= 0 && tur.Slotlar[tur.SeciliYakalama].Dolu ? tur.SeciliYakalama : _seciliSlot;
+                _robotOnu?.BakisGuncelle(_canli != null ? _canli.BakisYaw : 0f, _canli != null ? _canli.BakisPitch : 0f);
+                _robotOnu?.RafVeKancaGuncelle(tur.Slotlar, kancaSlot, tur.YakalamaDolum, tur.YakalamaTehlike);
                 if (_robotlu && !bagli && tur.Aktif) tur.Sur(Vector2.zero);
             }
             else if (bagli && _aruco != null)

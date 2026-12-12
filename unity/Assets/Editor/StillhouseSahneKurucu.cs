@@ -266,6 +266,9 @@ namespace ARaki.EditorTools
             v.FindPropertyRelative("ofisFloresan").objectReferenceValue = Model("Ofis/floresan");
             v.FindPropertyRelative("ofisSandalye").objectReferenceValue = Model("Ofis/sandalye");
             v.FindPropertyRelative("poster").objectReferenceValue = Doku("Assets/_Project/UI/Stillhouse/stillhouse_poster.png");
+            v.FindPropertyRelative("crtCerceve").objectReferenceValue = Doku("Assets/_Project/UI/Stillhouse/crt_cerceve.png");
+            v.FindPropertyRelative("acikDefter").objectReferenceValue = Doku("Assets/_Project/UI/Stillhouse/acik_defter.png");
+            v.FindPropertyRelative("personelKarti").objectReferenceValue = Doku("Assets/_Project/UI/Stillhouse/personel_karti.png");
             DiziDoldur(v.FindPropertyRelative("ikonlar"), StillhouseUygulama.IkonAdlari.Select(a => (Object)Doku(IkonKlasoru + a + ".png")).ToArray());
             v.FindPropertyRelative("baslikFont").objectReferenceValue = FontAl(FontKlasoru + "Rajdhani-Bold.ttf");
             v.FindPropertyRelative("govdeFont").objectReferenceValue = FontAl(FontKlasoru + "Rajdhani-Medium.ttf");
