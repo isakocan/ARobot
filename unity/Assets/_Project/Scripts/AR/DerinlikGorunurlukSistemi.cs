@@ -245,6 +245,8 @@ namespace ARaki.AR
 
                 float girisAlfa = 1f;
                 float menzilAlfa = 1f;
+                float uzak = Mathf.Sqrt((pos.x - kamKonum.x) * (pos.x - kamKonum.x)
+                                      + (pos.z - kamKonum.z) * (pos.z - kamKonum.z));
                 if (!nesne.DuvarSabiti)
                 {
                     // Yaratık haritadaki dolu eşyaya yaklaşınca son 20 cm'de yumuşakça erir
@@ -254,12 +256,15 @@ namespace ARaki.AR
                         girisAlfa = Mathf.Clamp01(dEngel / esyaGirisBandiM);
                     }
                     // 1,6 m'den uzaklaşan yaratık/alet karanlıkta solar, 2,0 m'de yok olur
-                    float uzak = Mathf.Sqrt((pos.x - kamKonum.x) * (pos.x - kamKonum.x)
-                                          + (pos.z - kamKonum.z) * (pos.z - kamKonum.z));
                     menzilAlfa = Mathf.Clamp01((menzilYokOlmaM - uzak) / Mathf.Max(menzilYokOlmaM - menzilSolmaBaslangicM, 0.05f));
                 }
+                else
+                {
+                    // Kule ve Kapı 2.8m içinde %100 opak ve ArUco'yu tam örter; çok uzakta (3.0-4.6m) yumuşakça sisleşir
+                    menzilAlfa = Mathf.Clamp01((4.6f - uzak) / 1.6f);
+                }
 
-                float sonAlfa = nesne.DuvarSabiti ? Mathf.Max(0.95f, st.Alfa) : Mathf.Min(st.Alfa, Mathf.Min(girisAlfa, menzilAlfa));
+                float sonAlfa = nesne.DuvarSabiti ? Mathf.Max(0.25f, menzilAlfa) : Mathf.Min(st.Alfa, Mathf.Min(girisAlfa, menzilAlfa));
                 nesne.GorunurlukUygula(sonAlfa);
             }
         }

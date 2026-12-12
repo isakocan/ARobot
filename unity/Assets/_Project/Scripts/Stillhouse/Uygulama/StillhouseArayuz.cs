@@ -1742,53 +1742,54 @@ namespace ARaki.Stillhouse
             if (rb == null) return;
             EkranEtkileri();
 
-            // --- sol üst: Witcher 3 tarzı canlı 3B Tılsım madalyonu + sağından uzanan bütünleşik HASAR / PİL / SİNYAL barları
-            float x = _solBosluk + 12f, y = 16f;
+            // --- sol üst: SEÇENEK B (Fırçalanmış çelik yuva içinde canlı 3B kristal-pirinç Tılsım + spektral aura + tek kırmızı Can barı + Pil & Sinyal)
+            float x = _solBosluk + 14f, y = 18f;
             float pil = tur.Kalan01;
             float sinyal = Mathf.Min(_kaynak != null ? _kaynak.Sinyal : 1f, tur.Sinyal01);
             float tl = tur.Tilsim01;
             float canOran = Mathf.Clamp01((rb.MaksHasar - rb.Hasar) / (float)Mathf.Max(1, rb.MaksHasar));
 
-            var medMerkez = new Vector2(x + 54f, y + 54f);
-            float barX = medMerkez.x + 36f;
+            var medMerkez = new Vector2(x + 56f, y + 54f);
+            float barX = medMerkez.x + 42f;
 
-            // 1) Barların arka şeridi (madalyonun sağ kenarından tek parça çıkar)
-            var barZemin = new Rect(barX - 8f, medMerkez.y - 38f, 268f, 76f);
-            Kutu(barZemin, new Color(0.02f, 0.03f, 0.04f, 0.66f), 8f);
-            Kutu(new Rect(barZemin.x, barZemin.yMax - 1.5f, barZemin.width - 10f, 1.5f), new Color(Pirinc.r, Pirinc.g, Pirinc.b, 0.24f));
-
-            // 2) HASAR / CAN BARI (üst ana çubuk — Witcher tarzı keskin metal çerçeve)
-            Color canRenk = canOran > 0.6f ? new Color32(198, 62, 52, 255) : canOran > 0.3f ? Kehribar : Bakir;
-            Yaz(new Rect(barX + 18f, medMerkez.y - 35f, 90f, 16f), "HASAR", 13, new Color(0.76f, 0.78f, 0.76f), TextAnchor.MiddleLeft, _mono);
-            var canR = new Rect(barX + 18f, medMerkez.y - 16f, 224f, 13f);
-            Kutu(canR, new Color(0.06f, 0.04f, 0.04f, 0.92f), 3f);
-            if (canOran > 0.01f) Kutu(new Rect(canR.x + 1.5f, canR.y + 1.5f, (canR.width - 3f) * canOran, canR.height - 3f), canRenk, 2f);
-            Cerceve(canR, PirincSoluk, 3f, 1.2f);
-            for (int i = 1; i < rb.MaksHasar; i++)
-                Kutu(new Rect(canR.x + canR.width * (i / (float)rb.MaksHasar), canR.y + 1f, 1.5f, canR.height - 2f), new Color(0.02f, 0.02f, 0.03f, 0.9f));
-
-            // 3) PİL BARI (altında daha ince kehribar batarya çubuğu + yüzde)
-            var pilR = new Rect(barX + 18f, medMerkez.y + 4f, 168f, 8f);
-            Kutu(pilR, new Color(0.05f, 0.05f, 0.06f, 0.88f), 3f);
-            Kutu(new Rect(pilR.x + 1f, pilR.y + 1f, (pilR.width - 2f) * pil, pilR.height - 2f), pil < 0.2f ? Bakir : Kehribar, 2f);
-            Cerceve(pilR, new Color(1, 1, 1, 0.14f), 3f, 1f);
-            Yaz(new Rect(pilR.xMax + 8f, medMerkez.y - 3f, 54f, 20f), $"%{pil * 100f:0}", 14, pil < 0.2f ? Bakir : Metin, TextAnchor.MiddleLeft, _mono);
-
-            // 4) SİNYAL (en altta zarif mikro sinyal çubukları)
-            SinyalCubugu(new Rect(barX + 18f, medMerkez.y + 18f, 26f, 13f), sinyal);
-            Yaz(new Rect(barX + 50f, medMerkez.y + 16f, 96f, 16f), sinyal < 0.35f ? "SİNYAL ZAYIF" : "SİNYAL", 12, sinyal < 0.35f ? Bakir : new Color(0.72f, 0.75f, 0.74f), TextAnchor.MiddleLeft, _mono);
-
-            // 5) 3B Tılsım Madalyonu (barların sol başına oturan oyma pirinç yuva + canlı 3B render!)
-            if (tl > 0.14f)
+            // 1) Tek kırmızı 3 parçalı Can barı (metal çerçeveli, HASAR yazısı ve sarı bar yok!)
+            var canCer = new Rect(barX - 6f, medMerkez.y - 16f, 256f, 24f);
+            Kutu(canCer, new Color(0.05f, 0.06f, 0.07f, 0.88f), 4f);
+            Cerceve(canCer, new Color(0.42f, 0.47f, 0.50f, 0.65f), 4f, 1.8f);
+            var canIc = new Rect(canCer.x + 4f, canCer.y + 4f, canCer.width - 8f, canCer.height - 8f);
+            Kutu(canIc, new Color(0.14f, 0.04f, 0.04f, 0.90f), 2f);
+            if (canOran > 0.01f)
             {
-                float nabiz = 0.72f + 0.28f * Mathf.Sin(Time.unscaledTime * (4f + tl * 10f));
-                Daire(medMerkez, 50f + tl * 10f, new Color(Kehribar.r, Kehribar.g, Kehribar.b, 0.28f * tl * nabiz));
+                var doluR = new Rect(canIc.x, canIc.y, canIc.width * canOran, canIc.height);
+                Kutu(doluR, new Color32(204, 48, 42, 255), 2f);
+                // İnce üst parlama (3B cam çubuk hissi)
+                Kutu(new Rect(doluR.x, doluR.y, doluR.width, 4f), new Color(1f, 0.55f, 0.48f, 0.35f), 1f);
             }
-            Daire(medMerkez, 48f, new Color(0.03f, 0.04f, 0.05f, 0.90f));
-            Halka(medMerkez, 48f, Color.Lerp(Pirinc, Kehribar, tl), 2.4f);
-            Halka(medMerkez, 43f, new Color(0.18f, 0.15f, 0.10f, 0.85f), 1.2f);
+            for (int i = 1; i < rb.MaksHasar; i++)
+                Kutu(new Rect(canIc.x + canIc.width * (i / (float)rb.MaksHasar), canIc.y - 1f, 2f, canIc.height + 2f), new Color(0.04f, 0.05f, 0.06f, 0.95f));
+
+            // 2) Can barının hemen altında net Pil (%100) + Sinyal çubukları
+            float altY = medMerkez.y + 18f;
+            var pilKutu = new Rect(barX + 10f, altY + 5f, 30f, 15f);
+            Color pilC = pil < 0.2f ? Bakir : new Color(0.86f, 0.88f, 0.86f, 0.92f);
+            Cerceve(pilKutu, pilC, 2.5f, 1.5f);
+            Kutu(new Rect(pilKutu.xMax, pilKutu.y + 4f, 3f, 7f), pilC, 1f);
+            Kutu(new Rect(pilKutu.x + 2.5f, pilKutu.y + 2.5f, (pilKutu.width - 5f) * pil, pilKutu.height - 5f), pil < 0.2f ? Bakir : new Color(0.82f, 0.86f, 0.84f, 0.88f), 1f);
+            Yaz(new Rect(pilKutu.xMax + 9f, altY, 64f, 26f), $"%{pil * 100f:0}", 18, pil < 0.2f ? Bakir : Metin, TextAnchor.MiddleLeft, _mono);
+            SinyalCubugu(new Rect(pilKutu.xMax + 76f, altY + 3f, 28f, 19f), sinyal);
+
+            // 3) Fırçalanmış çelik yuva + spektral camgöbeği/kehribar enerji aurası + canlı 3B kristal-pirinç çekirdek!
+            float auraNabiz = 0.78f + 0.22f * Mathf.Sin(Time.unscaledTime * (2.6f + tl * 9f));
+            Color auraRenk = Color.Lerp(new Color(0.32f, 0.72f, 0.78f), new Color(0.98f, 0.66f, 0.22f), tl);
+            Daire(medMerkez, 54f + tl * 10f, new Color(auraRenk.r, auraRenk.g, auraRenk.b, (0.16f + tl * 0.28f) * auraNabiz));
+            Halka(medMerkez, 52f + tl * 6f, new Color(auraRenk.r, auraRenk.g, auraRenk.b, (0.28f + tl * 0.45f) * auraNabiz), 2.5f);
+
+            Daire(medMerkez, 48f, new Color(0.04f, 0.06f, 0.07f, 0.94f));
+            Halka(medMerkez, 48f, new Color(0.44f, 0.50f, 0.54f, 0.88f), 3.2f);
+            Halka(medMerkez, 44f, new Color(0.14f, 0.17f, 0.19f, 0.95f), 2f);
+            Halka(medMerkez, 42f, new Color(auraRenk.r, auraRenk.g, auraRenk.b, 0.42f + tl * 0.48f), 1.4f);
             if (_robotOnu != null && _robotOnu.TilsimDoku != null)
-                GUI.DrawTexture(new Rect(medMerkez.x - 54f, medMerkez.y - 54f, 108f, 108f), _robotOnu.TilsimDoku, ScaleMode.ScaleToFit, true);
+                GUI.DrawTexture(new Rect(medMerkez.x - 52f, medMerkez.y - 52f, 104f, 104f), _robotOnu.TilsimDoku, ScaleMode.ScaleToFit, true);
 
             // --- üst orta görev mesajı: KALICI DURMAZ, yeni mesaj gelince birkaç saniye görünüp kaybolur
             bool otoGoster = _mod == KaynakModu.Kayit;

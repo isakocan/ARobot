@@ -27,11 +27,12 @@ namespace ARaki.Stillhouse
         float _sallanma;
         float _kamEgim;
 
-        // Witcher 3 tarzı sol üst 3B Tılsım madalyonu (ayrı şeffaf RenderTexture kamerası)
+        // Seçenek B: canlı 3B kristal-pirinç geometrik Tılsım çekirdeği (ayrı şeffaf RenderTexture kamerası)
         const int TilsimHudKatman = 28;
-        Transform _hudKok, _hudMadalyon;
+        Transform _hudKok, _hudMadalyon, _hudKafes, _hudCekirdek;
         Camera _hudKam;
         Light _hudIsik;
+        Material _hudCekirdekMat;
         RenderTexture _hudRt;
         float _tilsimSalinim;
 
@@ -91,59 +92,89 @@ namespace ARaki.Stillhouse
 
             _hudMadalyon = new GameObject("MadalyonPivot").transform;
             _hudMadalyon.SetParent(_hudKok, false);
-            _hudMadalyon.localPosition = new Vector3(0f, 0.012f, 0f);
+            _hudMadalyon.localPosition = Vector3.zero;
 
             var lit = V != null && V.lit != null ? V.lit : Shader.Find("Universal Render Pipeline/Lit");
-            GameObject prefab = V != null && V.ofisModelleri != null && V.ofisModelleri.Length > 4 ? V.ofisModelleri[4] : null;
-            if (prefab != null)
-            {
-                var mdl = Instantiate(prefab, _hudMadalyon, false);
-                Olcekle(mdl.transform, _hudMadalyon, 0.145f, false);
-                mdl.transform.localPosition += new Vector3(0f, 0.062f, 0f);
-                foreach (var r in mdl.GetComponentsInChildren<Renderer>(true))
-                {
-                    r.gameObject.layer = TilsimHudKatman;
-                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    var mats = r.sharedMaterials;
-                    var yeni = new Material[mats.Length];
-                    for (int i = 0; i < mats.Length; i++)
-                    {
-                        var m = new Material(lit);
-                        Color c = new Color(0.82f, 0.64f, 0.34f, 1f);
-                        if (mats[i] != null)
-                        {
-                            foreach (var ad in new[] { "baseColorTexture", "_BaseMap", "_MainTex" })
-                                if (mats[i].HasProperty(ad) && mats[i].GetTexture(ad) != null) { m.SetTexture("_BaseMap", mats[i].GetTexture(ad)); break; }
-                            foreach (var ad in new[] { "baseColorFactor", "_BaseColor", "_Color" })
-                                if (mats[i].HasProperty(ad)) { c = mats[i].GetColor(ad); break; }
-                        }
-                        m.SetColor("_BaseColor", Color.Lerp(c, new Color(0.74f, 0.54f, 0.24f), 0.55f));
-                        m.SetFloat("_Metallic", 0.65f);
-                        m.SetFloat("_Smoothness", 0.45f);
-                        yeni[i] = m;
-                    }
-                    r.sharedMaterials = yeni;
-                }
-            }
-            else
-            {
-                var m = new Material(lit);
-                m.SetColor("_BaseColor", new Color(0.84f, 0.66f, 0.34f));
-                m.SetFloat("_Metallic", 0.75f);
-                m.SetFloat("_Smoothness", 0.6f);
-                var disk = StillhouseGorsel.Parca(PrimitiveType.Cylinder, _hudMadalyon, "disk", Vector3.zero, new Vector3(0.11f, 0.018f, 0.11f), m);
-                disk.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                disk.gameObject.layer = TilsimHudKatman;
-            }
+            var unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? lit;
 
-            // Sıcak ana ışık + soğuk kenar ışığı (gerçek 3B metalik derinlik!)
+            // 1) İçte ışıldayan enerji kristali (sakin: soğuk camgöbeği-beyaz, yakın: sıcak kehribar-altın!)
+            _hudCekirdekMat = new Material(unlit);
+            _hudCekirdekMat.SetColor("_BaseColor", new Color(0.74f, 0.92f, 0.94f, 1f));
+            var ic = Ilkel.Yap(PrimitiveType.Sphere, "KristalCekirdek", _hudMadalyon);
+            ic.layer = TilsimHudKatman;
+            ic.transform.localScale = Vector3.one * 0.044f;
+            ic.GetComponent<Renderer>().sharedMaterial = _hudCekirdekMat;
+            _hudCekirdek = ic.transform;
+
+            // 2) Etrafında dönen antik pirinç geometrik kristal kafes (Seçenek B oktahedron görünümü!)
+            _hudKafes = new GameObject("PirincKafes").transform;
+            _hudKafes.SetParent(_hudMadalyon, false);
+            var pirincMat = new Material(lit);
+            pirincMat.SetColor("_BaseColor", new Color(0.84f, 0.66f, 0.34f));
+            pirincMat.SetFloat("_Metallic", 0.82f);
+            pirincMat.SetFloat("_Smoothness", 0.68f);
+
+            // 6 köşeli oktahedron kenar çubukları (12 gerçek 3B pirinç kenar!)
+            Vector3[] koseler =
+            {
+                new Vector3(0f,  0.072f, 0f),
+                new Vector3(0f, -0.072f, 0f),
+                new Vector3( 0.062f, 0f, 0f),
+                new Vector3(-0.062f, 0f, 0f),
+                new Vector3(0f, 0f,  0.062f),
+                new Vector3(0f, 0f, -0.062f),
+            };
+            int[,] kenarlar =
+            {
+                {0,2}, {0,3}, {0,4}, {0,5},
+                {1,2}, {1,3}, {1,4}, {1,5},
+                {2,4}, {4,3}, {3,5}, {5,2},
+            };
+            for (int i = 0; i < kenarlar.GetLength(0); i++)
+            {
+                var a = koseler[kenarlar[i, 0]];
+                var b = koseler[kenarlar[i, 1]];
+                var orta = (a + b) * 0.5f;
+                var fark = b - a;
+                var cubuk = Ilkel.Yap(PrimitiveType.Cylinder, "kenar_" + i, _hudKafes);
+                cubuk.layer = TilsimHudKatman;
+                cubuk.transform.localPosition = orta;
+                cubuk.transform.localRotation = Quaternion.FromToRotation(Vector3.up, fark.normalized);
+                cubuk.transform.localScale = new Vector3(0.0068f, fark.magnitude * 0.5f, 0.0068f);
+                var r = cubuk.GetComponent<Renderer>();
+                r.sharedMaterial = pirincMat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            // Köşelere küçük pirinç düğüm noktaları
+            for (int i = 0; i < koseler.Length; i++)
+            {
+                var n = Ilkel.Yap(PrimitiveType.Sphere, "kose_" + i, _hudKafes);
+                n.layer = TilsimHudKatman;
+                n.transform.localPosition = koseler[i];
+                n.transform.localScale = Vector3.one * 0.012f;
+                var r = n.GetComponent<Renderer>();
+                r.sharedMaterial = pirincMat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            // İç yarı-saydam kristal cam yüzeyi (oktahedron hissi)
+            var camMat = StillhouseGorsel.Hayalet(new Color(0.32f, 0.48f, 0.52f), new Color(0.86f, 0.78f, 0.52f), 0.1f, 0.45f);
+            camMat.SetFloat("_KesYukseklik", 10f);
+            var cam = Ilkel.Yap(PrimitiveType.Cube, "KristalCam", _hudKafes);
+            cam.layer = TilsimHudKatman;
+            cam.transform.localRotation = Quaternion.Euler(45f, 45f, 0f);
+            cam.transform.localScale = Vector3.one * 0.072f;
+            var camR = cam.GetComponent<Renderer>();
+            camR.sharedMaterial = camMat;
+            camR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+            // Sıcak pirinç ışığı + soğuk spektral kenar ışığı
             var isikGo = new GameObject("HudAnaIsik");
             isikGo.transform.SetParent(_hudKok, false);
             isikGo.transform.localPosition = new Vector3(-0.14f, 0.14f, -0.26f);
             _hudIsik = isikGo.AddComponent<Light>();
             _hudIsik.type = LightType.Point;
-            _hudIsik.color = new Color(1f, 0.86f, 0.58f);
-            _hudIsik.intensity = 0.85f;
+            _hudIsik.color = new Color(0.95f, 0.84f, 0.62f);
+            _hudIsik.intensity = 1.6f;
             _hudIsik.range = 1.6f;
             _hudIsik.cullingMask = 1 << TilsimHudKatman;
             _hudIsik.shadows = LightShadows.None;
@@ -153,8 +184,8 @@ namespace ARaki.Stillhouse
             kenarGo.transform.localPosition = new Vector3(0.18f, -0.10f, -0.16f);
             var kl = kenarGo.AddComponent<Light>();
             kl.type = LightType.Point;
-            kl.color = new Color(0.55f, 0.70f, 0.88f);
-            kl.intensity = 1.1f;
+            kl.color = new Color(0.45f, 0.82f, 0.88f);
+            kl.intensity = 1.4f;
             kl.range = 1.4f;
             kl.cullingMask = 1 << TilsimHudKatman;
             kl.shadows = LightShadows.None;
@@ -165,16 +196,29 @@ namespace ARaki.Stillhouse
         {
             if (_hudKam != null && _hudKam.enabled != aktif) _hudKam.enabled = aktif;
             if (!aktif || _hudMadalyon == null) return;
+            float dt = Time.unscaledDeltaTime;
             float t = Time.unscaledTime;
-            _tilsimSalinim += Time.unscaledDeltaTime * (2.5f + hiz01 * 5f + tilsim01 * 24f);
-            float sakinY = Mathf.Sin(t * 1.4f) * 14f;
-            float titZ = tilsim01 > 0.10f ? Mathf.Sin(_tilsimSalinim) * (tilsim01 * 18f) : Mathf.Sin(t * 2.2f) * (1.8f + hiz01 * 5f);
-            float titX = tilsim01 > 0.10f ? Mathf.Cos(_tilsimSalinim * 1.43f) * (tilsim01 * 12f) : 0f;
-            _hudMadalyon.localRotation = Quaternion.Euler(titX, sakinY, titZ);
+            _tilsimSalinim += dt * (2.5f + hiz01 * 5f + tilsim01 * 28f);
+
+            // Geometrik çekirdek sakin yavaşça döner, enerji artınca hızlanıp titrer!
+            if (_hudKafes != null)
+            {
+                _hudKafes.Rotate(Vector3.up, dt * (22f + tilsim01 * 140f), Space.World);
+                _hudKafes.Rotate(Vector3.right, dt * (9f + tilsim01 * 45f), Space.Self);
+            }
+            float titX = tilsim01 > 0.10f ? Mathf.Sin(_tilsimSalinim) * (tilsim01 * 0.008f) : 0f;
+            float titY = tilsim01 > 0.10f ? Mathf.Cos(_tilsimSalinim * 1.37f) * (tilsim01 * 0.006f) : Mathf.Sin(t * 2.1f) * 0.003f;
+            _hudMadalyon.localPosition = new Vector3(titX, titY, 0f);
+            if (_hudCekirdek != null && _hudCekirdekMat != null)
+            {
+                float nabiz = 1f + Mathf.Sin(t * (3.2f + tilsim01 * 12f)) * (0.06f + tilsim01 * 0.18f);
+                _hudCekirdek.localScale = Vector3.one * (0.040f * nabiz);
+                _hudCekirdekMat.SetColor("_BaseColor", Color.Lerp(new Color(0.74f, 0.92f, 0.94f), new Color(1f, 0.72f, 0.24f), tilsim01));
+            }
             if (_hudIsik != null)
             {
-                _hudIsik.intensity = 0.75f + tilsim01 * 2.2f;
-                _hudIsik.color = Color.Lerp(new Color(0.92f, 0.78f, 0.52f), new Color(1f, 0.56f, 0.16f), tilsim01);
+                _hudIsik.intensity = 1.5f + tilsim01 * 2.6f;
+                _hudIsik.color = Color.Lerp(new Color(0.88f, 0.84f, 0.72f), new Color(1f, 0.62f, 0.18f), tilsim01);
             }
         }
 
@@ -240,8 +284,9 @@ namespace ARaki.Stillhouse
                 }
             }
 
-            _aletYeri.gameObject.SetActive(_aletModeli != null);
-            if (_kanca != null) _kanca.gameObject.SetActive(_mod == 2 || _aletModeli != null);
+            // Ön kanca şimdilik kapalı — yalnız gerçek 3B robot gövdesi görünür!
+            _aletYeri.gameObject.SetActive(false);
+            if (_kanca != null) _kanca.gameObject.SetActive(false);
             if (_aletModeli != null)
             {
                 _sallanma += Time.deltaTime * (1.8f + 10f * tehlike);
@@ -263,8 +308,8 @@ namespace ARaki.Stillhouse
             if (mx.x - mn.x < 1e-4f) return;
             robot.transform.localScale *= RobotEnM / (mx.x - mn.x);
             Sinirlar(_seviye, rendler, out mn, out mx);
-            // Robotu kameranın tam alt-ortasına ve hafif daha alçak oturt: düz bakarken görüşü hiç kapatmaz, aşağı/arkaya bakınca gövde net görünür!
-            robot.transform.localPosition += new Vector3(-(mn.x + mx.x) * 0.5f, -kamH - mn.y - 0.024f, -(mn.z + mx.z) * 0.5f);
+            // Gerçek 3B robot gövdesi kameranın tam altında: düz bakarken ön tamponun şık küçük kenarı görünür, aşağı/arkaya dönünce gövde ortaya çıkar!
+            robot.transform.localPosition += new Vector3(-(mn.x + mx.x) * 0.5f, -kamH - mn.y - 0.008f, -(mn.z + mx.z) * 0.5f + 0.045f);
 
             float kes = Mathf.Min(KesM, kamH - 0.036f);
 
