@@ -201,7 +201,7 @@ namespace ARaki.Stillhouse
         }
 
         // ------------------------------------------------------------ çizim yardımcıları
-        Font _baslik, _govde, _mono;
+        Font _baslik, _govde, _mono, _kitapFont, _kitapBaslikFont;
         Texture2D _vinyet, _gradyan, _gradyanUst, _gradyanYatay;
         readonly GUIStyle _stil = new GUIStyle();
         readonly GUIContent _icerik = new GUIContent();
@@ -217,6 +217,17 @@ namespace ARaki.Stillhouse
             _baslik = varliklar.baslikFont != null ? varliklar.baslikFont : GUI.skin.font;
             _govde = varliklar.govdeFont != null ? varliklar.govdeFont : GUI.skin.font;
             _mono = varliklar.monoFont != null ? varliklar.monoFont : _govde;
+            try
+            {
+                string[] serifler = { "Georgia", "Palatino Linotype", "Cambria", "Times New Roman", "Serif" };
+                _kitapFont = Font.CreateDynamicFontFromOSFont(serifler, 24) ?? _govde;
+                _kitapBaslikFont = Font.CreateDynamicFontFromOSFont(serifler, 44) ?? _baslik;
+            }
+            catch
+            {
+                _kitapFont = _govde;
+                _kitapBaslikFont = _baslik;
+            }
             _vinyet = new Texture2D(128, 128, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
             for (int y = 0; y < 128; y++)
                 for (int x = 0; x < 128; x++)
@@ -371,21 +382,15 @@ namespace ARaki.Stillhouse
             float gecen = Time.unscaledTime - _aramaBaslangic;
             bool bulunamadi = !bagli && !wifiYok && gecen > 6f;
 
-            // Üst sol kurumsal kimlik rozeti (saat/posterle asla çakışmaz, şık pirinç çerçeveli arma)
-            var arma = new Rect(x, 128, 86, 108);
-            Kutu(arma, Kagit, 8f);
-            Cerceve(arma, Pirinc, 8f, 2f);
-            if (varliklar.poster != null)
-                GUI.DrawTexture(new Rect(arma.x + 5, arma.y + 5, arma.width - 10, arma.height - 10), varliklar.poster, ScaleMode.ScaleToFit);
+            // Üst sol kurumsal başlık (poster logosu ve gereksiz adres etiketi kaldırıldı, sade ve güçlü tipografi)
+            Yaz(new Rect(x, 148, 620, 72), "STILLHOUSE INC.", 68, Metin, TextAnchor.MiddleLeft, _baslik);
+            Kutu(new Rect(x, 232, 92, 3f), Kehribar, 1.5f);
+            Kutu(new Rect(x + 104, 233, 496, 1f), new Color(Pirinc.r, Pirinc.g, Pirinc.b, 0.22f));
 
-            Yaz(new Rect(x + 106, 126, 620, 62), "STILLHOUSE INC.", 64, Metin, TextAnchor.MiddleLeft, _baslik);
-            Yaz(new Rect(x + 108, 192, 620, 32), "SAHA OPERASYONLARI  ·  41 HOLLIS LANE", 20, Pirinc, TextAnchor.MiddleLeft, _mono);
-            Kutu(new Rect(x, 266, 600, 1.5f), new Color(Pirinc.r, Pirinc.g, Pirinc.b, 0.26f));
-
-            // Durum satırı
+            // Durum satırı — başlık ve açıklama aynı sol x hizasında!
             Color nokta = wifiYok ? Bakir : kurulumModu ? Kehribar : bagli ? Yesil : (bulunamadi ? Pirinc : Kehribar);
             float nabiz = bagli ? 1f : (0.45f + 0.55f * Mathf.Sin(Time.unscaledTime * 3.8f));
-            Daire(new Vector2(x + 12, 336), 9f, new Color(nokta.r, nokta.g, nokta.b, nabiz));
+            Daire(new Vector2(x - 24f, 322f), 7.5f, new Color(nokta.r, nokta.g, nokta.b, nabiz));
 
             string baslikDurum = wifiYok
                 ? "Wi-Fi bağlantısı kapalı"
@@ -398,7 +403,7 @@ namespace ARaki.Stillhouse
                             : bulunamadi
                                 ? "Robot bulunamadı"
                                 : "Robot aranıyor…";
-            Yaz(new Rect(x + 36, 306, 640, 60), baslikDurum, 40, Metin, TextAnchor.MiddleLeft, _baslik);
+            Yaz(new Rect(x, 292, 640, 60), baslikDurum, 40, Metin, TextAnchor.MiddleLeft, _baslik);
 
             string aciklama = wifiYok
                 ? "Telefonunun Wi-Fi bağlantısını açıp ev ağına ya da robotun ağına bağlan."
@@ -411,7 +416,7 @@ namespace ARaki.Stillhouse
                             : bulunamadi
                                 ? "Robot açık ve yeni bir yerdeyse kendi Wi-Fi ağını yayar. Telefonun Wi-Fi ayarlarından robotun ağına bağlanıp geri dön."
                                 : "Aynı Wi-Fi ağında robot bulunursa oyun otomatik açılacak.";
-            Yaz(new Rect(x, 380, 620, 130), aciklama, 27, new Color(0.84f, 0.85f, 0.82f), TextAnchor.UpperLeft, _govde, true);
+            Yaz(new Rect(x, 366, 620, 130), aciklama, 27, new Color(0.84f, 0.85f, 0.82f), TextAnchor.UpperLeft, _govde, true);
 
             if (_robotKapatildi != "")
                 Yaz(new Rect(x, 514, 620, 44), _robotKapatildi, 23, Kehribar, TextAnchor.MiddleLeft, _govde, true);
@@ -450,15 +455,21 @@ namespace ARaki.Stillhouse
                 if (Tus(new Rect(x, by + 58, 320, 62), "ROBOT AĞINA BAĞLAN", false, true, 23)) WifiAyarlariniAc();
             }
 
-            // Sol alt: Kayıtla Dene (PC / robotsuz oynanış)
+            // Sol alt: 3B Simülasyon Ev (robotsuz özgür oynanış) + ikincil Kayıtlı Oda seçeneği
+            Kutu(new Rect(x, H - 156, 600, 1f), new Color(1, 1, 1, 0.08f));
+            Yaz(new Rect(x, H - 142, 540, 28), "ROBOT YANINDA DEĞİL Mİ? ÖZGÜRCE TEST ET", 17, Soluk, TextAnchor.MiddleLeft, _mono);
+            var simR = new Rect(x, H - 104, 344, 58);
+            Kutu(simR, new Color(0.08f, 0.10f, 0.12f, 0.90f), 12f);
+            Cerceve(simR, Kehribar, 12f, 1.8f);
+            Yaz(simR, "SİMÜLASYON EVDE OYNA  ›", 23, Kehribar, TextAnchor.MiddleCenter, _baslik);
+            if (Tik(simR)) SimulasyonlaOyna();
+
             if (_kayitVar)
             {
-                Kutu(new Rect(x, H - 156, 600, 1f), new Color(1, 1, 1, 0.08f));
-                Yaz(new Rect(x, H - 142, 420, 30), "ROBOT YANINDA DEĞİL Mİ?", 17, Soluk, TextAnchor.MiddleLeft, _mono);
-                var kr = new Rect(x, H - 104, 290, 56);
-                Kutu(kr, new Color(0.08f, 0.10f, 0.12f, 0.88f), 12f);
-                Cerceve(kr, PirincSoluk, 12f, 1.5f);
-                Yaz(kr, "KAYITLI ODADA DENE  ›", 22, Kehribar, TextAnchor.MiddleCenter, _baslik);
+                var kr = new Rect(x + 360, H - 104, 210, 58);
+                Kutu(kr, new Color(0.06f, 0.08f, 0.10f, 0.72f), 12f);
+                Cerceve(kr, PirincSoluk, 12f, 1.2f);
+                Yaz(kr, "Kayıtlı Oda", 21, Soluk, TextAnchor.MiddleCenter, _govde);
                 if (Tik(kr)) RobotsuzOyna();
             }
 
@@ -790,50 +801,50 @@ namespace ARaki.Stillhouse
             float x0 = _solBosluk + 24f;
             float sx = W - _sagBosluk - 24f;
 
-            // Sol üst: pirinç çerçeveli Stillhouse arması + şık başlık + bağlantı etiketi
-            var miniArma = new Rect(x0, 20, 44, 56);
-            Kutu(miniArma, Kagit, 5f);
-            Cerceve(miniArma, Pirinc, 5f, 1.5f);
-            if (varliklar.poster != null)
-                GUI.DrawTexture(new Rect(miniArma.x + 2, miniArma.y + 2, miniArma.width - 4, miniArma.height - 4), varliklar.poster, ScaleMode.ScaleToFit);
-            Yaz(new Rect(x0 + 58, 18, 340, 36), "STILLHOUSE INC.", 34, Metin, TextAnchor.MiddleLeft, _baslik);
-            var rHap = new Rect(x0 + 58, 54, 240, 24);
-            Color hn = _robotlu ? (RobotBagli ? Yesil : Bakir) : Pirinc;
-            Daire(new Vector2(rHap.x + 7, rHap.center.y), 5f, hn);
-            Yaz(new Rect(rHap.x + 19, rHap.y, rHap.width - 19, rHap.height), _robotlu ? (RobotBagli ? "Robot bağlı  ·  Değiştir" : "Bağlantı yok  ·  Değiştir") : "Kayıtlı oda  ·  Bağlantı", 17, Soluk, TextAnchor.MiddleLeft, _mono);
-            if (Tik(new Rect(x0, 16, 320, 66))) BaglantiyaDon();
+            // Sol üst: Seviye + ilerleme çubuğu + Stillhouse Kredisi (temiz ve okunaklı)
+            Yaz(new Rect(x0, 16, 170, 34), $"SEVİYE {Ilerleme.Seviye}", 28, Metin, TextAnchor.MiddleLeft, _baslik);
+            var tb = new Rect(x0, 56, 174, 7);
+            Kutu(tb, new Color(1, 1, 1, 0.14f), 3.5f);
+            Kutu(new Rect(tb.x, tb.y, tb.width * Ilerleme.SeviyeIlerleme, tb.height), Pirinc, 3.5f);
 
-            // Sağ üst: Ayarlar + Seviye + Stillhouse Kredisi
-            var ayarR = new Rect(sx - 134, 24, 134, 48);
+            Kutu(new Rect(x0 + 198, 22, 1.5f, 44), new Color(Pirinc.r, Pirinc.g, Pirinc.b, 0.25f));
+            KrediSimge(new Vector2(x0 + 226, 44), 11f, Kehribar);
+            Yaz(new Rect(x0 + 246, 20, 170, 48), $"{v.Para} SK", 32, Kehribar, TextAnchor.MiddleLeft, _mono);
+
+            // Sağ üst: Yalnızca AYARLAR (sade ve ferah)
+            var ayarR = new Rect(sx - 144, 22, 144, 48);
             Kutu(ayarR, new Color(0.06f, 0.08f, 0.10f, 0.78f), 12f);
             Cerceve(ayarR, PirincSoluk, 12f, 1.5f);
             Yaz(ayarR, "AYARLAR", 21, Metin, TextAnchor.MiddleCenter, _baslik);
             if (Tik(ayarR)) { _katman = Katman.Ayarlar; Titret(); }
 
-            KrediGosterSag(sx - 156f, 16, v.Para, 36);
-            Yaz(new Rect(sx - 636, 18, 220, 36), $"SEVİYE {Ilerleme.Seviye}", 28, Metin, TextAnchor.MiddleRight, _baslik);
-            var tb = new Rect(sx - 600, 60, 184, 7);
-            Kutu(tb, new Color(1, 1, 1, 0.14f), 3.5f);
-            Kutu(new Rect(tb.x, tb.y, tb.width * Ilerleme.SeviyeIlerleme, tb.height), Pirinc, 3.5f);
-
             if (!_acikOge.HasValue)
             {
                 // 3B ofisteki her eşyaya doğrudan dokunulabilir + üzerinde ince sade etiket hapı
                 int okunmamis = Epostalar.Okunmamis();
+                Sekme? egitimHedef = !v.EgitimBitti ? _ofisEgitimAdim switch
+                {
+                    0 => Sekme.Isler,
+                    1 => Sekme.Kitap,
+                    2 => Sekme.Tedarik,
+                    3 => Sekme.Posta,
+                    _ => Sekme.Isler,
+                } : (Sekme?)null;
+
                 foreach (var (s, ogeAd, etiket, _) in OfisOgeleri)
                 {
                     if (_ofis == null || !_ofis.EkranKutusu(ogeAd, _s, out var kutu, out var ust)) continue;
                     string yazi = s == Sekme.Isler ? "Bilgisayar  ·  Yeni Görev" : etiket;
                     float hapEn = Mathf.Clamp(yazi.Length * 13.5f + 46f, 146f, 340f);
                     float px = Mathf.Clamp(ust.x - hapEn * 0.5f, _solBosluk + 12f, W - _sagBosluk - hapEn - 12f);
-                    float py = Mathf.Clamp(ust.y - 46f, 108f, H - 140f);
+                    float py = Mathf.Clamp(ust.y - 46f, 108f, H - 150f);
                     var hap = new Rect(px, py, hapEn, 44f);
 
-                    bool egitimVurgu = !v.EgitimBitti && s == Sekme.Isler;
-                    bool vurgu = s == Sekme.Isler;
+                    bool egitimVurgu = egitimHedef.HasValue && (egitimHedef.Value == s || (_ofisEgitimAdim == 3 && s == Sekme.Raporlar));
+                    bool vurgu = egitimVurgu || (v.EgitimBitti && s == Sekme.Isler);
                     Kutu(hap, new Color(0.05f, 0.06f, 0.07f, 0.84f), 22f);
-                    float nabiz = egitimVurgu ? (0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 5f)) : 1f;
-                    Cerceve(hap, vurgu ? new Color(Kehribar.r, Kehribar.g, Kehribar.b, nabiz) : PirincSoluk, 22f, vurgu ? 2.2f : 1.5f);
+                    float nabiz = egitimVurgu ? (0.60f + 0.40f * Mathf.Sin(Time.unscaledTime * 5f)) : 1f;
+                    Cerceve(hap, vurgu ? new Color(Kehribar.r, Kehribar.g, Kehribar.b, nabiz) : PirincSoluk, 22f, vurgu ? 2.4f : 1.5f);
                     Yaz(hap, yazi, 22, vurgu ? Kehribar : Metin, TextAnchor.MiddleCenter, _govde);
 
                     if (s == Sekme.Posta && okunmamis > 0)
@@ -845,16 +856,25 @@ namespace ARaki.Stillhouse
                     if (Tik(hap) || Tik(kutu))
                     {
                         _ofisIpucuGizle = true;
-                        if (s == Sekme.Isler && _ofisEgitimAdim == 0) _ofisEgitimAdim = 1;
+                        if (!v.EgitimBitti && s == Sekme.Isler && _ofisEgitimAdim >= 4) _ofisEgitimAdim = 5;
                         OfisOgesiAc(s);
                         return;
                     }
                 }
 
-                // Ofisten sahaya tam eğitim yönlendirme çubuğu (yeni oyuncu için adım adım)
+                // Önce ofisteki tüm eşyaları sırayla tanıtan, sonra ilk saha görevine geçiren adım adım eğitim
                 if (!v.EgitimBitti)
                 {
-                    OfisEgitimSeridiCiz("EĞİTİM  1/4  ·  İlk çağrın geldi. Masadaki BİLGİSAYAR'a dokunup görevi aç.");
+                    string egMesaj = _ofisEgitimAdim switch
+                    {
+                        0 => "OFİS TANITIMI  (1/5)  ·  Masadaki BİLGİSAYAR şirket terminalindir. Yeni ev görevleri ve kule kurulumları buraya düşer.",
+                        1 => "OFİS TANITIMI  (2/5)  ·  SAHA KİTABI'nda 10 varlığın izlerini, huylarını ve baskın enerjilerini okuyabilirsin.",
+                        2 => "OFİS TANITIMI  (3/5)  ·  Soldaki MARKET standından kazandığın kredilerle batarya, anten, far ve tampon geliştirebilirsin.",
+                        3 => "OFİS TANITIMI  (4/5)  ·  POSTA'ya şirketten gelen mesajlar, sağdaki RAPORLAR dolabına bitirdiğin görevlerin daktilo dosyaları düşer.",
+                        _ => "OFİS TANITIMI  (5/5)  ·  Ofisi tanıdın! Şimdi masadaki BİLGİSAYAR'a dokunup evin kule kurulumunu ya da ilk görevini başlat.",
+                    };
+                    bool ileriGoster = _ofisEgitimAdim < 4;
+                    OfisEgitimSeridiCiz(egMesaj, ileriGoster ? () => { _ofisEgitimAdim++; ses?.DefterAcildi(); } : (Action)null);
                 }
                 else if (!_ofisIpucuGizle)
                 {
@@ -920,16 +940,24 @@ namespace ARaki.Stillhouse
             }
         }
 
-        void OfisEgitimSeridiCiz(string mesaj)
+        void OfisEgitimSeridiCiz(string mesaj, Action sonraki = null)
         {
-            float en = Mathf.Min(1080f, W - 160f);
-            var r = new Rect((W - en) * 0.5f, H - 80f, en, 54f);
-            Kutu(r, new Color(0.06f, 0.07f, 0.08f, 0.90f), 27f);
-            Cerceve(r, Kehribar, 27f, 1.8f);
+            float en = Mathf.Min(1380f, W - 96f);
+            var r = new Rect((W - en) * 0.5f, H - 84f, en, 60f);
+            Kutu(r, new Color(0.05f, 0.06f, 0.07f, 0.94f), 30f);
+            Cerceve(r, Kehribar, 30f, 1.8f);
             Daire(new Vector2(r.x + 26f, r.center.y), 6f, Kehribar);
-            Yaz(new Rect(r.x + 44f, r.y, r.width - 176f, r.height), mesaj, 21, Metin, TextAnchor.MiddleLeft, _govde);
-            var gec = new Rect(r.xMax - 126f, r.y + 10f, 110f, 34f);
-            Cerceve(gec, PirincSoluk, 17f, 1f);
+            float sagAlan = sonraki != null ? 276f : 140f;
+            Yaz(new Rect(r.x + 44f, r.y, r.width - sagAlan - 48f, r.height), mesaj, 20, Metin, TextAnchor.MiddleLeft, _govde, true);
+            if (sonraki != null)
+            {
+                var il = new Rect(r.xMax - 266f, r.y + 11f, 130f, 38f);
+                Kutu(il, Kehribar, 19f);
+                Yaz(il, "DEVAM  ›", 17, Celik, TextAnchor.MiddleCenter, _baslik);
+                if (Tik(il)) { sonraki(); return; }
+            }
+            var gec = new Rect(r.xMax - 126f, r.y + 11f, 112f, 38f);
+            Cerceve(gec, PirincSoluk, 19f, 1f);
             Yaz(gec, "Eğitimi Geç", 15, Soluk, TextAnchor.MiddleCenter, _mono);
             if (Tik(gec)) { Ilerleme.V.EgitimBitti = true; Ilerleme.Kaydet(); }
         }
@@ -961,8 +989,9 @@ namespace ARaki.Stillhouse
             if (Tik(geri)) { _bilgiAlet = null; OfisOgesiKapat(); return; }
 
             Yaz(new Rect(e.x + 214, e.y, 520, 44), "STILLHOUSE TERMİNAL  //  MASA 08", 22, CrtFosfor, TextAnchor.MiddleLeft, _mono);
-            string bagYazi = _robotlu ? (RobotBagli ? "● ROBOT BAĞLI" : "○ ROBOT BEKLENİYOR") : "● KAYITLI ODA";
-            Yaz(new Rect(e.xMax - 340, e.y, 340, 44), bagYazi, 20, _robotlu && !RobotBagli ? Bakir : CrtSoluk, TextAnchor.MiddleRight, _mono);
+            string bagYazi = _mod == KaynakModu.Robot ? (RobotBagli ? "● ROBOT BAĞLI" : "○ ROBOT BEKLENİYOR")
+                           : _mod == KaynakModu.Simulasyon ? "● SİMÜLASYON EV" : "● KAYITLI ODA";
+            Yaz(new Rect(e.xMax - 340, e.y, 340, 44), bagYazi, 20, _mod == KaynakModu.Robot && !RobotBagli ? Bakir : CrtSoluk, TextAnchor.MiddleRight, _mono);
             Kutu(new Rect(e.x, e.y + 52, e.width, 1.5f), CrtCizgi);
 
             var ic = new Rect(e.x, e.y + 66, e.width, e.height - 66);
@@ -985,8 +1014,8 @@ namespace ARaki.Stillhouse
             if (!Ilerleme.V.EgitimBitti)
             {
                 OfisEgitimSeridiCiz(_hazirlik
-                    ? "EĞİTİM  3/4  ·  3 alet seçili (detay için köşedeki i'ye dokun). Başlamak için KAPI'DAN GÖNDER'e bas."
-                    : "EĞİTİM  2/4  ·  Gelen göreve göz at ve ROBOTA BAĞLAN VE HAZIRLAN tuşuna bas.");
+                    ? "EĞİTİM  ·  3 alet seçili (detay için köşedeki i'ye dokun). Başlamak için KAPI'DAN GÖNDER'e bas."
+                    : "EĞİTİM  ·  Önce kuleleri tanıtmak için KULE BAĞLANTISI KUR'a, hemen başlamak için GÖREVE GEÇ'e bas.");
             }
         }
 
@@ -1011,51 +1040,63 @@ namespace ARaki.Stillhouse
             var v = Ilerleme.V;
             var a = SiradakiIs();
 
-            // Yanıp sönen gelen çağrı satırı (sade, gerçek şirket terminali gibi)
+            // Yanıp sönen gelen çağrı satırı
             float nabiz = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 3.5f);
             Daire(new Vector2(r.x + 10, r.y + 20), 6.5f, new Color(Kehribar.r, Kehribar.g, Kehribar.b, nabiz));
             Yaz(new Rect(r.x + 28, r.y, 480, 40), "YENİ GÖREV GELDİ", 24, Kehribar, TextAnchor.MiddleLeft, _mono);
 
-            Yaz(new Rect(r.x, r.y + 52, r.width * 0.58f, 68), Ilerleme.Adres(v.IsNo), 54, CrtFosfor, TextAnchor.MiddleLeft, _baslik);
-            Yaz(new Rect(r.x, r.y + 124, r.width * 0.58f, 36), $"GÖREV #{v.IsNo:00}   ·   {IsTuru(a)}", 24, Kehribar, TextAnchor.MiddleLeft, _mono);
-            Kutu(new Rect(r.x, r.y + 172, r.width * 0.56f, 1f), CrtCizgi);
+            Yaz(new Rect(r.x, r.y + 48, r.width, 66), Ilerleme.Adres(v.IsNo), 54, CrtFosfor, TextAnchor.MiddleLeft, _baslik);
+            Yaz(new Rect(r.x, r.y + 118, r.width, 34), $"GÖREV #{v.IsNo:00}   ·   {IsTuru(a)}", 23, Kehribar, TextAnchor.MiddleLeft, _mono);
+            Kutu(new Rect(r.x, r.y + 162, r.width, 1.5f), CrtCizgi);
 
-            float en = r.width * 0.56f;
-            Yaz(new Rect(r.x, r.y + 194, en, 170), IsAciklama(a), 27, new Color(0.84f, 0.92f, 0.85f), TextAnchor.UpperLeft, _govde, true);
+            // Görev brifingi (ödeme tablosu kaldırıldı — ödemeler görev bitiminde raporda kesilir!)
+            Yaz(new Rect(r.x, r.y + 180, r.width, 92), IsAciklama(a), 26, new Color(0.84f, 0.92f, 0.85f), TextAnchor.UpperLeft, _govde, true);
 
-            // Sağ sütun: saf terminal ödeme çizelgesi (gri yuvarlatılmış kutu yok!)
-            float ox = r.x + en + 48f;
-            float ow = r.xMax - ox;
-            Kutu(new Rect(ox - 24f, r.y + 8, 1.5f, r.height - 130f), CrtCizgi);
-            Yaz(new Rect(ox, r.y + 12, ow, 32), "ÖDEME TARİFESİ", 21, CrtSoluk, TextAnchor.MiddleLeft, _mono);
-            int fotoOdul = Ilerleme.Var("lens") ? 30 : 15;
-            string[] satir =
-            {
-                "Doğru teşhis|+" + (a.Egitim ? 40 : 60) + " SK",
-                "Yakalama|" + (a.YakalamaIsi ? "+90 SK" : "—"),
-                "Fotoğraf (adet)|+" + fotoOdul + " SK",
-                "Portal|" + (Ilerleme.PortalUcreti == 0 ? "ücretsiz" : "-" + Ilerleme.PortalUcreti + " SK"),
-                "Hasar sigortası|-" + Ilerleme.SigortaPrimi + " SK",
-            };
-            for (int i = 0; i < satir.Length; i++)
-            {
-                var p = satir[i].Split('|');
-                float yy = r.y + 62 + i * 58;
-                Yaz(new Rect(ox, yy, ow - 140, 44), p[0], 23, CrtSoluk, TextAnchor.MiddleLeft, _mono);
-                Yaz(new Rect(ox + ow - 145, yy, 145, 44), p[1], 24, p[1].StartsWith("+") ? Kehribar : CrtFosfor, TextAnchor.MiddleRight, _mono);
-                if (i < satir.Length - 1) Kutu(new Rect(ox, yy + 50, ow, 1f), new Color(0.28f, 0.52f, 0.34f, 0.22f));
-            }
-            Yaz(new Rect(ox, r.y + 372, ow, 38), $"MEVCUT BAKİYE:  {v.Para} SK", 23, Kehribar, TextAnchor.MiddleLeft, _mono);
+            // Hikâyeye yedirilmiş Sinyal Kuleleri kontrol bölümü
+            float ky = r.y + 286f;
+            var kuleKutu = new Rect(r.x, ky, r.width, 168f);
+            Kutu(kuleKutu, new Color(0.05f, 0.12f, 0.08f, 0.72f), 8f);
+            Cerceve(kuleKutu, CrtCizgi, 8f, 1.5f);
+            Yaz(new Rect(kuleKutu.x + 24, kuleKutu.y + 16, kuleKutu.width - 48, 30),
+                v.OdaKuruldu ? "SİNYAL KULELERİ  ·  KAYITLI EV HARİTASI HAZIR" : "SİNYAL KULELERİ  ·  YENİ EV KURULUMU GEREKİYOR MU?",
+                20, Kehribar, TextAnchor.MiddleLeft, _mono);
+            Yaz(new Rect(kuleKutu.x + 24, kuleKutu.y + 52, kuleKutu.width - 48, 102),
+                v.OdaKuruldu
+                    ? "Kuleler hâlâ önceki görevdeki yerlerindeyse doğrudan ekipmanını seçip göreve çıkabilirsin. Farklı bir eve geçtiysen ya da kule yerlerini değiştirdiysen önce kule kurulum sürüşü yap."
+                    : "Robotun içeride yönünü koruyabilmesi için evdeki pirinç sinyal kulelerinin haritaya işlenmesi gerekir. İlk kez bu eve giriyorsan önce robotu gönderip kuleleri sırayla bağla, ardından asıl görev başlar.",
+                23, CrtFosfor, TextAnchor.UpperLeft, _govde, true);
 
             string sonraki = Ilerleme.Seviye < Ilerleme.YakalamaSeviyesi ? $"Not: Yakalama görevleri Seviye {Ilerleme.YakalamaSeviyesi}'te açılır." :
                              Ilerleme.Seviye < Ilerleme.TasmaSeviyesi ? $"Not: Seviye {Ilerleme.TasmaSeviyesi}'da yeni protokol başlıyor." : "";
-            if (sonraki != "") Yaz(new Rect(r.x, r.yMax - 122, en, 34), sonraki, 21, CrtSoluk, TextAnchor.MiddleLeft, _mono);
+            if (sonraki != "") Yaz(new Rect(r.x, r.yMax - 120, r.width, 32), sonraki, 20, CrtSoluk, TextAnchor.MiddleLeft, _mono);
 
-            // Ana aksiyon: terminal tuşu
-            var basla = new Rect(r.x, r.yMax - 76, 440, 68);
-            Kutu(basla, Basili(basla) ? new Color(0.80f, 0.58f, 0.20f) : Kehribar, 6f);
-            Yaz(basla, "ROBOTA BAĞLAN VE HAZIRLAN  ›", 27, Celik, TextAnchor.MiddleCenter, _baslik);
-            if (Tik(basla)) { Titret(); HazirligaGec(); }
+            // İki net saha seçeneği: Kule Kurulumu ve Göreve Hazırlık
+            float btnW = (r.width - 24f) * 0.5f;
+            var solBtn = new Rect(r.x, r.yMax - 76, btnW, 68);
+            var sagBtn = new Rect(r.x + btnW + 24f, r.yMax - 76, btnW, 68);
+
+            if (!v.OdaKuruldu)
+            {
+                Kutu(solBtn, Basili(solBtn) ? new Color(0.80f, 0.58f, 0.20f) : Kehribar, 6f);
+                Yaz(solBtn, "KULE BAĞLANTISI KUR (YENİ EV)  ›", 24, Celik, TextAnchor.MiddleCenter, _baslik);
+                if (Tik(solBtn)) { Titret(); KuleKurulumuBaslat(); return; }
+
+                Kutu(sagBtn, new Color(0.06f, 0.14f, 0.09f, 0.85f), 6f);
+                Cerceve(sagBtn, CrtFosfor, 6f, 1.8f);
+                Yaz(sagBtn, "KULELER HAZIR · GÖREVE GEÇ  ›", 23, CrtFosfor, TextAnchor.MiddleCenter, _baslik);
+                if (Tik(sagBtn)) { Titret(); HazirligaGec(); }
+            }
+            else
+            {
+                Kutu(solBtn, Basili(solBtn) ? new Color(0.80f, 0.58f, 0.20f) : Kehribar, 6f);
+                Yaz(solBtn, "KULELER AYNI YERDE · HAZIRLAN  ›", 24, Celik, TextAnchor.MiddleCenter, _baslik);
+                if (Tik(solBtn)) { Titret(); HazirligaGec(); return; }
+
+                Kutu(sagBtn, new Color(0.06f, 0.14f, 0.09f, 0.85f), 6f);
+                Cerceve(sagBtn, CrtSoluk, 6f, 1.6f);
+                Yaz(sagBtn, "YENİ EV · KULELERİ KUR  ›", 23, CrtFosfor, TextAnchor.MiddleCenter, _baslik);
+                if (Tik(sagBtn)) { Titret(); KuleKurulumuBaslat(); }
+            }
         }
 
         void HazirlikSekmesi(Rect r)
@@ -1261,79 +1302,80 @@ namespace ARaki.Stillhouse
             KitapIkiSayfaCiz(ref _kitapKaydir);
         }
 
-        /// <summary>Fiziksel iki sayfalık kitap düzeni: Sol sayfa içindekiler + yaratık portresi + gravür madalyonlar, Sağ sayfa saf mürekkep saha notları.</summary>
+        /// <summary>Fiziksel iki sayfalık kitap düzeni: Fotoğrafsız ve ikonsuz, gerçek serif kitap tipografisi ve belirgin Baskın Enerji mührü.</summary>
         void KitapIkiSayfaCiz(ref float kaydir)
         {
             if (_kitap == null || _kitap.Count == 0) return;
             _kitapSayfa = Mathf.Clamp(_kitapSayfa, 0, _kitap.Count - 1);
             var s = _kitap[_kitapSayfa];
 
-            // Sol ve sağ parşömen sayfalarının tam fiziksel sınırları
             var solSayfa = new Rect(W * 0.088f, H * 0.125f, W * 0.392f, H * 0.755f);
             var sagSayfa = new Rect(W * 0.522f, H * 0.125f, W * 0.392f, H * 0.755f);
 
-            // --- SOL SAYFA: ince mürekkep içindekiler + büyük portre & madalyonlar
-            float icEn = 216f;
-            Yaz(new Rect(solSayfa.x, solSayfa.y, icEn, 28), "İÇİNDEKİLER", 18, MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
+            // --- SOL SAYFA: klasik kitap içindekiler dizini
+            float icEn = 212f;
+            Yaz(new Rect(solSayfa.x, solSayfa.y, icEn, 28), "İÇİNDEKİLER", 17, MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
             Kutu(new Rect(solSayfa.x, solSayfa.y + 30, icEn - 12, 1.5f), MurekkepCizgi);
 
             for (int i = 0; i < _kitap.Count && i < 12; i++)
             {
                 bool sec = _kitapSayfa == i;
                 var sr = new Rect(solSayfa.x, solSayfa.y + 42 + i * 56f, icEn - 8, 50f);
-                if (sec) Kutu(new Rect(sr.x, sr.y + 4, 4f, sr.height - 8), MurekkepKirmizi, 2f);
-                Yaz(new Rect(sr.x + 14, sr.y, sr.width - 16, sr.height), _kitap[i].Baslik, sec ? 25 : 22, sec ? MurekkepKirmizi : Murekkep, TextAnchor.MiddleLeft, sec ? _baslik : _govde);
+                if (sec) Kutu(new Rect(sr.x, sr.y + 6, 3.5f, sr.height - 12), MurekkepKirmizi, 2f);
+                Yaz(new Rect(sr.x + 14, sr.y, sr.width - 16, sr.height), _kitap[i].Baslik, sec ? 23 : 21, sec ? MurekkepKirmizi : Murekkep, TextAnchor.MiddleLeft, sec ? _kitapBaslikFont : _kitapFont);
                 if (Tik(sr)) { _kitapSayfa = i; kaydir = 0f; ses?.DefterAcildi(); }
             }
 
-            // İnce dikey mürekkep ayracı
-            float vx = solSayfa.x + icEn + 12f;
-            Kutu(new Rect(vx - 6f, solSayfa.y + 8, 1.5f, solSayfa.height - 16), MurekkepCizgi);
+            // İnce dikey kitap ayracı
+            float vx = solSayfa.x + icEn + 10f;
+            Kutu(new Rect(vx - 5f, solSayfa.y + 8, 1.2f, solSayfa.height - 16), MurekkepCizgi);
 
-            // Sol sayfa sağ sütun: başlık, gravür çerçeveli 3B portre, 3 enerji madalyonu, köken
-            float px = vx + 14f;
+            // Sol sayfa sağ sütun: yaratık fotoğrafı ve simge YOK — saf tipografi, belirgin Baskın Enerji ve köken anlatısı
+            float px = vx + 16f;
             float pw = solSayfa.xMax - px;
-            Yaz(new Rect(px, solSayfa.y, pw, 54), s.Baslik, 48, Murekkep, TextAnchor.UpperLeft, _baslik);
-            Yaz(new Rect(px, solSayfa.y + 52, pw, 26), $"KAYIT NO: {_kitapSayfa + 1:00} / {_kitap.Count:00}", 17, MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
-            Kutu(new Rect(px, solSayfa.y + 82, pw, 1.5f), MurekkepCizgi);
+            Yaz(new Rect(px, solSayfa.y - 2f, pw, 58), s.Baslik, 44, Murekkep, TextAnchor.UpperLeft, _kitapBaslikFont);
+            Yaz(new Rect(px, solSayfa.y + 56, pw, 24), $"ARŞİV KAYDI  ·  {_kitapSayfa + 1:00} / {_kitap.Count:00}", 16, MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
+            Kutu(new Rect(px, solSayfa.y + 86, pw, 1.5f), MurekkepCizgi);
 
-            float y = solSayfa.y + 102f;
-            var portre = YaratikPortre(_kitapSayfa);
-            if (portre != null)
-            {
-                float pb = Mathf.Min(290f, pw - 20f);
-                var pr = new Rect(px + (pw - pb) * 0.5f, y, pb, pb);
-                Cerceve(pr, new Color(0.28f, 0.22f, 0.16f, 0.55f), 4f, 2f);
-                Cerceve(new Rect(pr.x + 6, pr.y + 6, pr.width - 12, pr.height - 12), new Color(0.28f, 0.22f, 0.16f, 0.28f), 2f, 1f);
-                Ikon(new Rect(pr.x + 12, pr.y + 12, pr.width - 24, pr.height - 24), portre);
-                y += pb + 20f;
-            }
-
-            // 3 gravür enerji madalyonu (yeni şeffaf PNG madalyonlar!)
+            float y = solSayfa.y + 108f;
             if (_kitapSayfa < 10)
             {
                 var yv = StillhouseKatalog.Getir((YaratikId)_kitapSayfa);
-                float mb = 78f;
-                float aralik = (pw - mb * 3f) * 0.25f;
+                // BASKIN ENERJİ: kitabın en vurgulu damgalı alanı (ikon yok, sade ve çarpıcı)
+                var baskinKutu = new Rect(px, y, pw, 126f);
+                Kutu(baskinKutu, new Color(0.58f, 0.17f, 0.13f, 0.08f), 4f);
+                Cerceve(baskinKutu, MurekkepKirmizi, 4f, 2f);
+                Cerceve(new Rect(baskinKutu.x + 5, baskinKutu.y + 5, baskinKutu.width - 10, baskinKutu.height - 10), new Color(0.58f, 0.17f, 0.13f, 0.35f), 2f, 1f);
+                Yaz(new Rect(baskinKutu.x + 18, baskinKutu.y + 12, baskinKutu.width - 36, 24), "BASKIN ENERJİ", 16, MurekkepKirmizi, TextAnchor.MiddleLeft, _mono);
+                string isiNot = yv.BaskinEnerji == Enerji.Isi && yv.Isi != IsiYonu.Yok ? (yv.Isi == IsiYonu.Soguk ? "  (Soğuk)" : "  (Sıcak)") : "";
+                Yaz(new Rect(baskinKutu.x + 18, baskinKutu.y + 38, baskinKutu.width - 36, 48), Buyuk(TurOyunu.EnerjiAdi(yv.BaskinEnerji)) + isiNot, 36, MurekkepKirmizi, TextAnchor.MiddleLeft, _kitapBaslikFont);
+                Yaz(new Rect(baskinKutu.x + 18, baskinKutu.y + 88, baskinKutu.width - 36, 26), $"Yakalama aracı: {TurOyunu.YakalamaAdi(yv.YakalamaAleti)}", 17, MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
+                y += 148f;
+
+                // İkincil enerjiler (sade zarif tipografi)
+                var diger = new List<string>();
                 for (int j = 0; j < yv.Enerjiler.Length; j++)
-                {
-                    int ei = (int)yv.Enerjiler[j];
-                    float mx = px + aralik + j * (mb + aralik);
-                    Ikon(new Rect(mx, y, mb, mb), IkonEnerji(ei));
-                    Yaz(new Rect(mx - 14, y + mb + 4, mb + 28, 24), Buyuk(TurOyunu.EnerjiAdi(yv.Enerjiler[j])), 17, Murekkep, TextAnchor.MiddleCenter, _mono);
-                }
-                y += mb + 42f;
+                    if (yv.Enerjiler[j] != yv.BaskinEnerji) diger.Add(TurOyunu.EnerjiAdi(yv.Enerjiler[j]));
+                Yaz(new Rect(px, y, pw, 22), "EŞLİK EDEN BELİRTİLER", 15, MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
+                Yaz(new Rect(px, y + 26, pw, 36), string.Join("   ·   ", diger), 26, Murekkep, TextAnchor.MiddleLeft, _kitapFont);
+                y += 72f;
+
+                // Tür sınıfı notu
+                Yaz(new Rect(px, y, pw, 24), $"VARLIK SINIFI:  {(yv.Tip == VarlikTipi.Ruhsal ? "RUHSAL" : "BEDENLİ")}", 15, MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
+                y += 38f;
             }
 
             if (!string.IsNullOrEmpty(s.Koken))
             {
-                Kutu(new Rect(px, y, pw, 1f), MurekkepCizgi);
-                y += 12f;
-                Yaz(new Rect(px, y, pw, solSayfa.yMax - y), s.Koken, 22, MurekkepSoluk, TextAnchor.UpperLeft, _govde, true);
+                Kutu(new Rect(px, y, pw, 1.2f), MurekkepCizgi);
+                y += 18f;
+                Yaz(new Rect(px, y, pw, 22), "KÖKEN VE FOLKLOR", 15, MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
+                y += 30f;
+                Yaz(new Rect(px, y, pw, solSayfa.yMax - y - 10f), "“" + s.Koken + "”", 23, new Color32(64, 52, 38, 255), TextAnchor.UpperLeft, _kitapFont, true);
             }
 
-            // --- SAĞ SAYFA: sıfır gri kutu — gerçek kitap sayfasında mürekkep başlıklar ve notlar!
-            Yaz(new Rect(sagSayfa.x, sagSayfa.y, sagSayfa.width, 28), "SAHA NOTLARI VE GÖZLEMLER", 18, MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
+            // --- SAĞ SAYFA: gerçek kitap tipografisiyle saha notları
+            Yaz(new Rect(sagSayfa.x, sagSayfa.y, sagSayfa.width, 28), "SAHA NOTLARI VE GÖZLEMLER", 17, MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
             Kutu(new Rect(sagSayfa.x, sagSayfa.y + 30, sagSayfa.width, 1.5f), MurekkepCizgi);
 
             var ic = new Rect(sagSayfa.x, sagSayfa.y + 46, sagSayfa.width, sagSayfa.height - 96);
@@ -1353,18 +1395,17 @@ namespace ARaki.Stillhouse
                     if (bas.Equals("Enerji", StringComparison.OrdinalIgnoreCase) && _kitapSayfa < 10) continue;
                     bool dikkat = bas.Equals("Dikkat", StringComparison.OrdinalIgnoreCase);
 
-                    // Saf mürekkep alt başlık + ince çizgi (gri kart YOK!)
-                    Yaz(new Rect(dikkat ? 16 : 0, ky, ic.width - 20, 30), Buyuk(bas), 20, dikkat ? MurekkepKirmizi : MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
-                    float gh = Yukseklik(gov, 25, ic.width - (dikkat ? 24f : 10f), _govde);
-                    if (dikkat) Kutu(new Rect(0, ky + 4, 4f, gh + 32f), MurekkepKirmizi, 2f);
-                    Yaz(new Rect(dikkat ? 16 : 0, ky + 32, ic.width - (dikkat ? 22f : 8f), gh + 8), gov, 25, dikkat ? new Color32(92, 28, 22, 255) : Murekkep, TextAnchor.UpperLeft, _govde, true);
-                    ky += gh + 52f;
+                    Yaz(new Rect(dikkat ? 16 : 0, ky, ic.width - 20, 28), Buyuk(bas), 18, dikkat ? MurekkepKirmizi : MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
+                    float gh = Yukseklik(gov, 24, ic.width - (dikkat ? 24f : 10f), _kitapFont);
+                    if (dikkat) Kutu(new Rect(0, ky + 4, 3.5f, gh + 30f), MurekkepKirmizi, 2f);
+                    Yaz(new Rect(dikkat ? 16 : 0, ky + 30, ic.width - (dikkat ? 22f : 8f), gh + 10), gov, 24, dikkat ? new Color32(96, 28, 22, 255) : Murekkep, TextAnchor.UpperLeft, _kitapFont, true);
+                    ky += gh + 50f;
                     Kutu(new Rect(0, ky - 14f, ic.width - 12f, 1f), new Color(0.28f, 0.22f, 0.16f, 0.14f));
                 }
                 else
                 {
-                    float mh = Yukseklik(t, 25, ic.width - 8f, _govde);
-                    Yaz(new Rect(0, ky, ic.width - 8f, mh + 8), t, 25, Murekkep, TextAnchor.UpperLeft, _govde, true);
+                    float mh = Yukseklik(t, 24, ic.width - 8f, _kitapFont);
+                    Yaz(new Rect(0, ky, ic.width - 8f, mh + 10), t, 24, Murekkep, TextAnchor.UpperLeft, _kitapFont, true);
                     ky += mh + 18f;
                 }
             }
@@ -1376,13 +1417,13 @@ namespace ARaki.Stillhouse
             if (_kitapSayfa > 0)
             {
                 var onc = new Rect(sagSayfa.x, sagSayfa.yMax - 40, 180, 36);
-                Yaz(onc, "‹  ÖNCEKİ SAYFA", 19, MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
+                Yaz(onc, "‹  ÖNCEKİ SAYFA", 18, MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
                 if (Tik(onc)) { _kitapSayfa--; kaydir = 0f; ses?.DefterAcildi(); }
             }
             if (_kitapSayfa < _kitap.Count - 1)
             {
                 var son = new Rect(sagSayfa.xMax - 190, sagSayfa.yMax - 40, 190, 36);
-                Yaz(son, "SONRAKİ SAYFA  ›", 19, MurekkepSoluk, TextAnchor.MiddleRight, _mono);
+                Yaz(son, "SONRAKİ SAYFA  ›", 18, MurekkepSoluk, TextAnchor.MiddleRight, _mono);
                 if (Tik(son)) { _kitapSayfa++; kaydir = 0f; ses?.DefterAcildi(); }
             }
         }
@@ -1438,7 +1479,7 @@ namespace ARaki.Stillhouse
             }
         }
 
-        // 7 farklı robot yükseltmesi + 3B robot üstündeki konumları
+        // 8 farklı robot yükseltmesi (tam 2x4 düzenli ızgara) + 3B robot üstündeki konumları
         static readonly (string id, string parca, string ad, string aciklama, int fiyat, Vector3 ofset)[] MarketOgeleri =
         {
             ("batarya",  "Batarya", "Uzun Ömürlü Batarya", "Saha süresini 8 dakikadan 11 dakikaya çıkarır.", 120, new Vector3(0.0f, 0.05f, -0.09f)),
@@ -1448,6 +1489,7 @@ namespace ARaki.Stillhouse
             ("kapak",    "Kanca",   "Yalıtımlı Kapak",     "Yakalama aletlerinde kapanma penceresi uzar, kaçırma riski azalır.", 140, new Vector3(0.11f, -0.02f, 0.08f)),
             ("lens",     "Kamera",  "Telefoto Lens",       "Yaratık fotoğrafları iki kat (30 SK) kredi kazandırır.", 100, new Vector3(0.0f, 0.14f, 0.02f)),
             ("tuz_kese", "Kese",    "Büyük Tuz Kesesi",    "Tuz aleti 3 yerine 5 kez dökülebilir.", 60, new Vector3(0.12f, 0.04f, -0.05f)),
+            ("anten",    "Anten",   "Güçlü Sinyal Anteni", "Sinyal kulelerinin kapsama alanını genişletir, uzak odalarda bağlantı daha geç zayıflar.", 130, new Vector3(-0.11f, 0.13f, -0.06f)),
         };
 
         int _marketSecim;
@@ -1534,70 +1576,105 @@ namespace ARaki.Stillhouse
             }
         }
 
-        // ------------------------------------------------------------ ayarlar katmanı (robot önü seçimi kaldırıldı, sistem işlevleri burada)
+        void SesKaydiriciCiz(Rect r, string sahipId)
+        {
+            // Sol tarafta tek tık sessize alma, ortada sürüklenebilir ses barı, sağda canlı yüzde
+            var sessizBtn = new Rect(r.x, r.y + (r.height - 46f) * 0.5f, 118f, 46f);
+            bool kapali = AudioListener.volume <= 0.01f;
+            Kutu(sessizBtn, kapali ? new Color(0.58f, 0.22f, 0.16f, 0.85f) : CelikAcik, 10f);
+            Cerceve(sessizBtn, kapali ? Bakir : PirincSoluk, 10f, 1.5f);
+            Yaz(sessizBtn, kapali ? "SESSİZ" : "SES AÇIK", 18, Metin, TextAnchor.MiddleCenter, _mono);
+            if (Tik(sessizBtn)) { AudioListener.volume = kapali ? 0.80f : 0f; Titret(); }
+
+            var track = new Rect(r.x + 140f, r.y + r.height * 0.5f - 6f, r.width - 244f, 12f);
+            var hit = new Rect(track.x - 16f, r.y, track.width + 32f, r.height);
+            var p = Sahibi(sahipId) ?? Yakala(hit, sahipId);
+            if (p != null)
+            {
+                AudioListener.volume = Mathf.Clamp01((p.Simdi.x - track.x) / Mathf.Max(1f, track.width));
+            }
+            float val = Mathf.Clamp01(AudioListener.volume);
+            Kutu(track, new Color(1, 1, 1, 0.14f), 6f);
+            Kutu(new Rect(track.x, track.y, track.width * val, track.height), Kehribar, 6f);
+            var dugmeM = new Vector2(track.x + track.width * val, track.center.y);
+            Daire(dugmeM, 18f, Kehribar);
+            Halka(dugmeM, 18f, Metin, 2.5f);
+            Daire(dugmeM, 6f, Celik);
+
+            Yaz(new Rect(r.xMax - 90f, r.y, 90f, r.height), $"%{Mathf.RoundToInt(val * 100f)}", 26, Kehribar, TextAnchor.MiddleRight, _mono);
+        }
+
+        // ------------------------------------------------------------ ayarlar katmanı (ses kaydırıcısı + hikâyeye yedirilmiş ev/kule seçenekleri)
         void AyarlarKatmani()
         {
-            var r = KatmanKutusu(1040, 700, "Ayarlar");
-            float x = r.x + 40f, w = r.width - 80f, y = r.y + 112f;
+            var r = KatmanKutusu(1080, 770, "Ayarlar");
+            float x = r.x + 44f, w = r.width - 88f, y = r.y + 108f;
 
-            // 1) Ses seviyesi
-            Baslik(new Rect(x, y, 500, 28), "SES SEVİYESİ", 21);
-            y += 38f;
-            float[] sesDeger = { 0f, 0.35f, 0.70f, 1.0f };
-            string[] sesAd = { "SESSİZ", "%35", "%70", "%100" };
-            float be = (w - 48f) / 4f;
-            for (int i = 0; i < 4; i++)
-            {
-                var b = new Rect(x + i * (be + 16f), y, be, 64f);
-                bool sec = Mathf.Abs(AudioListener.volume - sesDeger[i]) < 0.12f;
-                Kutu(b, sec ? Kehribar : CelikAcik, 12f);
-                Yaz(b, sesAd[i], 24, sec ? Celik : Metin, TextAnchor.MiddleCenter, _baslik);
-                if (Tik(b)) { AudioListener.volume = sesDeger[i]; Titret(); }
-            }
+            // 1) Sürüklenebilir Ses Seviyesi Çubuğu
+            Baslik(new Rect(x, y, 500, 26), "SES SEVİYESİ", 20);
+            y += 32f;
+            SesKaydiriciCiz(new Rect(x, y, w, 62f), "ayarlar_ses");
 
             // 2) Hikâye ve Eğitim
-            y += 96f;
-            Baslik(new Rect(x, y, 500, 28), "HİKÂYE VE EĞİTİM", 21);
-            y += 38f;
+            y += 86f;
+            Baslik(new Rect(x, y, 500, 26), "HİKÂYE VE OFİS EĞİTİMİ", 20);
+            y += 30f;
+            Yaz(new Rect(x, y, w, 34), "Masa 8'deki ilk gününe dönüp açılış hikâyesini izleyebilir ya da ofis ve saha eğitimini baştan açabilirsin.", 21, Soluk, TextAnchor.MiddleLeft, _govde);
+            y += 42f;
             float yari = (w - 20f) * 0.5f;
-            if (Tus(new Rect(x, y, yari, 68), "TANITIMI TEKRAR İZLE", false, true, 24))
+            if (Tus(new Rect(x, y, yari, 62), "AÇILIŞ HİKÂYESİNİ İZLE", false, true, 23))
             {
                 _katman = Katman.Yok;
                 TanitimiBaslat();
                 return;
             }
-            if (Tus(new Rect(x + yari + 20f, y, yari, 68), "EĞİTİMİ BAŞTAN BAŞLAT", false, true, 24))
+            if (Tus(new Rect(x + yari + 20f, y, yari, 62), "EĞİTİMİ BAŞTAN BAŞLAT", false, true, 23))
             {
                 Ilerleme.V.EgitimBitti = false;
                 Ilerleme.Kaydet();
                 _ofisEgitimAdim = 0;
                 _katman = Katman.Yok;
-                Toast("Eğitim baştan açıldı.");
+                Toast("Ofis ve saha eğitimi baştan açıldı.");
                 return;
             }
 
-            // 3) Robot ve Bağlantı
-            y += 102f;
-            Baslik(new Rect(x, y, 500, 28), "ROBOT VE BAĞLANTI", 21);
-            y += 36f;
-            string durum = _robotlu
-                ? (RobotBagli ? (!string.IsNullOrEmpty(_panel.Status?.ag) ? $"Robot '{_panel.Status.ag}' ağına bağlı" : "Robot bağlı ve hazır") : "Robotla bağlantı kesildi")
-                : "Kayıtlı oda modundasın (robot bağlı değil)";
-            Yaz(new Rect(x, y, w, 38), durum, 24, Soluk, TextAnchor.MiddleLeft, _govde);
-            y += 48f;
-            float uclu = (w - 32f) / 3f;
-            if (Tus(new Rect(x, y, uclu, 64), "WI-FI AYARLARI", false, RobotBagli, 22)) { _katman = Katman.Wifi; WifiYenile(); }
-            if (Tus(new Rect(x + uclu + 16f, y, uclu, 64), "ODAYI SIFIRLA", false, true, 22))
-                Onayla("Oda haritası sıfırlansın mı?", "Kayıtlı kule yerleri silinir. Yeni odada Kapı ve kuleler yeniden öğrenilir.", "SIFIRLA", () => { _aruco?.HaritayiSifirla(); Toast("Oda haritası sıfırlandı."); });
-            if (Tus(new Rect(x + (uclu + 16f) * 2f, y, uclu, 64), "ROBOTU KAPAT", false, RobotBagli, 22))
-                Onayla("Robot kapatılsın mı?", "Robot güvenli biçimde kapanır. Yeniden açmak için güç tuşuna basman gerekir.", "KAPAT", RobotuKapat);
-
-            // Bağlantı ekranına dön
-            if (Tus(new Rect(x, r.yMax - 92, 320, 62), "BAĞLANTI EKRANINA DÖN", false, true, 22))
+            // 3) Ev Haritası ve Sinyal Kuleleri (hikâyeye uygun açıklayıcı bölüm)
+            y += 88f;
+            Baslik(new Rect(x, y, 600, 26), "SİNYAL KULELERİ VE EV HARİTASI", 20);
+            y += 30f;
+            Yaz(new Rect(x, y, w, 54), "Yeni bir eve taşındığında ya da odadaki sinyal kulelerinin yerini değiştirdiğinde haritayı sıfırlayıp robotla yeniden kule bağlantısı kurabilirsin.", 21, Soluk, TextAnchor.UpperLeft, _govde, true);
+            y += 62f;
+            if (Tus(new Rect(x, y, yari, 62), "KULE KURULUMUNA ÇIK", true, true, 23))
             {
                 _katman = Katman.Yok;
-                BaglantiyaDon();
+                KuleKurulumuBaslat();
+                return;
             }
+            if (Tus(new Rect(x + yari + 20f, y, yari, 62), "KAYITLI EV HARİTASINI SIFIRLA", false, true, 22))
+                Onayla("Ev haritası sıfırlansın mı?", "Kayıtlı sinyal kulelerinin konumları silinir. Bir sonraki girişte robot kuleleri yeni yerlerinden tekrar öğrenir.", "SIFIRLA", () =>
+                {
+                    _aruco?.HaritayiSifirla();
+                    Ilerleme.V.OdaKuruldu = false;
+                    Ilerleme.Kaydet();
+                    Toast("Ev haritası sıfırlandı. Bir sonraki görevde kule kurulumu önerilecek.");
+                });
+
+            // 4) Robot ve Bağlantı
+            y += 88f;
+            Baslik(new Rect(x, y, 500, 26), "ROBOT VE BAĞLANTI", 20);
+            y += 30f;
+            string durum = _mod == KaynakModu.Robot
+                ? (RobotBagli ? (!string.IsNullOrEmpty(_panel.Status?.ag) ? $"Saha robotu '{_panel.Status.ag}' ağına bağlı ve göreve hazır." : "Saha robotu bağlı ve göreve hazır.") : "Saha robotuyla bağlantı kesildi.")
+                : _mod == KaynakModu.Simulasyon
+                    ? "Şu an 3B Simülasyon Ev modundasın — gerçek robot olmadan özgürce test edebilirsin."
+                    : "Şu an Kayıtlı Oda modundasın — gerçek robot bağlı değil.";
+            Yaz(new Rect(x, y, w, 34), durum, 21, Soluk, TextAnchor.MiddleLeft, _govde);
+            y += 42f;
+            float uclu = (w - 32f) / 3f;
+            if (Tus(new Rect(x, y, uclu, 60), "BAĞLANTI EKRANI", false, true, 21)) { _katman = Katman.Yok; BaglantiyaDon(); }
+            if (Tus(new Rect(x + uclu + 16f, y, uclu, 60), "WI-FI AYARLARI", false, RobotBagli, 21)) { _katman = Katman.Wifi; WifiYenile(); }
+            if (Tus(new Rect(x + (uclu + 16f) * 2f, y, uclu, 60), "ROBOTU KAPAT", false, RobotBagli, 21))
+                Onayla("Saha robotu kapatılsın mı?", "Robot güvenli biçimde kapanır. Yeniden açmak için üzerindeki güç anahtarını kullanman gerekir.", "KAPAT", RobotuKapat);
         }
 
         // ------------------------------------------------------------ gerçek fiziksel mandallı personel yaka kartı
@@ -1651,14 +1728,13 @@ namespace ARaki.Stillhouse
             };
             float lx = W * 0.440f;
             float lw = W * 0.332f;
-            float yBas = H * 0.415f;
-            float satirAralik = (H * 0.800f - yBas) / 8f;
+            // Kart üzerindeki basılı yatay çizgilerin tam üstüne oturacak hassas taban hizası
             for (int i = 0; i < satir.Length; i++)
             {
                 var p = satir[i].Split('|');
-                float yy = yBas + i * satirAralik;
-                Yaz(new Rect(lx, yy, 185f, satirAralik), p[0], 19, MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
-                Yaz(new Rect(lx + 190f, yy, lw - 190f, satirAralik), p[1], 25, Murekkep, TextAnchor.MiddleLeft, _baslik);
+                float cizgiY = H * (0.455f + i * 0.0448f);
+                Yaz(new Rect(lx, cizgiY - 35f, 185f, 30f), p[0], 18, MurekkepSoluk, TextAnchor.LowerLeft, _mono);
+                Yaz(new Rect(lx + 190f, cizgiY - 37f, lw - 190f, 33f), p[1], 24, Murekkep, TextAnchor.LowerLeft, _baslik);
             }
         }
 
@@ -1673,99 +1749,102 @@ namespace ARaki.Stillhouse
             if (rb == null) return;
             EkranEtkileri();
 
-            // --- sol üst telemetri şeridi (her sensör kendi simgesi ve net mikro etiketiyle anlaşılır)
-            float x = _solBosluk + 8f, y = 20f;
-            var ustBar = new Rect(x - 8, y - 4, 678, 84);
-            Kutu(ustBar, new Color(0.05f, 0.06f, 0.08f, 0.58f), 18f);
-            Cerceve(ustBar, new Color(1, 1, 1, 0.09f), 18f, 1.5f);
+            // --- sol üst sade taktik kamera telemetri şeridi (kalın kutu yok, ince koyu bant + dikey ayraçlar)
+            float x = _solBosluk + 8f, y = 18f;
+            var ustBar = new Rect(x - 6, y, 634, 62);
+            Kutu(ustBar, new Color(0.03f, 0.04f, 0.05f, 0.72f), 12f);
+            Kutu(new Rect(ustBar.x + 12, ustBar.yMax - 1.5f, ustBar.width - 24, 1.5f), new Color(Pirinc.r, Pirinc.g, Pirinc.b, 0.25f));
 
             // 1) PİL
             float pil = tur.Kalan01;
-            var pr = new Rect(x + 12, y + 14, 48, 26);
-            Cerceve(pr, Metin, 4f, 2f);
-            Kutu(new Rect(pr.xMax, pr.y + 8, 4, 10), Metin, 2f);
-            Kutu(new Rect(pr.x + 3, pr.y + 3, (pr.width - 6) * pil, pr.height - 6), pil < 0.2f ? Bakir : Metin, 2f);
-            Yaz(new Rect(x + 68, y + 6, 84, 40), $"%{pil * 100f:0}", 27, pil < 0.2f ? Bakir : Metin, TextAnchor.MiddleLeft, _mono);
-            Yaz(new Rect(x + 12, y + 48, 120, 22), "PİL", 14, Soluk, TextAnchor.MiddleLeft, _mono);
+            var pr = new Rect(x + 12, y + 19, 36, 20);
+            Cerceve(pr, pil < 0.2f ? Bakir : Metin, 3f, 1.8f);
+            Kutu(new Rect(pr.xMax, pr.y + 6, 3, 8), pil < 0.2f ? Bakir : Metin, 1.5f);
+            Kutu(new Rect(pr.x + 3, pr.y + 3, (pr.width - 6) * pil, pr.height - 6), pil < 0.2f ? Bakir : Yesil, 1.5f);
+            Yaz(new Rect(x + 56, y + 8, 72, 42), $"%{pil * 100f:0}", 24, pil < 0.2f ? Bakir : Metin, TextAnchor.MiddleLeft, _mono);
+            Kutu(new Rect(x + 134, y + 14, 1f, 34), new Color(1, 1, 1, 0.10f));
 
             // 2) SİNYAL
             float sinyal = Mathf.Min(_kaynak != null ? _kaynak.Sinyal : 1f, tur.Sinyal01);
-            SinyalCubugu(new Rect(x + 162, y + 11, 44, 30), sinyal);
-            Yaz(new Rect(x + 150, y + 48, 72, 22), "SİNYAL", 14, Soluk, TextAnchor.MiddleCenter, _mono);
+            SinyalCubugu(new Rect(x + 150, y + 17, 34, 24), sinyal);
+            Yaz(new Rect(x + 190, y + 8, 52, 42), $"%{sinyal * 100f:0}", 19, sinyal < 0.35f ? Bakir : Soluk, TextAnchor.MiddleLeft, _mono);
+            Kutu(new Rect(x + 248, y + 14, 1f, 34), new Color(1, 1, 1, 0.10f));
 
             // 3) ISI (TERMOMETRE)
-            TermometreCiz(new Rect(x + 232, y + 6, 136, 66), tur.Sicaklik);
+            TermometreCiz(new Rect(x + 260, y + 7, 112, 46), tur.Sicaklik);
+            Kutu(new Rect(x + 380, y + 14, 1f, 34), new Color(1, 1, 1, 0.10f));
 
-            // 4) TILSIM (yakınlık sensörü — anlaşılır kolye/elmas tılsım + net etiket)
+            // 4) TILSIM (yakınlık elması)
             float tl = tur.Tilsim01;
-            var tm = new Vector2(x + 430, y + 27);
-            float titre = tl > 0.55f ? UnityEngine.Random.Range(-1.8f, 1.8f) * tl : 0f;
+            var tm = new Vector2(x + 408, y + 30);
+            float titre = tl > 0.55f ? UnityEngine.Random.Range(-1.6f, 1.6f) * tl : 0f;
             Color tc = Color.Lerp(Soluk, Kehribar, tl);
-            Daire(tm + new Vector2(titre, 0), 20f + 10f * tl, new Color(Kehribar.r, Kehribar.g, Kehribar.b, 0.30f * tl));
+            if (tl > 0.15f) Daire(tm + new Vector2(titre, 0), 16f + 8f * tl, new Color(Kehribar.r, Kehribar.g, Kehribar.b, 0.28f * tl));
             var tEsk = GUI.matrix;
             GUIUtility.RotateAroundPivot(45f, (tm + new Vector2(titre, 0)) * _s);
-            Cerceve(new Rect(tm.x + titre - 12f, tm.y - 12f, 24f, 24f), tc, 3f, 2.2f);
-            Kutu(new Rect(tm.x + titre - 5f, tm.y - 5f, 10f, 10f), tc, 2f);
+            Cerceve(new Rect(tm.x + titre - 9f, tm.y - 9f, 18f, 18f), tc, 2.5f, 2f);
+            Kutu(new Rect(tm.x + titre - 3.5f, tm.y - 3.5f, 7f, 7f), tc, 1.5f);
             GUI.matrix = tEsk;
-            Yaz(new Rect(x + 382, y + 48, 96, 22), tl > 0.55f ? "YAKIN!" : "TILSIM", 14, tl > 0.55f ? Kehribar : Soluk, TextAnchor.MiddleCenter, _mono);
+            Yaz(new Rect(x + 428, y + 8, 86, 42), tl > 0.55f ? "YAKIN!" : "TILSIM", 16, tl > 0.55f ? Kehribar : Soluk, TextAnchor.MiddleLeft, _mono);
+            Kutu(new Rect(x + 516, y + 14, 1f, 34), new Color(1, 1, 1, 0.10f));
 
-            // 5) GÖVDE / HASAR (3 net zırh bloğu + GÖVDE etiketi)
-            float hx = x + 496;
+            // 5) GÖVDE / ZIRH
+            float hx = x + 530;
             for (int i = 0; i < rb.MaksHasar; i++)
             {
                 bool saglam = i < (rb.MaksHasar - rb.Hasar);
-                var hr = new Rect(hx + i * 32, y + 14, 24, 24);
-                Kutu(hr, saglam ? new Color(0.50f, 0.78f, 0.58f, 0.85f) : new Color(0.77f, 0.25f, 0.18f, 0.88f), 5f);
-                Cerceve(hr, saglam ? Yesil : Bakir, 5f, 1.5f);
+                var hr = new Rect(hx + i * 28, y + 21, 20, 18);
+                Kutu(hr, saglam ? new Color(0.46f, 0.78f, 0.56f, 0.88f) : new Color(0.77f, 0.25f, 0.18f, 0.88f), 4f);
             }
-            Yaz(new Rect(hx - 4, y + 48, 104, 22), rb.Hasar > 0 ? $"HASAR {rb.Hasar}/{rb.MaksHasar}" : "GÖVDE", 14, rb.Hasar > 0 ? Bakir : Soluk, TextAnchor.MiddleCenter, _mono);
 
             // telsiz canlı seviye çubuğu
             if (rb.TelsizAcik && tur.TelsizSeviye > 0.05f)
             {
-                var tr = new Rect(x + 6, y + 84, 260, 9);
-                Kutu(tr, new Color(0, 0, 0, 0.48f), 4.5f);
-                Kutu(new Rect(tr.x + 1, tr.y + 1, (tr.width - 2) * tur.TelsizSeviye, tr.height - 2), Color.Lerp(Kehribar, Bakir, tur.TelsizSeviye), 4f);
+                var tr = new Rect(x + 6, y + 66, 240, 7);
+                Kutu(tr, new Color(0, 0, 0, 0.52f), 3.5f);
+                Kutu(new Rect(tr.x + 1, tr.y + 1, (tr.width - 2) * tur.TelsizSeviye, tr.height - 2), Color.Lerp(Kehribar, Bakir, tur.TelsizSeviye), 3f);
             }
 
             // --- görev satırı
+            bool otoGoster = _mod == KaynakModu.Kayit;
             if (!string.IsNullOrEmpty(tur.Gorev))
             {
                 float solSinir = ustBar.xMax + 16f;
-                float sagSinir = W - _sagBosluk - (_robotlu ? 396f : 602f);
+                float sagSinir = W - _sagBosluk - (otoGoster ? 602f : 396f);
                 float aralik = sagSinir - solSinir;
                 Rect g;
-                if (aralik >= 460f)
+                if (aralik >= 420f)
                 {
                     float ge = Mathf.Min(780f, aralik);
-                    g = new Rect(solSinir + (aralik - ge) * 0.5f, 24, ge, 58);
+                    g = new Rect(solSinir + (aralik - ge) * 0.5f, 20, ge, 58);
                 }
                 else
                 {
-                    float ge = Mathf.Min(800f, W - 240f);
-                    g = new Rect((W - ge) * 0.5f, 114, ge, 50);
+                    float ge = Mathf.Min(820f, W - 240f);
+                    g = new Rect((W - ge) * 0.5f, 92, ge, 48);
                 }
-                Kutu(g, new Color(0.05f, 0.06f, 0.08f, 0.58f), 28f);
-                Cerceve(g, new Color(1, 1, 1, 0.08f), 28f, 1.5f);
-                Daire(new Vector2(g.x + 26, g.center.y), 6f, Kehribar);
-                Yaz(new Rect(g.x + 44, g.y, g.width - 56, g.height), tur.Gorev, 23, Metin, TextAnchor.MiddleLeft, _govde);
+                Kutu(g, new Color(0.03f, 0.04f, 0.05f, 0.68f), 28f);
+                Cerceve(g, new Color(Pirinc.r, Pirinc.g, Pirinc.b, 0.22f), 28f, 1.2f);
+                Daire(new Vector2(g.x + 24, g.center.y), 5.5f, Kehribar);
+                Yaz(new Rect(g.x + 42, g.y, g.width - 54, g.height), tur.Gorev, 22, Metin, TextAnchor.MiddleLeft, _govde);
             }
 
-            // --- sağ üst (kayıtlı odada tek tıkla OTO-TUR İZLEME modu!)
+            // --- sağ üst (yalnızca kayıtlı odada OTO-TUR, simülasyonda ve robotta doğrudan sürüş!)
             float sx = W - _sagBosluk;
-            if (!_robotlu)
+            if (otoGoster)
             {
-                var otoR = new Rect(sx - 586, 22, 192, 70);
-                Kutu(otoR, _otoIzleme ? Kehribar : new Color(0.05f, 0.06f, 0.08f, 0.62f), 16f);
-                Cerceve(otoR, Kehribar, 16f, 2f);
-                Yaz(otoR, _otoIzleme ? "⏹ DURDUR" : "▶ OTO-TUR", 23, _otoIzleme ? Celik : Kehribar, TextAnchor.MiddleCenter, _baslik);
+                var otoR = new Rect(sx - 586, 20, 192, 62);
+                Kutu(otoR, _otoIzleme ? Kehribar : new Color(0.04f, 0.05f, 0.06f, 0.68f), 14f);
+                Cerceve(otoR, Kehribar, 14f, 1.8f);
+                Yaz(otoR, _otoIzleme ? "⏹ DURDUR" : "▶ OTO-TUR", 22, _otoIzleme ? Celik : Kehribar, TextAnchor.MiddleCenter, _baslik);
                 if (Tik(otoR)) { OtoIzlemeBaslat(!_otoIzleme); Titret(); }
             }
-            if (KucukTus(new Rect(sx - 380, 22, 180, 70), "DEFTER")) { _katman = Katman.Defter; ses?.DefterAcildi(); Titret(); }
-            if (KucukTus(new Rect(sx - 186, 22, 180, 70), "MENÜ")) { _katman = Katman.Menu; Titret(); }
+            if (!(tur.Ayar != null && tur.Ayar.KuleKurulum))
+                if (KucukTus(new Rect(sx - 380, 20, 180, 62), "DEFTER")) { _katman = Katman.Defter; ses?.DefterAcildi(); Titret(); }
+            if (KucukTus(new Rect(sx - 186, 20, 180, 62), "MENÜ")) { _katman = Katman.Menu; Titret(); }
 
-            // --- Kapı oku (bozukken ya da pil azken)
-            if (rb.Bozuldu || pil < 0.25f)
+            // --- Kapı oku (bozukken, pil azken ya da tüm kuleler bağlanıp Kapı'ya dönüş gerektiğinde)
+            if (rb.Bozuldu || pil < 0.25f || (tur.Ayar != null && tur.Ayar.KuleKurulum && tur.TumKulelerKalibre))
             {
                 var m = new Vector2(W * 0.5f, 162);
                 Kutu(new Rect(m.x - 90, m.y - 34, 180, 68), new Color(0, 0, 0, 0.52f), 34f);
@@ -1777,9 +1856,10 @@ namespace ARaki.Stillhouse
                 Yaz(new Rect(m.x - 20, m.y - 34, 100, 68), "KAPI", 24, Kehribar, TextAnchor.MiddleLeft, _mono);
             }
 
-            // --- 360° sürükleyerek etrafa bakma (aşağı kaydırınca 3B robot gövdesi görünür!) + Ortaya Dön tuşu
+            // --- 360° sürükleyerek etrafa bakma (hem canlı robotta hem 3B Simülasyon Evde!) + Ortaya Dön tuşu
             bool bakisKaydi = false;
-            if (_robotlu && _canli != null) bakisKaydi = BakisSurukleCiz();
+            if ((_mod == KaynakModu.Robot && _canli != null) || (_mod == KaynakModu.Simulasyon && _simKaynak != null))
+                bakisKaydi = BakisSurukleCiz();
 
             // --- zayıf sinyal ve ön engel uyarıları
             bool zayifSinyal = sinyal < 0.35f || (_robotlu && link != null && link.IsWeak);
@@ -1809,11 +1889,10 @@ namespace ARaki.Stillhouse
             Yaz(vr, "SÜRÜŞ MODU: " + vites, 23, Metin, TextAnchor.MiddleCenter, _baslik);
             if (Tik(vr)) { tur.VitesDegistir(); Titret(); }
 
-            // --- sağ kenar: ince mini FAR / TELSİZ / FOTO ikonları (ekranın altını kalabalıklaştırmaz)
+            // --- sağ kenar ve sağ alt (kule kurulum turunda yalnız FAR ve sürüş görünür, sade ve yormaz)
             SagKenarYardimcilarCiz(sx);
-
-            // --- sağ alt: ufak 3 slot seçici + hemen altında 1 ana KULLAN tuşu (alt orta 3B robot gövdesi için AÇIK!)
-            SagAltKullanCiz(sx);
+            if (!(tur.Ayar != null && tur.Ayar.KuleKurulum))
+                SagAltKullanCiz(sx);
 
             // --- bağlam tuşu (KAPI / TAMİR / KALİBRE)
             BaglamCiz(sx);
@@ -1849,21 +1928,20 @@ namespace ARaki.Stillhouse
             Color civa = soguk ? new Color32(115, 208, 255, 255) : sicak ? new Color32(242, 114, 72, 255) : new Color32(236, 200, 128, 255);
             if (soguk || sicak)
             {
-                Kutu(r, new Color(civa.r, civa.g, civa.b, 0.14f), 12f);
-                Cerceve(r, new Color(civa.r, civa.g, civa.b, 0.55f), 12f, 1.5f);
+                Kutu(r, new Color(civa.r, civa.g, civa.b, 0.16f), 8f);
+                Cerceve(r, new Color(civa.r, civa.g, civa.b, 0.55f), 8f, 1.2f);
             }
 
-            float tx = r.x + 20f;
-            float ty = r.y + 6f;
-            Cerceve(new Rect(tx - 4.5f, ty, 9f, 24f), new Color(1, 1, 1, 0.55f), 4.5f, 1.5f);
+            float tx = r.x + 15f;
+            float ty = r.y + 8f;
+            Cerceve(new Rect(tx - 3.5f, ty, 7f, 20f), new Color(1, 1, 1, 0.55f), 3.5f, 1.3f);
             float dolum = Mathf.Clamp01((derece + 5f) / 40f);
-            float ch = Mathf.Max(5f, 19f * dolum);
-            Kutu(new Rect(tx - 2.5f, ty + 22f - ch, 5f, ch), civa, 2.5f);
-            Daire(new Vector2(tx, ty + 28f), 7.5f, civa);
-            Halka(new Vector2(tx, ty + 28f), 8.5f, new Color(1, 1, 1, 0.55f), 1.5f);
+            float ch = Mathf.Max(4f, 16f * dolum);
+            Kutu(new Rect(tx - 2f, ty + 18f - ch, 4f, ch), civa, 2f);
+            Daire(new Vector2(tx, ty + 24f), 6f, civa);
+            Halka(new Vector2(tx, ty + 24f), 6.8f, new Color(1, 1, 1, 0.55f), 1.2f);
 
-            Yaz(new Rect(r.x + 38f, r.y + 2f, r.width - 42f, 36f), $"{derece:0}°C", 27, civa, TextAnchor.MiddleLeft, _mono);
-            Yaz(new Rect(r.x + 6f, r.y + 42f, r.width - 12f, 22f), soguk ? "SOĞUK!" : sicak ? "SICAK!" : "ISI", 14, soguk || sicak ? civa : Soluk, TextAnchor.MiddleCenter, _mono);
+            Yaz(new Rect(r.x + 28f, r.y + 2f, r.width - 30f, r.height - 4f), $"{derece:0}°C", 24, civa, TextAnchor.MiddleLeft, _mono);
         }
 
         void SagKenarYardimcilarCiz(float sx)
@@ -2038,6 +2116,9 @@ namespace ARaki.Stillhouse
 
         bool BakisSurukleCiz()
         {
+            float yaw = _mod == KaynakModu.Robot && _canli != null ? _canli.BakisYaw : (_simKaynak != null ? _simKaynak.BakisYaw : 0f);
+            float pitch = _mod == KaynakModu.Robot && _canli != null ? _canli.BakisPitch : (_simKaynak != null ? _simKaynak.BakisPitch : 0f);
+
             var alan = new Rect(W * 0.24f, 110f, W * 0.54f, H - 220f);
             var p = Sahibi("bakis");
             if (p == null && _girdi)
@@ -2056,34 +2137,35 @@ namespace ARaki.Stillhouse
             {
                 var d = p.Simdi - _bakisOnceki;
                 _bakisOnceki = p.Simdi;
-                _canli.BakisYaw = Mathf.Repeat(_canli.BakisYaw - d.x * 0.22f + 180f, 360f) - 180f;
-                // Aşağı daha geniş bakış açısı: 3B robot gövdesi ve ön rafı inceleyebilmek için
-                _canli.BakisPitch = Mathf.Clamp(_canli.BakisPitch - d.y * 0.16f, -24f, 44f);
+                yaw = Mathf.Repeat(yaw - d.x * 0.22f + 180f, 360f) - 180f;
+                pitch = Mathf.Clamp(pitch - d.y * 0.16f, -24f, 44f);
             }
 
-            // Masaüstü klavye kısayolları: Q/E etrafa bak, R ortaya dön
             var kb = Keyboard.current;
             if (!Application.isMobilePlatform && kb != null && _girdi && _alanId == "")
             {
-                if (kb.qKey.isPressed) { _canli.BakisYaw = Mathf.Repeat(_canli.BakisYaw - 95f * Time.unscaledDeltaTime + 180f, 360f) - 180f; _bakisMerkezle = false; }
-                if (kb.eKey.isPressed) { _canli.BakisYaw = Mathf.Repeat(_canli.BakisYaw + 95f * Time.unscaledDeltaTime + 180f, 360f) - 180f; _bakisMerkezle = false; }
+                if (kb.qKey.isPressed) { yaw = Mathf.Repeat(yaw - 95f * Time.unscaledDeltaTime + 180f, 360f) - 180f; _bakisMerkezle = false; }
+                if (kb.eKey.isPressed) { yaw = Mathf.Repeat(yaw + 95f * Time.unscaledDeltaTime + 180f, 360f) - 180f; _bakisMerkezle = false; }
                 if (kb.rKey.wasPressedThisFrame) _bakisMerkezle = true;
             }
 
             if (_bakisMerkezle)
             {
                 float k = 1f - Mathf.Exp(-10f * Time.unscaledDeltaTime);
-                _canli.BakisYaw = Mathf.LerpAngle(_canli.BakisYaw, 0f, k);
-                _canli.BakisPitch = Mathf.Lerp(_canli.BakisPitch, 0f, k);
-                if (Mathf.Abs(_canli.BakisYaw) < 0.5f && Mathf.Abs(_canli.BakisPitch) < 0.5f)
+                yaw = Mathf.LerpAngle(yaw, 0f, k);
+                pitch = Mathf.Lerp(pitch, 0f, k);
+                if (Mathf.Abs(yaw) < 0.5f && Mathf.Abs(pitch) < 0.5f)
                 {
-                    _canli.BakisYaw = 0f;
-                    _canli.BakisPitch = 0f;
+                    yaw = 0f;
+                    pitch = 0f;
                     _bakisMerkezle = false;
                 }
             }
 
-            bool kaydi = Mathf.Abs(_canli.BakisYaw) > 5f || Mathf.Abs(_canli.BakisPitch) > 5f;
+            if (_mod == KaynakModu.Robot && _canli != null) { _canli.BakisYaw = yaw; _canli.BakisPitch = pitch; }
+            else if (_simKaynak != null) { _simKaynak.BakisYaw = yaw; _simKaynak.BakisPitch = pitch; }
+
+            bool kaydi = Mathf.Abs(yaw) > 5f || Mathf.Abs(pitch) > 5f;
             if (kaydi)
             {
                 var or = new Rect((W - 240f) * 0.5f, H - 190f, 240f, 52f);
@@ -2113,7 +2195,7 @@ namespace ARaki.Stillhouse
                 _joy = Vector2.ClampMagnitude(d / R, 1f);
                 _joy.y = -_joy.y;
             }
-            else if (_otoIzleme && !_robotlu && _katman == Katman.Yok)
+            else if (_otoIzleme && _mod == KaynakModu.Kayit && _katman == Katman.Yok)
             {
                 // Oto-Tur izleme modunda joystick sanki kendi sürüyormuş gibi canlanır ve oda videosu akar!
                 _joy = _otoJoy;
@@ -2162,7 +2244,13 @@ namespace ARaki.Stillhouse
             if (Tik(r))
             {
                 Titret();
-                if (t == "KAPI") _katman = Katman.Kapi;
+                if (t == "EVİ KAYDET")
+                {
+                    tur.KuleKurulumBitir();
+                    OfiseGec();
+                    Toast("Ev haritası kaydedildi. Tüm sinyal kuleleri görev için hazır!");
+                }
+                else if (t == "KAPI") _katman = Katman.Kapi;
                 else tur.BaglamTusunaBas();
             }
         }
@@ -2259,10 +2347,10 @@ namespace ARaki.Stillhouse
             var sagSayfa = new Rect(W * 0.522f, H * 0.125f, W * 0.392f, H * 0.755f);
             var defter = tur.Cekirdek.Defter;
 
-            // --- SOL SAYFA: SAHA KANITLARI (5 özel gravür madalyon + elde işaretlenen kutucuk)
-            Yaz(new Rect(solSayfa.x, solSayfa.y, solSayfa.width, 40), "SAHA KANITLARI", 36, Murekkep, TextAnchor.MiddleLeft, _baslik);
-            Yaz(new Rect(solSayfa.x, solSayfa.y + 40, solSayfa.width, 26), "Satıra dokunarak işaretle:  VAR  /  YOK  /  BOŞ", 18, MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
-            Kutu(new Rect(solSayfa.x, solSayfa.y + 74, solSayfa.width, 2f), MurekkepCizgi);
+            // --- SOL SAYFA: SAHA KANITLARI (ikon yok — el yazısı/daktilo dedektif kontrol listesi!)
+            Yaz(new Rect(solSayfa.x, solSayfa.y, solSayfa.width, 44), "SAHA KANITLARI", 34, Murekkep, TextAnchor.MiddleLeft, _kitapBaslikFont);
+            Yaz(new Rect(solSayfa.x, solSayfa.y + 44, solSayfa.width, 24), "Satıra dokunarak işaretle:  DOĞRULANDI  /  ELENDİ  /  BOŞ", 16, MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
+            Kutu(new Rect(solSayfa.x, solSayfa.y + 76, solSayfa.width, 1.8f), MurekkepCizgi);
 
             float y0 = solSayfa.y + 92f;
             float sh = (solSayfa.height - 110f) / 5f;
@@ -2274,84 +2362,88 @@ namespace ARaki.Stillhouse
                 bool yokMu = isr == DefterIsareti.Yok;
                 var sr = new Rect(solSayfa.x, y0 + i * sh, solSayfa.width, sh - 8f);
 
-                // Yeni gravür pirinç madalyon ikonu!
-                float mb = 82f;
-                Ikon(new Rect(sr.x + 6, sr.y + (sr.height - mb) * 0.5f, mb, mb), IkonEnerji(i), yokMu ? new Color(1, 1, 1, 0.32f) : Color.white);
+                // El çizimi kare kontrol kutusu ([✓] / [✕] / [ ])
+                var cb = new Rect(sr.x + 6, sr.y + (sr.height - 46f) * 0.5f, 46, 46);
+                Color kutuRenk = varMi ? new Color(0.14f, 0.44f, 0.25f) : yokMu ? MurekkepKirmizi : Murekkep;
+                if (varMi) Kutu(cb, new Color(0.14f, 0.44f, 0.25f, 0.14f), 4f);
+                else if (yokMu) Kutu(cb, new Color(0.58f, 0.17f, 0.13f, 0.12f), 4f);
+                Cerceve(cb, kutuRenk, 4f, varMi || yokMu ? 2.5f : 1.6f);
+                Yaz(cb, varMi ? "✓" : yokMu ? "✕" : "", 28, kutuRenk, TextAnchor.MiddleCenter, _baslik);
 
-                Yaz(new Rect(sr.x + 104, sr.y + 18, sr.width - 230, 38), Buyuk(TurOyunu.EnerjiAdi(e)), 30, yokMu ? MurekkepSoluk : Murekkep, TextAnchor.MiddleLeft, _baslik);
-                Yaz(new Rect(sr.x + 104, sr.y + 56, sr.width - 230, 44), EnerjiIpucuKisa[i], 19, MurekkepSoluk, TextAnchor.UpperLeft, _govde, true);
-                if (yokMu) Kutu(new Rect(sr.x + 102, sr.y + 37, 170, 2.5f), MurekkepKirmizi);
+                Yaz(new Rect(sr.x + 70, sr.y + 18, sr.width - 210, 38), Buyuk(TurOyunu.EnerjiAdi(e)), 28, yokMu ? MurekkepSoluk : Murekkep, TextAnchor.MiddleLeft, _kitapBaslikFont);
+                Yaz(new Rect(sr.x + 70, sr.y + 56, sr.width - 210, 44), EnerjiIpucuKisa[i], 19, MurekkepSoluk, TextAnchor.UpperLeft, _kitapFont, true);
+                if (yokMu) Kutu(new Rect(sr.x + 68, sr.y + 37, 160, 2.5f), MurekkepKirmizi);
 
-                // Elde basılmış kâğıt damga/kutucuk
-                var kutu = new Rect(sr.xMax - 114, sr.y + (sr.height - 50f) * 0.5f, 106, 50);
-                Color damgaRenk = varMi ? new Color(0.14f, 0.44f, 0.25f) : yokMu ? MurekkepKirmizi : MurekkepCizgi;
-                if (varMi) Kutu(kutu, new Color(0.14f, 0.44f, 0.25f, 0.14f), 6f);
-                else if (yokMu) Kutu(kutu, new Color(0.58f, 0.17f, 0.13f, 0.12f), 6f);
-                Cerceve(kutu, damgaRenk, 6f, varMi || yokMu ? 2.5f : 1.5f);
-                Yaz(kutu, varMi ? "✓ VAR" : yokMu ? "✕ YOK" : "BOŞ", 20, varMi || yokMu ? damgaRenk : MurekkepSoluk, TextAnchor.MiddleCenter, _mono);
+                string durumYazi = varMi ? "DOĞRULANDI" : yokMu ? "ELENDİ" : "—";
+                Yaz(new Rect(sr.xMax - 140, sr.y, 134, sr.height), durumYazi, 17, varMi ? new Color(0.14f, 0.44f, 0.25f) : yokMu ? MurekkepKirmizi : MurekkepSoluk, TextAnchor.MiddleRight, _mono);
 
-                if (i < 4) Kutu(new Rect(sr.x + 8, sr.yMax + 2, sr.width - 16, 1f), new Color(0.28f, 0.22f, 0.16f, 0.16f));
+                if (i < 4) Kutu(new Rect(sr.x + 4, sr.yMax + 2, sr.width - 8, 1f), new Color(0.28f, 0.22f, 0.16f, 0.16f));
                 if (Tik(sr)) { tur.DefterIsaret(e); ses?.DefterAcildi(); Titret(); }
             }
 
-            // --- SAĞ SAYFA: OLASI TÜRLER (2×5 mürekkep fiş ızgarası + elenenlere kalem çizgisi!)
+            // --- SAĞ SAYFA: OLASI TÜRLER (fotoğrafsız & ikonsuz, 2 sütun x 5 satır gerçek dedektif dizini!)
             var aday = defter.UyanYaratiklar();
-            Yaz(new Rect(sagSayfa.x, sagSayfa.y, sagSayfa.width, 40), $"OLASI TÜRLER  ({aday.Count})", 36, Murekkep, TextAnchor.MiddleLeft, _baslik);
-            Yaz(new Rect(sagSayfa.x, sagSayfa.y + 40, sagSayfa.width, 26), "Teşhis koymak istediğin türe dokun", 18, MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
-            Kutu(new Rect(sagSayfa.x, sagSayfa.y + 74, sagSayfa.width, 2f), MurekkepCizgi);
+            Yaz(new Rect(sagSayfa.x, sagSayfa.y, sagSayfa.width, 44), $"OLASI TÜRLER  ({aday.Count})", 34, Murekkep, TextAnchor.MiddleLeft, _kitapBaslikFont);
+            Yaz(new Rect(sagSayfa.x, sagSayfa.y + 44, sagSayfa.width, 24), "Kırmızı enerji baskındır  ·  Teşhis için türe dokun", 16, MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
+            Kutu(new Rect(sagSayfa.x, sagSayfa.y + 76, sagSayfa.width, 1.8f), MurekkepCizgi);
 
-            float ke = (sagSayfa.width - 4 * 10f) / 5f;
-            float kh = 278f;
+            float colGap = 24f;
+            float ke = (sagSayfa.width - colGap) * 0.5f;
+            float kh = 104f;
             float gy = sagSayfa.y + 92f;
+            // Orta ince dikey mürekkep çizgisi
+            Kutu(new Rect(sagSayfa.x + ke + colGap * 0.5f, gy, 1f, kh * 5f + 4f * 10f), new Color(0.28f, 0.22f, 0.16f, 0.16f));
+
             for (int i = 0; i < 10; i++)
             {
                 var y = StillhouseKatalog.Getir((YaratikId)i);
                 bool uyar = aday.Exists(a => a.Id == y.Id);
                 bool sec = defter.SeciliTeshis.HasValue && defter.SeciliTeshis.Value == y.Id;
-                var k = new Rect(sagSayfa.x + (i % 5) * (ke + 10f), gy + (i / 5) * (kh + 14f), ke, kh);
+                int sut = i / 5;
+                int sat = i % 5;
+                var k = new Rect(sagSayfa.x + sut * (ke + colGap), gy + sat * (kh + 10f), ke, kh);
 
                 if (sec)
                 {
-                    Kutu(k, new Color(0.75f, 0.50f, 0.14f, 0.15f), 8f);
-                    Cerceve(k, MurekkepKirmizi, 8f, 2.8f);
+                    Kutu(k, new Color(0.58f, 0.17f, 0.13f, 0.10f), 6f);
+                    Cerceve(k, MurekkepKirmizi, 6f, 2.2f);
                 }
-                else
+                else if (sat < 4)
                 {
-                    Cerceve(k, new Color(0.28f, 0.22f, 0.16f, uyar ? 0.22f : 0.08f), 6f, 1.2f);
+                    Kutu(new Rect(k.x + 4, k.yMax + 4, k.width - 8, 1f), new Color(0.28f, 0.22f, 0.16f, 0.14f));
                 }
 
-                var pt = YaratikPortre(i);
-                if (pt != null)
+                // Tür adı (serif kitap başlığı)
+                Yaz(new Rect(k.x + 12, k.y + 10, k.width - 110, 38), y.Ad, 25, uyar ? Murekkep : new Color(0.45f, 0.39f, 0.32f, 0.45f), TextAnchor.MiddleLeft, _kitapBaslikFont);
+                if (!uyar)
+                    Kutu(new Rect(k.x + 10, k.y + 29, Mathf.Min(k.width - 28, y.Ad.Length * 15f + 14f), 2.5f), MurekkepKirmizi);
+
+                if (sec)
                 {
-                    float pb = 108f;
-                    Ikon(new Rect(k.x + (k.width - pb) * 0.5f, k.y + 12f, pb, pb), pt, uyar ? Color.white : new Color(0.55f, 0.50f, 0.45f, 0.28f));
+                    var dm = new Rect(k.xMax - 92f, k.y + 14f, 82f, 28f);
+                    Cerceve(dm, MurekkepKirmizi, 4f, 1.8f);
+                    Yaz(dm, "TEŞHİS", 15, MurekkepKirmizi, TextAnchor.MiddleCenter, _mono);
                 }
 
-                Yaz(new Rect(k.x + 4, k.y + 126f, k.width - 8, 36f), y.Ad, 22, uyar ? Murekkep : new Color(0.42f, 0.36f, 0.30f, 0.45f), TextAnchor.MiddleCenter, _baslik);
-
-                // 3 küçük gravür madalyon simgesi
-                float eb = 36f, eAra = 6f;
-                float ex0 = k.x + (k.width - (y.Enerjiler.Length * eb + (y.Enerjiler.Length - 1) * eAra)) * 0.5f;
+                // 3 enerji sade metin dizisi — BASKIN enerji kırmızı/kalın, doğrulanmış enerji yeşil!
+                var parcalar = new List<string>();
                 for (int j = 0; j < y.Enerjiler.Length; j++)
                 {
-                    int ei = (int)y.Enerjiler[j];
-                    bool isVar = defter.IsaretGetir(y.Enerjiler[j]) == DefterIsareti.Var;
-                    var er = new Rect(ex0 + j * (eb + eAra), k.y + 170f, eb, eb);
-                    Ikon(er, IkonEnerji(ei), uyar ? Color.white : new Color(1, 1, 1, 0.25f));
-                    if (isVar && uyar) Halka(er.center, eb * 0.55f, new Color(0.14f, 0.48f, 0.26f), 2.2f);
+                    var ej = y.Enerjiler[j];
+                    string ad = TurOyunu.EnerjiAdi(ej);
+                    bool baskin = ej == y.BaskinEnerji;
+                    bool isVar = defter.IsaretGetir(ej) == DefterIsareti.Var;
+                    if (!uyar)
+                        parcalar.Add(baskin ? $"<b>{ad}</b>" : ad);
+                    else if (baskin)
+                        parcalar.Add($"<color=#942C22><b>{Buyuk(ad)}</b></color>" + (isVar ? "<color=#247040>✓</color>" : ""));
+                    else if (isVar)
+                        parcalar.Add($"<color=#247040><b>{ad}✓</b></color>");
+                    else
+                        parcalar.Add(ad);
                 }
+                Yaz(new Rect(k.x + 12, k.y + 54, k.width - 20, 36), string.Join("  ·  ", parcalar), 19, uyar ? MurekkepSoluk : new Color(0.45f, 0.39f, 0.32f, 0.40f), TextAnchor.MiddleLeft, _kitapFont);
 
-                // Elenen türün üstüne kalemle çizik!
-                if (!uyar)
-                {
-                    Kutu(new Rect(k.x + 14, k.y + 143f, k.width - 28, 2.5f), MurekkepKirmizi);
-                }
-                if (sec)
-                {
-                    var dm = new Rect(k.x + 14, k.yMax - 38f, k.width - 28, 28f);
-                    Cerceve(dm, MurekkepKirmizi, 4f, 2f);
-                    Yaz(dm, "TEŞHİS", 17, MurekkepKirmizi, TextAnchor.MiddleCenter, _mono);
-                }
                 if (Tik(k)) { tur.Teshis(sec ? (YaratikId?)null : y.Id); Titret(); }
             }
 
@@ -2396,21 +2488,14 @@ namespace ARaki.Stillhouse
             if (Tus(new Rect(r.x + 40, y, r.width - 80, 84), "DEVAM ET", true, true, 34)) _katman = Katman.Yok;
             y += 116;
             Baslik(new Rect(r.x + 40, y, 600, 30), "SES SEVİYESİ", 22);
-            y += 40;
-            float[] sesDeger = { 0f, 0.35f, 0.70f, 1.0f };
-            string[] sesAd = { "SESSİZ", "%35", "%70", "%100" };
-            float be = (r.width - 80 - 60) / 4f;
-            for (int i = 0; i < 4; i++)
-            {
-                var b = new Rect(r.x + 40 + i * (be + 20), y, be, 72);
-                bool sec = Mathf.Abs(AudioListener.volume - sesDeger[i]) < 0.12f;
-                Kutu(b, sec ? Kehribar : CelikAcik, 14f);
-                Yaz(b, sesAd[i], 26, sec ? Celik : Metin, TextAnchor.MiddleCenter, _baslik);
-                if (Tik(b)) { AudioListener.volume = sesDeger[i]; Titret(); }
-            }
-            y += 116;
-            if (Tus(new Rect(r.x + 40, y, r.width - 80, 76), "İŞİ BIRAK (ÖDEME YOK)"))
-                Onayla("İş bırakılsın mı?", "Bu iş için rapor yazılmaz, ödeme alınmaz. İşi bitirip rapor yazmak için Kapı'ya dönmelisin.", "BIRAK", TuruBirak);
+            y += 38;
+            SesKaydiriciCiz(new Rect(r.x + 40, y, r.width - 80, 64f), "menu_ses");
+            y += 108;
+            bool kurulum = tur.Ayar != null && tur.Ayar.KuleKurulum;
+            if (Tus(new Rect(r.x + 40, y, r.width - 80, 76), kurulum ? "KULE KURULUMUNDAN ÇIK" : "İŞİ BIRAK (ÖDEME YOK)"))
+                Onayla(kurulum ? "Kurulumdan çıkılsın mı?" : "İş bırakılsın mı?",
+                    kurulum ? "Kule bağlantısı kaydedilmeden ofise dönülür." : "Bu iş için rapor yazılmaz, ödeme alınmaz. İşi bitirip rapor yazmak için Kapı'ya dönmelisin.",
+                    kurulum ? "ÇIK" : "BIRAK", TuruBirak);
             y += 94;
             if (_robotlu && Tus(new Rect(r.x + 40, y, r.width - 80, 76), "ROBOTU KAPAT", false, RobotBagli))
                 Onayla("Robot kapatılsın mı?", "Tur biter ve robot güvenli biçimde kapanır. Yeniden açmak için güç tuşuna basman gerekir.", "KAPAT", RobotuKapat);

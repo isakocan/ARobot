@@ -84,6 +84,75 @@ namespace ARaki.Stillhouse
     }
 
     /// <summary>
+    /// 3B Simülasyon Ev sürüş kaynağı: PC veya telefonda gerçek robot olmadan tüm evi özgürce sürerek test etmeni sağlar.
+    /// WASD / oklar / joystick ile tam ileri-geri-dönüş + 360° bakış + duvar/mobilya çarpışması.
+    /// </summary>
+    public sealed class SimulasyonKaynagi : IOyunKaynagi
+    {
+        readonly SimulasyonEv _ev;
+        readonly Camera _kam;
+        Vector2 _konum = new Vector2(0f, 0.10f);
+        float _yaw;
+        float _hiz;
+        float _istenenIleri, _istenenDonus, _maksHiz = 0.55f;
+
+        public float BakisYaw;
+        public float BakisPitch;
+
+        public SimulasyonKaynagi(SimulasyonEv ev, Camera kam)
+        {
+            _ev = ev;
+            _kam = kam;
+            if (_kam != null)
+            {
+                _kam.rect = new Rect(0f, 0f, 1f, 1f);
+                _kam.fieldOfView = 62f;
+            }
+            KamerayiGuncelle();
+        }
+
+        public bool Robotlu => false;
+        public bool Hazir => _ev != null;
+        public string Durum => "Simülasyon Ev";
+        public Vector2 Konum => _konum;
+        public float Yaw => _yaw;
+        public float Hiz => _hiz;
+        public float Sinyal => 1f;
+
+        public void Sur(float ileri, float donus, float maksHiz)
+        {
+            _istenenIleri = Mathf.Clamp(ileri, -1f, 1f);
+            _istenenDonus = Mathf.Clamp(donus, -1f, 1f);
+            _maksHiz = Mathf.Max(0.25f, maksHiz * 1.45f);
+        }
+
+        public void Guncelle(float dt)
+        {
+            if (dt <= 0f) return;
+            _yaw = Mathf.Repeat(_yaw + _istenenDonus * 110f * dt + 180f, 360f) - 180f;
+            float hedefHiz = _istenenIleri * _maksHiz;
+            _hiz = Mathf.Lerp(_hiz, hedefHiz, 1f - Mathf.Exp(-8f * dt));
+            if (Mathf.Abs(_hiz) < 0.005f && Mathf.Abs(hedefHiz) < 0.005f) _hiz = 0f;
+
+            float yr = _yaw * Mathf.Deg2Rad;
+            var ileri = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr));
+            var hedef = _konum + ileri * (_hiz * dt);
+            _konum = _ev != null ? _ev.CarpismaCoz(_konum, hedef) : hedef;
+            KamerayiGuncelle();
+        }
+
+        void KamerayiGuncelle()
+        {
+            if (_kam == null) return;
+            _kam.transform.SetPositionAndRotation(
+                new Vector3(_konum.x, CanliOnKamera.KameraYukseklik, _konum.y),
+                Quaternion.Euler(CanliOnKamera.Egim + BakisPitch, _yaw + BakisYaw, 0f));
+        }
+
+        public void Durdur() { _istenenIleri = 0f; _istenenDonus = 0f; _hiz = 0f; }
+    }
+
+    /// <summary>
     /// Gerçek robot: RealRobotLink (UDP motor, buzzer, LED, canlı 360° ArUco) + RobotVideo (H.264 çift balık gözü)
     /// + CanliOnKamera (640x380, 95° ön pencere, derinlik, arka plan) + ArucoKonumlayici.
     /// Motor komutlarından konum tahmini (dead-reckoning) YAPILMAZ: konum yalnız gerçek ArUco gözlemlerinden gelir.

@@ -12,6 +12,7 @@ namespace ARaki.Stillhouse
         public int Zorluk = 1;
         public YaratikId? Sabit;
         public bool Egitim;
+        public bool KuleKurulum;
         public bool YakalamaIsi;
         public bool SonIs;
         public Slot[] Yukleme = new Slot[3];
@@ -37,6 +38,7 @@ namespace ARaki.Stillhouse
         public Vector2 Konum;
         public Vector2 Normal;     // duvardan odaya doğru
         public bool Kapi;
+        public bool Kalibre;
         public bool Kirik;
         public float KirilmaZamani;
         public KuleGorseli Gorsel;
@@ -53,6 +55,7 @@ namespace ARaki.Stillhouse
     {
         // ------------------------------------------------------------ bağlantılar (uygulama kurar)
         public IOyunKaynagi Kaynak;
+        public SimulasyonEv Ev;
         public DerinlikGorunurlukSistemi Derinlik;
         public StillhouseSesKontrol Ses;
         public RealRobotLink Link;
@@ -172,21 +175,27 @@ namespace ARaki.Stillhouse
             SeciliYakalama = -1;
             _efektKok = new GameObject("TurEfektleri").transform;
             _efektKok.SetParent(transform, false);
-            Aktor = YaratikAktor.Yap(this, Yaratik.Id, false);
-            foreach (var k in Kuleler) { k.Kirik = false; if (k.Gorsel != null) k.Gorsel.Kirik = false; }
-            _tasmaZamani = ayar.Asama >= OyunAsamasi.Tasma && !Ilerleme.V.TasmaOldu ? 50f + (float)_rng.NextDouble() * 30f : -1f;
-            _uyanikZamani = UyanikTur ? 70f + (float)_rng.NextDouble() * 90f : -1f;
-            _egitimAdim = ayar.Egitim ? 0 : -1;
+            Aktor = ayar.KuleKurulum ? null : YaratikAktor.Yap(this, Yaratik.Id, false);
+            foreach (var k in Kuleler)
+            {
+                k.Kirik = false;
+                k.Kalibre = k.Kapi || !ayar.KuleKurulum;
+                if (k.Gorsel != null) { k.Gorsel.Kirik = false; k.Gorsel.Parlama = ayar.KuleKurulum && !k.Kapi ? 0.45f : 0f; }
+            }
+            _tasmaZamani = !ayar.KuleKurulum && ayar.Asama >= OyunAsamasi.Tasma && !Ilerleme.V.TasmaOldu ? 50f + (float)_rng.NextDouble() * 30f : -1f;
+            _uyanikZamani = !ayar.KuleKurulum && UyanikTur ? 70f + (float)_rng.NextDouble() * 90f : -1f;
+            _egitimAdim = ayar.Egitim && !ayar.KuleKurulum ? 0 : -1;
             Aktif = true;
             Bitti = false;
             Rapor = null;
             TurSuresi = 0f;
             _ilgi = 0f;
             _bekleme = 6f;
-            Gorev = ayar.Egitim ? "Kapı'dan çık: sol alttaki çubukla robotu sür." :
+            Gorev = ayar.KuleKurulum ? "Yeni evin kule bağlantısı: robotu sürüp evdeki Sinyal Kulelerini sırayla kilitle." :
+                    ayar.Egitim ? "Önce sürüşü dene: sol alttaki çubukla (veya WASD) biraz ileri sür." :
                     ayar.SonIs ? "Ana kuleye git ve kalibre et." :
                     ayar.YakalamaIsi ? "Yaratığı bul, türünü belirle ve yakala." : "Yaratığın 3 enerjisini bul ve türünü belirle.";
-            Debug.Log($"[Tur] başladı: {Yaratik.Ad}, bölge {_bolgeKulesi.Ad}, aşama {ayar.Asama}, uyanık {UyanikTur}");
+            Debug.Log($"[Tur] başladı: {(ayar.KuleKurulum ? "Kule Kurulumu" : Yaratik.Ad)}, bölge {_bolgeKulesi.Ad}, aşama {ayar.Asama}, uyanık {UyanikTur}");
         }
 
         public void Temizle()
@@ -285,7 +294,7 @@ namespace ARaki.Stillhouse
             var ileri = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr));
             Vector2 hedef = Kaynak.Konum + ileri * 0.72f;
             var p3 = new Vector3(hedef.x, 0f, hedef.y);
-            bool uygun = Derinlik == null || Derinlik.EsyaBirakilabilirMi(p3);
+            bool uygun = Ev != null ? Ev.AcikZeminMi(hedef) : (Derinlik == null || Derinlik.EsyaBirakilabilirMi(p3));
             if (!uygun)
             {
                 Bildir("Buraya koymak iyi olmaz. Önündeki açık zemine bırak.");
@@ -449,13 +458,21 @@ namespace ARaki.Stillhouse
             if (!bozukOnce && Robot.Bozuldu) RobotBozuldu();
 
             KuleVeBaglam(p);
-            Sensorler(p, dt);
-            AletleriGuncelle(p, dt);
-            YaratikGuncelle(p, dt);
-            YakalamaGuncelle(dt);
-            OlaylariGuncelle(p, dt);
+            if (!Ayar.KuleKurulum)
+            {
+                Sensorler(p, dt);
+                AletleriGuncelle(p, dt);
+                YaratikGuncelle(p, dt);
+                YakalamaGuncelle(dt);
+                OlaylariGuncelle(p, dt);
+                Egitim(p);
+            }
+            else
+            {
+                Tilsim01 = 0f;
+                TelsizSeviye = 0f;
+            }
             EkranEtkileri(dt);
-            Egitim(p);
 
             // Kapı yönü (bozukken ok)
             var kapi = Kuleler.Find(k => k.Kapi);
@@ -480,18 +497,54 @@ namespace ARaki.Stillhouse
             Saklaniyor = false;
         }
 
+        public bool TumKulelerKalibre
+        {
+            get
+            {
+                int toplam = 0, kal = 0;
+                foreach (var k in Kuleler) { if (k.Kapi) continue; toplam++; if (k.Kalibre) kal++; }
+                return toplam == 0 || kal >= toplam;
+            }
+        }
+
         void KuleVeBaglam(Vector2 p)
         {
             Kule enYakin = null;
             float enKisa = 99f, saglamKisa = 99f;
+            int toplamKule = 0, kalibreKule = 0;
             foreach (var k in Kuleler)
             {
                 float d = Vector2.Distance(p, k.Onu);
                 if (d < enKisa) { enKisa = d; enYakin = k; }
                 if (!k.Kirik) saglamKisa = Mathf.Min(saglamKisa, Vector2.Distance(p, k.Konum));
+                if (!k.Kapi)
+                {
+                    toplamKule++;
+                    if (Ayar != null && Ayar.KuleKurulum && !k.Kalibre && Vector2.Distance(p, k.Konum) < 1.55f)
+                    {
+                        k.Kalibre = true;
+                        if (k.Gorsel != null)
+                        {
+                            k.Gorsel.Parlama = 0f;
+                            SinyalIsini.Baslat(k.Gorsel.transform);
+                        }
+                        Ses?.KuleyeSaklandi();
+                        Buzzer("EF_ZIL");
+                        Bildir($"{k.Ad} bağlantısı kuruldu — ev haritasına işlendi.", 4f);
+                    }
+                    if (k.Kalibre) kalibreKule++;
+                }
             }
-            YakinKule = enKisa < 0.75f ? enYakin : null;
-            float kuleSinyal = Mathf.Clamp01(1.25f - saglamKisa / 3.2f);
+            if (Ayar != null && Ayar.KuleKurulum && toplamKule > 0)
+            {
+                Gorev = kalibreKule >= toplamKule
+                    ? "Tüm sinyal kuleleri bağlandı! Kapı'ya dönüp ev haritasını kaydet."
+                    : $"Kule bağlantısı ({kalibreKule}/{toplamKule}): Evdeki diğer Sinyal Kulesini bul.";
+            }
+
+            YakinKule = enKisa < 0.78f ? enYakin : null;
+            float sinyalMenzil = Ilerleme.Var("anten") ? 4.2f : 3.2f;
+            float kuleSinyal = Mathf.Clamp01(1.25f - saglamKisa / sinyalMenzil);
             Sinyal01 = Mathf.Min(Kaynak.Sinyal, Mathf.Max(0.12f, kuleSinyal));
 
             YakinAlet = null;
@@ -503,7 +556,11 @@ namespace ARaki.Stillhouse
             }
 
             string tus = "";
-            if (Saklaniyor) tus = "ÇIK";
+            if (Ayar != null && Ayar.KuleKurulum)
+            {
+                if (YakinKule != null && YakinKule.Kapi && TumKulelerKalibre) tus = "EVİ KAYDET";
+            }
+            else if (Saklaniyor) tus = "ÇIK";
             else if (YakinKule != null && YakinKule.Kapi) tus = "KAPI";
             else if (YakinKule != null && YakinKule.Kirik) tus = "TAMİR";
             else if (YakinKule != null && Ayar.SonIs && !_sonIsKalibre) tus = "KALİBRE";
@@ -511,6 +568,19 @@ namespace ARaki.Stillhouse
             else if (YakinKule != null && !Robot.Bozuldu) tus = "SAKLAN";
             BaglamTusu = tus;
             if (Saklaniyor && Hareket) Saklaniyor = false;
+        }
+
+        public void KuleKurulumBitir()
+        {
+            Aktif = false;
+            Kaynak?.Durdur();
+            if (Link != null) Link.State.Led = false;
+            Ilerleme.V.OdaKuruldu = true;
+            Ilerleme.Kaydet();
+            Ses?.RaporDamgaCal();
+            Buzzer("EF_PORTAL");
+            Temizle();
+            foreach (var k in Kuleler) if (k.Gorsel != null) { k.Gorsel.Parlama = 0f; k.Gorsel.Saklaniyor = false; }
         }
 
         void Sensorler(Vector2 p, float dt)

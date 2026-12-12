@@ -67,28 +67,10 @@ namespace ARaki.Stillhouse
             if (_seviye == null || slotlar == null) return;
             var V = StillhouseGorsel.V;
 
-            // 1) 3'lü ön raf (seçili olmayan dolu slotlar kaputun üstünde dizili durur)
-            for (int i = 0; i < 3 && i < slotlar.Length; i++)
+            // 1) Ön rafta asimetrik boşluk görünmesin: seçili alet doğrudan merkez pirinç kancada net ve belirgin durur
+            for (int i = 0; i < 3; i++)
             {
-                var s = slotlar[i];
-                bool rafta = _mod == 0 && s.Dolu && i != seciliSlot;
-                int anahtar = rafta ? ((s.Yakalama ? 100 : 0) + s.Alet) : -1;
-                if (anahtar != _rafAnahtar[i])
-                {
-                    _rafAnahtar[i] = anahtar;
-                    if (_rafModelleri[i] != null) Destroy(_rafModelleri[i]);
-                    _rafModelleri[i] = null;
-                    if (anahtar >= 0 && V != null)
-                    {
-                        var prefab = s.Yakalama ? V.yakalamaModelleri[s.Alet] : V.turAletiModelleri[s.Alet];
-                        if (prefab != null)
-                        {
-                            _rafModelleri[i] = Instantiate(prefab, _rafYerleri[i], false);
-                            Olcekle(_rafModelleri[i].transform, _rafYerleri[i], 0.036f, true);
-                            Malzemele(_rafModelleri[i], 0.55f, false);
-                        }
-                    }
-                }
+                if (_rafModelleri[i] != null) { Destroy(_rafModelleri[i]); _rafModelleri[i] = null; _rafAnahtar[i] = -1; }
             }
 
             // 2) Kanca ucundaki seçili alet (hem Tür hem Yakalama aleti seçilince kancada görünür!)
@@ -173,17 +155,8 @@ namespace ARaki.Stillhouse
                 if (yon > 0f ? u > KaputOran : u < KaputOran) break;
                 ileri += yon;
             }
-            // Çok alçak, zarif ön kaput kenarı (~%8-9 ekran yüksekliği) — 360° aşağı bakınca tam 3B şasi görünür
-            robot.transform.localPosition += new Vector3(0f, -0.026f, ileri + 0.008f);
-
-            // Kaput üst kapağı: gövde kesitinin içi boş görünmesin diye koyu zeytin-çelik kaput plakası + pirinç çıta
-            var kapakMat = PirincMalzeme(V, new Color(0.16f, 0.19f, 0.18f));
-            var kapak = StillhouseGorsel.Parca(PrimitiveType.Cube, tut, "KaputKapak",
-                new Vector3(0f, kes - kamH - 0.024f, ileri + 0.002f), new Vector3(0.148f, 0.007f, 0.140f), kapakMat);
-            kapak.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            var cita = StillhouseGorsel.Parca(PrimitiveType.Cube, tut, "PirincCita",
-                new Vector3(0f, kes - kamH - 0.019f, ileri + 0.070f), new Vector3(0.132f, 0.004f, 0.007f), PirincMalzeme(V));
-            cita.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            // Çok alçak, gerçekçi 3B robot ön tamponu ve farları (~%7-8 yükseklik) — kaba yapay küp yok!
+            robot.transform.localPosition += new Vector3(0f, -0.022f, ileri + 0.004f);
 
             var tabanMat = PirincMalzeme(V, new Color(0.10f, 0.12f, 0.13f));
             var taban = StillhouseGorsel.Parca(PrimitiveType.Cylinder, tut, "AltOrtu",
@@ -214,7 +187,7 @@ namespace ARaki.Stillhouse
                     m.SetColor("_RimColor", pirinc ? new Color(0.95f, 0.78f, 0.42f, 1f) : parlak ? col : new Color(0.72f, 0.62f, 0.44f, 1f));
                     m.SetFloat("_RimPower", pirinc ? 2.0f : 3.0f);
                     m.SetFloat("_RimStrength", pirinc ? 0.90f : parlak ? 0.65f : 0.50f);
-                    m.SetFloat("_KesYukseklik", kes);
+                    m.SetFloat("_KesYukseklik", kes + 0.014f);
                     m.SetFloat("_FenerEtkisi", parlak ? 0.05f : 0.22f);
                     yeni[i] = m;
                 }

@@ -257,19 +257,13 @@ namespace ARaki.Stillhouse
                 StillhouseGorsel.ModelKoku(Kapi ? "KapiModel" : "KuleModel", model, boy, 0f, null, 1f, null, t);
                 if (Kapi)
                 {
-                    // Kapının dairesel orta açıklığında canlı mavi-kehribar portal parıltısı
-                    _portal = StillhouseGorsel.Efekt(new Color(0.32f, 0.78f, 1f, 0.82f), true, StillhouseGorsel.Yuvarlak, 0.35f);
+                    // Kapının dairesel iç boşluğundan hafif derin mavi portal ışığı sızar (garip sarı halka yok)
+                    _portal = StillhouseGorsel.Efekt(new Color(0.26f, 0.62f, 0.88f, 0.42f), true, StillhouseGorsel.Yuvarlak, 0.25f);
                     var p = Ilkel.Yap(PrimitiveType.Quad, "portal", t);
-                    p.transform.localPosition = new Vector3(0f, boy * 0.44f, 0.045f);
-                    p.transform.localScale = new Vector3(boy * 0.46f, boy * 0.46f, 1f);
+                    p.transform.localPosition = new Vector3(0f, boy * 0.44f, 0.025f);
+                    p.transform.localScale = new Vector3(boy * 0.38f, boy * 0.38f, 1f);
                     p.GetComponent<Renderer>().sharedMaterial = _portal;
                     _portalYuz = p.transform;
-
-                    var halkaMat = StillhouseGorsel.Efekt(new Color(0.95f, 0.78f, 0.38f, 0.68f), true, StillhouseGorsel.Halka, 0.25f);
-                    var h = Ilkel.Yap(PrimitiveType.Quad, "portalHalka", t);
-                    h.transform.localPosition = new Vector3(0f, boy * 0.44f, 0.052f);
-                    h.transform.localScale = new Vector3(boy * 0.42f, boy * 0.42f, 1f);
-                    h.GetComponent<Renderer>().sharedMaterial = halkaMat;
                 }
                 _parilti = StillhouseGorsel.Parilti(t, "lamba", new Vector3(0, boy + 0.03f, 0.03f), Kapi ? 0.14f : 0.12f, _lamba);
             }

@@ -37,13 +37,17 @@ namespace ARaki.Stillhouse
         enum Ekran { Baglanti, Tanitim, Ofis, Tur, Rapor, Son }
         enum Sekme { Isler, Posta, Kitap, Raporlar, Tedarik, Belge }
         enum Katman { Yok, Defter, Menu, Kapi, Wifi, Ayarlar, Onay }
+        enum KaynakModu { Robot, Simulasyon, Kayit }
 
         Ekran _ekran = Ekran.Baglanti;
         Sekme? _acikOge;                 // null = 3B ofis masası tamamen açık
         Katman _katman = Katman.Yok;
+        KaynakModu _mod = KaynakModu.Simulasyon;
         bool _robotlu;
         IOyunKaynagi _kaynak;
         CanliOnKamera _canli;
+        SimulasyonEv _simEv;
+        SimulasyonKaynagi _simKaynak;
         RobotOnu _robotOnu;
         OfisSahnesi _ofis;
         ArucoKonumlayici _aruco;
@@ -129,7 +133,9 @@ namespace ARaki.Stillhouse
             yield return null;   // KayitOynatici.Start kaydı yüklesin
             _kayitVar = oynatici != null && oynatici.Hazir;
             if (_kayitVar) { oynatici.DisHiz = 0f; oynatici.KareGoster(0); }
-            KuleleriKur(false);
+            _simEv = new GameObject("SimulasyonEv").AddComponent<SimulasyonEv>();
+            _simEv.Kur(varliklar, kamera);
+            KuleleriKur(KaynakModu.Simulasyon);
             yield return null;
             _robotOnu = new GameObject("RobotOnuYonetici").AddComponent<RobotOnu>();
             _robotOnu.Kur(kamera, 0);
@@ -150,17 +156,18 @@ namespace ARaki.Stillhouse
                 urp.renderScale = Mathf.Clamp(380f * 1.7f / Mathf.Max(1, Screen.height), 0.65f, 1f);
         }
 
-        void KuleleriKur(bool robotlu)
+        void KuleleriKur(KaynakModu mod)
         {
             if (_kuleKok != null) Destroy(_kuleKok.gameObject);
             _kuleKok = new GameObject("Kuleler").transform;
             tur.Kuleler.Clear();
-            if (robotlu && _aruco != null)
+            if (mod == KaynakModu.Robot && _aruco != null)
             {
                 foreach (var isr in _aruco.Isaretler) KuleEkleVeyaGuncelle(isr, false);
                 return;
             }
-            foreach (var (ad, x, z, aci, kapi) in Isaretler)
+            var liste = mod == KaynakModu.Simulasyon ? SimulasyonEv.EvIsaretleri : Isaretler;
+            foreach (var (ad, x, z, aci, kapi) in liste)
             {
                 var n = new Vector2(Mathf.Sin(aci), Mathf.Cos(aci));
                 var k = new Kule { Ad = ad, Konum = new Vector2(x, z), Normal = n, Kapi = kapi };
@@ -201,14 +208,22 @@ namespace ARaki.Stillhouse
         /// <summary>Tur dışında saha kamerası kapanır, 3B ofis sahnesi açılır (pil ve net görüntü).</summary>
         void SahneGizle(bool gizle)
         {
+            bool sim = !gizle && _mod == KaynakModu.Simulasyon;
             if (kamera != null)
             {
                 kamera.enabled = !gizle;
                 kamera.cullingMask = gizle ? 0 : _kameraMaske;
+                if (sim)
+                {
+                    kamera.clearFlags = CameraClearFlags.SolidColor;
+                    kamera.backgroundColor = new Color(0.03f, 0.04f, 0.05f, 1f);
+                }
             }
+            if (_simEv != null) _simEv.gameObject.SetActive(sim);
+            if (arkaPlan != null) arkaPlan.gameObject.SetActive(!gizle && !sim);
             if (_ofis != null) _ofis.Etkin = gizle;
-            if (_canli != null) _canli.Etkin = !gizle;
-            if (_kayitVar) oynatici.enabled = !gizle && !_robotlu;
+            if (_canli != null) _canli.Etkin = !gizle && _mod == KaynakModu.Robot;
+            if (_kayitVar) oynatici.enabled = !gizle && _mod == KaynakModu.Kayit;
         }
 
         // ------------------------------------------------------------ bağlantı & giriş
@@ -218,6 +233,7 @@ namespace ARaki.Stillhouse
         void RobotlaOyna()
         {
             _robotlu = true;
+            _mod = KaynakModu.Robot;
             _otoGecisEngel = false;
             if (_canli == null)
             {
@@ -234,10 +250,20 @@ namespace ARaki.Stillhouse
             OyunaGir();
         }
 
+        void SimulasyonlaOyna()
+        {
+            _robotlu = false;
+            _mod = KaynakModu.Simulasyon;
+            _otoGecisEngel = false;
+            if (_kayitVar) { oynatici.DisHiz = 0f; oynatici.enabled = false; }
+            OyunaGir();
+        }
+
         void RobotsuzOyna()
         {
             if (!_kayitVar) return;
             _robotlu = false;
+            _mod = KaynakModu.Kayit;
             _otoGecisEngel = false;
             OnKameraGeometrisi.Uygula(kamera, arkaPlan, CanliOnKamera.En, CanliOnKamera.Boy, CanliOnKamera.YatayFov, CanliOnKamera.Egim);
             OyunaGir();
@@ -464,20 +490,39 @@ namespace ARaki.Stillhouse
             ses?.DonanimUyariCal();
         }
 
-        void TuruBaslat()
+        void KuleKurulumuBaslat()
         {
-            if (_robotlu && !RobotBagli) { Toast("Robot bağlı değil. Bağlantı ekranından kontrol et."); return; }
+            var ayar = new TurAyari { KuleKurulum = true, Asama = Ilerleme.Asama };
+            for (int i = 0; i < 3; i++) ayar.Yukleme[i] = default;
+            TuruBaslat(ayar);
+        }
+
+        void TuruBaslat(TurAyari ozelAyar = null)
+        {
+            if (_mod == KaynakModu.Robot && !RobotBagli) { Toast("Robot bağlı değil. Bağlantı ekranından kontrol et."); return; }
             _otoIzleme = false;
             _seciliSlot = 0;
-            var ayar = _isAyari ?? SiradakiIs();
-            for (int i = 0; i < 3; i++) ayar.Yukleme[i] = _yukleme[i];
-            KuleleriKur(_robotlu);
-            if (_robotlu)
+            var ayar = ozelAyar ?? _isAyari ?? SiradakiIs();
+            if (!ayar.KuleKurulum)
+                for (int i = 0; i < 3; i++) ayar.Yukleme[i] = _yukleme[i];
+            KuleleriKur(_mod);
+            _simKaynak = null;
+            if (_mod == KaynakModu.Robot)
             {
                 _aruco?.OturumSifirla();
                 if (_canli != null) { _canli.BakisYaw = 0f; _canli.BakisPitch = 0f; }
                 _kaynak = new RobotKaynagi(link, _canli, derinlik, _aruco);
                 tur.Link = link;
+                tur.Ev = null;
+                tur.Derinlik = derinlik;
+            }
+            else if (_mod == KaynakModu.Simulasyon)
+            {
+                _simKaynak = new SimulasyonKaynagi(_simEv, kamera);
+                _kaynak = _simKaynak;
+                tur.Link = null;
+                tur.Ev = _simEv;
+                tur.Derinlik = null;
             }
             else
             {
@@ -485,21 +530,23 @@ namespace ARaki.Stillhouse
                 oynatici.KareGoster(0);
                 _kaynak = new KayitKaynagi(oynatici);
                 tur.Link = null;
+                tur.Ev = null;
+                tur.Derinlik = derinlik;
             }
             derinlik?.HaritayiSifirla();
             tur.Kaynak = _kaynak;
-            tur.Derinlik = derinlik;
             tur.Ses = ses;
             tur.Cekirdek = cekirdek;
             SahneGizle(false);
             ses?.OfisMuzigiAyarla(false);
             ses?.OrtamAyarla(true);
             tur.Baslat(ayar);
+            if (_mod == KaynakModu.Simulasyon) tur.Robot.FarAcik = true;
             _ekran = Ekran.Tur;
             _katman = Katman.Yok;
             _acikOge = null;
             _hazirlik = false;
-            if (_robotlu) tur.Buzzer("EF_ZIL");
+            if (_mod == KaynakModu.Robot) tur.Buzzer("EF_ZIL");
         }
 
         void TuruBitir()
@@ -592,9 +639,13 @@ namespace ARaki.Stillhouse
                     for (int i = 0; i < 3; i++) if (tur.Slotlar[i].Dolu) { _seciliSlot = i; break; }
                 }
                 int kancaSlot = tur.SeciliYakalama >= 0 && tur.Slotlar[tur.SeciliYakalama].Dolu ? tur.SeciliYakalama : _seciliSlot;
-                _robotOnu?.BakisGuncelle(_canli != null ? _canli.BakisYaw : 0f, _canli != null ? _canli.BakisPitch : 0f);
+                float bYaw = _mod == KaynakModu.Robot && _canli != null ? _canli.BakisYaw : (_mod == KaynakModu.Simulasyon && _simKaynak != null ? _simKaynak.BakisYaw : 0f);
+                float bPitch = _mod == KaynakModu.Robot && _canli != null ? _canli.BakisPitch : (_mod == KaynakModu.Simulasyon && _simKaynak != null ? _simKaynak.BakisPitch : 0f);
+                _robotOnu?.BakisGuncelle(bYaw, bPitch);
                 _robotOnu?.RafVeKancaGuncelle(tur.Slotlar, kancaSlot, tur.YakalamaDolum, tur.YakalamaTehlike);
-                if (_otoIzleme && !_robotlu && _katman == Katman.Yok)
+                if (_mod == KaynakModu.Simulasyon && _simEv != null)
+                    _simEv.FarGuncelle(tur.Robot.FarAcik, Ilerleme.Var("far"));
+                if (_otoIzleme && _mod == KaynakModu.Kayit && _katman == Katman.Yok)
                 {
                     OtoIzlemeGuncelle(Time.deltaTime);
                 }
@@ -655,35 +706,35 @@ namespace ARaki.Stillhouse
 
             // 3) Sinematik tanıtım (hikâye sahnesi 2)
             _robotlu = false;
-            OnKameraGeometrisi.Uygula(kamera, arkaPlan, CanliOnKamera.En, CanliOnKamera.Boy, CanliOnKamera.YatayFov, CanliOnKamera.Egim);
+            _mod = KaynakModu.Simulasyon;
             _ekran = Ekran.Tanitim;
             _tanitimSahne = 1;
             _tanitimSahneZaman = Time.unscaledTime - 2f;
             _ofis?.ModAyarla(OfisSahnesi.KameraModu.Tanitim, "", 0.25f, false, true);
             yield return Cek("03_tanitim", 10);
 
-            // 4) Gerçek 3B Ofis (Posta önü açık, Robot Standı = Market!)
+            // 4) Gerçek 3B Ofis (sol üstte Seviye+Bakiye, sağ üstte sadece Ayarlar, Ofis Eğitimi!)
             OfiseGec();
             _ofis?.ModAyarla(OfisSahnesi.KameraModu.Ofis, "", 0f, false, true);
             yield return Cek("04_ofis_3b", 12);
 
-            // 5) 3B Ofis: Bilgisayar (bombeli cam efektli CRT ekranı)
+            // 5) 3B Ofis: Bilgisayar (Ödeme tablosuz, kule kurulumu seçenekli CRT terminal)
             OfisOgesiAc(Sekme.Isler, true);
             yield return Cek("05_ofis_bilgisayar", 10);
 
-            // 6) 3B Ofis: Market (3B robot üstünde etkileşimli yükseltmeler!)
+            // 6) 3B Ofis: Market (2x4 = 8 parça)
             OfisOgesiAc(Sekme.Tedarik, true);
             yield return Cek("06_ofis_market", 10);
 
-            // 7) 3B Ofis: Saha Kitabı
+            // 7) 3B Ofis: Saha Kitabı (fotoğrafsız & ikonsuz gerçek kitap tipografisi + belirgin baskın enerji)
             OfisOgesiAc(Sekme.Kitap, true);
             yield return Cek("07_ofis_kitap", 10);
 
-            // 8) 3B Ofis: Çalışan Belgesi
+            // 8) 3B Ofis: Çalışan Belgesi (çizgilere tam hizalı)
             OfisOgesiAc(Sekme.Belge, true);
             yield return Cek("08_ofis_belge", 10);
 
-            // 9) Ayarlar katmanı
+            // 9) Ayarlar katmanı (ses kaydırıcı çubuğu + hikâyeli açıklamalar)
             OfisOgesiKapat(true);
             _katman = Katman.Ayarlar;
             yield return Cek("09_ayarlar", 8);
@@ -693,11 +744,15 @@ namespace ARaki.Stillhouse
             HazirligaGec();
             yield return Cek("10_hazirlik", 8);
 
-            // 11) Tur: Alçak 3B kaput, belirgin kanca aleti, yeni HUD + Oto-Tur tuşu
+            // 11) Tur: Oynanabilir 3B Simülasyon Ev + robot oranlı küçük Mum + yeni şık üst HUD
             TuruBaslat();
-            yield return Cek("11_tur_yeni_hud", 18);
+            for (int f = 0; f < 14; f++) { _simKaynak?.Sur(0.85f, 0.25f, 0.65f); yield return null; }
+            _simKaynak?.Sur(0f, 0f, 0f);
+            if (tur.Slotlar[0].Dolu) { _seciliSlot = 0; tur.SlotKullan(0); } // yere orantılı küçük 3B Mum bırak
+            yield return Cek("11_tur_yeni_hud", 16);
 
-            // 12) Yeni Defter
+            // 12) Yeni Defter (fotoğrafsız & ikonsuz dedektif kataloğu, 1 kanıt işaretli)
+            tur.DefterIsaret(Enerji.Isi);
             _katman = Katman.Defter;
             yield return Cek("12_yeni_defter", 8);
             _katman = Katman.Yok;
