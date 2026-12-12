@@ -43,7 +43,7 @@ namespace ARaki.Stillhouse
 
         readonly List<Rect> _engeller = new List<Rect>();
         readonly List<Rect> _duvarGorusEngeli = new List<Rect>();
-        Light _farIsik;
+        Light _farIsik, _salonIsik, _arkaIsik;
         Transform _kam;
 
         // Gerçek MiDaS + Görsel Odometri beslemesi için yalnız fiziksel evi gören kamera (AR objelerini görmez)
@@ -121,10 +121,10 @@ namespace ARaki.Stillhouse
             foreach (var isr in DuvarIsaretleri)
                 ArucoKagidiKoy(isr, unlit);
 
-            // Loş ev ışıkları
-            Isik("SalonLoş", new Vector3(0f, 2.35f, 1.45f), new Color(0.60f, 0.67f, 0.74f), 1.45f, 7.5f);
-            Isik("ArkaOdaLoş", new Vector3(0f, 2.35f, 4.15f), new Color(0.66f, 0.58f, 0.48f), 1.25f, 7.0f);
-            Isik("KapiLoş", new Vector3(0f, 1.1f, 0.45f), new Color(0.45f, 0.66f, 0.85f), 0.85f, 3.2f);
+            // Loş ev ışıkları (gerilimde ve yaratık varlığında hafifçe tepki verir)
+            _salonIsik = Isik("SalonLoş", new Vector3(0f, 2.35f, 1.45f), new Color(0.56f, 0.63f, 0.70f), 1.15f, 7.2f);
+            _arkaIsik = Isik("ArkaOdaLoş", new Vector3(0f, 2.35f, 4.15f), new Color(0.62f, 0.54f, 0.45f), 0.98f, 6.8f);
+            Isik("KapiLoş", new Vector3(0f, 1.1f, 0.45f), new Color(0.45f, 0.66f, 0.85f), 0.78f, 3.0f);
 
             // Robotun canlı SpotLight farı
             var farGo = new GameObject("SimulasyonFar");
@@ -341,17 +341,33 @@ namespace ARaki.Stillhouse
             return t;
         }
 
-        public void FarGuncelle(bool acik, bool gucluFar, float titreme01 = 0f)
+        public void FarGuncelle(bool acik, bool gucluFar, float titreme01 = 0f, Color? ortamTon = null, float sisYogunluk = 0.22f, float tehlike01 = 0f)
         {
             if (_farIsik == null || _kam == null) return;
             _farIsik.enabled = acik;
-            float baz = gucluFar ? 8.2f : 5.4f;
+            float baz = gucluFar ? 8.4f : 5.6f;
             float tit = titreme01 > 0.02f
                 ? Mathf.Lerp(1f, Mathf.PerlinNoise(Time.unscaledTime * 22f, 3.7f) > 0.32f ? 0.92f : 0.18f, titreme01)
                 : 1f;
             _farIsik.intensity = baz * tit;
-            _farIsik.range = gucluFar ? 13f : 9.0f;
+            _farIsik.range = gucluFar ? 13.5f : 9.2f;
             _farIsik.transform.SetPositionAndRotation(_kam.position + _kam.forward * 0.06f, _kam.rotation);
+
+            // Karanlık atmosfer sisi ve gerilimde hafifçe kısılıp soğuyan oda ışıkları
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            Color hedefSis = ortamTon ?? new Color(0.028f, 0.036f, 0.044f, 1f);
+            RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, hedefSis, 1f - Mathf.Exp(-3f * Time.unscaledDeltaTime));
+            RenderSettings.fogDensity = Mathf.Lerp(RenderSettings.fogDensity, Mathf.Clamp(sisYogunluk, 0.14f, 0.44f), 1f - Mathf.Exp(-3f * Time.unscaledDeltaTime));
+            float odaKisma = Mathf.Lerp(1f, 0.58f, Mathf.Clamp01(tehlike01));
+            float odaTit = titreme01 > 0.35f ? Mathf.Lerp(1f, tit, 0.45f) : 1f;
+            if (_salonIsik != null) _salonIsik.intensity = 1.15f * odaKisma * odaTit;
+            if (_arkaIsik != null) _arkaIsik.intensity = 0.98f * odaKisma * odaTit;
+        }
+
+        void OnDisable()
+        {
+            RenderSettings.fog = false;
         }
 
         public Vector2 CarpismaCoz(Vector2 eski, Vector2 hedef)

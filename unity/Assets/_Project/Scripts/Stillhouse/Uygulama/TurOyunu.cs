@@ -86,6 +86,7 @@ namespace ARaki.Stillhouse
         public bool Hareket { get; private set; }
         public bool Saklaniyor { get; private set; }
         public bool KapiAcik { get; set; }
+        public event Action HaptikGuclu;
         public float TamirIlerleme { get; private set; }
         public Kule YakinKule { get; private set; }
         public YerAleti YakinAlet { get; private set; }
@@ -112,8 +113,9 @@ namespace ARaki.Stillhouse
         float _nefesArasi, _gorunmeSayaci, _hasarKorumasi, _farAcikSure, _sonFarAcmaZamani = -10f, _sonFotoZamani = -10f, _yakalamaItme;
         bool _tasmaOldu, _uyanikOldu, _kuleKirildi, _sonIsKalibre, _kopyaYakin, _yakalamaBasiliOnceki, _cagriBekliyor;
         bool _ilkBolgeGiris, _saklanmaGoruldu, _pilUyari20, _pilUyari10, _changelingDondu, _bosYakalamaUyarildi;
-        float _cagriSaat, _itmeUyari, _olayBitis, _sesYon;
+        float _cagriSaat, _itmeUyari, _olayBitis, _sesYon, _sonFrenSes = -10f;
         string _olay = "";
+        bool _frenAbone;
         int _egitimAdim;
         Vector2 _sonJoy;
         readonly Queue<(float t, Vector2 j)> _gecikme = new Queue<(float, Vector2)>();
@@ -220,6 +222,7 @@ namespace ARaki.Stillhouse
             _sonFotoZamani = -10f;
             _yakalamaItme = 0f;
             _ilkBolgeGiris = _saklanmaGoruldu = _pilUyari20 = _pilUyari10 = _changelingDondu = _bosYakalamaUyarildi = false;
+            if (Derinlik != null && !_frenAbone) { Derinlik.CarpismaFreniDegisti += FrenDegisti; _frenAbone = true; }
             GorevAyarla(ayar.KuleKurulum ? "Evdeki pirinç sinyal kulelerini bulup haritaya bağla." :
                     ayar.Egitim ? "Ev sessiz görünüyor. Sol çubukla yavaşça içeri doğru ilerle." :
                     ayar.SonIs ? "Ana kuleye ulaşıp sinyali yeniden dengele." :
@@ -244,6 +247,56 @@ namespace ARaki.Stillhouse
             _saklanmaGoruldu = false;
             _yakalamaItme = 0f;
             Parazit01 = Buz01 = Kamasma01 = Karanlik01 = Statik01 = FarTitreme01 = 0f;
+            Ses?.EylemDongusuAyarla(0);
+            if (Derinlik != null && _frenAbone) { Derinlik.CarpismaFreniDegisti -= FrenDegisti; _frenAbone = false; }
+        }
+
+        void OnDestroy()
+        {
+            if (Derinlik != null && _frenAbone) { Derinlik.CarpismaFreniDegisti -= FrenDegisti; _frenAbone = false; }
+        }
+
+        void FrenDegisti(bool aktif, float mesafe)
+        {
+            if (!aktif || !Aktif || TurSuresi - _sonFrenSes < 1.2f) return;
+            _sonFrenSes = TurSuresi;
+            Ses?.FrenUyarisiCal();
+            Sarsinti = Mathf.Max(Sarsinti, 0.16f);
+        }
+
+        void SesYonu(Vector2 hedef, out float pan, out bool arkada)
+        {
+            pan = 0f;
+            arkada = false;
+            if (Kaynak == null) return;
+            var fark = hedef - Kaynak.Konum;
+            if (fark.sqrMagnitude < 0.04f) return;
+            float kamYaw = Camera.main != null ? Camera.main.transform.eulerAngles.y : Kaynak.Yaw;
+            float hedefYaw = Mathf.Atan2(fark.x, fark.y) * Mathf.Rad2Deg;
+            float rel = Mathf.DeltaAngle(kamYaw, hedefYaw) * Mathf.Deg2Rad;
+            pan = Mathf.Clamp(Mathf.Sin(rel) * 0.85f, -0.85f, 0.85f);
+            arkada = Mathf.Cos(rel) < -0.15f;
+        }
+
+        float NefesSuresi()
+        {
+            int z = Ayar != null ? Mathf.Clamp(Ayar.Zorluk, 1, 5) : 1;
+            float baz = Mathf.Clamp(18.5f - (z - 1) * 2.2f, 9f, 19f) * (UyanikTur ? 0.80f : 1f);
+            // Tek canı kalan oyuncuya gizli adil nefes payı (ucuz ölüm değil, gerilimli kaçış)
+            if (Robot != null && !Robot.Bozuldu && Robot.Hasar >= Robot.EfektifMaksHasar - 1) baz += 3.5f;
+            return baz;
+        }
+
+        /// <summary>Simülasyon evinin sis rengi, yoğunluğu ve gerilim düzeyi (ambiyans).</summary>
+        public void OrtamRuhHali(out Color sisRenk, out float sisYogunluk, out float tehlike01)
+        {
+            float tekCan = (Robot != null && !Robot.Bozuldu && Robot.Hasar >= Robot.EfektifMaksHasar - 1) ? 0.32f : 0f;
+            tehlike01 = Mathf.Clamp01(Mathf.Max(TelsizSeviye, Mathf.Max(tekCan, _ilgi * 0.65f)));
+            sisRenk = UyanikTur ? new Color(0.030f, 0.040f, 0.036f, 1f) : new Color(0.026f, 0.034f, 0.044f, 1f);
+            if (Buz01 > 0.1f) sisRenk = Color.Lerp(sisRenk, new Color(0.06f, 0.12f, 0.18f, 1f), Buz01 * 0.7f);
+            if (_olay == "AlevDuvari" || (Yaratik != null && Yaratik.Id == YaratikId.Ifrit && Aktor != null && Aktor.Gorunur))
+                sisRenk = Color.Lerp(sisRenk, new Color(0.12f, 0.045f, 0.025f, 1f), 0.45f);
+            sisYogunluk = (UyanikTur ? 0.25f : 0.20f) + tehlike01 * 0.11f;
         }
 
         public void GorevAyarla(string s)
@@ -275,8 +328,13 @@ namespace ARaki.Stillhouse
             float maks = Robot.HedefHizMsn(true);
             if (Saklaniyor || TamirIlerleme > 0f || (Cekirdek.Yakalama.SeciliAlet == YakalamaAleti.Gramofon && YakalamaBasili)) j = Vector2.zero;
             else if (Mathf.Abs(_yakalamaItme) > 0.01f)
-                // Madde ikincil enerjisi: negatif çeker (+ileri), pozitif iter (-geri); çarpışma freni yine korur
-                j.y = Mathf.Clamp(j.y - _yakalamaItme * 0.34f, -1f, 1f);
+            {
+                // Madde ikincil enerjisi: motora fiziksel sürüş sapması (negatif çeker +ileri, pozitif iter -geri)
+                float dalga = 1f + 0.18f * Mathf.Sin(Time.time * 7f);
+                j.y = Mathf.Clamp(j.y - _yakalamaItme * 0.38f * dalga, -1f, 1f);
+                if (Yaratik != null && (Yaratik.Id == YaratikId.Gremlin || Yaratik.Id == YaratikId.Changeling))
+                    j.x = Mathf.Clamp(j.x + Mathf.Sin(Time.time * 5.2f) * 0.16f, -1f, 1f);
+            }
             if (_olay == "Zemheri") maks *= 0.5f;
             if (_olay == "Kabus") maks *= 0.6f;
             Kaynak.Sur(Mathf.Clamp(j.y, -1f, 1f), Mathf.Clamp(j.x, -1f, 1f), maks);
@@ -421,7 +479,7 @@ namespace ARaki.Stillhouse
                         {
                             Aktor.Kac(10f);
                             _ilgi = 0.16f;
-                            _nefesArasi = Mathf.Max(_nefesArasi, UyanikTur ? 10f : 14f);
+                            _nefesArasi = Mathf.Max(_nefesArasi, NefesSuresi());
                         }
                     }
                     break;
@@ -583,7 +641,24 @@ namespace ARaki.Stillhouse
                 var d = kapi.Onu - p;
                 KapiYonu = Mathf.DeltaAngle(Kaynak.Yaw, Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg);
             }
-            Ses?.CevreSiddetiGuncelle(Tilsim01, Parazit01, Hiz01, false, 0f);
+            // Karakoncolos yaklaşınca oda tamamen sessizleşir (vakum korku hissi, oyun-wiki.md)
+            float ortamBastir = 0f;
+            if (!Ayar.KuleKurulum && Yaratik != null && Yaratik.Id == YaratikId.Karakoncolos && Aktor != null && !Robot.Bozuldu)
+                ortamBastir = Mathf.Clamp01(Mathf.InverseLerp(2.35f, 1.25f, Aktor.GercekMesafe)) * 0.95f;
+            float tekCan = (!Robot.Bozuldu && Robot.Hasar >= Robot.EfektifMaksHasar - 1) ? 0.35f : 0f;
+            float tehlikeSes = Mathf.Clamp01(Mathf.Max(TelsizSeviye, tekCan));
+            Ses?.CevreSiddetiGuncelle(Tilsim01, Parazit01, Hiz01, false, 0f, ortamBastir, tehlikeSes);
+
+            // Aktif yakalama veya kule tamiri için canlı döngü sesi
+            if (TamirIlerleme > 0.01f)
+                Ses?.EylemDongusuAyarla(3, 0.85f, TamirIlerleme);
+            else if (SeciliYakalama >= 0 && YakalamaBasili && (YakalamaDurum == YakalamaDurumu.Aktif || YakalamaDurum == YakalamaDurumu.KapatmaPenceresi))
+            {
+                int donguTur = Cekirdek.Yakalama.SeciliAlet == YakalamaAleti.Gramofon ? 1 : 2;
+                Ses?.EylemDongusuAyarla(donguTur, Cekirdek.Yakalama.Doluyor ? 0.92f : 0.35f, Mathf.Clamp01(YakalamaDolum + YakalamaTehlike * 0.25f));
+            }
+            else
+                Ses?.EylemDongusuAyarla(0);
         }
 
         void RobotBozuldu()
@@ -722,10 +797,12 @@ namespace ARaki.Stillhouse
                 if (cal)
                 {
                     _sonCizirti = 4.5f + (float)_rng.NextDouble() * 4.0f;
+                    var sesKaynak = Aktor != null && Aktor.Gorunur ? Aktor.Konum2 : _bolge;
+                    SesYonu(sesKaynak, out float pan, out bool arkada);
                     if (Yaratik.Id == YaratikId.Kikimora && _rng.NextDouble() < 0.5)
-                        Ses?.YaratikSesiCal(_rng.NextDouble() < 0.5 ? YaratikId.Dullahan : YaratikId.Barghest, 0.38f + tehlike * 0.32f);
+                        Ses?.YaratikSesiCal(_rng.NextDouble() < 0.5 ? YaratikId.Dullahan : YaratikId.Barghest, 0.38f + tehlike * 0.32f, pan, arkada);
                     else
-                        Ses?.YaratikSesiCal(Yaratik.Id, 0.34f + tehlike * 0.44f);
+                        Ses?.YaratikSesiCal(Yaratik.Id, 0.34f + tehlike * 0.44f, pan, arkada);
                     Buzzer(Yaratik.Id == YaratikId.Dullahan ? "EF_NAL" : Yaratik.Id == YaratikId.Kikimora ? "EF_TIK" : "EF_TELSIZ");
                 }
                 else _sonCizirti = 1.6f;
@@ -839,17 +916,18 @@ namespace ARaki.Stillhouse
         void TepkiGoster(YerAleti y, bool gercek, float guc)
         {
             var id = Yaratik.Id;
+            SesYonu(new Vector2(y.Konum.x, y.Konum.z), out float pan, out bool arkada);
             switch (y.Tur)
             {
                 case TurAleti.Mum:
                     if (!gercek) { y.Titret(1.4f); break; }
-                    if (Yaratik.Isi == IsiYonu.Sicak) { y.Harla(guc); Ses?.MumHarladi(); }
-                    else { y.Sondur(true); Ses?.MumSondu(); }
+                    if (Yaratik.Isi == IsiYonu.Sicak) { y.Harla(guc); Ses?.MumHarladi(pan, arkada); }
+                    else { y.Sondur(true); Ses?.MumSondu(pan, arkada); }
                     break;
                 case TurAleti.Tuz:
-                    if (!gercek) { y.TuzIzi(null, 0.4f); Ses?.TuzIziCal(); break; }
+                    if (!gercek) { y.TuzIzi(null, 0.4f); Ses?.TuzIziCal(pan, arkada); break; }
                     y.TuzIzi(id, guc);
-                    Ses?.TuzIziCal();
+                    Ses?.TuzIziCal(pan, arkada);
                     if (id == YaratikId.Kobold && !y.Tasindi && _rng.NextDouble() < 0.65)
                     {
                         y.Tasindi = true;
@@ -860,7 +938,7 @@ namespace ARaki.Stillhouse
                 case TurAleti.Diyapazon:
                     if (!gercek)
                     {
-                        Ses?.DiyapazonCal(0.95f, 0.45f);
+                        Ses?.DiyapazonCal(0.95f, 0.45f, pan, arkada);
                         y.Cinla(1.1f, false, false);
                         break;
                     }
@@ -873,12 +951,12 @@ namespace ARaki.Stillhouse
                         YaratikId.Dullahan => 0.84f,
                         _ => 1.14f,
                     };
-                    Ses?.DiyapazonCal(perde, 0.88f);
+                    Ses?.DiyapazonCal(perde, 0.88f, pan, arkada);
                     y.Cinla(3.0f, id == YaratikId.Karakoncolos, true);
                     _ilgi += 0.10f;   // çınlama da sestir
                     break;
                 case TurAleti.Prizma:
-                    Ses?.PrizmaYansidi(gercek ? 0.85f : 0.40f);
+                    Ses?.PrizmaYansidi(gercek ? 0.85f : 0.40f, pan, arkada);
                     if (!gercek) { y.Bant(new Color(1f, 1f, 1f, 0.55f), 0.42f); break; }
                     Color c = id switch
                     {
@@ -892,12 +970,12 @@ namespace ARaki.Stillhouse
                     y.Bant(c, id == YaratikId.Wisp ? 0.38f : guc);
                     break;
                 default:
-                    if (!gercek) { y.Ampul(0.75f, false); Ses?.AmpulTitredi(0.32f); break; }
+                    if (!gercek) { y.Ampul(0.75f, false); Ses?.AmpulTitredi(0.32f, pan, arkada); break; }
                     bool patla = id == YaratikId.Gremlin && _rng.NextDouble() < 0.7;
                     y.Ampul(guc, patla);
-                    if (patla) { Ses?.AmpulPatladi(); y.Bitti = true; }
-                    else Ses?.AmpulTitredi(0.62f);
-                    if (id == YaratikId.Barghest) Ses?.YaratikSesiCal(YaratikId.Barghest, 0.45f);
+                    if (patla) { Ses?.AmpulPatladi(pan, arkada); y.Bitti = true; }
+                    else Ses?.AmpulTitredi(0.62f, pan, arkada);
+                    if (id == YaratikId.Barghest) Ses?.YaratikSesiCal(YaratikId.Barghest, 0.48f, pan, arkada);
                     break;
             }
             // Metinle ipucu verilmez: oyuncu mumu, tuz izini, çınlamayı ya da ampulü kendisi görüp duyar (gerilim ve belirsizlik!)
@@ -905,7 +983,7 @@ namespace ARaki.Stillhouse
         }
 
         // ------------------------------------------------------------ yaratık
-        float IlgiCarpani => (UyanikTur ? 1.35f : 1f) * (Ayar.Egitim ? 0.55f : 1f) * (0.85f + 0.1f * Ayar.Zorluk);
+        float IlgiCarpani => (UyanikTur ? 1.25f : 1f) * (Ayar.Egitim ? 0.52f : 1f) * (0.82f + 0.13f * Mathf.Clamp((Ayar != null ? Ayar.Zorluk : 1) - 1, 0, 4));
 
         void YaratikGuncelle(Vector2 p, float dt)
         {
@@ -916,7 +994,7 @@ namespace ARaki.Stillhouse
             float ses = Robot.MotorSesYaricapi(Hareket, UyanikTur && id == YaratikId.Dullahan);
             float kazanc = 0f;
             if (bolgede) kazanc += 0.018f;
-            float sesDuy = id == YaratikId.Gremlin || id == YaratikId.Dullahan ? 1.9f : id == YaratikId.Barghest ? 1.25f : 0.7f;
+            float sesDuy = id == YaratikId.Gremlin ? 1.9f : id == YaratikId.Dullahan ? (Robot.AktifVites == Vites.Yavas ? 0.65f : Robot.AktifVites == Vites.Hizli ? 2.6f : 1.85f) : id == YaratikId.Barghest ? 1.3f : 0.7f;
             if (Hareket && Aktor.GercekMesafe < ses + 0.85f) kazanc += 0.042f * sesDuy;
             if (id == YaratikId.Kikimora) kazanc += !Hareket && bolgede ? 0.055f : Hareket ? -0.03f : 0f;
             if (id == YaratikId.Gremlin && _hareketsiz > 3f) kazanc -= 0.05f;
@@ -932,7 +1010,8 @@ namespace ARaki.Stillhouse
             {
                 _ilkBolgeGiris = true;
                 _gorunmeSayaci = Mathf.Min(_gorunmeSayaci, 3.5f);
-                Ses?.YaratikSesiCal(id, 0.40f);
+                SesYonu(_bolge, out float p0, out bool a0);
+                Ses?.YaratikSesiCal(id, 0.42f, p0, a0);
             }
 
             // Karakoncolos: kıpırdamayan robotun kamerasında soğuk nefesi buğu yapar
@@ -950,8 +1029,9 @@ namespace ARaki.Stillhouse
                     {
                         _sonGorunme = TurSuresi;
                         _gorunmeSayaci = 15f + (float)_rng.NextDouble() * 10f;
-                        if (saldir) Ses?.YaratikSesiCal(id, 0.85f);
-                        else Ses?.YaratikSesiCal(id, 0.42f);
+                        SesYonu(Aktor.Konum2, out float panY, out bool arkY);
+                        if (saldir) Ses?.YaratikSesiCal(id, 0.88f, panY, arkY);
+                        else Ses?.YaratikSesiCal(id, 0.45f, panY, arkY);
                         if (id == YaratikId.Changeling && saldir) KopyaKoy(p);
                     }
                     else _bekleme = 1.5f;
@@ -982,7 +1062,7 @@ namespace ARaki.Stillhouse
                 {
                     Aktor.Kac(10f);
                     _ilgi = 0.16f;
-                    _nefesArasi = Mathf.Max(_nefesArasi, UyanikTur ? 10f : 14f);
+                    _nefesArasi = Mathf.Max(_nefesArasi, NefesSuresi());
                     return;
                 }
                 if (_saklanmaGoruldu)
@@ -1016,14 +1096,15 @@ namespace ARaki.Stillhouse
             Buzzer("EF_HASAR");
             Parazit01 = 1f;
             Sarsinti = 1f;
+            HaptikGuclu?.Invoke();
             Olay("Saldırı: " + Yaratik.Ad);
             if (!Robot.Bozuldu) Bildir(Yaratik.Id == YaratikId.Gremlin ? "Bir şey robotun üstüne atladı!" : "Robot darbe aldı!");
             if (Yaratik.Id == YaratikId.Gremlin && Robot.FarAcik && _rng.NextDouble() < 0.6) { Robot.FarAcik = false; if (Link != null) Link.State.Led = false; }
             Aktor.Kac(11f);
             _ilgi = 0.18f;
             _bekleme = 9f;
-            // Saldırı sonrası nefes arası: gerilim-rahatlama ritmi
-            _nefesArasi = UyanikTur ? 11f : 16f;
+            // Saldırı sonrası nefes arası: zorluğa ve kalan cana göre dengeli gerilim-rahatlama ritmi
+            _nefesArasi = NefesSuresi();
             if (UyanikTur && !_kuleKirildi && _rng.NextDouble() < 0.5) KuleKir();
         }
 
@@ -1112,7 +1193,7 @@ namespace ARaki.Stillhouse
                     _cagriSaat = 2.6f;
                     if (y.SeciliAlet == YakalamaAleti.Ayna) Ses?.AynaParladi();
                 }
-                else if (y.Durum == YakalamaDurumu.KapatmaPenceresi) { Bildir("Şimdi bırak ve kapat!", 2.5f); Ses?.KapatmaPenceresiCal(); }
+                else if (y.Durum == YakalamaDurumu.KapatmaPenceresi) { Bildir("Şimdi bırak ve kapat!", 2.5f); Ses?.KapatmaPenceresiCal(); HaptikGuclu?.Invoke(); }
                 else if (y.Durum == YakalamaDurumu.Yakalandi)
                 {
                     if (y.SeciliAlet == YakalamaAleti.CamFanus) Ses?.FanusKapandi();

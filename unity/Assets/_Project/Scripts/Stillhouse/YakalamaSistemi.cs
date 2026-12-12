@@ -35,6 +35,7 @@ namespace ARaki.Stillhouse
         readonly YaratikVerisi hedef;
         readonly bool uyanik;
         readonly float yalitimCarpani;
+        readonly float zorlukCarpani;
 
         public YakalamaAleti SeciliAlet { get; private set; }
         public YakalamaDurumu Durum { get; private set; } = YakalamaDurumu.HazirDegil;
@@ -48,11 +49,12 @@ namespace ARaki.Stillhouse
 
         public event Action<YakalamaDurumu, string> DurumDegisti;
 
-        public YakalamaSistemi(YaratikId tur, bool uyanikHal = false, bool yalitimliKapak = false)
+        public YakalamaSistemi(YaratikId tur, bool uyanikHal = false, bool yalitimliKapak = false, int zorluk = 1)
         {
             hedef = StillhouseKatalog.Getir(tur);
             uyanik = uyanikHal;
             yalitimCarpani = yalitimliKapak ? 0.65f : 1.0f;
+            zorlukCarpani = Mathf.Clamp(0.84f + 0.11f * (Mathf.Clamp(zorluk, 1, 5) - 1), 0.80f, 1.32f);
         }
 
         public void AletHazirla(YakalamaAleti alet)
@@ -95,7 +97,7 @@ namespace ARaki.Stillhouse
                 DurumAyarla(YakalamaDurumu.Aktif, "Yakalama basladi");
             }
 
-            float hizCarpani = uyanik ? 1.22f : 1.0f;
+            float hizCarpani = (uyanik ? 1.18f : 1.0f) * zorlukCarpani;
             float dt = g.DeltaZaman;
 
             // 1. Alete özel dolum ve mesafe koşulları
@@ -110,7 +112,7 @@ namespace ARaki.Stillhouse
             if (hedef.IkincilEnerjiVarMi(Enerji.Madde) && Doluyor)
             {
                 float yon = hedef.Id == YaratikId.Karakoncolos ? -1f : 1f; // Karakoncolos çeker, diğerleri iter
-                etki.ItmeCekmeKuvveti = yon * (uyanik ? 1.25f : 0.85f);
+                etki.ItmeCekmeKuvveti = yon * (uyanik ? 1.25f : 0.90f) * Mathf.Clamp(zorlukCarpani, 0.85f, 1.25f);
             }
 
             if (hedef.IkincilEnerjiVarMi(Enerji.Isi))
@@ -129,11 +131,11 @@ namespace ARaki.Stillhouse
 
             // Leyden Şişesi dolduktan sonra fazla tutulursa patlar (15 fps / 200-400 ms gecikmeye adil pencere)
             if (SeciliAlet == YakalamaAleti.LeydenSisesi && Dolum >= 0.90f && g.KullanBasili)
-                Tehlike = Mathf.Clamp01(Tehlike + 0.36f * yalitimCarpani * dt);
+                Tehlike = Mathf.Clamp01(Tehlike + 0.36f * zorlukCarpani * yalitimCarpani * dt);
 
             // Termos dolunca kapak zamanında kapanmazsa kaçar
             if (SeciliAlet == YakalamaAleti.Termos && Dolum >= 0.88f && !g.KapatTetiklendi)
-                Tehlike = Mathf.Clamp01(Tehlike + 0.28f * yalitimCarpani * dt);
+                Tehlike = Mathf.Clamp01(Tehlike + 0.28f * zorlukCarpani * yalitimCarpani * dt);
 
             if (Dolum >= 0.84f && Durum == YakalamaDurumu.Aktif)
                 DurumAyarla(YakalamaDurumu.KapatmaPenceresi, "Simdi kapat!");

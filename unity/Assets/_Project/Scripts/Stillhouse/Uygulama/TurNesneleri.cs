@@ -220,7 +220,10 @@ namespace ARaki.Stillhouse
 
         TurOyunu _t;
         YaratikId _id;
-        GameObject _kok, _olayKok, _sis;
+        GameObject _kok, _olayKok, _sis, _yemKok;
+        Transform _karanlikIsik, _yemParilti;
+        Material _karanlikIsikMat, _yemMat;
+        Vector2 _yemKonum;
         Renderer[] _gercekRendler;
         Material[][] _orijinalMatlar;
         Material _siluetMat;
@@ -228,7 +231,7 @@ namespace ARaki.Stillhouse
         ModelGorunum _mg;
         DerinlikliARObjesi _ob;
         Vector2 _p, _hedef;
-        float _yaw, _alfa, _hedefAlfa, _gizliSure, _gezSure, _takili, _hiz, _uyanmaHiz = 1f;
+        float _yaw, _alfa, _hedefAlfa, _gizliSure, _gezSure, _takili, _hiz, _uyanmaHiz = 1f, _zorlukHiz = 1f;
         float _donmaSure, _merakSure;
         bool _yakalandi, _golgeGizli;
 
@@ -255,12 +258,31 @@ namespace ARaki.Stillhouse
         {
             var V = StillhouseGorsel.V;
             var tb = Tablo[(int)id];
-            var a = new YaratikAktor { _t = t, _id = id, Kopya = kopya, _uyanmaHiz = t.UyanikTur ? 1.3f : 1f };
+            int zorluk = t.Ayar != null ? Mathf.Clamp(t.Ayar.Zorluk, 1, 5) : 1;
+            float zHiz = 0.90f + 0.095f * (zorluk - 1);
+            var a = new YaratikAktor { _t = t, _id = id, Kopya = kopya, _uyanmaHiz = t.UyanikTur ? 1.24f : 1f, _zorlukHiz = zHiz };
             a._kok = StillhouseGorsel.ModelKoku(id.ToString() + (kopya ? "_kopya" : ""), V.yaratikModelleri[(int)id], tb.boy, tb.havada, kopya ? null : V.yaratikSesleri[(int)id], tb.saydam, tb.yuru, t.EfektKok);
             a._mg = a._kok.GetComponent<ModelGorunum>();
             // İlk tespitlerde yaratık net görünmez: yalnızca karanlık, belirsiz, dumanlı bir silüet
             var sisMat = StillhouseGorsel.Efekt(new Color(0.02f, 0.025f, 0.035f, 0.28f), false, StillhouseGorsel.Yuvarlak, 0.35f);
             a._sis = StillhouseGorsel.Parilti(a._kok.transform, "SiluetSis", new Vector3(0f, tb.boy * 0.55f, 0f), tb.boy * 1.45f, sisMat).gameObject;
+            // Wisp & Ifrit: far kapalıyken karanlıkta parlayan özgün ışık çekirdeği (oyun-wiki.md)
+            if (!kopya && (id == YaratikId.Wisp || id == YaratikId.Ifrit))
+            {
+                Color kc = id == YaratikId.Wisp ? new Color(0.55f, 0.85f, 1f, 0f) : new Color(1f, 0.48f, 0.14f, 0f);
+                a._karanlikIsikMat = StillhouseGorsel.Efekt(kc, true, StillhouseGorsel.Yuvarlak, 0.45f);
+                a._karanlikIsik = StillhouseGorsel.Parilti(a._kok.transform, "KaranlikParilti", new Vector3(0f, tb.boy * 0.65f + tb.havada, 0f), 0f, a._karanlikIsikMat);
+            }
+            // Lampad: uzakta yanıp sönen yanıltıcı meşale ışığı, takip edeni bölgesinin dışına çeker (oyun-wiki.md)
+            if (!kopya && id == YaratikId.Lampad)
+            {
+                a._yemKok = new GameObject("LampadYemIsik");
+                a._yemKok.transform.SetParent(t.EfektKok, false);
+                a._yemMat = StillhouseGorsel.Efekt(new Color(1f, 0.82f, 0.36f, 0f), true, StillhouseGorsel.Kivilcim, 0.6f);
+                a._yemParilti = StillhouseGorsel.Parilti(a._yemKok.transform, "mesale", new Vector3(0f, 0.26f, 0f), 0.18f, a._yemMat);
+                a._yemKonum = t.BolgeMerkezi + new Vector2(1.1f, 0.9f);
+                a._yemKok.transform.position = new Vector3(a._yemKonum.x, 0f, a._yemKonum.y);
+            }
             a._kok.transform.position = new Vector3(0f, -50f, 0f);
             return a;
         }
@@ -419,6 +441,7 @@ namespace ARaki.Stillhouse
         public void Yok()
         {
             OlayTemizle();
+            if (_yemKok != null) Object.Destroy(_yemKok);
             if (_kok != null) Object.Destroy(_kok);
         }
 
@@ -449,16 +472,16 @@ namespace ARaki.Stillhouse
                         float a = (float)_t.Rng.NextDouble() * Mathf.PI * 2f;
                         _hedef = _t.BolgeMerkezi + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 0.8f;
                     }
-                    hiz = _donmaSure > 0f ? 0f : tb.hiz * (_merakSure > 0f ? 0.35f : 0.6f);
+                    hiz = _donmaSure > 0f ? 0f : tb.hiz * _zorlukHiz * (_merakSure > 0f ? 0.35f : 0.6f);
                     if (YakalamaDirenci) hiz *= 0.35f;
                     if (hiz > 0f && Yuru(_merakSure > 0f ? robot : _hedef, hiz, dt) == false) _takili += dt;
                     if (_gezSure <= 0f || _takili > 1.8f) Kac(12f);
                     break;
                 case Hal.Yaklasiyor:
-                    hiz = tb.hiz * _uyanmaHiz;
+                    hiz = tb.hiz * _uyanmaHiz * _zorlukHiz;
                     if (_donmaSure > 0f) hiz = 0f;                                        // Changeling aynada bir an donar
                     if (_id == YaratikId.Kikimora && hareket) hiz = 0f;                   // hareket edince donar
-                    if (_id == YaratikId.Barghest) hiz *= 1.20f;
+                    if (_id == YaratikId.Barghest) hiz *= 1.18f;
                     if (_id == YaratikId.Kobold && far && farAcikSure > 1.4f) { Kac(11f); break; } // sürekli far gözünü kamaştırır, kısa yanıp sönme meraklandırır
                     if (Kopya) hiz *= 0.5f;
                     if (YakalamaDirenci) hiz *= 0.35f;                                    // yakalama aleti tutarken yaratık direnir, haksız anında vuruş olmaz
@@ -487,6 +510,39 @@ namespace ARaki.Stillhouse
             {
                 float tit = 1f + 0.08f * Mathf.Sin(Time.time * 4.5f);
                 _sis.transform.localScale = Vector3.one * (tb.boy * 1.45f * tit);
+            }
+            // Wisp ve Ifrit karanlık parıltısı (far kapalıyken karanlıkta seçilir)
+            if (_karanlikIsik != null && _karanlikIsikMat != null)
+            {
+                bool goster = !_yakalandi && _alfa > 0.08f && !far;
+                float guc = goster ? _alfa * (0.72f + 0.28f * Mathf.Sin(Time.time * (_id == YaratikId.Wisp ? 3.8f : 7.2f))) : 0f;
+                _karanlikIsik.localScale = Vector3.one * (guc > 0.02f ? (_id == YaratikId.Wisp ? 0.28f : 0.36f) * (0.85f + 0.25f * guc) : 0f);
+                Color kc = _id == YaratikId.Wisp ? new Color(0.55f, 0.85f, 1f, guc * 0.85f) : new Color(1f, 0.46f, 0.14f, guc * 0.82f);
+                _karanlikIsikMat.SetColor("_BaseColor", kc);
+            }
+            // Lampad yanıltıcı meşalesi: robot peşinden geldikçe bölgesinin dışına doğru süzülür
+            if (_yemKok != null && _yemMat != null)
+            {
+                bool yemAktif = !_yakalandi && Durum == Hal.Gizli && Vector2.Distance(robot, _t.BolgeMerkezi) < 3.8f;
+                if (yemAktif)
+                {
+                    float yemD = Vector2.Distance(robot, _yemKonum);
+                    if (yemD < 1.35f)
+                    {
+                        var kacYon = (_yemKonum - _t.BolgeMerkezi).normalized;
+                        if (kacYon.sqrMagnitude < 0.01f) kacYon = (robot - _t.BolgeMerkezi).normalized;
+                        var aday = _yemKonum + kacYon * (0.48f * dt);
+                        if (_t.Ev == null || _t.Ev.AcikZeminMi(aday)) _yemKonum = aday;
+                    }
+                    float nabiz = Mathf.Clamp01(0.35f + 0.65f * Mathf.Sin(Time.time * 2.6f));
+                    _yemKok.transform.position = new Vector3(_yemKonum.x, 0.04f * Mathf.Sin(Time.time * 2.1f), _yemKonum.y);
+                    _yemParilti.localScale = Vector3.one * (0.14f + 0.08f * nabiz);
+                    _yemMat.SetColor("_BaseColor", new Color(1f, 0.82f, 0.38f, nabiz * 0.82f));
+                }
+                else
+                {
+                    _yemParilti.localScale = Vector3.zero;
+                }
             }
             Yerlestir(hiz);
         }

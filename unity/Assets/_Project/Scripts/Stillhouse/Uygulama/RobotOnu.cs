@@ -26,6 +26,8 @@ namespace ARaki.Stillhouse
         int _mod = -1;
         float _sallanma;
         float _kamEgim;
+        float _govdeFazi;
+        Vector3 _robotBazPos;
 
         // Seçenek B: canlı 3B kristal-pirinç geometrik Tılsım çekirdeği (ayrı şeffaf RenderTexture kamerası)
         const int TilsimHudKatman = 28;
@@ -239,6 +241,20 @@ namespace ARaki.Stillhouse
             _seviye.localRotation = Quaternion.Euler(-_kamEgim - bakisPitch, 0f, 0f) * Quaternion.Euler(0f, -bakisYaw, 0f);
         }
 
+        /// <summary>Sürüş hızı ve darbe/fren sarsıntısına göre 3B kaputta ince mekanik titreşim üretir.</summary>
+        public void GovdeTitreGuncelle(float hiz01, float sarsinti01)
+        {
+            if (_robot == null) return;
+            float dt = Time.deltaTime;
+            _govdeFazi += dt * (12f + hiz01 * 24f);
+            float motorTit = hiz01 > 0.03f ? 0.0014f * hiz01 : 0f;
+            float darbe = sarsinti01 > 0.02f ? 0.0045f * sarsinti01 : 0f;
+            float ox = Mathf.Sin(_govdeFazi * 1.7f) * (motorTit + darbe);
+            float oy = Mathf.Cos(_govdeFazi * 2.1f) * (motorTit * 0.8f + darbe);
+            float oz = sarsinti01 > 0.05f ? -darbe * 1.2f : 0f;
+            _robot.localPosition = _robotBazPos + new Vector3(ox, oy, oz);
+        }
+
         public void ModAyarla(int mod)
         {
             _mod = Mathf.Clamp(mod, 0, 2);
@@ -349,6 +365,7 @@ namespace ARaki.Stillhouse
                 r.sharedMaterials = yeni;
             }
             _robot = tut;
+            _robotBazPos = tut.localPosition;
             Debug.Log($"[RobotOnu] merkez 360° gövde hazır (kesim {kes * 100f:0} cm)");
         }
 

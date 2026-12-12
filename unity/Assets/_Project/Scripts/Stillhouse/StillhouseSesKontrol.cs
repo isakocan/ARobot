@@ -20,8 +20,11 @@ namespace ARaki.Stillhouse
         [SerializeField] AudioSource parazitKaynak;
         [SerializeField] AudioSource motorKaynak;
         [SerializeField] AudioSource ofisMuzikKaynak;
+        AudioSource ofisFloresanKaynak;
         AudioSource telsizArkaKaynak;
         AudioSource perdeEfektKaynak;
+        AudioSource yonluEfektKaynak;
+        AudioSource eylemDonguKaynak;
 
         [Header("Ofis Muzigi ve Ortam")]
         [SerializeField] AudioClip muzikOfisNormalDongu;
@@ -94,6 +97,12 @@ namespace ARaki.Stillhouse
         float hedefParazit;
         float hedefMotorHiz;
         float hedefTelsiz;
+        float hedefOrtamBastir;
+        float hedefTehlike;
+        bool _ofisTasma;
+        bool _ofisAcik;
+        float hedefEylemSes;
+        float hedefEylemPerde = 1f;
 
         void Awake()
         {
@@ -103,8 +112,11 @@ namespace ARaki.Stillhouse
             if (parazitKaynak == null) parazitKaynak = KaynakEkle("Parazit", true);
             if (motorKaynak == null) motorKaynak = KaynakEkle("Motor", true);
             if (ofisMuzikKaynak == null) ofisMuzikKaynak = KaynakEkle("OfisMuzik", true);
+            if (ofisFloresanKaynak == null) ofisFloresanKaynak = KaynakEkle("OfisFloresan", true);
             if (telsizArkaKaynak == null) telsizArkaKaynak = KaynakEkle("TelsizArka", true);
             if (perdeEfektKaynak == null) perdeEfektKaynak = KaynakEkle("PerdeEfekt", false);
+            if (yonluEfektKaynak == null) yonluEfektKaynak = KaynakEkle("YonluEfekt", false);
+            if (eylemDonguKaynak == null) eylemDonguKaynak = KaynakEkle("EylemDongu", true);
         }
 
         static AudioClip TelsizArkaKlipUret()
@@ -159,13 +171,33 @@ namespace ARaki.Stillhouse
 
         void Update()
         {
-            float k = 1f - Mathf.Exp(-6f * Time.unscaledDeltaTime);
+            float dt = Time.unscaledDeltaTime;
+            float k = 1f - Mathf.Exp(-6f * dt);
+            if (ortamKaynak != null && !_ofisAcik)
+            {
+                // Karakoncolos yaklaşınca oda tamamen sessizleşir (vakum korku hissi), gerilimde ton hafif derinleşir
+                float hedefOrtam = ortamSes * (1f - hedefOrtamBastir);
+                ortamKaynak.volume = Mathf.Lerp(ortamKaynak.volume, hedefOrtam, 1f - Mathf.Exp(-3.5f * dt));
+                ortamKaynak.pitch = Mathf.Lerp(ortamKaynak.pitch, Mathf.Lerp(1.0f, 0.88f, hedefTehlike), k);
+            }
+            if (ofisFloresanKaynak != null && _ofisAcik)
+            {
+                float tit = _ofisTasma ? (Mathf.PerlinNoise(Time.unscaledTime * 11f, 0.2f) > 0.32f ? 1f : 0.22f) : 1f;
+                ofisFloresanKaynak.volume = Mathf.Lerp(ofisFloresanKaynak.volume, (_ofisTasma ? 0.22f : 0.11f) * tit, k);
+            }
             if (tilsimKaynak != null)
                 tilsimKaynak.volume = Mathf.Lerp(tilsimKaynak.volume, hedefTilsim * maksTilsimSes, k);
             if (parazitKaynak != null)
                 parazitKaynak.volume = Mathf.Lerp(parazitKaynak.volume, hedefParazit * maksParazitSes, k);
             if (telsizArkaKaynak != null)
                 telsizArkaKaynak.volume = Mathf.Lerp(telsizArkaKaynak.volume, hedefTelsiz, k);
+            if (eylemDonguKaynak != null)
+            {
+                eylemDonguKaynak.volume = Mathf.Lerp(eylemDonguKaynak.volume, hedefEylemSes, 1f - Mathf.Exp(-10f * dt));
+                eylemDonguKaynak.pitch = Mathf.Lerp(eylemDonguKaynak.pitch, hedefEylemPerde, k);
+                if (hedefEylemSes <= 0.005f && eylemDonguKaynak.volume < 0.01f && eylemDonguKaynak.isPlaying)
+                    eylemDonguKaynak.Stop();
+            }
             if (motorKaynak != null)
             {
                 float hedefSes = hedefMotorHiz > 0.02f ? Mathf.Lerp(0.25f, 1.0f, hedefMotorHiz) * maksMotorSes : 0f;
@@ -175,18 +207,27 @@ namespace ARaki.Stillhouse
             }
         }
 
-        /// <summary>Ofis sahnesinde Lumon tarzı fon müziğini açar; sürüşte (acik=false) kapatır.</summary>
+        /// <summary>Ofis sahnesinde Lumon tarzı fon müziğini ve floresan uğultusunu açar; sürüşte (acik=false) kapatır.</summary>
         public void OfisMuzigiAyarla(bool acik, bool tasmaSonrasi = false)
         {
-            if (ofisMuzikKaynak == null) return;
-            if (!acik)
+            _ofisAcik = acik;
+            _ofisTasma = tasmaSonrasi;
+            if (ofisMuzikKaynak != null)
             {
-                ofisMuzikKaynak.Stop();
-                return;
+                if (!acik) ofisMuzikKaynak.Stop();
+                else
+                {
+                    var klip = tasmaSonrasi ? muzikOfisTasmaDongu : muzikOfisNormalDongu;
+                    if (klip != null && (ofisMuzikKaynak.clip != klip || !ofisMuzikKaynak.isPlaying))
+                        DonguBaslat(ofisMuzikKaynak, klip, ofisMuzikSes);
+                }
             }
-            var klip = tasmaSonrasi ? muzikOfisTasmaDongu : muzikOfisNormalDongu;
-            if (klip != null && (ofisMuzikKaynak.clip != klip || !ofisMuzikKaynak.isPlaying))
-                DonguBaslat(ofisMuzikKaynak, klip, ofisMuzikSes);
+            if (ofisFloresanKaynak != null)
+            {
+                if (!acik) ofisFloresanKaynak.Stop();
+                else if (ofisFloresanDongu != null && !ofisFloresanKaynak.isPlaying)
+                    DonguBaslat(ofisFloresanKaynak, ofisFloresanDongu, tasmaSonrasi ? 0.22f : 0.11f);
+            }
         }
 
         /// <summary>Stillhouse ortam uğultusu: sahada açık, ofiste kapalı.</summary>
@@ -194,15 +235,38 @@ namespace ARaki.Stillhouse
         {
             if (ortamKaynak == null) return;
             ortamKaynak.volume = acik ? ortamSes : 0f;
-            if (!acik) { hedefTilsim = hedefParazit = hedefMotorHiz = hedefTelsiz = 0f; }
+            if (!acik)
+            {
+                hedefTilsim = hedefParazit = hedefMotorHiz = hedefTelsiz = hedefOrtamBastir = hedefTehlike = hedefEylemSes = 0f;
+                if (eylemDonguKaynak != null && eylemDonguKaynak.isPlaying) eylemDonguKaynak.Stop();
+            }
         }
 
-        public void CevreSiddetiGuncelle(float tilsimYakinlik01, float elektrikParazit01, float motorHiz01 = 0f, bool telsizAcik = false, float telsizSeviye01 = 0f)
+        public void CevreSiddetiGuncelle(float tilsimYakinlik01, float elektrikParazit01, float motorHiz01 = 0f, bool telsizAcik = false, float telsizSeviye01 = 0f, float ortamBastir01 = 0f, float tehlike01 = 0f)
         {
             hedefTilsim = Mathf.Clamp01(tilsimYakinlik01);
             hedefParazit = Mathf.Clamp01(elektrikParazit01);
             hedefMotorHiz = Mathf.Clamp01(motorHiz01);
             hedefTelsiz = telsizAcik ? Mathf.Lerp(0.065f, 0.22f, Mathf.Clamp01(telsizSeviye01)) : 0f;
+            hedefOrtamBastir = Mathf.Clamp01(ortamBastir01);
+            hedefTehlike = Mathf.Clamp01(tehlike01);
+        }
+
+        /// <summary>Yakalama (gramofon/leyden) veya kule tamiri sırasında sürekli gerilim sesi çalar (0=kapalı, 1=gramofon, 2=şarj/yakalama, 3=tamir).</summary>
+        public void EylemDongusuAyarla(int tur, float yogunluk01 = 0f, float ilerleme01 = 0f)
+        {
+            if (eylemDonguKaynak == null) return;
+            if (tur <= 0 || yogunluk01 <= 0.01f)
+            {
+                hedefEylemSes = 0f;
+                return;
+            }
+            AudioClip klip = tur == 1 ? gramofonKayitDongu : tur == 2 ? leydenSarjDongu : kuleTamirDongu;
+            if (klip == null) { hedefEylemSes = 0f; return; }
+            if (eylemDonguKaynak.clip != klip || !eylemDonguKaynak.isPlaying)
+                DonguBaslat(eylemDonguKaynak, klip, 0.02f);
+            hedefEylemSes = Mathf.Clamp01(yogunluk01) * (tur == 3 ? 0.42f : 0.50f);
+            hedefEylemPerde = tur == 3 ? Mathf.Lerp(0.92f, 1.18f, ilerleme01) : Mathf.Lerp(0.86f, 1.44f, ilerleme01);
         }
 
         void AletCemberiDegisti(bool acik)
@@ -210,7 +274,7 @@ namespace ARaki.Stillhouse
             TekCal(cemberSec, acik ? 0.65f : 0.45f);
         }
 
-        public void YaratikSesiCal(YaratikId tur, float ses = 0.88f)
+        public void YaratikSesiCal(YaratikId tur, float ses = 0.88f, float pan = 0f, bool arkada = false)
         {
             AudioClip klip = tur switch
             {
@@ -226,7 +290,7 @@ namespace ARaki.Stillhouse
                 YaratikId.Wisp => wispTitresim,
                 _ => null
             };
-            TekCal(klip, ses);
+            YonluCal(klip, ses, arkada ? 0.90f : 1.0f, pan, arkada);
         }
 
         public void FarDegisti(bool acik) => TekCal(acik ? farAc : farKapat, 0.9f);
@@ -244,14 +308,14 @@ namespace ARaki.Stillhouse
         public void BataryaDusukCal() => TekCal(bataryaDusuk, 0.8f);
         public void TelsizCizirtiCal() => TekCal(telsizCizirtiKisa, 0.52f);
         public void SogukUyariCal() => TekCal(termometreSogukUyari, 0.75f);
-        public void DiyapazonCal(float perde = 1f, float ses = 0.85f) => PerdeliCal(diyapazonTini, perde, ses);
+        public void DiyapazonCal(float perde = 1f, float ses = 0.85f, float pan = 0f, bool arkada = false) => YonluCal(diyapazonTini, ses, perde, pan, arkada);
         public void TuzDokuldu(float ses = 0.8f) => TekCal(tuzDokme, ses);
-        public void TuzIziCal() => PerdeliCal(tuzDokme, 1.22f, 0.42f);
-        public void MumHarladi() => PerdeliCal(ifritAlevHarlama, 1.18f, 0.46f);
-        public void MumSondu() => TekCal(mumSonme, 0.85f);
-        public void AmpulTitredi(float ses = 0.52f) => PerdeliCal(telsizCizirtiKisa, 1.35f, ses);
-        public void AmpulPatladi() => TekCal(ampulPatlama, 0.9f);
-        public void PrizmaYansidi(float ses = 0.8f) => TekCal(prizmaIsikYansima, ses);
+        public void TuzIziCal(float pan = 0f, bool arkada = false) => YonluCal(tuzDokme, 0.44f, 1.22f, pan, arkada);
+        public void MumHarladi(float pan = 0f, bool arkada = false) => YonluCal(ifritAlevHarlama, 0.48f, 1.18f, pan, arkada);
+        public void MumSondu(float pan = 0f, bool arkada = false) => YonluCal(mumSonme, 0.85f, 1f, pan, arkada);
+        public void AmpulTitredi(float ses = 0.52f, float pan = 0f, bool arkada = false) => YonluCal(telsizCizirtiKisa, ses, 1.35f, pan, arkada);
+        public void AmpulPatladi(float pan = 0f, bool arkada = false) => YonluCal(ampulPatlama, 0.92f, 1f, pan, arkada);
+        public void PrizmaYansidi(float ses = 0.8f, float pan = 0f, bool arkada = false) => YonluCal(prizmaIsikYansima, ses, 1f, pan, arkada);
         public void TermosKapandi() => TekCal(termosKapak, 0.9f);
         public void FanusKapandi() => TekCal(fanusKapanma, 0.9f);
         public void AynaParladi() => TekCal(aynaParlama, 0.85f);
@@ -260,6 +324,18 @@ namespace ARaki.Stillhouse
         public void YakalamaBasarisizCal() => TekCal(yakalamaBasarisiz, 0.9f);
         public void HasarCal() => TekCal(hasarCarpisma, 0.95f);
         public void TasmaUyariCal() => TekCal(tasmaUyari, 0.9f);
+
+        void YonluCal(AudioClip klip, float ses, float perde, float pan, bool arkada)
+        {
+            var src = yonluEfektKaynak != null ? yonluEfektKaynak : efektKaynak;
+            if (src == null || klip == null) return;
+            float simdi = Time.unscaledTime;
+            if (_sonCal.TryGetValue(klip, out float once) && simdi - once < 0.14f) return;
+            _sonCal[klip] = simdi;
+            src.panStereo = Mathf.Clamp(pan, -0.88f, 0.88f);
+            src.pitch = Mathf.Clamp(perde * (arkada ? 0.93f : 1f), 0.55f, 1.75f);
+            src.PlayOneShot(klip, ses * (arkada ? 0.68f : 0.84f));
+        }
 
         void PerdeliCal(AudioClip klip, float perde, float ses = 0.8f)
         {

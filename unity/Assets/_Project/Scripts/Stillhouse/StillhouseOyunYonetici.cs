@@ -81,7 +81,7 @@ namespace ARaki.Stillhouse
         public void Uyandir()
         {
             asama = OyunAsamasi.Tasma;
-            Yakalama = new YakalamaSistemi(AktifYaratik.Id, true, _yalitimliKapak);
+            Yakalama = new YakalamaSistemi(AktifYaratik.Id, true, _yalitimliKapak, zorluk);
         }
 
         public void YeniTurBaslat(Vector2 bolgeMerkezi, int? tohum = null)
@@ -94,7 +94,7 @@ namespace ARaki.Stillhouse
             Robot = new RobotDurumu();
             Defter = new DefterMantigi();
             Tepkiler = new AletTepkiSistemi(tur, zorluk, tohum, _egitim);
-            Yakalama = new YakalamaSistemi(tur, UyanikTur, _yalitimliKapak);
+            Yakalama = new YakalamaSistemi(tur, UyanikTur, _yalitimliKapak, zorluk);
         }
 
         public void RobotGuncelle(float dt, bool hareketEdiyor)

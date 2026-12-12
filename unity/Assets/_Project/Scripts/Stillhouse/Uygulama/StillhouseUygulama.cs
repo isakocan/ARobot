@@ -103,6 +103,7 @@ namespace ARaki.Stillhouse
             _simAruco = new ArucoKonumlayici("stillhouse_sim_oda.json");
             _simAruco.HaritaDegisti += isr => KuleHaritadanGuncelle(KaynakModu.Simulasyon, isr);
             _simAruco.IsaretKilitlendi += id => KuleSinyalAnimasyonu(KaynakModu.Simulasyon, id);
+            if (tur != null) tur.HaptikGuclu += Titret;
         }
 
         void KuleSinyalAnimasyonu(KaynakModu kaynakMod, int id)
@@ -655,11 +656,16 @@ namespace ARaki.Stillhouse
                 float bYaw = _mod == KaynakModu.Robot && _canli != null ? _canli.BakisYaw : (_mod == KaynakModu.Simulasyon && _simKaynak != null ? _simKaynak.BakisYaw : 0f);
                 float bPitch = _mod == KaynakModu.Robot && _canli != null ? _canli.BakisPitch : (_mod == KaynakModu.Simulasyon && _simKaynak != null ? _simKaynak.BakisPitch : 0f);
                 _robotOnu?.BakisGuncelle(bYaw, bPitch);
+                _robotOnu?.GovdeTitreGuncelle(tur.Hiz01, tur.Sarsinti);
                 _robotOnu?.RafVeKancaGuncelle(tur.Slotlar, kancaSlot, tur.YakalamaDolum, tur.YakalamaTehlike);
                 _robotOnu?.TilsimGuncelle(tur.Tilsim01, tur.Hiz01, _katman == Katman.Yok);
                 tur.KapiAcik = _katman == Katman.Kapi;
+                if (_simKaynak != null) _simKaynak.Sarsinti01 = tur.Sarsinti;
                 if (_mod == KaynakModu.Simulasyon && _simEv != null)
-                    _simEv.FarGuncelle(tur.Robot.FarAcik, Ilerleme.Var("far"), tur.FarTitreme01);
+                {
+                    tur.OrtamRuhHali(out var sisRenk, out float sisYog, out float tehlike01);
+                    _simEv.FarGuncelle(tur.Robot.FarAcik, Ilerleme.Var("far"), tur.FarTitreme01, sisRenk, sisYog, tehlike01);
+                }
                 if (_otoIzleme && _mod == KaynakModu.Kayit && _katman == Katman.Yok)
                 {
                     OtoIzlemeGuncelle(Time.deltaTime);
