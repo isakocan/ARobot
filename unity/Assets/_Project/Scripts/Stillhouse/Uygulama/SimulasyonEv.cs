@@ -127,11 +127,11 @@ namespace ARaki.Stillhouse
             DuvarEngel("YatakDuvarK", new Vector3(1.35f, 1.3f, 6.80f), new Vector3(0.14f, 2.7f, 1.20f), duvar);
             Kutu("YatakKapiUst", new Vector3(1.35f, 2.28f, 5.325f), new Vector3(0.16f, 0.74f, 1.78f), duvar);
 
-            // Koridor yolluğu
-            Kutu("KoridorHali", new Vector3(0f, 0.004f, 3.60f), new Vector3(1.15f, 0.008f, 5.4f), Mat(new Color(0.20f, 0.13f, 0.12f), 0.06f));
+            // Koridor yolluğu (ince halı: 4 mm kalınlık — tuz izi her zaman üstünde net görünür)
+            Kutu("KoridorHali", new Vector3(0f, 0.002f, 3.60f), new Vector3(1.15f, 0.004f, 5.4f), Mat(new Color(0.20f, 0.13f, 0.12f), 0.06f));
 
             // 1) Salon dekorları (güney-batı)
-            Kutu("SalonHali", new Vector3(-3.00f, 0.004f, 1.85f), new Vector3(2.1f, 0.008f, 1.8f), hali);
+            Kutu("SalonHali", new Vector3(-3.00f, 0.002f, 1.85f), new Vector3(2.1f, 0.004f, 1.8f), hali);
             Mobilya("Koltuk", new Vector3(-3.95f, 0.34f, 1.05f), new Vector3(0.85f, 0.68f, 1.55f), koltuk);
             Mobilya("Sehpa",  new Vector3(-2.75f, 0.19f, 1.15f), new Vector3(0.55f, 0.38f, 0.85f), ahsap);
 
@@ -140,7 +140,7 @@ namespace ARaki.Stillhouse
             Mobilya("MutfakMasa", new Vector3(2.75f, 0.38f, 1.20f), new Vector3(0.75f, 0.76f, 0.75f), ahsap);
 
             // 3) Çalışma Odası dekorları (kuzey-batı)
-            Kutu("CalismaHali", new Vector3(-2.95f, 0.004f, 5.45f), new Vector3(1.9f, 0.008f, 1.6f), Mat(new Color(0.14f, 0.18f, 0.17f), 0.06f));
+            Kutu("CalismaHali", new Vector3(-2.95f, 0.002f, 5.45f), new Vector3(1.9f, 0.004f, 1.6f), Mat(new Color(0.14f, 0.18f, 0.17f), 0.06f));
             Mobilya("CalismaMasa", new Vector3(-2.85f, 0.38f, 6.90f), new Vector3(1.25f, 0.76f, 0.62f), ahsap);
             Mobilya("Kitaplik",    new Vector3(-4.15f, 0.82f, 4.40f), new Vector3(0.46f, 1.64f, 1.10f), ahsap);
 

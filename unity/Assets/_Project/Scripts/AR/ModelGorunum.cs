@@ -386,22 +386,22 @@ namespace ARaki.AR
             // Yönü konulduğu anda verilir (KayitSahnesiDuzeni.Olustur).
             var kam = Camera.main;
 
-            if (_anim != null)
+            if (_anim != null && _anim.gameObject.activeInHierarchy)
             {
                 bool yuru = !string.IsNullOrEmpty(yuruKlibi) && _anim[yuruKlibi] != null && _hedefHiz > 0.02f;
                 if (yuru)
                 {
                     var st = _anim[yuruKlibi];
-                    if (!_yuruyor) _anim.CrossFade(yuruKlibi, 0.2f);
+                    if (!_yuruyor || !_anim.IsPlaying(yuruKlibi)) _anim.CrossFade(yuruKlibi, 0.18f);
                     // ayak kaymasın: klip hızı = yol hızı / klibin doğal hızı (havada süzülen klipte ayak yok: 1x)
                     st.speed = _dogalHiz > 0.01f ? Mathf.Clamp(_hedefHiz / _dogalHiz, 0.25f, 3f) : 1f;
                     _yuruyor = true;
                 }
                 else
                 {
-                    if (_yuruyor)
+                    if (_yuruyor || (!_anim.isPlaying && _bekleme != null))
                     {
-                        _anim.CrossFade(_bekleme, 0.25f);
+                        if (_bekleme != null) _anim.CrossFade(_bekleme, 0.22f);
                         _durmaBas = Time.time;
                         _sonrakiHareket = Time.time + Random.Range(0.8f, 1.6f);
                     }
@@ -417,6 +417,11 @@ namespace ARaki.AR
                         _sonrakiHareket = Time.time + Random.Range(4f, 7f);
                     }
                 }
+            }
+            else if (_anim != null)
+            {
+                // Model örtülüyken pasifse, açıldığı karede yürüme/bekleme animasyonu taze başlasın (kayma önlenir!)
+                _yuruyor = false;
             }
 
             if (_kaynak != null && kam != null)

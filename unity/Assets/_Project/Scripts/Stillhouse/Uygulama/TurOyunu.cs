@@ -473,6 +473,9 @@ namespace ARaki.Stillhouse
                 case "SAKLAN":
                     Saklaniyor = true;
                     _saklanmaGoruldu = false;
+                    _sonJoy = Vector2.zero;
+                    _gecikme.Clear();
+                    Kaynak?.Sur(0f, 0f, 0f);
                     // Saklanınca far otomatik söner ki karanlıkta ve sinyal gölgesinde güvende olduğun hemen belli olsun!
                     if (Robot.FarAcik)
                     {
@@ -781,7 +784,6 @@ namespace ARaki.Stillhouse
             else if (YakinAlet != null) tus = "AL";
             else if (YakinKule != null && !Robot.Bozuldu) tus = "SAKLAN";
             BaglamTusu = tus;
-            if (Saklaniyor && Hareket) Saklaniyor = false;
         }
 
         public void KuleKurulumBitir()
@@ -820,8 +822,8 @@ namespace ARaki.Stillhouse
             Tilsim01 = Mathf.Lerp(Tilsim01, hedef, 1f - Mathf.Exp(-2.8f * dt));
 
             // Odada boş bekleyip Tılsım'ın kalibre olmasını beklemek risklidir: yaratık zamanla hırslanır
-            if (_hareketsiz > 5f && !Saklaniyor && !KapiAcik && !Robot.Bozuldu)
-                _ilgi = Mathf.Clamp(_ilgi + 0.022f * IlgiCarpani * dt, 0f, 1.3f);
+            if (_hareketsiz > 6f && !Saklaniyor && !KapiAcik && !Robot.Bozuldu)
+                _ilgi = Mathf.Clamp(_ilgi + 0.016f * IlgiCarpani * dt, 0f, 1.3f);
 
             // Doğrudan ev içinden gelen yaratık sesleri: yaratık ilgi duymadan (ilk geçişte) kendini bedava ele vermez
             float ilgiSes = Mathf.InverseLerp(0.18f, 0.95f, _ilgi);
@@ -1031,9 +1033,9 @@ namespace ARaki.Stillhouse
             bool bolgede = dBolge < Cekirdek.BolgeYaricapi;
             float ses = Robot.MotorSesYaricapi(Hareket, UyanikTur && id == YaratikId.Dullahan);
             float kazanc = 0f;
-            if (bolgede) kazanc += 0.024f;
+            if (bolgede) kazanc += 0.019f;
             float sesDuy = id == YaratikId.Gremlin ? 1.9f : id == YaratikId.Dullahan ? (Robot.AktifVites == Vites.Yavas ? 0.65f : Robot.AktifVites == Vites.Hizli ? 2.6f : 1.85f) : id == YaratikId.Barghest ? 1.3f : 0.7f;
-            if (Hareket && Aktor.GercekMesafe < ses + 0.85f) kazanc += 0.044f * sesDuy;
+            if (Hareket && Aktor.GercekMesafe < ses + 0.85f) kazanc += 0.038f * sesDuy;
             if (id == YaratikId.Kikimora) kazanc += !Hareket && bolgede ? 0.055f : Hareket ? -0.03f : 0f;
             if (id == YaratikId.Gremlin && _hareketsiz > 3f) kazanc -= 0.05f;
             if (id == YaratikId.Kobold && Robot.FarAcik && _farAcikSure > 1.4f) kazanc -= 0.035f;
@@ -1050,7 +1052,7 @@ namespace ARaki.Stillhouse
             if (bolgede && _ilgi >= 0.12f && Aktor.Durum == YaratikAktor.Hal.Gizli) _gorunmeSayaci -= dt;
             if (Aktor.Durum == YaratikAktor.Hal.Gizli && _bekleme <= 0f && !Robot.Bozuldu && !_sonIsKalibre && !_yakalandi && !KapiAcik)
             {
-                bool saldir = _ilgi >= 0.74f && _nefesArasi <= 0f;
+                bool saldir = _ilgi >= 0.80f && _nefesArasi <= 0f;
                 bool gorun = bolgede && _ilgi >= 0.15f && _gorunmeSayaci <= 0f && (TurSuresi - _sonGorunme > 10f);
                 if (saldir || gorun)
                 {
