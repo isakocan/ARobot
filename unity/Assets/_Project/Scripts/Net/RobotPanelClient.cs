@@ -32,7 +32,8 @@ namespace ARaki.Net
     /// </summary>
     public class RobotPanelClient
     {
-        public const int Port = 80;
+        /// <summary>Robotta 80. Sahte robot denemesinde Windows 80'i tuttuğu için ARAKI_PANEL_PORT ile değişir.</summary>
+        public static readonly int Port = int.TryParse(Environment.GetEnvironmentVariable("ARAKI_PANEL_PORT"), out int p) ? p : 80;
 
         public PanelStatus Status { get; private set; }
         public float StatusAt { get; private set; } = -100f;

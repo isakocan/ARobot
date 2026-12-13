@@ -334,7 +334,7 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 
 ### Prototipte yapılacaklar (unutma)
 - **Derinlikle çarpışma freni:** Derinlik modeli engele yaklaşıldığını görünce gerçek robotu durdurur. Genel güvenlik için de, Kör Uçuş için de gerekli.
-- **Uçtan uca görüntü gecikmesini ölç:** robotun kamerası bir kronometreye bakar, aynı kronometre telefon ekranıyla yan yana tek fotoğrafa çekilir, fark toplam gecikmedir. Robot hareket etmez. Sonuç gelince zamanlama pencereleri ayarlanır (pencere zorluğa göre daralır, kolay olmasın).
+- **Ölçüldü (13 Ara, PC, LED ile): ~157 ms.** Telefon ekranıyla ölçüm hâlâ yapılacak. **Uçtan uca görüntü gecikmesini ölç:** robotun kamerası bir kronometreye bakar, aynı kronometre telefon ekranıyla yan yana tek fotoğrafa çekilir, fark toplam gecikmedir. Robot hareket etmez. Sonuç gelince zamanlama pencereleri ayarlanır (pencere zorluğa göre daralır, kolay olmasın).
 
 ## Yaratık ve eşya nerede görünür (9 Ara)
 Robotun derinlik modeli eşyaların tam yerini güvenilir veremediği için sanal şeyler açık zemine bağlandı (teknik ayrıntı `2-ar-sabitlik.md` 2.6).

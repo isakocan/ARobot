@@ -37,6 +37,15 @@ Son güncelleme: 2026-12-12
 - [x] **Ambiyans, hissiyat ve zorluk:** Kullanılmayan hazır ses döngüleri (ofis floresanı, gramofon kaydı, yakalama şarjı, kule tamiri, çarpışma freni) bağlandı, yaratık ve alet sesleri stereo yönlü hale getirildi. Karakoncolos yaklaşınca oda tamamen sessizleşiyor, ev içi sis ve loş ışıklar gerilime göre tepki veriyor. Darbede 3B kamera sarsıntısı ve güçlü titreşim eklendi (sürüş pürüzsüz ve sabit). Zorluk eğrisi hız, nefes arası (tek canda gizli denge payı), yakalama tehlikesi ve yaratık kişilikleriyle (Wisp/Ifrit karanlık parıltısı, Lampad yanıltıcı meşalesi, Dullahan yavaş vites gizliliği) birleştirildi.
 - [x] **6 ArUco'lu çok odalı ev, gerçek rastgelelik ve 3 aileli 4 kademeli görünürlük:** Simülasyon Evi 6 ArUco'lu (Kapı + Salon, Mutfak, Koridor, Çalışma Odası, Yatak Odası) çok odalı düzene genişletildi. Her turda yaratık ve oda gerçekten rastgele seçiliyor (aynı oda ve aynı yaratık üst üste gelmiyor). Yaratıklar 3 ortak gölge ailesine ayrıldı (Alçak, Dik, Süzülen), her ailenin kendine özel örtülü hareket animasyonu var. Kızgınlık arttıkça örtü inceliyor (saklı karaltı -> parlayan gözlü huzursuz gölge -> saldırıda koyu sisli 3B -> yakalama kilidinde %100 3B). Hasarsız temiz teşhise +30 SK/+15 TP bonusu, darbe alan robota ise darbe başına 15 SK gövde onarım kesintisi eklendi.
 
+## B3) İlk Robotlu Oynanış Notları (13 Ara, kullanıcı istekleri, kodda bitti, gerçek robotla doğrulanacak)
+- [x] Yaratık ilk kule bulunmadan gelmez, yalnız açık zeminde yürür.
+- [x] Kapı ve kuleler yerden başlar, işaretin yerinde durur, kâğıt görünmez.
+- [x] Kara duman bulutu kalktı, yerine hafif belli olan 3B silüet geldi.
+- [x] "Saklan" tuşu kuleye 45 cm kala çıkar.
+- [x] Yere bırakılan eşya ve titreme düzeldi, görüntü netleşti, tur kaydı doğrudan PC'ye gelir.
+- [x] Sıradan ev Wi-Fi'ı (-60..-70 dBm) artık "sinyal zayıflıyor" uyarısı çıkarmaz.
+- Far: gerçek LED ile yapay fener birlikte kalıyor (öneri, kullanıcı onayı bekliyor). Yalnız LED aydınlık odada görünmüyor.
+
 ## C) Sıradaki Fiziksel Robot Testi (Robot Yanına Gelince)
 - [ ] Yeni `robot_paneli.py` dosyasını Jetson'a aktar (çoklu Wi-Fi kaydetme için).
 - [ ] Android APK derle, onay alarak telefona kur ve gerçek robotla saha turu test et.

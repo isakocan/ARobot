@@ -301,7 +301,8 @@ namespace ARaki.Stillhouse
                 if (_link == null || !_link.IsConnected) return 0f;
                 if (_link.IsWeak) return 0.15f;
                 int dbm = _link.Status != null ? _link.Status.sinyal : 0;
-                float s = dbm == 0 ? 0.8f : Mathf.InverseLerp(-85f, -45f, dbm);
+                // Ev Wi-Fi'ında -60..-70 dBm sıradandır ve görüntü akar: uyarı ve karlanma ancak gerçekten zayıfken (-78 altı) çıksın
+                float s = dbm == 0 ? 0.8f : Mathf.InverseLerp(-88f, -68f, dbm);
                 float wifi = Mathf.Clamp01(s * (1f - _link.Loss));
                 return _aruco != null && _aruco.KonumKilitli ? Mathf.Min(wifi, _aruco.PozGuveni01) : wifi;
             }

@@ -21,6 +21,7 @@ p.add_argument("--son", type=int, default=10**9)
 p.add_argument("--bit", type=int, default=4_000_000)
 p.add_argument("--bant", type=float, default=0, help="kbit/s, 0 = sınırsız")
 p.add_argument("--dalga", type=float, default=0, help="rastgele ek gecikme (ms)")
+p.add_argument("--dbm", type=int, default=-52, help="bildirilen Wi-Fi gücü")
 a = p.parse_args()
 
 
@@ -112,9 +113,20 @@ def udp():
         simdiki["komut"] = (m.get("sol", 0), m.get("sag", 0))
         sol, sag = simdiki["motor"]
         s.sendto(json.dumps({"t": "s", "n": m.get("n", 0), "z": m.get("z"), "arduino": True, "kamera": "aktif", "fps": 15.0, "h264": True,
-                             "sinyal": -52, "sicaklik": 45, "veri_kbps": 4000, "hedef_kbps": 4000,
+                             "sinyal": a.dbm, "sicaklik": 45, "veri_kbps": 4000, "hedef_kbps": 4000,
                              "motor": {"sol": sol, "sag": sag, "led": bool(m.get("led"))}}).encode(), adres)
 
 
+
+class Panel(BaseHTTPRequestHandler):
+    """Robot panelinin (Jetson, port 80) yalnız durum cevabı (oyunda ARAKI_PANEL_PORT=8090): oyun açılışta bunu görünce kendiliğinden oyuna girer."""
+    def log_message(self, *x): pass
+    def do_GET(self):
+        g = json.dumps({"mod": "istemci", "ag": "SAHTE", "internet": "var", "ip": "127.0.0.1", "bant": "5", "frekans": 5180}).encode()
+        self.send_response(200); self.send_header("Content-Length", str(len(g))); self.end_headers(); self.wfile.write(g)
+
+
+try: threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", 8090), Panel).serve_forever, daemon=True).start()
+except OSError as e: print("panel açılamadı (port 8090):", e, flush=True)
 threading.Thread(target=udp, daemon=True).start()
 ThreadingHTTPServer(("0.0.0.0", 8080), Istek).serve_forever()

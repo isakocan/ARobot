@@ -32,6 +32,11 @@ Parça 1'de kanıtlanan hattı (15 fps ArUco + boşlukta ucuz CPU odometri + mes
   2. **LiteRT Mali-G78 GPU:** `MiDaS-V2` (`256×256` FP16, ~22–24 ms; hareketli/bakış değişince 15 fps, durgun 0 fps).
   3. **Unity 6.3 URP:** 60 fps UI + yeni kare geldikçe kilitli **15 fps** AR dünya çizimi.
 
+- **Uygulandı (13 Ara, PC):** konum sonucu çözülen kareyle birlikte taşınır, ekrana basılan görüntü ile AR kamerası hep aynı karenin pozunu kullanır. Görüntü donarsa kuleler de o karede kalır.
+- **Gecikme (13 Ara):** asıl birikme köprünün TCP tamponundaydı. Köprü kareyi bütün hâlde hemen yollar, ağ yavaşlarsa eski kareleri atar. Uçtan uca 240 → 152-163 ms. Kötü ağ için yalnız benzetim var (1,6 Mbit'te p95 1206 → 250 ms).
+- **Netlik (13 Ara):** kamera görüntüsü 384 satırlık ara dokudan geçiyordu, ekran satır sayısına çıkarıldı ve sınırlı kenar belirginleştirme eklendi. Kalan yumuşaklık kameranın sınırı (dereceye ~3,5 piksel).
+- **İşaret kâğıdı (13 Ara):** kapı ve kulenin arkasındaki kâğıt `ARakiDuvarYama` ile duvar rengine boyanır.
+
 ### 2.4 3D fener, yapay karanlık ve derinlik sisi (karar, 10 Ara 2026)
 - **Bırakıldı (9 Ara 2026):** Dikey engel örtmesi (`y > 9 cm`, piksel piksel kesme). MiDaS dik yüzeylerde güvenilir değil. Yerine 2.6 (açık zemin örtme kuralı).
 - **Yapay karanlık + yumuşatılmış 3D fener (karar, 10 Ara 2026):** Fener ham MiDaS derinliğine bağlanmaz (dik yüzeylerde titrer). Bunun yerine 64×64'e indirilip iki geçişli bulanıklaştırılmış ve bir önceki kareyle harmanlanmış (`EMA = 0,25`) yumuşak MiDaS yakınlığı kullanılır. Fenerin keskin konisi bakış açımızdan gelir, yumuşak derinlik yalnız mesafe sönümünü (yakın eşya parlak, uzak duvar loş) ve `1,45–2,55 m` karanlık sisini sürer. Bu hem korku atmosferi verir hem de MiDaS'ın bozulduğu 2 m ötesini doğal olarak kapatır.

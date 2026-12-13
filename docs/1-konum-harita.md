@@ -1,6 +1,6 @@
 # Parça 1 — Konum ve harita
 
-Son güncelleme: 5 Aralık 2026. **Parça 1 kararları ve ölçümleri tamamlandı — Parça 2'ye geçişe hazır.**
+Son güncelleme: 13 Aralık 2026. **Parça 1 kararları ve ölçümleri tamamlandı — Parça 2'ye geçişe hazır.**
 
 Etiketler: **karar** = verildi · **çalışıyor** = kodda var, denendi · **öneri** = araştırmadan geldi, karar değil · **açık** = seçilmedi · **bırakıldı**
 
@@ -33,6 +33,15 @@ Ağır Mac hattı (XFeat + DINOv2 + 4 yüz DAv2 + 2B harita + bulanıklık kapı
 - **Menzil & yerleşim:** `18×18 cm` düz ArUco → `≤ 1,8–1,9 m` hassas, `~2,6–2,8 m` ID/yön (`20×20 cm` A4 ile `~2,0 m / ~3,0 m`). İki marker arası **`3,5–4,5 m`** olunca robot ortada ikisini birden görüp çift kilit yapar.
 
 ---
+
+## Çalışan konum motoru (13 Ara 2026, yalnız Windows)
+
+`native/araki_konum/araki_konum.cpp`: ArUco işaretleri + zemin odometrisi tek süzgeçte (EKF) birleşir, işaretlerin yeri de süzgecin içinde iyileşir. Motor komutu kullanılmaz.
+- **Kayma (ekranda, medyan):** 13 Ara canlı kaydı 16,6 → 4,0 px, `oda_15fps` 25,3 → 2,3 px. Titreme dururken 4,31 → 1,95 px, giderken 5,27 → 2,78 px.
+- **İşaretsiz yol:** 29 sn hiç işaret görmeden dönüşte ~12 cm hata (eski yol 3 sn'de donuyordu).
+- **Güven:** sabit süreden değil süzgecin belirsizliğinden hesaplanır (0,07-0,28 arası 1'den 0'a iner). "Sinyal zayıf" uyarısı böylece birkaç saniyelik işaret kaybında çıkmaz.
+- **Kamera:** yükseklik 18,15 cm, eğim yan 2,05°, ileri 0,30° (`tools/konum_olcum/zemin_kalibre.py`).
+- **Ölçüm:** `tools/konum_olcum/`. **Derleme:** `native/araki_konum/derle_windows.bat`. Android arm64 derlemesi yapılmadı.
 
 ## Alt adımların son durumu
 

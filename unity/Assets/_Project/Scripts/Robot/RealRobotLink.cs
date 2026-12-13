@@ -43,8 +43,10 @@ namespace ARaki.Robot
         public float PwmLimit { get => pwmLimit; set => pwmLimit = Mathf.Clamp(value, 0.1f, 1f); }
         public bool LedOn => State.Led;
         public void SetLed(bool on) => State.Led = on;
+        static readonly bool SurusKapali = Environment.GetEnvironmentVariable("ARAKI_OTOTUR") == "1";   // otomatik denemede robot asla kıpırdamaz
         public void SendDrive(DriveCommand c)
         {
+            if (SurusKapali) c = DriveCommand.Stop;
             State.Left = Mathf.RoundToInt(Mathf.Clamp(c.Left, -1f, 1f) * pwmLimit * 255f);
             State.Right = Mathf.RoundToInt(Mathf.Clamp(c.Right, -1f, 1f) * pwmLimit * 255f);
         }

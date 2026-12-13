@@ -171,6 +171,10 @@ namespace ARaki.Stillhouse
             }
         }
 
+        /// <summary>Start bitti mi. Robot açılış sırasında bulunursa oyuna giriş bunu bekler: yoksa saha kamerası gizliyken
+        /// _kameraMaske 0 olarak saklanır ve tur boyunca 3B sahne simsiyah kalır.</summary>
+        bool _kurulumBitti;
+
         IEnumerator Start()
         {
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
@@ -212,6 +216,7 @@ namespace ARaki.Stillhouse
             _otomatik = OtoTurDenemesi || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ARAKI_SHOT_DIR"));
             if (OtoTurDenemesi) StartCoroutine(OtoTur());
             else if (_otomatik) StartCoroutine(EkranGoruntuleri(Environment.GetEnvironmentVariable("ARAKI_SHOT_DIR")));
+            _kurulumBitti = true;
         }
 
         void CizimOlceginiAyarla()
@@ -870,7 +875,7 @@ namespace ARaki.Stillhouse
             _oncekiBagli = bagli;
 
             // Akıllı açılış: kayıtlı Wi-Fi'da robot bulunduysa beklemeden oyuna gir; kurulum ağındaysa Wi-Fi ekranını aç
-            if (bagli && _ekran == Ekran.Baglanti && _katman == Katman.Yok && !_otomatik)
+            if (_kurulumBitti && bagli && _ekran == Ekran.Baglanti && _katman == Katman.Yok && !_otomatik)
             {
                 var st = _panel.Status;
                 if (st != null && st.mod == "kurulum")
