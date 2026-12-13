@@ -21,7 +21,7 @@ namespace ARaki.Stillhouse
         public sealed class IsaretKaydi
         {
             public int id;
-            public float x, z, aci;   // metre, radyan (işaretten odaya bakan normal açısı)
+            public float x, y, z, aci;   // metre, radyan (y: zeminden yükseklik, aci: işaretten odaya bakan normal açısı)
             public int gozlem;
         }
 
@@ -59,6 +59,18 @@ namespace ARaki.Stillhouse
         public int GorenToplam { get; private set; }
         public int HaritaSayisi => _harita.Count;
         public float SonGozlemYasi => KonumKilitli ? Time.unscaledTime - _sonKilitZaman : 999f;
+        /// <summary>Mevcut konumun kararlılık güveni (0..1): taze ArUco varken 1, uzun süre görünmezse silikleşir.</summary>
+        public float PozGuveni01
+        {
+            get
+            {
+                if (!KonumKilitli) return 0f;
+                float yas = SonGozlemYasi;
+                if (yas <= 1.8f) return 1f;
+                if (yas >= 6.0f) return 0.25f;
+                return Mathf.Lerp(1f, 0.25f, (yas - 1.8f) / 4.2f);
+            }
+        }
         public string SonGorulenOzet { get; private set; } = "";
         float _sonKilitZaman = -999f;
 
@@ -182,9 +194,9 @@ namespace ARaki.Stillhouse
                 _oncekiZaman = Time.unscaledTime;
                 _ilkKilit = true;
             }
-            else if (!(duruyor && konumFark < 0.035f && aciFark < 2.0f))
+            else if (!(duruyor && konumFark < 0.03f && aciFark < 1.8f))
             {
-                float k = 1f - Mathf.Exp(-(duruyor ? 6f : 12f) * dt);
+                float k = 1f - Mathf.Exp(-(duruyor ? 10f : 14f) * dt);
                 _konum = Vector2.Lerp(_konum, _hedefKonum, k);
                 float yeniDerece = Mathf.LerpAngle(_yawRad * Mathf.Rad2Deg, _hedefYawRad * Mathf.Rad2Deg, k);
                 _yawRad = yeniDerece * Mathf.Deg2Rad;
@@ -205,22 +217,23 @@ namespace ARaki.Stillhouse
 
             foreach (var g in liste)
             {
-                if (g.id < 0 || g.id > EnBuyukKuleId || g.kenar_px < 15f) continue;
+                if (g.id < 0 || g.id > EnBuyukKuleId || g.kenar_px < 16f) continue;
                 if (ozet.Length > 0) ozet += ", ";
                 ozet += $"ID {g.id} ({g.mesafe:0.0}m)";
 
                 if (!_harita.TryGetValue(g.id, out var m)) continue;
-                if (g.mesafe > 5.0f) continue;
+                if (g.mesafe > 3.6f) continue;
                 if (kesinVar && g.belirsiz) continue;
+                if (KonumKilitli && g.belirsiz && g.mesafe > 2.2f) continue;
 
                 float theta = WrapRad(m.aci - g.aci);
                 float ct = Mathf.Cos(theta), stt = Mathf.Sin(theta);
                 float rx = m.x - (g.x * ct + g.z * stt);
                 float rz = m.z - (-g.x * stt + g.z * ct);
 
-                // hat.py: mesafe küpü ağırlığı (yakın işaret çok daha güvenilir)
-                float w = 1f / (g.mesafe * g.mesafe * g.mesafe + 0.05f);
-                if (g.belirsiz) w *= 0.20f;
+                // Mesafe küpü ağırlığı: yakın ve net işaret baskın
+                float w = 1f / (g.mesafe * g.mesafe * g.mesafe + 0.04f);
+                if (g.belirsiz) w *= 0.12f;
 
                 sumW += w;
                 sumX += rx * w;
@@ -260,7 +273,7 @@ namespace ARaki.Stillhouse
                 _oncekiKonum = yeniKonum;
                 _oncekiZaman = simdi;
 
-                // hat.py SE(2) kazanç kuralı: dururken çok yumuşak (0.05, 0 titreme), hareketliyken akıcı
+                // Hareket sonrası durunca büyük sapmayı hemen kapat, zaten kilitliyken küçük gürültüyü bastır
                 if (!KonumKilitli)
                 {
                     _hedefKonum = yeniKonum;
@@ -268,7 +281,12 @@ namespace ARaki.Stillhouse
                 }
                 else
                 {
-                    float kazanc = duruyor ? 0.05f : (bilinen >= 2 ? 0.72f : 0.55f);
+                    float sapmaKonum = Vector2.Distance(_hedefKonum, yeniKonum);
+                    float sapmaAci = Mathf.Abs(Mathf.DeltaAngle(_hedefYawRad * Mathf.Rad2Deg, yeniTheta * Mathf.Rad2Deg));
+                    bool buyukSapma = sapmaKonum > 0.06f || sapmaAci > 3.5f;
+                    float kazanc = !duruyor ? (bilinen >= 2 ? 0.78f : 0.62f)
+                        : buyukSapma ? 0.72f
+                        : 0.08f;
                     _hedefKonum = Vector2.Lerp(_hedefKonum, yeniKonum, kazanc);
                     float dAci = WrapRad(yeniTheta - _hedefYawRad);
                     _hedefYawRad = WrapRad(_hedefYawRad + dAci * kazanc);
@@ -287,23 +305,23 @@ namespace ARaki.Stillhouse
                 return;
             }
 
-            // 2) Aynı karede görülen diğer ID 1..7 işaretlerini haritaya otomatik ekle / incelt (sahte desenlere karşı en az 2 temiz gözlem)
+            // 2) Aynı karede görülen diğer ID 1..7 işaretlerini yalnız net ve yakın gözlemlerle haritaya ekle / incelt
             float cT = Mathf.Cos(yeniTheta), sT = Mathf.Sin(yeniTheta);
             bool degisti = false;
             foreach (var g in liste)
             {
-                if (g.id <= 0 || g.id > EnBuyukKuleId || g.mesafe > 4.2f || g.kenar_px < 15f) continue;
+                if (g.id <= 0 || g.id > EnBuyukKuleId || g.belirsiz || g.mesafe > 2.8f || g.kenar_px < 20f) continue;
                 float mx = yeniKonum.x + (g.x * cT + g.z * sT);
+                float my = Mathf.Clamp(CanliOnKamera.KameraYukseklik + g.y, 0.08f, 0.90f);
                 float mz = yeniKonum.y + (-g.x * sT + g.z * cT);
                 float ma = WrapRad(yeniTheta + g.aci);
 
                 if (!_harita.TryGetValue(g.id, out var kayit))
                 {
-                    // Uzaktan ilk temiz gözlemde hemen AR Sinyal Kulesini yerleştirip ArUco'yu ört!
-                    kayit = new IsaretKaydi { id = g.id, x = mx, z = mz, aci = ma, gozlem = 1 };
+                    kayit = new IsaretKaydi { id = g.id, x = mx, y = my, z = mz, aci = ma, gozlem = 1 };
                     _harita[g.id] = kayit;
                     degisti = true;
-                    Debug.Log($"[ArucoKonum] yeni kule keşfedildi: ID {g.id} ({mx:0.00}, {mz:0.00}), açı {ma * Mathf.Rad2Deg:0}°");
+                    Debug.Log($"[ArucoKonum] yeni kule keşfedildi: ID {g.id} ({mx:0.00}, {my:0.00}, {mz:0.00}), açı {ma * Mathf.Rad2Deg:0}°");
                     HaritaDegisti?.Invoke(kayit);
                 }
                 else if (kayit.gozlem < 25)
@@ -311,11 +329,18 @@ namespace ARaki.Stillhouse
                     kayit.gozlem++;
                     float a = 1f / kayit.gozlem;
                     kayit.x = Mathf.Lerp(kayit.x, mx, a);
+                    kayit.y = kayit.y <= 0.01f ? my : Mathf.Lerp(kayit.y, my, a);
                     kayit.z = Mathf.Lerp(kayit.z, mz, a);
                     float dAci = WrapRad(ma - kayit.aci);
                     kayit.aci = WrapRad(kayit.aci + dAci * a);
                     degisti = true;
                     if (kayit.gozlem % 5 == 0) HaritaDegisti?.Invoke(kayit);
+                }
+                else if (kayit.y <= 0.01f)
+                {
+                    kayit.y = my;
+                    degisti = true;
+                    HaritaDegisti?.Invoke(kayit);
                 }
             }
             if (degisti) Kaydet();

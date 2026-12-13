@@ -105,6 +105,7 @@ namespace ARaki.Stillhouse
             _simAruco = new ArucoKonumlayici("stillhouse_sim_ev6.json");
             _simAruco.HaritaDegisti += isr => KuleHaritadanGuncelle(KaynakModu.Simulasyon, isr);
             _simAruco.IsaretKilitlendi += id => KuleSinyalAnimasyonu(KaynakModu.Simulasyon, id);
+            KuleGorseli.PozGuvenKaynagi = () => _mod == KaynakModu.Robot && _aruco != null ? _aruco.PozGuveni01 : 1f;
             if (tur != null) tur.HaptikGuclu += Titret;
         }
 
@@ -195,7 +196,7 @@ namespace ARaki.Stillhouse
                 var n = new Vector2(Mathf.Sin(aci), Mathf.Cos(aci));
                 var k = new Kule { Ad = ad, Konum = new Vector2(x, z), Normal = n, Kapi = kapi };
                 k.Gorsel = KuleGorseli.Yap(_kuleKok, ad, kapi);
-                k.Gorsel.transform.SetPositionAndRotation(new Vector3(x, 0f, z), Quaternion.LookRotation(new Vector3(n.x, 0f, n.y)));
+                k.Gorsel.transform.SetPositionAndRotation(new Vector3(x, 0.11f, z), Quaternion.LookRotation(new Vector3(n.x, 0f, n.y)));
                 tur.Kuleler.Add(k);
             }
         }
@@ -227,7 +228,8 @@ namespace ARaki.Stillhouse
                 mevcut.Konum = new Vector2(isr.x, isr.z);
                 mevcut.Normal = n;
             }
-            mevcut.Gorsel.transform.SetPositionAndRotation(new Vector3(isr.x, 0f, isr.z), Quaternion.LookRotation(new Vector3(n.x, 0f, n.y)));
+            float kuleY = isr.y > 0.01f ? isr.y : 0.11f;
+            mevcut.Gorsel.transform.SetPositionAndRotation(new Vector3(isr.x, kuleY, isr.z), Quaternion.LookRotation(new Vector3(n.x, 0f, n.y)));
         }
 
         /// <summary>Tur dışında saha kamerası kapanır, 3B ofis sahnesi açılır (pil ve net görüntü).</summary>

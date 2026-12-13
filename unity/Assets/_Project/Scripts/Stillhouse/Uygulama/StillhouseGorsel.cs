@@ -275,8 +275,14 @@ namespace ARaki.Stillhouse
     /// </summary>
     public sealed class KuleGorseli : MonoBehaviour
     {
+        public static System.Func<float> PozGuvenKaynagi;
+
         Material _lamba, _portal, _kivilcim;
         Transform _parilti, _portalYuz, _kivilcimT;
+        Renderer _pariltiR, _portalR, _kivilcimR;
+        DerinlikliARObjesi _ob;
+        Camera _kam;
+        float _gorunurluk = 1f;
         public bool Kapi { get; private set; }
         public bool Kirik { get; set; }
         public float Parlama { get; set; }       // Taşma anında 1'e çıkar
@@ -300,28 +306,33 @@ namespace ARaki.Stillhouse
             var model = Kapi ? V?.kapiModel : V?.kuleModel;
             if (model != null)
             {
-                // ArUco kâğıdını her açıdan %100 örten büyük boyut + duvar arka plakası (asla silikleşmez!)
-                float boy = Kapi ? 0.84f : 0.74f;
+                // Sinyal Kulesi 18x18 cm ArUco kağıdı kadar (~21 cm), Kapı orantılı (~28 cm)
+                float boy = Kapi ? 0.28f : 0.21f;
                 var kok = StillhouseGorsel.ModelKoku(Kapi ? "KapiModel" : "KuleModel", model, boy, 0f, null, 1f, null, t);
-                kok.transform.localPosition = new Vector3(0f, 0f, 0.055f);
-                var ob = kok.GetComponent<DerinlikliARObjesi>() ?? kok.AddComponent<DerinlikliARObjesi>();
-                ob.DuvarSabiti = true;
-                ob.EsyayaGirinceErisin = false;
-                // Duvardaki 22x22 cm beyaz ArUco kâğıdını her açıdan tamamen gizleyen koyu pirinç-demir montaj plakası
+                kok.transform.localPosition = new Vector3(0f, -boy * 0.48f, 0.022f);
+                // Yalnızca gövde üzerindeki iç DerinlikliARObjesi'ni kaldır; tüm kuleyi (model + arka plaka) kök yönetir
+                if (kok.TryGetComponent<DerinlikliARObjesi>(out var icOb)) Destroy(icOb);
+                // 18x18 cm ArUco karesini tam örten ince montaj plakası
                 var plakaMat = StillhouseGorsel.Hayalet(new Color(0.11f, 0.12f, 0.13f), new Color(0.55f, 0.44f, 0.24f), 0.35f, 1f);
                 plakaMat.SetFloat("_RimStrength", 0.35f);
-                StillhouseGorsel.Parca(PrimitiveType.Cube, t, "ArucoOrtuPlaka", new Vector3(0f, 0.24f, 0.028f), new Vector3(0.38f, 0.38f, 0.025f), plakaMat);
+                float plakaBoy = Kapi ? 0.22f : 0.20f;
+                StillhouseGorsel.Parca(PrimitiveType.Cube, t, "ArucoOrtuPlaka", new Vector3(0f, 0f, 0.010f), new Vector3(plakaBoy, plakaBoy, 0.014f), plakaMat);
+                // Gövde + plaka birlikte mesafe/stabilite silikleşmesine bağlanır
+                _ob = gameObject.AddComponent<DerinlikliARObjesi>();
+                _ob.DuvarSabiti = true;
+                _ob.EsyayaGirinceErisin = false;
                 if (Kapi)
                 {
-                    // Kapının dairesel iç boşluğundan hafif derin mavi portal ışığı sızar (garip sarı halka yok)
                     _portal = StillhouseGorsel.Efekt(new Color(0.26f, 0.62f, 0.88f, 0.42f), true, StillhouseGorsel.Yuvarlak, 0.25f);
                     var p = Ilkel.Yap(PrimitiveType.Quad, "portal", t);
-                    p.transform.localPosition = new Vector3(0f, boy * 0.44f, 0.085f);
-                    p.transform.localScale = new Vector3(boy * 0.38f, boy * 0.38f, 1f);
-                    p.GetComponent<Renderer>().sharedMaterial = _portal;
+                    p.transform.localPosition = new Vector3(0f, 0f, 0.036f);
+                    p.transform.localScale = new Vector3(boy * 0.42f, boy * 0.42f, 1f);
+                    _portalR = p.GetComponent<Renderer>();
+                    _portalR.sharedMaterial = _portal;
                     _portalYuz = p.transform;
                 }
-                _parilti = StillhouseGorsel.Parilti(t, "lamba", new Vector3(0, boy + 0.03f, 0.07f), Kapi ? 0.14f : 0.12f, _lamba);
+                _parilti = StillhouseGorsel.Parilti(t, "lamba", new Vector3(0, boy * 0.54f, 0.030f), Kapi ? 0.06f : 0.05f, _lamba);
+                _pariltiR = _parilti != null ? _parilti.GetComponent<Renderer>() : null;
             }
             else
             {
@@ -353,11 +364,37 @@ namespace ARaki.Stillhouse
                 }
             }
             _kivilcim = StillhouseGorsel.Efekt(new Color(1f, 0.55f, 0.25f, 1f), true, StillhouseGorsel.Kivilcim, 1f);
-            _kivilcimT = StillhouseGorsel.Parilti(t, "kivilcim", new Vector3(0.03f, 0.2f, 0.02f), 0f, _kivilcim);
+            _kivilcimT = StillhouseGorsel.Parilti(t, "kivilcim", new Vector3(0.02f, 0.02f, 0.02f), 0f, _kivilcim);
+            _kivilcimR = _kivilcimT != null ? _kivilcimT.GetComponent<Renderer>() : null;
         }
 
         void Update()
         {
+            if (_kam == null) _kam = Camera.main;
+            float hedefAlfa = 1f;
+            if (_kam != null)
+            {
+                Vector3 d = transform.position - _kam.transform.position;
+                float uzak = Mathf.Sqrt(d.x * d.x + d.z * d.z);
+                float mesafeAlfa = uzak <= 1.7f ? 1f
+                    : uzak >= 2.6f ? 0f
+                    : Mathf.Lerp(1f, 0.14f, (uzak - 1.7f) / 0.9f);
+                float guven = PozGuvenKaynagi != null ? Mathf.Clamp01(PozGuvenKaynagi()) : 1f;
+                hedefAlfa = mesafeAlfa * guven;
+                if (hedefAlfa < 0.08f) hedefAlfa = 0f;
+            }
+            _gorunurluk = Mathf.MoveTowards(_gorunurluk, hedefAlfa, Time.unscaledDeltaTime * 2.8f);
+            if (_ob != null)
+            {
+                _ob.SenaryoAlfa = _gorunurluk;
+                if (DerinlikGorunurlukSistemi.Aktif == null) _ob.GorunurlukUygula(1f);
+            }
+
+            bool efektAcik = _gorunurluk > 0.05f;
+            if (_pariltiR != null) _pariltiR.enabled = efektAcik;
+            if (_portalR != null) _portalR.enabled = efektAcik;
+            if (_kivilcimR != null) _kivilcimR.enabled = efektAcik;
+
             float z = Time.time;
             Color lamba = Kirik ? new Color(1f, 0.2f, 0.12f)
                 : Saklaniyor ? new Color(0.30f, 0.88f, 0.96f)
@@ -365,14 +402,14 @@ namespace ARaki.Stillhouse
             float yanma = Kirik ? (Mathf.PerlinNoise(z * 9f, 0.3f) > 0.45f ? 1f : 0.15f) : 0.75f + 0.25f * Mathf.Sin(z * 2.2f);
             if (Saklaniyor) yanma = 1.15f + 0.18f * Mathf.Sin(z * 2.6f);
             lamba = Color.Lerp(lamba, new Color(1f, 0.15f, 0.1f), Parlama);
-            _lamba.SetColor("_BaseColor", lamba * (yanma + Parlama * 2f));
-            if (_parilti != null) _parilti.localScale = Vector3.one * (Kapi ? 0.1f : 0.09f) * (1f + Parlama * 1.5f);
-            if (_portal != null) _portal.SetColor("_BaseColor", Color.Lerp(new Color(0.45f, 0.75f, 1f), new Color(1f, 0.3f, 0.2f), Parlama) * (0.45f + 0.15f * Mathf.Sin(z * 1.7f)));
+            _lamba.SetColor("_BaseColor", lamba * (yanma + Parlama * 2f) * _gorunurluk);
+            if (_parilti != null) _parilti.localScale = Vector3.one * (Kapi ? 0.06f : 0.05f) * (1f + Parlama * 1.4f);
+            if (_portal != null) _portal.SetColor("_BaseColor", Color.Lerp(new Color(0.45f, 0.75f, 1f), new Color(1f, 0.3f, 0.2f), Parlama) * (0.45f + 0.15f * Mathf.Sin(z * 1.7f)) * _gorunurluk);
             if (_kivilcimT != null)
             {
-                bool cak = Kirik && Mathf.PerlinNoise(z * 6f, 1.7f) > 0.62f;
-                _kivilcimT.localScale = Vector3.one * (cak ? 0.08f : 0f);
-                _kivilcimT.localPosition = new Vector3(Mathf.Sin(z * 13f) * 0.03f, 0.18f + Mathf.Sin(z * 7f) * 0.05f, 0.02f);
+                bool cak = efektAcik && Kirik && Mathf.PerlinNoise(z * 6f, 1.7f) > 0.62f;
+                _kivilcimT.localScale = Vector3.one * (cak ? 0.045f : 0f);
+                _kivilcimT.localPosition = new Vector3(Mathf.Sin(z * 13f) * 0.02f, 0.02f + Mathf.Sin(z * 7f) * 0.03f, 0.02f);
             }
         }
     }
