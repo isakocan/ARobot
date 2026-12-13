@@ -694,7 +694,7 @@ namespace ARaki.Stillhouse
                 try
                 {
                     string yer = Environment.GetEnvironmentVariable("ARAKI_KAYIT_YERI");
-                    _pcKaydi = string.IsNullOrEmpty(yer) ? new PcKaydi() : new PcKaydi(yer, 0.25f, 1280);
+                    _pcKaydi = string.IsNullOrEmpty(yer) ? new PcKaydi() : new PcKaydi(yer, float.TryParse(Environment.GetEnvironmentVariable("ARAKI_EKRAN_ARALIK"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float ar) ? ar : 0.25f, 1280);
                     if (video != null) video.PaketGeldi = _pcKaydi.Paket;
                     StartCoroutine(EkranKaydi(_pcKaydi));
                     Toast("Tur bu bilgisayara kaydediliyor.");
