@@ -322,8 +322,9 @@ namespace ARaki.Stillhouse
             // %100'e orantılı 3 vites: Yavaş %33 (0,15), Normal %67 (0,30), Hızlı %100 (0,45)
             float hizOran = Mathf.Clamp01(_maks / EnYuksekHiz);
             float oran = hizOran <= 0.01f ? 0f : hizOran;
-            float l = Mathf.Clamp(ileri + _donus * 0.95f, -1f, 1f) * oran;
-            float r = Mathf.Clamp(ileri - _donus * 0.95f, -1f, 1f) * oran;
+            // Kızaklı şasi (skid-steer): giderken dönüşte iç teker hafif ters döner (surus.html ile aynı keskin dönüş)
+            float l = Mathf.Clamp(ileri + _donus * 1.25f, -1f, 1f) * oran;
+            float r = Mathf.Clamp(ileri - _donus * 1.25f, -1f, 1f) * oran;
             bool baglanti = _link != null && _link.IsConnected && !_link.IsWeak;
             if (_link != null) _link.SendDrive(baglanti ? new DriveCommand(l, r) : DriveCommand.Stop);
 

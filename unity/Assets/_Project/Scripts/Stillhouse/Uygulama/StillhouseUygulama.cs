@@ -706,7 +706,7 @@ namespace ARaki.Stillhouse
                 var ar = _mod == KaynakModu.Simulasyon ? _simAruco : _aruco;
                 var mot = link?.Status?.motor;
                 _denemeLog.WriteLine(string.Format(inv,
-                    "{{\"olay\":\"kare\",\"t\":{0:0.00},\"x\":{1:0.000},\"z\":{2:0.000},\"yaw\":{3:0.0},\"yerel\":{4},\"ms\":{5:0.0},\"kapi\":{6},\"gb\":{7},\"gt\":{8},\"yas\":{9:0.00},\"fps\":{10:0.0},\"rtt\":{11:0},\"dbm\":{12},\"ml\":{13},\"mr\":{14},\"kule\":{15}}}",
+                    "{{\"olay\":\"kare\",\"t\":{0:0.00},\"x\":{1:0.000},\"z\":{2:0.000},\"yaw\":{3:0.0},\"yerel\":{4},\"ms\":{5:0.0},\"kapi\":{6},\"gb\":{7},\"gt\":{8},\"yas\":{9:0.00},\"fps\":{10:0.0},\"rtt\":{11:0},\"dbm\":{12},\"ml\":{13},\"mr\":{14},\"kule\":{15},\"fren\":{16}}}",
                     tur.TurSuresi, p.x, p.y, yaw,
                     (ar != null && ar.YerelAktif) ? 1 : 0,
                     ar != null ? ar.SonIslemMs : 0f,
@@ -719,7 +719,8 @@ namespace ARaki.Stillhouse
                     link?.Status != null ? link.Status.sinyal : 0,
                     mot != null ? mot.sol : 0,
                     mot != null ? mot.sag : 0,
-                    tur.Kuleler.Count));
+                    tur.Kuleler.Count,
+                    (derinlik != null && derinlik.CarpismaFreniAktif) ? 1 : 0));
             }
             catch (Exception) { }
         }

@@ -239,7 +239,7 @@ namespace ARaki.Stillhouse
                         else if (r.gozlem != mevcut.gozlem)
                         {
                             mevcut.x = r.x; mevcut.y = r.y; mevcut.z = r.z; mevcut.aci = r.aci; mevcut.gozlem = r.gozlem;
-                            if (r.gozlem % 5 == 0 || r.gozlem == 25) HaritaDegisti?.Invoke(mevcut);
+                            if (r.gozlem == 101 || r.gozlem % 5 == 0 || r.gozlem == 25) HaritaDegisti?.Invoke(mevcut);
                         }
                     }
                 }

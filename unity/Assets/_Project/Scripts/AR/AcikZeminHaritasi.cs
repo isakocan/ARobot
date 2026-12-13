@@ -63,10 +63,10 @@ namespace ARaki.AR
         static readonly float[] NoktaYukseklik = { 0.08f, 0.16f, 0.24f };
 
         public AcikZeminHaritasi(
-            float genislikM = 9.0f,
-            float derinlikM = 8.0f,
-            float x0 = -4.5f,
-            float z0 = -4.5f,
+            float genislikM = 18.0f,
+            float derinlikM = 18.0f,
+            float x0 = -9.0f,
+            float z0 = -9.0f,
             float hucreBoyutu = 0.04f)
         {
             HucreBoyutu = hucreBoyutu;

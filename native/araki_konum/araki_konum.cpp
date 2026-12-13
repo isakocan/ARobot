@@ -672,8 +672,19 @@ ARAKI_API int araki_adim(const uint8_t* y_data, int w, int h, int stride, int st
     }
 
     // 4) Sıfır-drift ortak görüş kuralı (docs/1-konum-harita.md):
-    // Yeni kule (ID 1..7) YALNIZCA kayıtlı bir işaretle AYNI 360° karede (!good.empty()) göründüğünde eklenir/inceltilir.
+    // ID 0 (Kapı) için gerçek duvar yüksekliğini (y) ölç; yeni kuleler (ID 1..7) YALNIZCA kayıtlı işaretle AYNI karede eklenir.
     if (m.inited && !good.empty()) {
+        auto it0 = ham_sonuc.find(0);
+        if (it0 != ham_sonuc.end() && it0->second.mesafe <= 2.5 && it0->second.kenar_px >= 18.0) {
+            auto& hk0 = m.harita[0];
+            double my0 = std::max(0.08, std::min(0.90, H_KAM + it0->second.y));
+            if (hk0.gozlem == 100) { hk0.y = my0; hk0.gozlem = 101; }
+            else if (hk0.gozlem > 100 && hk0.gozlem < 115) {
+                hk0.gozlem++;
+                double a = 1.0 / (hk0.gozlem - 100);
+                hk0.y += (my0 - hk0.y) * a;
+            }
+        }
         double yr = m.yaw * DEG2RAD;
         double ct = std::cos(yr), st = std::sin(yr);
         for (const auto& kv : ham_sonuc) {
