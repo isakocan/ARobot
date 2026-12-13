@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Net.Sockets;
 using System.Net.WebSockets;
@@ -28,6 +29,7 @@ namespace ARaki.Video
     /// istenir. İkisi LensComposite ile 1280x720 tek kareye birleşir; geçiş robotta sonraki tam karede olur
     /// (en geç ~1 sn), o arada taban görünür. Dikiz aynası arka lensi tabandan gösterir.
     /// </summary>
+    [DefaultExecutionOrder(-100)]   // yeni kare ve o karenin pozu, oyunun geri kalanından önce yerine otursun
     public class RobotVideo : MonoBehaviour
     {
         [SerializeField] ARaki.Robot.RealRobotLink robot;
@@ -45,8 +47,22 @@ namespace ARaki.Video
         public string ActivePath { get; private set; } = "";
         public int FramesDecoded { get; private set; }
         public float Fps { get; private set; }
-        /// <summary>Yeni çözülen 1280x720 ham Y (gri) karesi ekrana basılmadan hemen önce tetiklenir (15 fps senkron ArUco/odometri için).</summary>
-        public event Action<byte[], int, int, int> OnYFrame;
+        /// <summary>
+        /// Çözülen ham Y (gri) kareyi ekrana gelmeden önce işler (ArUco + odometri). Çözücü iş parçacığında çalışır,
+        /// ana iş parçacığını bekletmez. Döndürdüğü sonuç, o kare ekrana konduğu anda KareSunuldu ile geri verilir:
+        /// görüntü ile poz hep aynı kareye aittir.
+        /// </summary>
+        public Func<byte[], int, int, int, object> ArkaKareIsleyici;
+        /// <summary>Kare ekrana kondu (ana iş parçacığı); değer ArkaKareIsleyici'nin o kare için döndürdüğü sonuçtur.</summary>
+        public event Action<object> KareSunuldu;
+        /// <summary>Gelen her sıkıştırılmış H.264 paketi (tampon, başlangıç, uzunluk, kare no). Alıcı iş parçacığında çağrılır (PC kaydı).</summary>
+        public Action<byte[], int, int, long> PaketGeldi;
+        /// <summary>Görüntünün, hattın en hızlı anına göre ne kadar geciktiği (ms). Ağda birikme olunca büyür. -1: bilinmiyor.</summary>
+        public float BirikmeMs { get; private set; } = -1f;
+        /// <summary>Son ekrana konan karenin robot kamerasındaki sıra numarası (-1: köprü göndermiyor).</summary>
+        public long KareNo { get; private set; } = -1;
+        /// <summary>Geciktiği için ekrana konmadan atlanan kare sayısı.</summary>
+        public int AtlananKare { get; private set; }
         /// <summary>Son karenin çözünürlüğü (0: kare yok).</summary>
         public int Width => ActivePath == "H.264" ? main.W : ActivePath == ViewportPath ? win.W : jpegTexture != null && HasFrame ? jpegTexture.width : 0;
         public int Height => ActivePath == "H.264" ? main.H : ActivePath == ViewportPath ? win.H : jpegTexture != null && HasFrame ? jpegTexture.height : 0;
@@ -70,6 +86,8 @@ namespace ARaki.Video
             public int RgbId = -1;                      // Rgb'deki karenin akışı
             public volatile string Request;             // iş parçacığı köprüye bu akışı istesin
             public float LastFrame = -1f;
+            public object Sonuc;
+            public long KareNo = -1;
         }
         readonly Slot main = new Slot(), baseSlot = new Slot(), win = new Slot();
         bool viewportBroken;
@@ -82,7 +100,7 @@ namespace ARaki.Video
         readonly object latestLock = new object();
         byte[] latestJpeg;
         string streamKey;
-        bool jpegFallback, h264Broken;   // h264Broken: kütüphane yok, bir daha deneme
+        volatile bool jpegFallback, h264Broken;   // h264Broken: kütüphane yok, bir daha deneme
         float lastFrame = -1f, fallbackAt;
         float pathStarted;
         int frameCounter;
@@ -138,7 +156,7 @@ namespace ARaki.Video
                         new Thread(() => H264Loop(host, gen, "/goruntu-h264?akis=taban", baseSlot)) { IsBackground = true, Name = "H.264 taban" }.Start();
                         new Thread(() => H264Loop(host, gen, "/goruntu-h264?akis=" + Lens, win)) { IsBackground = true, Name = "H.264 lens" }.Start();
                     }
-                    else if (useH264) new Thread(() => H264Loop(host, gen, "/goruntu-h264", main)) { IsBackground = true, Name = "H.264" }.Start();
+                    else if (useH264) new Thread(() => H264Loop(host, gen, "/goruntu-h264?sayac=1", main)) { IsBackground = true, Name = "H.264" }.Start();
                     else new Thread(() => JpegLoop(host, gen)) { IsBackground = true, Name = "MJPEG" }.Start();
                     ActivePath = viewport ? ViewportPath : useH264 ? "H.264" : "JPEG";
                 }
@@ -236,15 +254,18 @@ namespace ARaki.Video
         bool Convert(Slot sl)
         {
             int w, h, sy, suv, id;
+            object sonuc;
+            long no;
             lock (latestLock)
             {
                 if (!sl.Ready) return false;
                 sl.Ready = false;
                 w = sl.W; h = sl.H; sy = sl.StrideY; suv = sl.StrideUV; id = sl.Id;
+                sonuc = sl.Sonuc; no = sl.KareNo;
+                sl.Sonuc = null;
                 Upload(ref sl.TexY, sy, h, sl.Y);
                 Upload(ref sl.TexU, suv, h / 2, sl.U);
                 Upload(ref sl.TexV, suv, h / 2, sl.V);
-                if (sl == main && OnYFrame != null) OnYFrame.Invoke(sl.Y, w, h, sy);
             }
             if (sl.Rgb == null || sl.Rgb.width != w || sl.Rgb.height != h)
             {
@@ -260,6 +281,13 @@ namespace ARaki.Video
             Graphics.Blit(null, sl.Rgb, yuvMaterial);
             sl.RgbId = id;
             sl.LastFrame = Time.unscaledTime;
+            if (sl == main)
+            {
+                KareNo = no;
+                BirikmeMs = _birikmeMs;
+                AtlananKare = _atlanan;
+                if (sonuc != null) KareSunuldu?.Invoke(sonuc);
+            }
             return true;
         }
 
@@ -311,6 +339,17 @@ namespace ARaki.Video
 
         // ---------------------------------------------------------------- H.264 (arka plan)
 
+        /// <summary>Alınan bir mesaj: Veri[Bas..Bas+Uzunluk) H.264 erişim birimi, Akis köprünün akış sırası.</summary>
+        struct Paket { public byte[] Veri; public int Bas, Uzunluk, Akis; public long No; }
+
+        volatile float _birikmeMs = -1f;
+        volatile int _atlanan;
+        static readonly System.Diagnostics.Stopwatch _saat = System.Diagnostics.Stopwatch.StartNew();
+
+        /// <summary>
+        /// Alıcı: paketleri hemen kuyruğa koyar. Çözme ve konum bulma ayrı iş parçacığındadır (CozucuDongusu);
+        /// böylece uzun süren bir kare alımı, alım da çözmeyi bekletmez.
+        /// </summary>
         void H264Loop(string host, int gen, string path, Slot slot)
         {
             while (gen == generation)
@@ -318,57 +357,122 @@ namespace ARaki.Video
                 try
                 {
                     using (var ws = new ClientWebSocket())
-                    using (var decoder = new H264Decoder())
+                    using (var kuyruk = new BlockingCollection<Paket>())
                     {
                         ws.ConnectAsync(new Uri("ws://" + host + ":" + ARaki.Net.UdpRobotConnection.HttpPort + path),
                                         CancellationToken.None).Wait(5000);
                         if (ws.State != WebSocketState.Open) throw new IOException("bağlanılamadı");
+                        var cozucu = new Thread(() => CozucuDongusu(gen, kuyruk, slot))
+                            { IsBackground = true, Name = "H.264 çözücü", Priority = System.Threading.ThreadPriority.AboveNormal };
+                        cozucu.Start();
                         string sent = slot.Request;   // bağlanırken adreste istendi
                         var buffer = new byte[512 * 1024];
-                        byte[] y = null, u = null, v = null;
-                        while (gen == generation && ws.State == WebSocketState.Open)
+                        double enKisa = double.MaxValue, oncekiMs = 0;
+                        try
                         {
-                            // bakış değiştiyse köprüye başka akış iste (cevap beklenmez; geçiş sonraki tam karede)
-                            string want = slot.Request;
-                            if (want != null && want != sent)
+                            while (gen == generation && ws.State == WebSocketState.Open && cozucu.IsAlive)
                             {
-                                var msg = Encoding.UTF8.GetBytes("{\"akis\":\"" + want + "\"}");
-                                ws.SendAsync(new ArraySegment<byte>(msg), WebSocketMessageType.Text, true, CancellationToken.None).Wait(1000);
-                                sent = want;
+                                // bakış değiştiyse köprüye başka akış iste (cevap beklenmez; geçiş sonraki tam karede)
+                                string want = slot.Request;
+                                if (want != null && want != sent)
+                                {
+                                    var msg = Encoding.UTF8.GetBytes("{\"akis\":\"" + want + "\"}");
+                                    ws.SendAsync(new ArraySegment<byte>(msg), WebSocketMessageType.Text, true, CancellationToken.None).Wait(1000);
+                                    sent = want;
+                                }
+                                int len = 0;
+                                WebSocketReceiveResult r;
+                                do
+                                {
+                                    if (len == buffer.Length) Array.Resize(ref buffer, buffer.Length * 2);
+                                    var t = ws.ReceiveAsync(new ArraySegment<byte>(buffer, len, buffer.Length - len), CancellationToken.None);
+                                    if (!t.Wait(5000)) throw new IOException("görüntü akışı durdu");
+                                    r = t.Result;
+                                    len += r.Count;
+                                } while (!r.EndOfMessage);
+                                if (r.MessageType == WebSocketMessageType.Close) break;
+                                if (len < 2) continue;
+                                // ilk bayt: bit 0 tam kare, bit 1-6 akış, bit 7 ardından 4 bayt kare sırası var; sonra H.264 erişim birimi
+                                var pk = new Paket { Bas = 1, Akis = (buffer[0] & 0x7F) >> 1, No = -1 };
+                                if ((buffer[0] & 0x80) != 0 && len > 5) { pk.No = BitConverter.ToUInt32(buffer, 1); pk.Bas = 5; }
+                                pk.Uzunluk = len - pk.Bas;
+                                pk.Veri = new byte[len];
+                                Buffer.BlockCopy(buffer, 0, pk.Veri, 0, len);
+                                if (slot == main)
+                                {
+                                    if (pk.No >= 0)
+                                    {
+                                        // Kamera sabit aralıkla çeker: geliş anı ile beklenen an arasındaki en küçük fark "birikmesiz"
+                                        // hattır, üstü ağda bekleyen süredir. Saatler kaydığı için taban saniyede 3 ms gevşer.
+                                        double simdi = _saat.Elapsed.TotalMilliseconds, fark = simdi - pk.No * (1000.0 / 15.0);
+                                        if (enKisa < double.MaxValue) enKisa += (simdi - oncekiMs) * 0.003;
+                                        oncekiMs = simdi;
+                                        if (fark < enKisa || fark - enKisa > 10000) enKisa = fark;
+                                        _birikmeMs = (float)(fark - enKisa);
+                                    }
+                                    PaketGeldi?.Invoke(pk.Veri, pk.Bas, pk.Uzunluk, pk.No);
+                                }
+                                kuyruk.Add(pk);
+                                LastError = "";
                             }
-                            int len = 0;
-                            WebSocketReceiveResult r;
-                            do
-                            {
-                                if (len == buffer.Length) Array.Resize(ref buffer, buffer.Length * 2);
-                                var t = ws.ReceiveAsync(new ArraySegment<byte>(buffer, len, buffer.Length - len), CancellationToken.None);
-                                if (!t.Wait(5000)) throw new IOException("görüntü akışı durdu");
-                                r = t.Result;
-                                len += r.Count;
-                            } while (!r.EndOfMessage);
-                            if (r.MessageType == WebSocketMessageType.Close) break;
-                            if (len < 2) continue;
-                            // ilk bayt: 1 = tam kare (anahtar), 0 = ara kare; ardından H.264 erişim birimi
-                            if (!decoder.Decode(buffer, 1, len - 1, ref y, ref u, ref v)) continue;
-                            lock (latestLock)
-                            {
-                                // ana iş parçacığı yetişemediyse eski kare üstüne yazılır (birikmez)
-                                Swap(ref y, ref slot.Y); Swap(ref u, ref slot.U); Swap(ref v, ref slot.V);
-                                slot.W = decoder.Width; slot.H = decoder.Height;
-                                slot.StrideY = decoder.StrideY; slot.StrideUV = decoder.StrideUV;
-                                slot.Id = buffer[0] >> 1;
-                                slot.Ready = true;
-                            }
-                            LastError = "";
                         }
+                        finally
+                        {
+                            kuyruk.CompleteAdding();
+                            cozucu.Join(2000);
+                        }
+                        if (h264Broken) return;
                     }
                 }
                 catch (Exception e)
                 {
                     LastError = e.InnerException?.Message ?? e.Message;
-                    if (e is DllNotFoundException || e is EntryPointNotFoundException) { jpegFallback = h264Broken = true; return; }
                 }
                 if (gen == generation) Thread.Sleep(1000);
+            }
+        }
+
+        /// <summary>
+        /// Sırayla çözer (H.264 ara kare atlanamaz). Arkada bekleyen paket varsa kare yalnız çözülür, ekrana konmaz ve
+        /// konumu hesaplanmaz: gecikme birikince en yeni kareye hızla yetişilir.
+        /// </summary>
+        void CozucuDongusu(int gen, BlockingCollection<Paket> kuyruk, Slot slot)
+        {
+            try
+            {
+                using (var decoder = new H264Decoder())
+                {
+                    byte[] y = null, u = null, v = null;
+                    while (gen == generation)
+                    {
+                        Paket pk;
+                        if (!kuyruk.TryTake(out pk, 500)) { if (kuyruk.IsCompleted) return; continue; }
+                        if (!decoder.Decode(pk.Veri, pk.Bas, pk.Uzunluk, ref y, ref u, ref v)) continue;
+                        if (kuyruk.Count > 0) { if (slot == main) _atlanan++; continue; }
+                        object sonuc = null;
+                        if (slot == main)
+                        {
+                            try { sonuc = ArkaKareIsleyici?.Invoke(y, decoder.Width, decoder.Height, decoder.StrideY); }
+                            catch (Exception e) { LastError = "konum: " + e.Message; }
+                        }
+                        lock (latestLock)
+                        {
+                            // ana iş parçacığı yetişemediyse eski kare üstüne yazılır (birikmez)
+                            Swap(ref y, ref slot.Y); Swap(ref u, ref slot.U); Swap(ref v, ref slot.V);
+                            slot.W = decoder.Width; slot.H = decoder.Height;
+                            slot.StrideY = decoder.StrideY; slot.StrideUV = decoder.StrideUV;
+                            slot.Id = pk.Akis;
+                            slot.Sonuc = sonuc;
+                            slot.KareNo = pk.No;
+                            slot.Ready = true;
+                        }
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                LastError = e.InnerException?.Message ?? e.Message;
+                if (e is DllNotFoundException || e is EntryPointNotFoundException) jpegFallback = h264Broken = true;
             }
         }
 

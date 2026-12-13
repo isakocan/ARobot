@@ -30,7 +30,7 @@ namespace ARaki.AR
         [SerializeField] BackendType arkaUc = BackendType.GPUCompute;
         [SerializeField] float yatayFovDerece = 95f;
         [SerializeField] float egimAsagiDerece = 4f;
-        [SerializeField] float kameraYukseklikM = 0.1721f;
+        [SerializeField] float kameraYukseklikM = 0.1815f;
         [SerializeField] string tfliteAdi = "midas_v21_small_256.tflite";
 
         Worker _worker;
@@ -81,6 +81,28 @@ namespace ARaki.AR
             yatayFovDerece = fov;
             egimAsagiDerece = egimAsagi;
             kameraYukseklikM = kamH;
+        }
+
+        float _enBoy = (float)Gen / Yuk;
+        Pose _gonderimPozu = Pose.identity, _bekleyenPoz = Pose.identity;
+        float _gonderimEnBoy = (float)Gen / Yuk;
+        /// <summary>Son derinlik sonucunun ait olduğu karenin kamera pozu ve en-boy oranı.</summary>
+        public Pose SonPoz { get; private set; } = Pose.identity;
+        public float SonEnBoy { get; private set; } = (float)Gen / Yuk;
+
+        /// <summary>Kare ile birlikte o karenin kamera pozunu verir. En-boy oranı değişirse zemin tablosu yeniden kurulur.</summary>
+        public bool Isle(Texture kaynak, Pose poz)
+        {
+            if (kaynak != null)
+            {
+                float eb = (float)kaynak.width / Mathf.Max(1, kaynak.height);
+                if (Mathf.Abs(eb - _enBoy) > 0.01f) { _enBoy = eb; ZeminTablosu(); _abVar = false; }
+            }
+            _bekleyenPoz = poz;
+            if (_bekliyor) { Isle(kaynak); return false; }
+            _gonderimPozu = poz;
+            _gonderimEnBoy = _enBoy;
+            return Isle(kaynak);
         }
 
         void Start()
@@ -147,7 +169,8 @@ namespace ARaki.AR
 
         void ZeminTablosu()
         {
-            float f = Gen * 0.5f / Mathf.Tan(yatayFovDerece * 0.5f * Mathf.Deg2Rad);
+            // Kare 128x76'ya sıkıştırılır: dikey odak ekranın gerçek en-boy oranından bulunur
+            float f = Yuk * 0.5f * _enBoy / Mathf.Tan(yatayFovDerece * 0.5f * Mathf.Deg2Rad);
             float cy = Yuk * 0.5f;
             float e = egimAsagiDerece * Mathf.Deg2Rad;
             _zeminTers = new float[Gen * Yuk];
@@ -285,8 +308,8 @@ namespace ARaki.AR
             ModelSureMs = _lite.Call<float>("sonSureMs");
             _sonucZamanlari.Enqueue(Time.realtimeSinceStartup);
             Olcekle(_ham);
-            DerinlikHazir?.Invoke(_metre, Gen, Yuk);
-            if (_bekleyen != null) LiteIsle(_bekleyen);
+            SonucuBildir();
+            if (_bekleyen != null) { _gonderimPozu = _bekleyenPoz; _gonderimEnBoy = _enBoy; LiteIsle(_bekleyen); }
         }
 
         /// <summary>Yalnız modelin kendi süresi (LiteRT'de normalize + çıkarım), kopya ve bekleme hariç.</summary>
@@ -302,6 +325,13 @@ namespace ARaki.AR
             ModelSureMs = SonSureMs;
             _sonucZamanlari.Enqueue(Time.realtimeSinceStartup);
             Olcekle(p);
+            SonucuBildir();
+        }
+
+        void SonucuBildir()
+        {
+            SonPoz = _gonderimPozu;
+            SonEnBoy = _gonderimEnBoy;
             DerinlikHazir?.Invoke(_metre, Gen, Yuk);
         }
 

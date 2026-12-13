@@ -275,6 +275,7 @@ namespace ARaki.EditorTools
             v.FindPropertyRelative("monoFont").objectReferenceValue = FontAl(FontKlasoru + "ShareTechMono-Regular.ttf");
             v.FindPropertyRelative("hayalet").objectReferenceValue = ShaderBul("ARaki/HayaletCozulme");
             v.FindPropertyRelative("golge").objectReferenceValue = ShaderBul("ARaki/TemasGolgesi");
+            v.FindPropertyRelative("yama").objectReferenceValue = ShaderBul("ARaki/DuvarYama");
             v.FindPropertyRelative("efekt").objectReferenceValue = ShaderBul("ARaki/StillhouseEfekt");
             v.FindPropertyRelative("kutu").objectReferenceValue = ShaderBul("ARaki/KutuCizgi");
             v.FindPropertyRelative("lit").objectReferenceValue = ShaderBul("Universal Render Pipeline/Lit");

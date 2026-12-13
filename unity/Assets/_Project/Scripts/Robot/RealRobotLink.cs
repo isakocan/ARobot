@@ -105,7 +105,8 @@ namespace ARaki.Robot
             try
             {
                 connection = new UdpRobotConnection(host);
-                PlayerPrefs.SetString(RobotDiscovery.AddressKey, host);
+                // ortam değişkeniyle verilen adres (deneme, sahte robot) kalıcı adresin üstüne yazılmaz
+                if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ARAKI_ROBOT"))) PlayerPrefs.SetString(RobotDiscovery.AddressKey, host);
                 SearchText = "";
             }
             catch (Exception e) { SearchText = "bağlanılamadı: " + e.Message; }

@@ -8,7 +8,9 @@ using UnityEngine;
 namespace ARaki.Stillhouse
 {
     /// <summary>
-    /// Gerçek 360° ArUco konumlayıcı ve otomatik oda kule haritası (motor tahmini / dead-reckoning YOK).
+    /// Gerçek 360° ArUco konumlayıcı ve otomatik oda kule haritası (motor komutundan konum tahmini YOK).
+    /// Asıl yol yerel C++ eklentisidir (native/araki_konum): her karede işaret köşeleri + zemin odometrisi, tek süzgeç.
+    /// Aşağıdaki GozlemleriIsle yolu yalnız simülasyon ve eklentisiz platform içindir.
     /// Jetson'un surus_koprusu.py'den UDP durum paketiyle gelen 18x18 cm DICT_4X4_50 ArUco gözlemlerini kullanır:
     ///   - ID 0 (Kapı) her zaman dünya başlangıcıdır: (0, 0), normal açısı 0 (+Z odaya bakar).
     ///   - ID 1..7 (Sinyal Kuleleri) Kapı veya bilinen bir kuleyle birlikte görülünce haritaya otomatik eklenir
@@ -51,7 +53,7 @@ namespace ARaki.Stillhouse
         bool _sonDurgun = true;
 
         [StructLayout(LayoutKind.Sequential)]
-        struct ArakiPozSonuc
+        internal struct ArakiPozSonuc
         {
             public float x, z, yaw_deg;
             public int inited, kapi_gorunuyor, goren_bilinen, goren_toplam, gap_frames, harita_sayisi;
@@ -62,7 +64,7 @@ namespace ARaki.Stillhouse
         }
 
         [StructLayout(LayoutKind.Sequential)]
-        struct ArakiIsaret
+        internal struct ArakiIsaret
         {
             public int id;
             public float x, y, z, aci;
@@ -79,10 +81,8 @@ namespace ARaki.Stillhouse
         static extern int araki_adim(byte[] yData, int w, int h, int stride, int stationary, out ArakiPozSonuc sonuc);
 
         static bool _yerelDllBozuk;
-        readonly ArakiIsaret[] _yerelTampon = new ArakiIsaret[16];
         readonly float[] _sonIsaretZamani = { -999f, -999f, -999f, -999f, -999f, -999f, -999f, -999f };
         float _sonKapiZaman = -999f;
-        int _yerelKareSayac;
 
         /// <summary>15 fps yerel C++ OpenCV aynı-kare konum hattı aktif mi?</summary>
         public bool YerelAktif { get; private set; }
@@ -90,6 +90,9 @@ namespace ARaki.Stillhouse
         public bool KapiGorunuyor => (Time.unscaledTime - _sonKapiZaman) <= 1.8f;
         /// <summary>Bu ID'li ArUco işareti şu an kameradan görünüyor mu (0,55 sn titreme toleransı)?</summary>
         public bool IsaretGorunuyor(int id) => id >= 0 && id < _sonIsaretZamani.Length && (Time.unscaledTime - _sonIsaretZamani[id]) <= 0.55f;
+        /// <summary>Bu ID'li işaret kaç saniyedir görülmedi (hiç görülmediyse çok büyük). Son işlenen kareye göre sayılır: görüntü donunca kule kaybolmaz.</summary>
+        public float IsaretYasi(int id) => id >= 0 && id < _sonIsaretZamani.Length ? Mathf.Max(0f, (YerelAktif ? _sonKareZamani : Time.unscaledTime) - _sonIsaretZamani[id]) : 999f;
+        float _sonKareZamani;
         public float SonIslemMs { get; private set; }
 
         public Vector2 Konum => _konum;
@@ -105,6 +108,7 @@ namespace ARaki.Stillhouse
         public float SonGozlemYasi => KonumKilitli ? Time.unscaledTime - _sonKilitZaman : 999f;
         float _yerelPozGuven = 1f;
         bool _egimKalibreBildirildi;
+        float _sonEgimYan, _sonEgimIleri;
         /// <summary>Kapı (ID 0) işaretinden dinamik kamera eğimi ölçüldüğünde bir kez tetiklenir (yanDeg, ileriDeg).</summary>
         public event Action<float, float> EgimKalibreEdildi;
         /// <summary>Mevcut konumun kararlılık güveni (0..1): taze ArUco varken 1, kör bölgede silikleşir.</summary>
@@ -173,8 +177,9 @@ namespace ARaki.Stillhouse
         /// <summary>Her tur başında anlık SLAM haritasını temizler (yalnız Kapı ID 0 kalır, kuleler gezerken öğrenilir).</summary>
         public void TurHaritasiniSifirla()
         {
+            _nesil++;
             _harita.Clear();
-            _harita[0] = new IsaretKaydi { id = 0, x = 0f, y = 0.12f, z = 0f, aci = 0f, gozlem = 100 };
+            _harita[0] = new IsaretKaydi { id = 0, x = 0f, y = 0.48f, z = 0f, aci = 0f, gozlem = 100 };
             _kilitAnimasyonuGosterildi.Clear();
             _sonArucoKare = -1;
             KonumKilitli = false;
@@ -185,102 +190,118 @@ namespace ARaki.Stillhouse
             SonGorulenOzet = "";
             if (!_yerelDllBozuk)
             {
-                try { araki_sifirla(); }
+                try { araki_sifirla(); _nesil++; }
                 catch (Exception) { _yerelDllBozuk = true; }
             }
         }
 
-        /// <summary>
-        /// Çözülen 1280x720 ham Y (gri) karesi üzerinde 15 fps aynı-kare ArUco (zamansal IPPE) + 360° odometri çalıştırır.
-        /// Video karesiyle 1:1 senkron olduğu için ağ gecikmesi ve sürüklenme sıfırlanır.
-        /// </summary>
-        public bool YerelKareIsle(byte[] yData, int w, int h, int stride, bool duruyor)
+        /// <summary>Bir karenin konum sonucu: arka planda hesaplanır, o kare ekrana konduğunda ana iş parçacığında uygulanır.</summary>
+        public sealed class KareSonucu
         {
-            if (_yerelDllBozuk || yData == null || w != 1280 || h != 720) return false;
+            internal ArakiPozSonuc S;
+            internal ArakiIsaret[] Harita;
+            internal int HaritaN, Nesil;
+            internal bool Duruyor;
+        }
+
+        volatile int _nesil;
+        /// <summary>Robotun motorları duruyor mu (ana iş parçacığı yazar, çözücü iş parçacığı okur).</summary>
+        public volatile bool RobotDuruyor = true;
+
+        /// <summary>
+        /// Ham Y (gri) kare üzerinde ArUco ve 360° zemin odometrisi. Çözücü iş parçacığında çağrılır, oyunu bekletmez.
+        /// Sonuç null ise kare işlenemedi.
+        /// </summary>
+        public object ArkaKareIsle(byte[] yData, int w, int h, int stride)
+        {
+            if (_yerelDllBozuk || yData == null || w != 1280 || h != 720) return null;
             try
             {
-                if (araki_adim(yData, w, h, stride, duruyor ? 1 : 0, out var s) == 0) return false;
-                YerelAktif = true;
-                SonIslemMs = s.islem_ms;
-                GorenBilinen = s.goren_bilinen;
-                GorenToplam = s.goren_toplam;
-                _yerelPozGuven = Mathf.Clamp01(s.poz_guven);
-                if (s.egim_kalibre != 0 && !_egimKalibreBildirildi)
-                {
-                    _egimKalibreBildirildi = true;
-                    EgimKalibreEdildi?.Invoke(s.egim_yan_deg, s.egim_ileri_deg);
-                }
-                float simdi = Time.unscaledTime;
-                if (s.kapi_gorunuyor != 0) _sonKapiZaman = simdi;
-                for (int i = 0; i < _sonIsaretZamani.Length; i++)
-                    if ((s.gorunen_maske & (1 << i)) != 0) _sonIsaretZamani[i] = simdi;
-                if (s.inited != 0)
-                {
-                    var yeniKonum = new Vector2(s.x, s.z);
-                    float yeniYawRad = s.yaw_deg * Mathf.Deg2Rad;
-                    if (KonumKilitli && _oncekiZaman > 0f)
-                    {
-                        float dtPoz = simdi - _oncekiZaman;
-                        if (dtPoz > 0.03f && dtPoz < 1.0f)
-                        {
-                            var fark = yeniKonum - _oncekiKonum;
-                            var ileri = new Vector2(Mathf.Sin(yeniYawRad), Mathf.Cos(yeniYawRad));
-                            float anlikHiz = Mathf.Clamp(Vector2.Dot(fark, ileri) / dtPoz, -0.6f, 0.6f);
-                            Hiz = Mathf.Lerp(Hiz, duruyor ? 0f : anlikHiz, 0.45f);
-                        }
-                    }
-                    _oncekiKonum = yeniKonum;
-                    _oncekiZaman = simdi;
-                    _konum = _hedefKonum = yeniKonum;
-                    _yawRad = _hedefYawRad = yeniYawRad;
-                    KonumKilitli = true;
-                    _ilkKilit = true;
-                    if (s.goren_bilinen > 0) _sonKilitZaman = simdi;
-                }
-                else if (duruyor)
-                {
-                    Hiz = 0f;
-                }
+                int nesil = _nesil;
+                bool duruyor = RobotDuruyor;
+                if (araki_adim(yData, w, h, stride, duruyor ? 1 : 0, out var s) == 0) return null;
+                var k = new KareSonucu { S = s, Nesil = nesil, Duruyor = duruyor, Harita = new ArakiIsaret[8] };
+                k.HaritaN = araki_harita_oku(k.Harita, k.Harita.Length);
+                return k;
+            }
+            catch (DllNotFoundException) { _yerelDllBozuk = true; return null; }
+            catch (EntryPointNotFoundException) { _yerelDllBozuk = true; return null; }
+        }
 
-                _yerelKareSayac++;
-                if (s.harita_sayisi != _harita.Count || (s.goren_toplam > 0 && (_yerelKareSayac % 6) == 0))
+        /// <summary>ArkaKareIsle sonucunu oyuna uygular. Görüntünün kendisi ekrana konduğu anda çağrılır.</summary>
+        public bool SonucUygula(object sonuc)
+        {
+            if (!(sonuc is KareSonucu k) || k.Nesil != _nesil) return false;   // harita bu arada sıfırlandı
+            var s = k.S;
+            bool duruyor = k.Duruyor;
+            YerelAktif = true;
+            SonIslemMs = s.islem_ms;
+            GorenBilinen = s.goren_bilinen;
+            GorenToplam = s.goren_toplam;
+            _yerelPozGuven = Mathf.Clamp01(s.poz_guven);
+            // Kamera eğimi sürekli ölçülür; ölçüm oturunca ve sonra yalnız gözle görülür değişince küreye uygulanır
+            if (s.egim_kalibre != 0 && (!_egimKalibreBildirildi
+                || Mathf.Abs(s.egim_yan_deg - _sonEgimYan) > 0.12f || Mathf.Abs(s.egim_ileri_deg - _sonEgimIleri) > 0.12f))
+            {
+                _egimKalibreBildirildi = true;
+                _sonEgimYan = s.egim_yan_deg;
+                _sonEgimIleri = s.egim_ileri_deg;
+                EgimKalibreEdildi?.Invoke(s.egim_yan_deg, s.egim_ileri_deg);
+            }
+            float simdi = Time.unscaledTime;
+            _sonKareZamani = simdi;
+            if (s.kapi_gorunuyor != 0) _sonKapiZaman = simdi;
+            for (int i = 0; i < _sonIsaretZamani.Length; i++)
+                if ((s.gorunen_maske & (1 << i)) != 0) _sonIsaretZamani[i] = simdi;
+            if (s.inited != 0)
+            {
+                var yeniKonum = new Vector2(s.x, s.z);
+                float yeniYawRad = s.yaw_deg * Mathf.Deg2Rad;
+                if (KonumKilitli && _oncekiZaman > 0f)
                 {
-                    int n = araki_harita_oku(_yerelTampon, _yerelTampon.Length);
-                    for (int i = 0; i < n; i++)
+                    float dtPoz = simdi - _oncekiZaman;
+                    if (dtPoz > 0.03f && dtPoz < 1.0f)
                     {
-                        var r = _yerelTampon[i];
-                        bool yeni = !_harita.TryGetValue(r.id, out var mevcut);
-                        if (yeni)
-                        {
-                            mevcut = new IsaretKaydi { id = r.id, x = r.x, y = r.y, z = r.z, aci = r.aci, gozlem = r.gozlem };
-                            _harita[r.id] = mevcut;
-                            HaritaDegisti?.Invoke(mevcut);
-                            if (_kilitAnimasyonuGosterildi.Add(r.id)) IsaretKilitlendi?.Invoke(r.id);
-                        }
-                        else if (r.gozlem != mevcut.gozlem
-                            || Mathf.Abs(r.x - mevcut.x) > 0.015f
-                            || Mathf.Abs(r.z - mevcut.z) > 0.015f
-                            || Mathf.Abs(r.y - mevcut.y) > 0.015f)
-                        {
-                            bool buyukDegisim = Mathf.Abs(r.x - mevcut.x) > 0.03f || Mathf.Abs(r.z - mevcut.z) > 0.03f;
-                            mevcut.x = r.x; mevcut.y = r.y; mevcut.z = r.z; mevcut.aci = r.aci; mevcut.gozlem = r.gozlem;
-                            if (buyukDegisim || r.gozlem == 101 || r.gozlem % 5 == 0 || r.gozlem == 25) HaritaDegisti?.Invoke(mevcut);
-                        }
+                        var fark = yeniKonum - _oncekiKonum;
+                        var ileri = new Vector2(Mathf.Sin(yeniYawRad), Mathf.Cos(yeniYawRad));
+                        float anlikHiz = Mathf.Clamp(Vector2.Dot(fark, ileri) / dtPoz, -0.6f, 0.6f);
+                        Hiz = Mathf.Lerp(Hiz, duruyor ? 0f : anlikHiz, 0.45f);
                     }
                 }
-                return true;
+                _oncekiKonum = yeniKonum;
+                _oncekiZaman = simdi;
+                _konum = _hedefKonum = yeniKonum;
+                _yawRad = _hedefYawRad = yeniYawRad;
+                KonumKilitli = true;
+                _ilkKilit = true;
+                if (s.goren_bilinen > 0) _sonKilitZaman = simdi;
             }
-            catch (DllNotFoundException)
+            else if (duruyor)
             {
-                _yerelDllBozuk = true;
-                YerelAktif = false;
-                return false;
+                Hiz = 0f;
             }
-            catch (Exception e)
+
+            for (int i = 0; i < k.HaritaN; i++)
             {
-                Debug.LogWarning("[ArucoKonum] yerel konum hatası: " + e.Message);
-                return false;
+                var r = k.Harita[i];
+                if (r.id < 0 || r.id > EnBuyukKuleId) continue;
+                if (!_harita.TryGetValue(r.id, out var mevcut) || !_kilitAnimasyonuGosterildi.Contains(r.id))
+                {
+                    if (mevcut == null) mevcut = _harita[r.id] = new IsaretKaydi { id = r.id };
+                    mevcut.x = r.x; mevcut.y = r.y; mevcut.z = r.z; mevcut.aci = r.aci; mevcut.gozlem = r.gozlem;
+                    HaritaDegisti?.Invoke(mevcut);
+                    if (_kilitAnimasyonuGosterildi.Add(r.id)) IsaretKilitlendi?.Invoke(r.id);
+                }
+                else
+                {
+                    mevcut.gozlem = r.gozlem;
+                    if (Mathf.Abs(r.x - mevcut.x) < 0.001f && Mathf.Abs(r.z - mevcut.z) < 0.001f
+                        && Mathf.Abs(r.y - mevcut.y) < 0.002f && Mathf.Abs(WrapRad(r.aci - mevcut.aci)) < 0.002f) continue;
+                    mevcut.x = r.x; mevcut.y = r.y; mevcut.z = r.z; mevcut.aci = r.aci;
+                    HaritaDegisti?.Invoke(mevcut);
+                }
             }
+            return true;
         }
 
         public void HaritayiSifirla()

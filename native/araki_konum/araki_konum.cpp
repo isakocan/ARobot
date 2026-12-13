@@ -1,10 +1,16 @@
-// Native 15 FPS same-frame ArUco (temporal IPPE) + 360° Phase-Corr / BEV LK odometry plugin
-// Faithful C++ port of tools/hareketli_nesne/hat.py (docs/1-konum-harita.md & docs/2-ar-sabitlik.md)
+// Kare kare konum: ArUco koseleri + 360 derece goruntu odometrisi, tek bir suzgecte (docs/1-konum-harita.md).
+//
+// Robotun konumu ile isaretlerin ev haritasi AYNI suzgecte (EKF-SLAM) birlikte kestirilir:
+//  - Olcum, isaretin 4 kosesinin kameradan gorunen yonudur (PnP acisi degil). Duran robotta yuzey acisi
+//    belirsizligi konumu oynatamaz.
+//  - Esik ve "su kadar kaydiysa duzelt" kurali yoktur: her olcum belirsizligi kadar agirlik alir. Robot dururken
+//    surec gurultusu yok denecek kadar azdir, konum kendiliginden sabitlenir.
+//  - Haritaya yeni giren isaret belirsiz baslar, goruldukce netlesir. Net olmayan isaret disari verilmez.
+// Olcum ve ayar duzenegi: tools/konum_olcum (gercek kayitlarda once/sonra titreme).
 
 #include <opencv2/core.hpp>
 #include <opencv2/imgproc.hpp>
 #include <opencv2/calib3d.hpp>
-#include <opencv2/video/tracking.hpp>
 #include <opencv2/objdetect/aruco_detector.hpp>
 
 #include <algorithm>
@@ -13,6 +19,7 @@
 #include <cstdint>
 #include <cstring>
 #include <map>
+#include <mutex>
 #include <vector>
 
 #ifdef _WIN32
@@ -32,14 +39,17 @@ constexpr int HAM_GEN = 1280;
 constexpr int HAM_YUK = 720;
 constexpr double LENS1[3] = { 322.42, 319.04, 180.87 };
 constexpr double LENS2[3] = { 956.67, 320.15, 180.30 };
-constexpr double H_KAM = 0.1721;
+// Zemin dokusunun hareketinden olculdu (tools/konum_olcum/zemin_kalibre.py, 30 Kas ve 13 Ara kayitlari ayni sonucu verdi)
+constexpr double H_KAM = 0.1815;
+constexpr double EGIM_YAN = 2.05;
+constexpr double EGIM_ILERI = 0.30;
 constexpr double KENAR = 0.18;
 
 // BEV & panoramic strip constants (hat.py)
-constexpr double BEV_R = 1.15;
-constexpr int BEV_N = 230;
+constexpr double BEV_R = 0.90;
+constexpr int BEV_N = 256;
 constexpr double PX_M = BEV_N / (2.0 * BEV_R);
-constexpr int PAN_GEN = 512;
+constexpr int PAN_GEN = 1024;
 constexpr int PAN_YUK = 96;
 
 struct Mat3 {
@@ -155,33 +165,52 @@ struct SanalKamera {
     }
 };
 
-struct HaritaKayit {
-    int id = 0;
-    double x = 0.0, y = 0.12, z = 0.0, aci = 0.0;
+// ---------------------------------------------------------------- ayarlar (tools/konum_olcum ile secildi)
+struct Ayarlar {
+    double kose_sigma = 0.0060;        // kose yonu gurultusu (rad)
+    double ortak_sigma = 0.0030;       // ayni isaretin dort kosesinde ortak hata: mercek kalibrasyonu, bulaniklik (rad)
+    double odo_yer_taban = 0.0040;     // m / kare
+    double odo_yer_oran = 0.15;        // hareketin orani
+    double odo_yaw_taban = 0.04;       // derece / kare
+    double odo_yaw_oran = 0.10;
+    double duran_yer = 0.0001;         // robot dururken (m / kare)
+    double duran_yaw = 0.002;          // derece / kare
+    double guven_bas = 0.07, guven_son = 0.28;   // m: belirsizlik bunun altindayken guven 1, ustundeyken 0
+    double goster_hareketli = 0.30;    // gosterilen pozun suzgece yaklasma payi (kare basina)
+    double goster_duran = 0.05;
+    double min_kenar_px = 11.0;        // 400x300 yuzde isaret kenari
+    double red = 40.0;                 // bundan buyuk normalize hata (chi2 / 8) islenmez
+    double odo_olcek = 1.06;           // zemin eslemesi hareketi bu kadar kisa olcuyor (iki kayitta ayni)
+    double satir_okuma = -0.35;        // kamera satirlari sirayla okur: donerken ust ve alt satir arasi gecikme (kare)
+    double kor_sinir_kare = 1e9;       // isaretsizken zemin odometrisi surer (29 sn isaretsiz turda donuste ~12 cm hata)
+} A;
+
+constexpr int MAKS_ID = 8;
+constexpr int ND = 5 + 4 * MAKS_ID;    // x, z, yaw, artik yan egim, artik ileri egim + isaret basina x, z, aci, y
+using VecN = cv::Vec<double, ND>;
+using MatN = cv::Matx<double, ND, ND>;
+
+struct Tespit {
+    int id = -1;
+    cv::Vec3d yon[4];                  // robot ekseninde kose yonleri (birim)
+    double tx = 0, ty = 0, tz = 0, aci = 0;     // en iyi PnP cozumu (robot ekseni)
+    double aci2 = 0;                            // ayna cozum
+    double kenar_px = 0, err = 0, mesafe = 0, merkez_uzak = 0;
+    bool belirsiz = false;
+};
+
+struct IsaretDurum {
+    bool var = false;
     int gozlem = 0;
-    double agirlik = 0.0;
-    bool guvenli_kilit = false;
-};
-
-struct CiftMesafe {
-    double toplam = 0.0;
-    int adet = 0;
-};
-
-struct HamGozlem {
-    int id;
-    double x, y, z, aci, mesafe, kenar_px, err;
-    bool belirsiz;
-    double merkez_uzak;
+    int aday = 0;                      // haritaya girmeden once ust uste gorulme
+    int catisma = 0;                   // harita ile uyusmayan ust uste gozlem
+    int aci_catisma = 0;
 };
 
 struct KonumMotoru {
     Mat3 lens2_don;
-    double egim_yan_deg = 2.46;
-    double egim_ileri_deg = 0.73;
-    bool egim_kalibre = false;
-    std::vector<double> egim_yan_ornek;
-    std::vector<double> egim_ileri_ornek;
+    double egim_yan_deg = EGIM_YAN;
+    double egim_ileri_deg = EGIM_ILERI;
     Mat3 egim_m;
     std::vector<SanalKamera> yuzler;
     cv::aruco::ArucoDetector detector;
@@ -189,22 +218,28 @@ struct KonumMotoru {
 
     cv::Mat bev_m1, bev_m2, halka;
     cv::Mat pan_m1, pan_m2;
-    cv::Mat hanning_y;
 
     cv::Mat prev_bev, prev_pan;
-    cv::Mat bev_statik;
-    int n_har = 0;
+    cv::Mat bev_arka;                  // robotla birlikte giden goruntu (govde, anten, yansima)
 
-    std::map<int, HaritaKayit> harita;
-    std::map<std::pair<int, int>, CiftMesafe> cift_mesafe;
-    double x = 0.0, z = 0.0, yaw = 0.0;
-    double poz_guven = 0.0;
+    // Suzgec
+    VecN X;
+    MatN P;
+    IsaretDurum isaret[MAKS_ID];
     bool inited = false;
     int gap_frames = 0;
+    int kayip_kare = 0;                // isaret goruluyor ama hicbiri haritaya uymuyor
+    double poz_guven = 0.0;
+    // Gosterilen poz: suzgecle ayni odometriyle gider, aradaki farki yumusakca eritir
+    double gx = 0.0, gz = 0.0, gyaw = 0.0;
+
+    // Son karenin ham bilgisi (olcum duzenegi icin)
+    double son_dx = 0, son_dz = 0, son_dyaw = 0, son_yay = 0;
+    std::vector<Tespit> son_tespit;
 
     KonumMotoru()
         : lens2_don(don_mat(-0.141, 0.984, 0.683)),
-          egim_m(don_mat(0.0, 0.0, 2.46).mul(don_mat(-0.73, 0.0, 0.0))),
+          egim_m(don_mat(0.0, 0.0, EGIM_YAN).mul(don_mat(-EGIM_ILERI, 0.0, 0.0))),
           detector(cv::aruco::getPredefinedDictionary(cv::aruco::DICT_4X4_50), make_params()) {
         double h = KENAR * 0.5;
         nesne_pts = (cv::Mat_<double>(4, 3) <<
@@ -213,12 +248,436 @@ struct KonumMotoru {
              h, -h, 0.0,
             -h, -h, 0.0);
 
-        hanning_y = cv::Mat(PAN_YUK, 1, CV_32FC1);
-        for (int y = 0; y < PAN_YUK; ++y)
-            hanning_y.at<float>(y, 0) = static_cast<float>(0.5 - 0.5 * std::cos(2.0 * PI * y / (PAN_YUK - 1)));
-
         lutlari_kur();
         sifirla();
+    }
+
+    static int mi(int id) { return 5 + 4 * id; }
+
+    void sifirla() {
+        X = VecN::all(0.0);
+        P = MatN::zeros();
+        for (auto& i : isaret) i = IsaretDurum{};
+        // Kapi (ID 0) evin baslangicidir: konumu ve yonu sabit, yalniz yuksekligi olculur
+        isaret[0].var = true;
+        X[mi(0) + 3] = 0.30;
+        P(mi(0) + 3, mi(0) + 3) = 0.30 * 0.30;
+        P(3, 3) = P(4, 4) = std::pow(0.6 * DEG2RAD, 2);
+        inited = false;
+        gap_frames = 0;
+        kayip_kare = 0;
+        poz_guven = 0.0;
+        gx = gz = gyaw = 0.0;
+        prev_bev.release();
+        prev_pan.release();
+        bev_arka = cv::Mat::zeros(BEV_N, BEV_N, CV_32FC1);
+        son_tespit.clear();
+    }
+
+    // ------------------------------------------------------------ tespit
+    void tespit_et(const cv::Mat& gri, std::vector<Tespit>& cikti) const {
+        std::vector<std::vector<Tespit>> yuz_sonuc(yuzler.size());
+        // Yuzler birbirinden bagimsiz: ayni anda islenir
+        cv::parallel_for_(cv::Range(0, static_cast<int>(yuzler.size())), [&](const cv::Range& ar) {
+            for (int q = ar.start; q < ar.end; ++q) yuz_tespit(gri, yuzler[q], yuz_sonuc[q]);
+        });
+        std::map<int, Tespit> en_iyi;
+        for (const auto& l : yuz_sonuc)
+            for (const auto& t : l) {
+                auto it = en_iyi.find(t.id);
+                if (it == en_iyi.end() || t.merkez_uzak < it->second.merkez_uzak) en_iyi[t.id] = t;
+            }
+        cikti.clear();
+        for (const auto& kv : en_iyi) cikti.push_back(kv.second);
+        std::sort(cikti.begin(), cikti.end(), [](const Tespit& a, const Tespit& b) { return a.mesafe < b.mesafe; });
+    }
+
+    void yuz_tespit(const cv::Mat& gri, const SanalKamera& yuz, std::vector<Tespit>& cikti) const {
+        cv::Mat yuz_gri;
+        cv::remap(gri, yuz_gri, yuz.m1, yuz.m2, cv::INTER_LINEAR, cv::BORDER_CONSTANT, cv::Scalar(0));
+        std::vector<std::vector<cv::Point2f>> koseler;
+        std::vector<int> idler;
+        detector.detectMarkers(yuz_gri, koseler, idler);
+        if (idler.empty()) return;
+        cv::Mat Kc = (cv::Mat_<double>(3, 3) << yuz.f, 0.0, yuz.cx, 0.0, yuz.f, yuz.cy, 0.0, 0.0, 1.0);
+        for (size_t idx = 0; idx < idler.size(); ++idx) {
+            int iid = idler[idx];
+            const auto& k = koseler[idx];
+            if (iid < 0 || iid >= MAKS_ID || k.size() != 4) continue;
+            Tespit t;
+            t.id = iid;
+            cv::Mat img_pts(4, 2, CV_64FC1);
+            double mx_c = 0.0, my_c = 0.0;
+            for (int j = 0; j < 4; ++j) {
+                // Harita piksel merkezini (u + 0.5) kullanir, tespit tam sayi koordinat verir
+                double u = k[j].x + 0.5, v = k[j].y + 0.5;
+                img_pts.at<double>(j, 0) = u;
+                img_pts.at<double>(j, 1) = v;
+                mx_c += u * 0.25;
+                my_c += v * 0.25;
+                t.kenar_px += std::hypot(k[j].x - k[(j + 1) % 4].x, k[j].y - k[(j + 1) % 4].y) * 0.25;
+                cv::Vec3d d = yuz.R.mul(cv::Vec3d((u - yuz.cx) / yuz.f, (v - yuz.cy) / yuz.f, 1.0));
+                t.yon[j] = d / cv::norm(d);
+            }
+            if (t.kenar_px < A.min_kenar_px) continue;
+            t.merkez_uzak = std::abs(mx_c - yuz.cx) + std::abs(my_c - yuz.cy);
+
+            std::vector<cv::Mat> rvecs, tvecs;
+            cv::Mat reproj_err;
+            int nsol = 0;
+            try {
+                nsol = cv::solvePnPGeneric(nesne_pts, img_pts, Kc, cv::noArray(), rvecs, tvecs, false,
+                                           cv::SOLVEPNP_IPPE_SQUARE, cv::noArray(), cv::noArray(), reproj_err);
+            } catch (...) {
+                continue;
+            }
+            double p1 = 1e9, p2 = 1e9;
+            for (int s = 0; s < nsol; ++s) {
+                double err = reproj_err.at<double>(s, 0);
+                cv::Mat Rm;
+                cv::Rodrigues(rvecs[s], Rm);
+                cv::Vec3d nr = yuz.R.mul(cv::Vec3d(Rm.at<double>(0, 2), Rm.at<double>(1, 2), Rm.at<double>(2, 2)));
+                double egim = std::asin(std::min(1.0, std::abs(nr[1]))) * RAD2DEG;
+                if (err > 1.5 || egim > 35.0) continue;
+                cv::Vec3d tr = yuz.R.mul(cv::Vec3d(tvecs[s].at<double>(0), tvecs[s].at<double>(1), tvecs[s].at<double>(2)));
+                double nx = nr[0], nz = nr[2];
+                if (nx * (-tr[0]) + nz * (-tr[2]) < 0.0) { nx = -nx; nz = -nz; }
+                double puan = err + 0.1 * egim, ac = std::atan2(nx, nz);
+                if (puan < p1) {
+                    p2 = p1; t.aci2 = t.aci;
+                    p1 = puan; t.aci = ac; t.err = err;
+                    t.tx = tr[0]; t.ty = tr[1]; t.tz = tr[2];
+                } else if (puan < p2) {
+                    p2 = puan; t.aci2 = ac;
+                }
+            }
+            if (p1 > 1e8) continue;
+            if (p2 > 1e8) t.aci2 = t.aci;
+            t.belirsiz = p2 < 1.3 * p1 + 0.1;
+            t.mesafe = std::hypot(t.tx, t.tz);
+            cikti.push_back(t);
+        }
+    }
+
+    // ------------------------------------------------------------ olcum modeli
+    /// Durum s icin isaretin 4 kosesinin beklenen yonu ile olculen yon arasindaki fark (8 sayi, radyan).
+    static void artik(const double* p, const double* m, const double* egim, const Tespit& t, double* r) {
+        static const double KO[4][2] = { { -0.5, 0.5 }, { 0.5, 0.5 }, { 0.5, -0.5 }, { -0.5, -0.5 } };
+        double sx = -std::cos(m[2]), sz = std::sin(m[2]);       // isarete bakana gore sag
+        double c = std::cos(p[2]), s = std::sin(p[2]);
+        for (int j = 0; j < 4; ++j) {
+            double wx = m[0] + KO[j][0] * KENAR * sx - p[0];
+            double wz = m[1] + KO[j][0] * KENAR * sz - p[1];
+            double wy = m[3] + KO[j][1] * KENAR - H_KAM;
+            double rx = wx * c - wz * s, rz = wx * s + wz * c;
+            double ex = rx - egim[0] * wy, ey = wy + egim[0] * rx + egim[1] * rz, ez = rz - egim[1] * wy;
+            double n = std::sqrt(ex * ex + ey * ey + ez * ez);
+            const cv::Vec3d& o = t.yon[j];
+            double ce = std::hypot(o[0], o[2]);
+            r[j] = wrap_rad(std::atan2(o[0], o[2]) - std::atan2(ex, ez)) * ce;
+            r[4 + j] = std::asin(std::max(-1.0, std::min(1.0, o[1]))) - std::asin(std::max(-1.0, std::min(1.0, ey / n)));
+        }
+    }
+
+    cv::Matx<double, 8, 8> olcum_gurultusu(double carpan) const {
+        cv::Matx<double, 8, 8> R = cv::Matx<double, 8, 8>::zeros();
+        for (int i = 0; i < 8; ++i)
+            for (int j = 0; j < 8; ++j) {
+                if ((i < 4) != (j < 4)) continue;
+                R(i, j) = carpan * (A.ortak_sigma * A.ortak_sigma + (i == j ? A.kose_sigma * A.kose_sigma : 0.0));
+            }
+        return R;
+    }
+
+    /// Bir isaret gozlemini suzgece isler. Doner: normalize hata karesi (serbestlik basina), uyumsuzsa islemez.
+    double guncelle(const Tespit& t, double red_siniri, bool& islendi) {
+        islendi = false;
+        const int b = mi(t.id);
+        double r0[8], r1[8];
+        artik(&X[0], &X[b], &X[3], t, r0);
+        // Sayisal turev: yalniz 9 durum etkiler (poz 3, egim 2, isaret 4)
+        int idx[9] = { 0, 1, 2, 3, 4, b, b + 1, b + 2, b + 3 };
+        cv::Matx<double, 8, 9> H;
+        for (int k = 0; k < 9; ++k) {
+            VecN Y = X;
+            Y[idx[k]] += 1e-5;
+            artik(&Y[0], &Y[b], &Y[3], t, r1);
+            for (int i = 0; i < 8; ++i) H(i, k) = -(r1[i] - r0[i]) / 1e-5;
+        }
+        // PHt (ND x 8) ve S (8 x 8)
+        cv::Matx<double, ND, 8> PHt = cv::Matx<double, ND, 8>::zeros();
+        for (int i = 0; i < ND; ++i)
+            for (int k = 0; k < 9; ++k) {
+                double pk = P(i, idx[k]);
+                if (pk == 0.0) continue;
+                for (int j = 0; j < 8; ++j) PHt(i, j) += pk * H(j, k);
+            }
+        cv::Matx<double, 8, 8> HPH = cv::Matx<double, 8, 8>::zeros();
+        for (int i = 0; i < 8; ++i)
+            for (int j = 0; j < 8; ++j)
+                for (int k = 0; k < 9; ++k) HPH(i, j) += H(i, k) * PHt(idx[k], j);
+        cv::Vec<double, 8> r(r0);
+        auto Si = (HPH + olcum_gurultusu(1.0)).inv(cv::DECOMP_CHOLESKY);
+        double nis = r.dot(Si * r) / 8.0;
+        if (!(nis < red_siniri)) return nis;
+        // Beklenenden biraz buyuk hata: olcumun agirligi orantili azalir (bulanik kare, kismi ortulme)
+        if (nis > 2.0) Si = (HPH + olcum_gurultusu(nis / 2.0)).inv(cv::DECOMP_CHOLESKY);
+        cv::Matx<double, ND, 8> K = PHt * Si;
+        X += K * r;
+        X[2] = wrap_rad(X[2]);
+        X[b + 2] = wrap_rad(X[b + 2]);
+        P -= K * PHt.t();
+        for (int i = 0; i < ND; ++i)
+            for (int j = 0; j < i; ++j) P(i, j) = P(j, i) = 0.5 * (P(i, j) + P(j, i));
+        for (int i = 0; i < ND; ++i) if (P(i, i) < 0.0) P(i, i) = 0.0;
+        islendi = true;
+        return nis;
+    }
+
+    /// Tek isaretten robot pozu (PnP), X'e yazilir ve poz belirsizligi acilir. Harita korunur.
+    void pozu_kur(const Tespit& t) {
+        const int b = mi(t.id);
+        double en = 1e18;
+        cv::Vec3d sec;
+        // Iki ayna cozumden koselere daha iyi oturani sec (yakinlastirarak)
+        for (double ac : { t.aci, t.aci2 }) {
+            double yaw = wrap_rad(X[b + 2] - ac);
+            double c = std::cos(yaw), s = std::sin(yaw);
+            cv::Vec3d p(X[b] - (t.tx * c + t.tz * s), X[b + 1] - (-t.tx * s + t.tz * c), yaw);
+            double m[4] = { X[b], X[b + 1], X[b + 2], H_KAM + t.ty };
+            double egim[2] = { X[3], X[4] }, r[8], r1[8];
+            for (int it = 0; it < 8; ++it) {
+                artik(&p[0], m, egim, t, r);
+                cv::Matx<double, 8, 4> J;
+                for (int k = 0; k < 4; ++k) {
+                    cv::Vec3d q = p;
+                    double m2[4] = { m[0], m[1], m[2], m[3] };
+                    if (k < 3) q[k] += 1e-5; else m2[3] += 1e-5;
+                    artik(&q[0], m2, egim, t, r1);
+                    for (int i = 0; i < 8; ++i) J(i, k) = -(r1[i] - r[i]) / 1e-5;
+                }
+                cv::Vec<double, 8> rv(r);
+                cv::Matx44d N = J.t() * J + cv::Matx44d::eye() * 1e-7;
+                cv::Vec4d d = N.inv(cv::DECOMP_CHOLESKY) * (J.t() * rv);
+                double boy = std::hypot(d[0], d[1]);
+                double kis = boy > 0.3 ? 0.3 / boy : 1.0;
+                for (int k = 0; k < 3; ++k) p[k] += kis * d[k];
+                m[3] += kis * d[3];
+            }
+            artik(&p[0], m, egim, t, r);
+            double h = 0.0;
+            for (double q : r) h += q * q;
+            if (h < en) { en = h; sec = p; }
+        }
+        for (int k = 0; k < 3; ++k) {
+            X[k] = k == 2 ? wrap_rad(sec[k]) : sec[k];
+            for (int j = 0; j < ND; ++j) P(k, j) = P(j, k) = 0.0;
+        }
+        P(0, 0) = P(1, 1) = 0.15 * 0.15;
+        P(2, 2) = std::pow(8.0 * DEG2RAD, 2);
+    }
+
+    /// Yeni isareti (ya da yeri degismis olani) o anki pozdan haritaya koyar, belirsizligiyle birlikte.
+    void isaret_ekle(const Tespit& t) {
+        const int b = mi(t.id);
+        double c = std::cos(X[2]), s = std::sin(X[2]);
+        double wx = t.tx * c + t.tz * s, wz = -t.tx * s + t.tz * c;
+        for (int k = 0; k < 4; ++k)
+            for (int j = 0; j < ND; ++j) P(b + k, j) = P(j, b + k) = 0.0;
+        X[b] = X[0] + wx;
+        X[b + 1] = X[1] + wz;
+        X[b + 2] = wrap_rad(X[2] + t.aci);
+        X[b + 3] = std::max(0.05, std::min(1.6, H_KAM + t.ty));
+        // Poz belirsizligi isarete aynen tasinir (capraz terimlerle)
+        cv::Matx33d G(1, 0, wz, 0, 1, -wx, 0, 0, 1);
+        for (int j = 0; j < ND; ++j) {
+            if (j >= b && j < b + 4) continue;
+            for (int k = 0; k < 3; ++k) {
+                double v = 0.0;
+                for (int q = 0; q < 3; ++q) v += G(k, q) * P(q, j);
+                P(b + k, j) = P(j, b + k) = v;
+            }
+        }
+        cv::Matx33d Pp;
+        for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) Pp(i, j) = P(i, j);
+        cv::Matx33d Pm = G * Pp * G.t();
+        double d = std::max(t.mesafe, 0.3);
+        double bx = wx / d, bz = wz / d;
+        double sr = 0.04 + 0.05 * d * d, sl = 0.02 * d;
+        for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) P(b + i, b + j) = Pm(i, j);
+        P(b, b) += sr * sr * bx * bx + sl * sl * bz * bz;
+        P(b + 1, b + 1) += sr * sr * bz * bz + sl * sl * bx * bx;
+        P(b, b + 1) += (sr * sr - sl * sl) * bx * bz;
+        P(b + 1, b) = P(b, b + 1);
+        P(b + 2, b + 2) += std::pow((t.belirsiz ? 35.0 : 20.0) * DEG2RAD, 2);
+        P(b + 3, b + 3) = 0.10 * 0.10;
+        isaret[t.id].var = true;
+        isaret[t.id].gozlem = 1;
+        isaret[t.id].catisma = isaret[t.id].aci_catisma = 0;
+    }
+
+    double yer_sigma(int id) const {
+        const int b = mi(id);
+        return std::sqrt(std::max(P(b, b), P(b + 1, b + 1)));
+    }
+
+    /// Disari verilecek kadar net mi? (kule buna gore belirir)
+    bool isaret_net(int id) const {
+        const int b = mi(id);
+        return isaret[id].var && (id == 0 || (isaret[id].gozlem >= 5 && yer_sigma(id) < 0.12 && P(b + 2, b + 2) < std::pow(14.0 * DEG2RAD, 2)));
+    }
+
+    // ------------------------------------------------------------ odometri
+    void ongor(double dx, double dz, double dy_deg, double guc, bool duruyor) {
+        dx *= A.odo_olcek;
+        dz *= A.odo_olcek;
+        double d = std::hypot(dx, dz);
+        bool sabit = duruyor && d < 0.006 && std::abs(dy_deg) < 0.35;
+        double dy = dy_deg * DEG2RAD;
+        double sp, sy;
+        if (sabit) {
+            dx = dz = dy = 0.0;
+            sp = A.duran_yer;
+            sy = A.duran_yaw * DEG2RAD;
+        } else {
+            sp = std::hypot(A.odo_yer_taban, A.odo_yer_oran * d);
+            sy = std::hypot(A.odo_yaw_taban, A.odo_yaw_oran * dy_deg) * DEG2RAD;
+            if (guc < 0.25) sp = std::max(sp, 0.03);          // zemin dokusu okunamadi
+        }
+        if (gap_frames > A.kor_sinir_kare) dx = dz = 0.0;
+        double ym = X[2] + 0.5 * dy, c = std::cos(ym), s = std::sin(ym);
+        double wx = dx * c + dz * s, wz = -dx * s + dz * c;
+        X[0] += wx;
+        X[1] += wz;
+        X[2] = wrap_rad(X[2] + dy);
+        // F = I + [d(konum)/d(yaw)] : x' = x + wz*yaw, z' = z - wx*yaw
+        for (int j = 0; j < ND; ++j) {
+            P(0, j) += wz * P(2, j);
+            P(1, j) += -wx * P(2, j);
+        }
+        for (int j = 0; j < ND; ++j) {
+            P(j, 0) += wz * P(j, 2);
+            P(j, 1) += -wx * P(j, 2);
+        }
+        P(0, 0) += sp * sp;
+        P(1, 1) += sp * sp;
+        P(2, 2) += sy * sy;
+
+        double gm = gyaw + 0.5 * dy, gc = std::cos(gm), gs = std::sin(gm);
+        gx += dx * gc + dz * gs;
+        gz += -dx * gs + dz * gc;
+        gyaw = wrap_rad(gyaw + dy);
+        hareketli = !sabit;
+    }
+    bool hareketli = false;
+
+    // ------------------------------------------------------------ kare
+    int adim_uygula(std::vector<Tespit> gor, double& min_d) {
+        // Kose yonlerini karenin orta satirinin anina tasi (robot donerken satirlar farkli anda okunur)
+        if (hareketli && std::abs(son_dyaw) > 0.2)
+            for (auto& t : gor)
+                for (auto& y : t.yon) {
+                    float u, v;
+                    yon_piksel(y, u, v);
+                    double a = son_dyaw * DEG2RAD * A.satir_okuma * (v - 320.0) / HAM_YUK, c = std::cos(a), q = std::sin(a);
+                    y = cv::Vec3d(y[0] * c + y[2] * q, y[1], -y[0] * q + y[2] * c);
+                }
+        int bilinen = 0;
+        min_d = -1.0;
+        if (!inited) {
+            for (const auto& t : gor) {
+                // Ilk kilit yalniz Kapi'dan, yakin ve net gorulunce
+                if (t.id != 0 || t.mesafe > 3.0) continue;
+                X[mi(0) + 3] = H_KAM + t.ty;
+                pozu_kur(t);
+                inited = true;
+                bool ok;
+                guncelle(t, 1e9, ok);
+                gx = X[0]; gz = X[1]; gyaw = X[2];
+                poz_guven = 1.0;
+            }
+            if (!inited) return 0;
+        }
+        int uyumsuz = 0;
+        const Tespit* yakin_uyumsuz = nullptr;
+        std::vector<const Tespit*> yeni;
+        for (const auto& t : gor) {
+            auto& d = isaret[t.id];
+            if (!d.var) { yeni.push_back(&t); continue; }
+            bool ok;
+            // Uzun kor bolumden sonra belirsizlik zaten buyur, sinir sabit kalabilir
+            guncelle(t, A.red, ok);
+            if (ok) {
+                bilinen++;
+                d.gozlem++;
+                d.catisma = 0;
+                if (min_d < 0.0 || t.mesafe < min_d) min_d = t.mesafe;
+                // Uzaktan ayna cozumle girmis yuzey acisi: yakindan acik bicimde farkliysa yeniden ogren
+                if (t.id != 0 && !t.belirsiz && t.mesafe < 1.8) {
+                    double f = std::abs(wrap_rad(X[2] + t.aci - X[mi(t.id) + 2]));
+                    d.aci_catisma = f > 30.0 * DEG2RAD ? d.aci_catisma + 1 : 0;
+                    if (d.aci_catisma >= 5) {
+                        const int b = mi(t.id);
+                        X[b + 2] = wrap_rad(X[2] + t.aci);
+                        for (int j = 0; j < ND; ++j) P(b + 2, j) = P(j, b + 2) = 0.0;
+                        P(b + 2, b + 2) = std::pow(20.0 * DEG2RAD, 2);
+                        d.aci_catisma = 0;
+                    }
+                }
+            } else {
+                d.catisma++;
+                uyumsuz++;
+                if (yakin_uyumsuz == nullptr) yakin_uyumsuz = &t;
+            }
+        }
+        if (bilinen > 0) {
+            kayip_kare = 0;
+            // Digerleri uyusurken inatla uymayan isaret: kagidin yeri degismis, yeniden ogren
+            for (const auto& t : gor)
+                if (t.id != 0 && isaret[t.id].var && isaret[t.id].catisma >= 15) isaret_ekle(t);
+        } else if (uyumsuz > 0) {
+            // Gorulen hicbir isaret uymuyor: robot elle tasinmis ya da odometri kaymis
+            if (++kayip_kare >= 5 && isaret_net(yakin_uyumsuz->id)) {
+                pozu_kur(*yakin_uyumsuz);
+                bool ok;
+                guncelle(*yakin_uyumsuz, 1e9, ok);
+                kayip_kare = 0;
+                bilinen = 1;
+                min_d = yakin_uyumsuz->mesafe;
+            }
+        }
+        gap_frames = bilinen > 0 ? 0 : gap_frames + 1;
+
+        // Yeni isaret: poz taze bir isaretle biliniyorken ve iki kare ust uste gorulunce
+        bool poz_net = gap_frames <= 8 && std::sqrt(std::max(P(0, 0), P(1, 1))) < 0.15 && std::sqrt(P(2, 2)) < 6.0 * DEG2RAD;
+        for (int i = 0; i < MAKS_ID; ++i) {
+            const Tespit* t = nullptr;
+            for (const auto* y : yeni) if (y->id == i) t = y;
+            if (t == nullptr) { if (!isaret[i].var) isaret[i].aday = std::max(0, isaret[i].aday - 1); continue; }
+            isaret[i].aday += 2;
+            if (poz_net && isaret[i].aday >= 4) isaret_ekle(*t);
+        }
+
+        // Gosterilen poz suzgece yumusakca yaklasir. Buyuk fark (yeniden kilit) daha hizli kapanir
+        double ex = X[0] - gx, ez = X[1] - gz, ey = wrap_rad(X[2] - gyaw);
+        double buyuk = std::max(std::hypot(ex, ez) / 0.25, std::abs(ey) / (12.0 * DEG2RAD));
+        if (buyuk > 2.5) {
+            gx = X[0]; gz = X[1]; gyaw = X[2];
+        } else {
+            double k = hareketli ? A.goster_hareketli : A.goster_duran;
+            k = std::min(0.5, k * (1.0 + 2.0 * buyuk));
+            gx += k * ex; gz += k * ez; gyaw = wrap_rad(gyaw + k * ey);
+        }
+
+        // Guven, suzgecin kendi belirsizliginden gelir: 1 m otedeki bir nesnenin ekranda ne kadar yanlis yerde
+        // durabilecegi. Robot dururken artmaz, isaretsiz suruste yol aldikca yavasca dusen guven verir.
+        double hedef = 1.0;
+        if (gap_frames > 0) {
+            double belirsiz = std::sqrt(std::max(P(0, 0), P(1, 1)) + P(2, 2));
+            hedef = std::min(1.0, std::max(0.0, 1.0 - (belirsiz - A.guven_bas) / (A.guven_son - A.guven_bas)));
+        }
+        poz_guven += 0.25 * (hedef - poz_guven);
+        return bilinen;
     }
 
     void lutlari_kur() {
@@ -253,7 +712,7 @@ struct KonumMotoru {
 
     void build_bev_lut() {
         cv::Mat mx(BEV_N, BEV_N, CV_32FC1), my(BEV_N, BEV_N, CV_32FC1);
-        halka = cv::Mat::zeros(BEV_N, BEV_N, CV_8UC1);
+        halka = cv::Mat::zeros(BEV_N, BEV_N, CV_32FC1);
         for (int v = 0; v < BEV_N; ++v) {
             double gz = BEV_R - (v + 0.5) / BEV_N * (2.0 * BEV_R);
             for (int u = 0; u < BEV_N; ++u) {
@@ -262,15 +721,16 @@ struct KonumMotoru {
                 pt /= std::max(cv::norm(pt), 1e-8);
                 yon_piksel(pt, mx.at<float>(v, u), my.at<float>(v, u));
                 double r = std::hypot(gx, gz);
-                if (r >= 0.32 && r <= 1.05) halka.at<uint8_t>(v, u) = 255;
+                if (r > 0.24 && r < 0.80) halka.at<float>(v, u) = 1.0f;
             }
         }
+        cv::GaussianBlur(halka, halka, cv::Size(), 3.0);
         cv::convertMaps(mx, my, bev_m1, bev_m2, CV_16SC2);
     }
 
     void build_pan_lut() {
         cv::Mat mx(PAN_YUK, PAN_GEN, CV_32FC1), my(PAN_YUK, PAN_GEN, CV_32FC1);
-        double lat_min = 5.0 * DEG2RAD, lat_max = 45.0 * DEG2RAD;
+        double lat_min = 2.0 * DEG2RAD, lat_max = 38.0 * DEG2RAD;
         for (int v = 0; v < PAN_YUK; ++v) {
             double lat = lat_max - (v + 0.5) / PAN_YUK * (lat_max - lat_min);
             double cl = std::cos(lat), sl = std::sin(lat);
@@ -283,140 +743,121 @@ struct KonumMotoru {
         cv::convertMaps(mx, my, pan_m1, pan_m2, CV_16SC2);
     }
 
-    void sifirla() {
-        harita.clear();
-        harita[0] = HaritaKayit{ 0, 0.0, 0.12, 0.0, 0.0, 100, 100.0, true };
-        cift_mesafe.clear();
-        x = z = yaw = 0.0;
-        poz_guven = 0.0;
-        inited = false;
-        gap_frames = 0;
-        egim_kalibre = false;
-        egim_yan_ornek.clear();
-        egim_ileri_ornek.clear();
-        if (std::abs(egim_yan_deg - 2.46) > 0.01 || std::abs(egim_ileri_deg - 0.73) > 0.01) {
-            egim_yan_deg = 2.46;
-            egim_ileri_deg = 0.73;
-            lutlari_kur();
-        } else {
-            prev_bev.release();
-            prev_pan.release();
-        }
-        bev_statik = cv::Mat::zeros(BEV_N, BEV_N, CV_32FC1);
-        n_har = 0;
+    /// Yerel ortalamasi ve kontrasti esitlenmis goruntu: isik degisimi ve parlama etkisizlesir, doku kalir.
+    static void dokula(const cv::Mat& kaynak, double s, cv::Mat& cikti) {
+        cv::Mat f, b, v;
+        kaynak.convertTo(f, CV_32F);
+        cv::GaussianBlur(f, b, cv::Size(), s);
+        cv::subtract(f, b, f);
+        cv::multiply(f, f, v);
+        cv::boxFilter(v, v, CV_32F, cv::Size(static_cast<int>(s * 4) | 1, static_cast<int>(s * 4) | 1));
+        v += 8.0;
+        cv::sqrt(v, v);
+        cv::divide(f, v, cikti);
     }
 
-    double yaw_phase_corr(const cv::Mat& a8, const cv::Mat& b8) const {
-        cv::Mat a, b;
-        a8.convertTo(a, CV_32F);
-        b8.convertTo(b, CV_32F);
-        a -= cv::mean(a)[0];
-        b -= cv::mean(b)[0];
-        for (int y = 0; y < PAN_YUK; ++y) {
-            float w = hanning_y.at<float>(y, 0);
-            a.row(y) *= w;
-            b.row(y) *= w;
+    /// Donus: 360 derece seridin 16 diliminde ayri ayri kayma olculur. Ilerlerken yakindaki esyalar seridi
+    /// saga ve sola kaydirir (paralaks), bu pay ilk harmonik olarak ayrilir. Geriye kalan ortak kayma donustur.
+    double donus_bul(const cv::Mat& a, const cv::Mat& b) const {
+        constexpr int NS = 16, SW = PAN_GEN / NS, W = SW * 2;
+        cv::Mat fa, fb, c, t;
+        cv::dft(a, fa, cv::DFT_ROWS | cv::DFT_COMPLEX_OUTPUT);
+        cv::dft(b, fb, cv::DFT_ROWS | cv::DFT_COMPLEX_OUTPUT);
+        cv::mulSpectrums(fa, fb, c, cv::DFT_ROWS, true);
+        cv::reduce(c, t, 0, cv::REDUCE_SUM);
+        cv::idft(t, c, cv::DFT_REAL_OUTPUT);
+        const float* cp = c.ptr<float>(0);
+        int kaba = 0;
+        float en = -1e30f;
+        for (int k = -120; k <= 120; ++k) {
+            float v = cp[(k + PAN_GEN) % PAN_GEN];
+            if (v > en) { en = v; kaba = k; }
         }
-        cv::Mat fa, fb, R, cc;
-        cv::dft(a, fa, cv::DFT_COMPLEX_OUTPUT);
-        cv::dft(b, fb, cv::DFT_COMPLEX_OUTPUT);
-        cv::mulSpectrums(fa, fb, R, 0, true);
-        // Normalize cross-power spectrum
-        for (int y = 0; y < R.rows; ++y) {
-            cv::Vec2f* row = R.ptr<cv::Vec2f>(y);
-            for (int c = 0; c < R.cols; ++c) {
-                float mag = std::hypot(row[c][0], row[c][1]) + 1e-6f;
-                row[c][0] /= mag;
-                row[c][1] /= mag;
+        double s[NS], w[NS], ph[NS];
+        int n = 0;
+        constexpr int K = 18;
+        static const std::vector<float> han = [&] {
+            std::vector<float> h(W);
+            for (int i = 0; i < W; ++i) h[i] = static_cast<float>(0.5 - 0.5 * std::cos(2.0 * PI * i / (W - 1)));
+            return h;
+        }();
+        for (int q = 0; q < NS; ++q) {
+            cv::Mat pa(PAN_YUK / 2, W, CV_32F), pb(PAN_YUK / 2, 2 * K + W, CV_32F);
+            for (int y = 0; y < PAN_YUK / 2; ++y) {
+                const float *ra = a.ptr<float>(y * 2), *rb = b.ptr<float>(y * 2);
+                float *da = pa.ptr<float>(y), *db = pb.ptr<float>(y);
+                for (int i = 0; i < W; ++i) da[i] = ra[(i + q * SW - W / 2 + PAN_GEN) % PAN_GEN] * han[i];
+                for (int i = 0; i < 2 * K + W; ++i) db[i] = rb[(i - K + q * SW - W / 2 - kaba + 2 * PAN_GEN) % PAN_GEN];
+            }
+            cv::Mat r;
+            cv::matchTemplate(pb, pa, r, cv::TM_CCORR_NORMED);
+            const float* rp = r.ptr<float>(0);
+            int m = static_cast<int>(std::max_element(rp, rp + 2 * K + 1) - rp);
+            if (m == 0 || m == 2 * K) continue;
+            double l = rp[m - 1], c0 = rp[m], rr = rp[m + 1], pay = l - 2.0 * c0 + rr;
+            s[n] = -(m - K + (std::abs(pay) > 1e-9 ? 0.5 * (l - rr) / pay : 0.0));
+            w[n] = c0 > 0.0 ? c0 * c0 : 0.0;
+            ph[n] = 2.0 * PI * q / NS - PI;
+            ++n;
+        }
+        if (n < 6) return kaba * 360.0 / PAN_GEN;
+        cv::Vec3d x(0, 0, 0);
+        std::vector<double> ww(w, w + n);
+        for (int it = 0; it < 8; ++it) {
+            cv::Matx33d N = cv::Matx33d::zeros();
+            cv::Vec3d g(0, 0, 0);
+            N(1, 1) = N(2, 2) = 0.02;
+            N(0, 0) = 1e-9;
+            for (int i = 0; i < n; ++i) {
+                cv::Vec3d m(1.0, std::cos(ph[i]), std::sin(ph[i]));
+                N += ww[i] * (m * m.t());
+                g += ww[i] * s[i] * m;
+            }
+            x = N.inv() * g;
+            for (int i = 0; i < n; ++i) {
+                double e = s[i] - x[0] - x[1] * std::cos(ph[i]) - x[2] * std::sin(ph[i]);
+                ww[i] = w[i] / ((1.0 + e * e / 0.36) * (1.0 + e * e / 0.36));
             }
         }
-        cv::idft(R, cc, cv::DFT_REAL_OUTPUT | cv::DFT_SCALE);
-        std::vector<float> best_r(PAN_GEN, -1e9f);
-        int rows_check[7] = { 0, 1, 2, 3, PAN_YUK - 3, PAN_YUK - 2, PAN_YUK - 1 };
-        for (int ri : rows_check) {
-            const float* rp = cc.ptr<float>(ri);
-            for (int c = 0; c < PAN_GEN; ++c)
-                if (rp[c] > best_r[c]) best_r[c] = rp[c];
-        }
-        int idx = static_cast<int>(std::max_element(best_r.begin(), best_r.end()) - best_r.begin());
-        float lv = best_r[(idx - 1 + PAN_GEN) % PAN_GEN];
-        float cv_ = best_r[idx];
-        float rv = best_r[(idx + 1) % PAN_GEN];
-        double denom = lv - 2.0 * cv_ + rv;
-        double sub = std::abs(denom) > 1e-9 ? std::max(-0.5, std::min(0.5, 0.5 * (lv - rv) / denom)) : 0.0;
-        double shift = idx + sub;
-        if (shift > PAN_GEN * 0.5) shift -= PAN_GEN;
-        return shift * (360.0 / PAN_GEN);
+        return (kaba + x[0]) * 360.0 / PAN_GEN;
     }
 
-    static double median_val(std::vector<double> v) {
-        if (v.empty()) return 0.0;
-        size_t m = v.size() / 2;
-        std::nth_element(v.begin(), v.begin() + m, v.end());
-        return v[m];
-    }
-
-    void bev_trans_given_yaw(const cv::Mat& ba, const cv::Mat& bb, const cv::Mat& mask,
-                             double dyaw_deg, double& dx_out, double& dz_out) const {
-        dx_out = dz_out = 0.0;
-        std::vector<cv::Point2f> pts;
-        cv::goodFeaturesToTrack(ba, pts, 280, 0.008, 5.0, mask);
-        if (pts.size() < 12) return;
-
-        std::vector<cv::Point2f> q, p_back;
-        std::vector<uint8_t> st, st_b;
-        std::vector<float> err, err_b;
-        cv::calcOpticalFlowPyrLK(ba, bb, pts, q, st, err, cv::Size(21, 21), 3);
-
-        std::vector<cv::Point2f> ok_p, ok_q;
-        ok_p.reserve(pts.size());
-        ok_q.reserve(pts.size());
-        for (size_t i = 0; i < pts.size(); ++i) {
-            if (st[i] == 1 && err[i] < 18.0f) {
-                ok_p.push_back(pts[i]);
-                ok_q.push_back(q[i]);
+    /// Ilerleme: zeminin kusbakisi dokusu, donus duzeltildikten sonra onceki kareyle butun olarak eslestirilir.
+    /// Robotla birlikte giden govde, anten ve yansimalar arka plan ortalamasi olarak cikarilir.
+    void ilerleme_bul(const cv::Mat& onceki, const cv::Mat& simdi, double dyaw_deg, double& dx, double& dz, double& guc) const {
+        cv::Mat a, b, M = cv::getRotationMatrix2D(cv::Point2f(BEV_N * 0.5f - 0.5f, BEV_N * 0.5f - 0.5f), dyaw_deg, 1.0);
+        cv::warpAffine(onceki - bev_arka, a, M, cv::Size(BEV_N, BEV_N));
+        a = a.mul(halka);
+        b = (simdi - bev_arka).mul(halka);
+        double ea = cv::norm(a), eb = cv::norm(b);
+        dx = dz = guc = 0.0;
+        if (ea < 1e-3 || eb < 1e-3) return;
+        cv::Mat fa, fb, c;
+        cv::dft(a, fa);
+        cv::dft(b, fb);
+        cv::mulSpectrums(fb, fa, c, 0, true);
+        cv::idft(c, c, cv::DFT_SCALE);
+        constexpr int K = 48;          // en cok ~34 cm / kare
+        double en = -1e30;
+        int eu = 0, ev = 0;
+        auto al = [&](int v, int u) { return static_cast<double>(c.at<float>((v + BEV_N) % BEV_N, (u + BEV_N) % BEV_N)); };
+        for (int v = -K; v <= K; ++v)
+            for (int u = -K; u <= K; ++u) {
+                double q = al(v, u);
+                if (q > en) { en = q; eu = u; ev = v; }
             }
-        }
-        if (ok_p.size() < 10) return;
-
-        cv::calcOpticalFlowPyrLK(bb, ba, ok_q, p_back, st_b, err_b, cv::Size(21, 21), 3);
-        double cx = BEV_N * 0.5 - 0.5, cy = BEV_N * 0.5 - 0.5;
-        double th = dyaw_deg * DEG2RAD;
-        double ct = std::cos(th), st_ = std::sin(th);
-
-        std::vector<double> du, dv, du_nb, dv_nb;
-        for (size_t i = 0; i < ok_p.size(); ++i) {
-            if (st_b[i] != 1) continue;
-            double fb = std::hypot(ok_p[i].x - p_back[i].x, ok_p[i].y - p_back[i].y);
-            if (fb >= 1.0) continue;
-            double u0 = ok_p[i].x - cx, v0 = ok_p[i].y - cy;
-            double ddu = (ok_q[i].x - cx) - (u0 * ct + v0 * st_);
-            double ddv = (ok_q[i].y - cy) - (-u0 * st_ + v0 * ct);
-            du.push_back(ddu);
-            dv.push_back(ddv);
-            if (std::hypot(ok_q[i].x - ok_p[i].x, ok_q[i].y - ok_p[i].y) > 0.6) {
-                du_nb.push_back(ddu);
-                dv_nb.push_back(ddv);
-            }
-        }
-        if (du.size() < 10) return;
-        const auto& u_use = (std::abs(dyaw_deg) > 1.5 && du_nb.size() >= 10) ? du_nb : du;
-        const auto& v_use = (std::abs(dyaw_deg) > 1.5 && dv_nb.size() >= 10) ? dv_nb : dv;
-        double med_u = median_val(u_use), med_v = median_val(v_use);
-        std::vector<double> iu, iv;
-        for (size_t i = 0; i < u_use.size(); ++i) {
-            if (std::hypot(u_use[i] - med_u, v_use[i] - med_v) < 1.8) {
-                iu.push_back(u_use[i]);
-                iv.push_back(v_use[i]);
-            }
-        }
-        if (iu.size() < 8) return;
-        dx_out = -median_val(iu) / PX_M;
-        dz_out = median_val(iv) / PX_M;
+        auto ince = [](double l, double m, double r) {
+            double p = l - 2.0 * m + r;
+            return std::abs(p) > 1e-9 ? std::max(-0.5, std::min(0.5, 0.5 * (l - r) / p)) : 0.0;
+        };
+        dx = -(eu + ince(al(ev, eu - 1), en, al(ev, eu + 1))) / PX_M;
+        dz = (ev + ince(al(ev - 1, eu), en, al(ev + 1, eu))) / PX_M;
+        guc = en / (ea * eb);
     }
 };
 
 KonumMotoru* g_motor = nullptr;
+std::mutex g_kilit;
 
 KonumMotoru& motor() {
     if (!g_motor) g_motor = new KonumMotoru();
@@ -453,518 +894,141 @@ struct ArakiIsaret {
     int gozlem;
 };
 
+struct ArakiHam {
+    float dx, dz, dyaw;
+    int odo_n;
+    float odo_yay;
+    int n;
+    int id[8];
+    float tx[8], ty[8], tz[8], aci[8], aci2[8], px[8], err[8];
+    float fx, fz, fyaw;                // suzgecin kendi pozu (gosterilen degil)
+    float yon[8][12];                  // kose yonleri (robot ekseni)
+    int belirsiz[8];
+};
+
 ARAKI_API void araki_sifirla() {
+    std::lock_guard<std::mutex> k(g_kilit);
     motor().sifirla();
 }
 
+/// Olcum duzenegi icin ayar degistirme (oyun kullanmaz).
+ARAKI_API void araki_ayar(int hangi, double deger) {
+    std::lock_guard<std::mutex> k(g_kilit);
+    double* d[] = { &A.kose_sigma, &A.ortak_sigma, &A.odo_yer_taban, &A.odo_yer_oran, &A.odo_yaw_taban, &A.odo_yaw_oran,
+                    &A.duran_yer, &A.duran_yaw, &A.goster_hareketli, &A.goster_duran, &A.min_kenar_px, &A.kor_sinir_kare, &A.red, &A.odo_olcek, &A.satir_okuma, &A.guven_bas, &A.guven_son };
+    if (hangi >= 0 && hangi < static_cast<int>(sizeof(d) / sizeof(d[0]))) *d[hangi] = deger;
+}
+
+/// Yalniz yeri yeterince netlesmis isaretler. gozlem: kac karede goruldu.
 ARAKI_API int araki_harita_oku(ArakiIsaret* out_list, int max_n) {
+    std::lock_guard<std::mutex> kl(g_kilit);
     auto& m = motor();
     int n = 0;
-    for (const auto& kv : m.harita) {
-        if (n >= max_n) break;
-        const auto& k = kv.second;
+    for (int i = 0; i < MAKS_ID && n < max_n; ++i) {
+        if (!m.isaret_net(i)) continue;
+        const int b = KonumMotoru::mi(i);
         out_list[n++] = ArakiIsaret{
-            k.id,
-            static_cast<float>(k.x),
-            static_cast<float>(k.y),
-            static_cast<float>(k.z),
-            static_cast<float>(k.aci),
-            k.gozlem
+            i,
+            static_cast<float>(m.X[b]),
+            static_cast<float>(m.X[b + 3]),
+            static_cast<float>(m.X[b + 1]),
+            static_cast<float>(m.X[b + 2]),
+            m.isaret[i].gozlem
         };
     }
     return n;
 }
 
+ARAKI_API void araki_ham_oku(ArakiHam* h) {
+    std::lock_guard<std::mutex> kl(g_kilit);
+    auto& m = motor();
+    std::memset(h, 0, sizeof(*h));
+    h->dx = static_cast<float>(m.son_dx); h->dz = static_cast<float>(m.son_dz); h->dyaw = static_cast<float>(m.son_dyaw);
+    h->odo_yay = static_cast<float>(m.son_yay);
+    for (const auto& t : m.son_tespit) {
+        if (h->n >= 8) break;
+        int i = h->n++;
+        h->id[i] = t.id;
+        h->tx[i] = static_cast<float>(t.tx); h->ty[i] = static_cast<float>(t.ty); h->tz[i] = static_cast<float>(t.tz);
+        h->aci[i] = static_cast<float>(t.aci); h->aci2[i] = static_cast<float>(t.aci2);
+        h->px[i] = static_cast<float>(t.kenar_px); h->err[i] = static_cast<float>(t.err);
+        h->belirsiz[i] = t.belirsiz ? 1 : 0;
+        for (int j = 0; j < 12; ++j) h->yon[i][j] = static_cast<float>(t.yon[j / 3][j % 3]);
+    }
+    h->fx = static_cast<float>(m.X[0]); h->fz = static_cast<float>(m.X[1]); h->fyaw = static_cast<float>(m.X[2] * RAD2DEG);
+}
+
+static void suzgec_ve_sonuc(KonumMotoru& m, ArakiPozSonuc* out) {
+    double min_d = -1.0;
+    int bilinen = m.adim_uygula(m.son_tespit, min_d);
+
+    int maske = 0, harita_n = 0;
+    for (const auto& t : m.son_tespit) maske |= 1 << t.id;
+    for (int i = 0; i < MAKS_ID; ++i) if (m.isaret_net(i)) harita_n++;
+
+    out->x = static_cast<float>(m.gx);
+    out->z = static_cast<float>(m.gz);
+    out->yaw_deg = static_cast<float>(m.gyaw * RAD2DEG);
+    out->inited = m.inited ? 1 : 0;
+    out->kapi_gorunuyor = maske & 1;
+    out->goren_bilinen = bilinen;
+    out->goren_toplam = static_cast<int>(m.son_tespit.size());
+    out->gap_frames = m.gap_frames;
+    out->harita_sayisi = harita_n;
+    out->min_mesafe = static_cast<float>(min_d);
+    out->gorunen_maske = maske;
+    out->poz_guven = static_cast<float>(m.inited ? m.poz_guven : 0.0);
+    // Olculen gercek kamera egimi: montaj degeri + suzgecin buldugu artik
+    out->egim_yan_deg = static_cast<float>(m.egim_yan_deg + m.X[3] * RAD2DEG);
+    out->egim_ileri_deg = static_cast<float>(m.egim_ileri_deg + m.X[4] * RAD2DEG);
+    out->egim_kalibre = std::sqrt(std::max(m.P(3, 3), m.P(4, 4))) < 0.12 * DEG2RAD ? 1 : 0;
+}
+
+/// Olcum duzenegi: onceden cikarilmis odometri ve tespitlerle yalniz suzgeci calistirir (oyun kullanmaz).
+ARAKI_API void araki_tekrar(const ArakiHam* h, int stationary, ArakiPozSonuc* out) {
+    std::lock_guard<std::mutex> kl(g_kilit);
+    auto& m = motor();
+    m.son_dx = h->dx; m.son_dz = h->dz; m.son_dyaw = h->dyaw; m.son_yay = h->odo_yay;
+    if (m.inited) m.ongor(h->dx, h->dz, h->dyaw, h->odo_yay, stationary != 0);
+    m.son_tespit.clear();
+    for (int i = 0; i < h->n; ++i) {
+        Tespit t;
+        t.id = h->id[i]; t.tx = h->tx[i]; t.ty = h->ty[i]; t.tz = h->tz[i]; t.aci = h->aci[i]; t.aci2 = h->aci2[i];
+        t.kenar_px = h->px[i]; t.err = h->err[i]; t.belirsiz = h->belirsiz[i] != 0; t.mesafe = std::hypot(t.tx, t.tz);
+        for (int j = 0; j < 12; ++j) t.yon[j / 3][j % 3] = h->yon[i][j];
+        m.son_tespit.push_back(t);
+    }
+    suzgec_ve_sonuc(m, out);
+}
+
 ARAKI_API int araki_adim(const uint8_t* y_data, int w, int h, int stride, int stationary, ArakiPozSonuc* out) {
     if (!y_data || !out || w != HAM_GEN || h != HAM_YUK || stride < w) return 0;
+    std::lock_guard<std::mutex> kl(g_kilit);
     auto t0 = std::chrono::steady_clock::now();
     auto& m = motor();
-
     cv::Mat gri(h, w, CV_8UC1, const_cast<uint8_t*>(y_data), static_cast<size_t>(stride));
 
-    // 1) Cheap CPU Odometry (360° phase correlation yaw + BEV Lucas-Kanade translation)
-    cv::Mat cur_bev, cur_pan;
-    cv::remap(gri, cur_bev, m.bev_m1, m.bev_m2, cv::INTER_LINEAR);
-    cv::remap(gri, cur_pan, m.pan_m1, m.pan_m2, cv::INTER_LINEAR);
-
-    double dy = 0.0, dx_l = 0.0, dz_l = 0.0;
+    // 1) Goruntu odometrisi: 360 derece seritten donus, kusbakisi zeminden ilerleme
+    cv::Mat cur_bev, cur_pan, ham;
+    cv::remap(gri, ham, m.bev_m1, m.bev_m2, cv::INTER_LINEAR);
+    KonumMotoru::dokula(ham, 5.0, cur_bev);
+    cv::remap(gri, ham, m.pan_m1, m.pan_m2, cv::INTER_LINEAR);
+    KonumMotoru::dokula(ham, 8.0, cur_pan);
+    double dy = 0.0, dx_l = 0.0, dz_l = 0.0, guc = 0.0;
     if (!m.prev_bev.empty()) {
-        cv::Mat mask = m.halka.clone();
-        if (m.n_har >= 8) {
-            for (int r = 0; r < BEV_N; ++r) {
-                const float* sp = m.bev_statik.ptr<float>(r);
-                uint8_t* mp = mask.ptr<uint8_t>(r);
-                for (int c = 0; c < BEV_N; ++c)
-                    if (sp[c] > 0.78f) mp[c] = 0;
-            }
-        }
-        dy = m.yaw_phase_corr(m.prev_pan, cur_pan);
-        if (std::abs(dy) > 45.0) dy = 0.0;
-        m.bev_trans_given_yaw(m.prev_bev, cur_bev, mask, dy, dx_l, dz_l);
-        double ad = std::hypot(dx_l, dz_l);
-        if (ad > 0.008 && ad < 0.30 && std::abs(dy) < 4.0 && m.n_har < 20) {
-            m.n_har++;
-            float al = 1.0f / m.n_har;
-            for (int r = 0; r < BEV_N; ++r) {
-                const uint8_t* c1 = cur_bev.ptr<uint8_t>(r);
-                const uint8_t* c0 = m.prev_bev.ptr<uint8_t>(r);
-                float* sp = m.bev_statik.ptr<float>(r);
-                for (int c = 0; c < BEV_N; ++c) {
-                    float st_v = std::abs(static_cast<int>(c1[c]) - static_cast<int>(c0[c])) < 3 ? 1.0f : 0.0f;
-                    sp[c] = (1.0f - al) * sp[c] + al * st_v;
-                }
-            }
-        }
+        dy = m.donus_bul(m.prev_pan, cur_pan);
+        m.ilerleme_bul(m.prev_bev, cur_bev, dy, dx_l, dz_l, guc);
+        if (guc < 0.25) dx_l = dz_l = 0.0;
+        if (std::hypot(dx_l, dz_l) > 0.008 || std::abs(dy) > 1.0) m.bev_arka += 0.04 * (cur_bev - m.bev_arka);
     }
     m.prev_bev = cur_bev;
     m.prev_pan = cur_pan;
+    m.son_dx = dx_l; m.son_dz = dz_l; m.son_dyaw = dy; m.son_yay = guc;
+    if (m.inited) m.ongor(dx_l, dz_l, dy, guc, stationary != 0);
 
-    double ad = std::hypot(dx_l, dz_l);
-    if (m.inited) {
-        if (!(stationary && std::abs(dy) < 0.4 && ad < 0.008)) {
-            // docs/1-konum-harita.md: odometri yalnız 0,2-2,0 sn (<=30 kare) kör boşlukta (x, z) taşır;
-            // >2 sn kör bölgede sürüklenmeyi önlemek için (x, z) dondurulur, yalnız 360° yaw sürer.
-            if (m.gap_frames <= 30 && ad > 0.005 && ad < 0.42) {
-                double ym = (m.yaw + 0.5 * dy) * DEG2RAD;
-                m.x += dx_l * std::cos(ym) + dz_l * std::sin(ym);
-                m.z += -dx_l * std::sin(ym) + dz_l * std::cos(ym);
-            }
-            m.yaw = wrap_deg(m.yaw + dy);
-        }
-    }
-
-    // 2) 15 FPS ArUco on 6 virtual faces (NO blur gate!) + Auto-Tilt from ID 0
-    struct BilinenAday {
-        int id;
-        double dist, tx, tz, kenar_px, err, merkez_uzak;
-        bool belirsiz;
-        double rx_ippe, rz_ippe, yaw_ippe;
-        bool ippe_var;
-    };
-    std::map<int, BilinenAday> bilinen_sonuc;
-    std::map<int, HamGozlem> ham_sonuc;
-    int kapi_gor = 0;
-
-    cv::Mat yuz_gri;
-    for (const auto& yuz : m.yuzler) {
-        cv::remap(gri, yuz_gri, yuz.m1, yuz.m2, cv::INTER_LINEAR, cv::BORDER_CONSTANT, cv::Scalar(0));
-        std::vector<std::vector<cv::Point2f>> koseler;
-        std::vector<int> idler;
-        m.detector.detectMarkers(yuz_gri, koseler, idler);
-        if (idler.empty()) continue;
-
-        cv::Mat Kc = (cv::Mat_<double>(3, 3) << yuz.f, 0.0, yuz.cx, 0.0, yuz.f, yuz.cy, 0.0, 0.0, 1.0);
-        for (size_t idx = 0; idx < idler.size(); ++idx) {
-            int iid = idler[idx];
-            if (iid < 0 || iid > 7) continue;
-            const auto& k = koseler[idx];
-            if (k.size() != 4) continue;
-
-            cv::Mat img_pts(4, 2, CV_64FC1);
-            double mx_c = 0.0, my_c = 0.0, kenar_px = 0.0;
-            for (int j = 0; j < 4; ++j) {
-                img_pts.at<double>(j, 0) = k[j].x;
-                img_pts.at<double>(j, 1) = k[j].y;
-                mx_c += k[j].x * 0.25;
-                my_c += k[j].y * 0.25;
-                kenar_px += std::hypot(k[j].x - k[(j + 1) % 4].x, k[j].y - k[(j + 1) % 4].y) * 0.25;
-            }
-            if (kenar_px < 14.0) continue;
-            double merkez_uzak = std::abs(mx_c - yuz.cx) + std::abs(my_c - yuz.cy);
-
-            std::vector<cv::Mat> rvecs, tvecs;
-            cv::Mat reproj_err;
-            int nsol = 0;
-            try {
-                nsol = cv::solvePnPGeneric(m.nesne_pts, img_pts, Kc, cv::noArray(),
-                                           rvecs, tvecs, false, cv::SOLVEPNP_IPPE_SQUARE,
-                                           cv::noArray(), cv::noArray(), reproj_err);
-            } catch (...) {
-                continue;
-            }
-            if (nsol <= 0) continue;
-
-            struct Sol {
-                double puan, err, dist, tr_x, tr_y, tr_z, aci;
-                cv::Vec3d up_rob;
-            };
-            std::vector<Sol> valid;
-            for (int s = 0; s < nsol; ++s) {
-                double err = reproj_err.at<double>(s, 0);
-                cv::Mat Rm;
-                cv::Rodrigues(rvecs[s], Rm);
-                cv::Vec3d t(tvecs[s].at<double>(0), tvecs[s].at<double>(1), tvecs[s].at<double>(2));
-                cv::Vec3d nk(Rm.at<double>(0, 2), Rm.at<double>(1, 2), Rm.at<double>(2, 2));
-                cv::Vec3d nr = yuz.R.mul(nk);
-                double egim = std::asin(std::min(1.0, std::abs(nr[1]))) * RAD2DEG;
-                if (err > 1.2 || egim > 32.0) continue;
-
-                cv::Vec3d tr = yuz.R.mul(t);
-                double nx = nr[0], nz = nr[2];
-                double nn = std::hypot(nx, nz);
-                if (nn < 1e-6) continue;
-                nx /= nn; nz /= nn;
-                if (nx * (-tr[0]) + nz * (-tr[2]) < 0.0) { nx = -nx; nz = -nz; }
-                double dist = std::hypot(tr[0], tr[2]);
-                double aci = std::atan2(nx, nz);
-                cv::Vec3d uk(Rm.at<double>(0, 1), Rm.at<double>(1, 1), Rm.at<double>(2, 1));
-                cv::Vec3d ur = yuz.R.mul(uk);
-                if (ur[1] < 0.0) ur = -ur;
-                valid.push_back(Sol{ err + 0.1 * egim, err, dist, tr[0], tr[1], tr[2], aci, ur });
-            }
-            if (valid.empty()) continue;
-            std::sort(valid.begin(), valid.end(), [](const Sol& a, const Sol& b) { return a.puan < b.puan; });
-
-            if (iid == 0) {
-                kapi_gor = 1;
-                // Otomatik dinamik kamera eğim kalibrasyonu (CLAUDE.md & 1-konum-harita.md):
-                // Kapı (ID 0) dikey duvar işareti üzerinden kameranın gerçek yan/ileri eğimini ölç.
-                if (!m.egim_kalibre && valid[0].dist <= 2.0 && kenar_px >= 24.0 && valid[0].err <= 0.55) {
-                    cv::Vec3d up_raw = m.egim_m.mul(valid[0].up_rob);
-                    double un = cv::norm(up_raw);
-                    if (un > 1e-6) {
-                        up_raw /= un;
-                        double r_deg = std::atan2(-up_raw[0], up_raw[1]) * RAD2DEG;
-                        double p_deg = std::asin(std::max(-1.0, std::min(1.0, -up_raw[2]))) * RAD2DEG;
-                        if (std::abs(r_deg) <= 10.0 && std::abs(p_deg) <= 10.0) {
-                            m.egim_yan_ornek.push_back(r_deg);
-                            m.egim_ileri_ornek.push_back(p_deg);
-                        }
-                    }
-                }
-            }
-
-            bool belirsiz = valid.size() > 1 && valid[1].puan < 1.3 * valid[0].puan + 0.1;
-            const Sol& best_ham = valid[0];
-            auto it_h = ham_sonuc.find(iid);
-            if (it_h == ham_sonuc.end() || merkez_uzak < it_h->second.merkez_uzak) {
-                ham_sonuc[iid] = HamGozlem{
-                    iid, best_ham.tr_x, best_ham.tr_y, best_ham.tr_z,
-                    best_ham.aci, best_ham.dist, kenar_px, best_ham.err, belirsiz, merkez_uzak
-                };
-            }
-
-            // Known marker in map
-            auto it_m = m.harita.find(iid);
-            if (it_m != m.harita.end()) {
-                const auto& mk = it_m->second;
-                Poz2 m_ev{ mk.x, mk.z, mk.aci };
-                int chosen_i = 0;
-                double best_df = 1e9;
-                double chosen_rx = 0, chosen_rz = 0, chosen_yaw = 0;
-                for (size_t s = 0; s < valid.size(); ++s) {
-                    Poz2 m_rob{ valid[s].tr_x, valid[s].tr_z, valid[s].aci };
-                    Poz2 r_ev = m_ev.sonra(m_rob.ters());
-                    double yd = wrap_deg(r_ev.aci * RAD2DEG);
-                    if (!m.inited || valid.size() == 1) {
-                        chosen_i = static_cast<int>(s);
-                        chosen_rx = r_ev.x; chosen_rz = r_ev.z; chosen_yaw = yd;
-                        break;
-                    }
-                    double dp_m = std::hypot(r_ev.x - m.x, r_ev.z - m.z);
-                    double df = dp_m * 45.0 + std::abs(aci_fark_deg(yd, m.yaw));
-                    if (df < best_df) {
-                        best_df = df;
-                        chosen_i = static_cast<int>(s);
-                        chosen_rx = r_ev.x; chosen_rz = r_ev.z; chosen_yaw = yd;
-                    }
-                }
-                auto it_b = bilinen_sonuc.find(iid);
-                if (it_b == bilinen_sonuc.end() || merkez_uzak < it_b->second.merkez_uzak) {
-                    bilinen_sonuc[iid] = BilinenAday{
-                        iid, valid[0].dist, valid[0].tr_x, valid[0].tr_z, kenar_px, valid[0].err, merkez_uzak,
-                        belirsiz, chosen_rx, chosen_rz, chosen_yaw, true
-                    };
-                }
-            }
-        }
-    }
-
-    // 2.5) 15 yakın ve keskin Kapı örneği toplanınca dinamik kamera eğimini tek sefer kilitle
-    if (!m.egim_kalibre && m.egim_yan_ornek.size() >= 15) {
-        double med_r = KonumMotoru::median_val(m.egim_yan_ornek);
-        double med_p = KonumMotoru::median_val(m.egim_ileri_ornek);
-        m.egim_kalibre = true;
-        bool degisti = false;
-        if (std::abs(med_r - m.egim_yan_deg) > 0.65) { m.egim_yan_deg = med_r; degisti = true; }
-        // Tek küçük ArUco'da ileri/geri eğim ±1.2° gürültülüdür; yalnız kamera gerçekten 1.8°+ kaydıysa güncelle
-        if (std::abs(med_p - m.egim_ileri_deg) > 1.8) { m.egim_ileri_deg = med_p; degisti = true; }
-        if (degisti) {
-            m.lutlari_kur();
-            m.harita[0].gozlem = 100;
-        }
-    }
-
-    // 2.6) Ortak karede görülen tüm işaret çiftlerinin saf tvec mesafesini kaydet (sıfır PnP açı hatası!)
-    if (ham_sonuc.size() >= 2) {
-        std::vector<const HamGozlem*> hlist;
-        for (const auto& kv : ham_sonuc)
-            if (kv.second.mesafe <= 2.5 && kv.second.kenar_px >= 18.0) hlist.push_back(&kv.second);
-        for (size_t i = 0; i < hlist.size(); ++i) {
-            for (size_t j = i + 1; j < hlist.size(); ++j) {
-                int a = std::min(hlist[i]->id, hlist[j]->id);
-                int b = std::max(hlist[i]->id, hlist[j]->id);
-                double d12 = std::hypot(hlist[i]->x - hlist[j]->x, hlist[i]->z - hlist[j]->z);
-                if (d12 < 0.20 || d12 > 12.0) continue;
-                auto& cm = m.cift_mesafe[{a, b}];
-                if (cm.adet < 3 || std::abs(d12 - (cm.toplam / cm.adet)) < 0.25) {
-                    cm.toplam += d12;
-                    cm.adet++;
-                }
-            }
-        }
-    }
-
-    // 3) 2B Procrustes (2+ işaret: sıfır rvec hatası!) + Tek İşaret Yön/Mesafe Kilidi + Yumuşak Sıçrama Eritme
-    std::vector<BilinenAday> good;
-    double max_d = m.inited ? 2.35 : 2.8;
-    for (const auto& kv : bilinen_sonuc)
-        if (kv.second.dist <= max_d && kv.second.kenar_px >= 18.0) good.push_back(kv.second);
-
-    double min_d = -1.0;
-    for (const auto& a : good)
-        if (min_d < 0.0 || a.dist < min_d) min_d = a.dist;
-
-    if (!good.empty()) {
-        if (!m.inited) {
-            // İlk kilit: Kapı (ID 0) veya en yakın bilinen işaretin IPPE pozu
-            const BilinenAday* init_a = &good[0];
-            for (const auto& a : good)
-                if (a.id == 0 || (init_a->id != 0 && a.dist < init_a->dist)) init_a = &a;
-            m.x = init_a->rx_ippe;
-            m.z = init_a->rz_ippe;
-            m.yaw = init_a->yaw_ippe;
-            m.inited = true;
-            m.poz_guven = 1.0;
-        } else if (good.size() >= 2) {
-            // 2+ bilinen işaret: saf (tx, tz) <-> (mx, mz) 2B Procrustes (Kabsch) — PnP yüzey açısına SIFIR bağımlılık!
-            double w_sum = 0.0, cmx = 0.0, cmz = 0.0, wmx = 0.0, wmz = 0.0;
-            std::vector<double> ws(good.size());
-            for (size_t i = 0; i < good.size(); ++i) {
-                const auto& mk = m.harita[good[i].id];
-                double wi = 1.0 / (good[i].dist * good[i].dist + 0.1);
-                ws[i] = wi;
-                w_sum += wi;
-                cmx += good[i].tx * wi; cmz += good[i].tz * wi;
-                wmx += mk.x * wi;       wmz += mk.z * wi;
-            }
-            cmx /= w_sum; cmz /= w_sum; wmx /= w_sum; wmz /= w_sum;
-            double C = 0.0, S = 0.0;
-            for (size_t i = 0; i < good.size(); ++i) {
-                const auto& mk = m.harita[good[i].id];
-                double wn = ws[i] / w_sum;
-                double dcx = good[i].tx - cmx, dcz = good[i].tz - cmz;
-                double dwx = mk.x - wmx,       dwz = mk.z - wmz;
-                C += wn * (dwx * dcx + dwz * dcz);
-                S += wn * (dwx * dcz - dwz * dcx);
-            }
-            double ryaw_rad = std::atan2(S, C);
-            double cy = std::cos(ryaw_rad), sy = std::sin(ryaw_rad);
-            double rx = wmx - (cmx * cy + cmz * sy);
-            double rz = wmz - (-cmx * sy + cmz * cy);
-            double ryaw = wrap_deg(ryaw_rad * RAD2DEG);
-
-            double rms_sq = 0.0;
-            for (size_t i = 0; i < good.size(); ++i) {
-                const auto& mk = m.harita[good[i].id];
-                double px = rx + good[i].tx * cy + good[i].tz * sy;
-                double pz = rz - good[i].tx * sy + good[i].tz * cy;
-                rms_sq += (px - mk.x) * (px - mk.x) + (pz - mk.z) * (pz - mk.z);
-            }
-            double rms = std::sqrt(rms_sq / good.size());
-            double jump_cm = std::hypot(rx - m.x, rz - m.z) * 100.0;
-            double dyaw_err = std::abs(aci_fark_deg(ryaw, m.yaw));
-
-            if (rms < 0.22 && (m.gap_frames > 10 || (jump_cm < 45.0 && dyaw_err < 28.0))) {
-                // Dururken tam kilit (ZUPT, 0 titreme); hareketliyken küçük gürültüyü süzen yumuşak kazanç
-                double kp = 0.0, ky = 0.0;
-                if (m.gap_frames > 30) {
-                    kp = 0.45; ky = 0.45;
-                } else if (stationary) {
-                    if (jump_cm >= 4.5) kp = 0.08;
-                    if (dyaw_err >= 2.2) ky = 0.08;
-                } else {
-                    kp = (jump_cm < 2.0) ? 0.08 : (jump_cm < 6.0 ? 0.16 : (rms < 0.08 ? 0.26 : 0.16));
-                    ky = (dyaw_err < 0.5) ? 0.06 : (dyaw_err < 3.0 ? 0.14 : (rms < 0.08 ? 0.24 : 0.15));
-                }
-                double dx_step = kp * (rx - m.x);
-                double dz_step = kp * (rz - m.z);
-                double dy_step = ky * aci_fark_deg(ryaw, m.yaw);
-                // ~0,2 sn yumuşak sıçrama eritme (uzun kör boşluk dönüşünde hızlı kilit)
-                double max_step = (m.gap_frames > 30) ? 0.25 : ((m.gap_frames > 20) ? 0.09 : 0.05);
-                double sn = std::hypot(dx_step, dz_step);
-                if (sn > max_step) { dx_step *= max_step / sn; dz_step *= max_step / sn; }
-                double max_dy = (m.gap_frames > 30) ? 12.0 : 3.5;
-                dy_step = std::max(-max_dy, std::min(max_dy, dy_step));
-                m.x += dx_step;
-                m.z += dz_step;
-                m.yaw = wrap_deg(m.yaw + dy_step);
-            }
-        } else {
-            // Tek bilinen işaret: 360° Faz Korelasyonu yaw + temiz (tx, tz) yön/mesafe kilidi!
-            // Uzak tek işaretin titrek yüzey açısının konumu 40 cm savurmasını tamamen engeller.
-            const auto& a = good[0];
-            const auto& mk = m.harita[a.id];
-            if (!stationary && a.dist <= 1.55 && a.kenar_px >= 24.0 && !a.belirsiz && a.ippe_var) {
-                double df = std::abs(aci_fark_deg(a.yaw_ippe, m.yaw));
-                if (df > 0.6 && df < 12.0) {
-                    double ky = (a.id == 0) ? 0.06 : 0.025;
-                    double dy_step = std::max(-2.5, std::min(2.5, ky * aci_fark_deg(a.yaw_ippe, m.yaw)));
-                    m.yaw = wrap_deg(m.yaw + dy_step);
-                }
-            }
-            double yr = m.yaw * DEG2RAD;
-            double cy = std::cos(yr), sy = std::sin(yr);
-            double rx_bear = mk.x - (a.tx * cy + a.tz * sy);
-            double rz_bear = mk.z - (-a.tx * sy + a.tz * cy);
-            double jump_cm = std::hypot(rx_bear - m.x, rz_bear - m.z) * 100.0;
-            if (m.gap_frames > 10 || jump_cm < 35.0) {
-                double kp = 0.0;
-                if (m.gap_frames > 30) kp = 0.42;
-                else if (stationary) kp = (jump_cm < 5.0) ? 0.0 : 0.08;
-                else if (jump_cm < 2.0) kp = 0.07;
-                else if (a.dist <= 1.60) kp = 0.18;
-                else if (a.dist <= 2.20) kp = 0.12;
-                else kp = 0.06;
-                double dx_step = kp * (rx_bear - m.x);
-                double dz_step = kp * (rz_bear - m.z);
-                double max_step = (m.gap_frames > 30) ? 0.25 : ((m.gap_frames > 20) ? 0.09 : 0.045);
-                double sn = std::hypot(dx_step, dz_step);
-                if (sn > max_step) { dx_step *= max_step / sn; dz_step *= max_step / sn; }
-                m.x += dx_step;
-                m.z += dz_step;
-            }
-        }
-        m.gap_frames = 0;
-    } else {
-        m.gap_frames++;
-    }
-
-    // 3.5) Gerçek konum sinyal güveni (0..1): kule sayısı, mesafe ve kör boşluk süresine göre
-    double hedef_guven = 0.0;
-    if (m.inited) {
-        if (good.size() >= 2) {
-            hedef_guven = 1.0;
-        } else if (good.size() == 1) {
-            if (min_d <= 1.80) hedef_guven = 1.0;
-            else if (min_d <= 2.80) hedef_guven = 1.0 - 0.22 * ((min_d - 1.80) / 1.0);
-            else hedef_guven = 0.72;
-        } else {
-            double gap_s = m.gap_frames / 15.0;
-            if (gap_s <= 1.0) hedef_guven = 0.90 - 0.25 * gap_s;
-            else if (gap_s <= 2.0) hedef_guven = 0.65 - 0.45 * (gap_s - 1.0);
-            else if (gap_s <= 2.5) hedef_guven = 0.20 * (1.0 - (gap_s - 2.0) / 0.5);
-            else hedef_guven = 0.0;
-        }
-    }
-    m.poz_guven = m.inited ? (m.poz_guven + 0.22 * (hedef_guven - m.poz_guven)) : 0.0;
-
-    // 4) Sıfır-drift ortak görüş kuralı + yüksek güvenli harita düzeltme + çift-mesafe gevşetme:
-    if (m.inited && !good.empty()) {
-        auto it0 = ham_sonuc.find(0);
-        if (it0 != ham_sonuc.end() && it0->second.mesafe <= 2.5 && it0->second.kenar_px >= 18.0) {
-            auto& hk0 = m.harita[0];
-            double my0 = std::max(0.08, std::min(0.90, H_KAM + it0->second.y));
-            if (hk0.gozlem == 100) { hk0.y = my0; hk0.gozlem = 101; }
-            else if (hk0.gozlem > 100 && hk0.gozlem < 115) {
-                hk0.gozlem++;
-                double a = 1.0 / (hk0.gozlem - 100);
-                hk0.y += (my0 - hk0.y) * a;
-            }
-        }
-        bool kapi_var = false;
-        for (const auto& a : good) if (a.id == 0 && a.dist <= 2.4) kapi_var = true;
-        double poz_w = (good.size() >= 2 || kapi_var) ? 4.0 : 0.5;
-        bool yuksek_guven = (poz_w >= 4.0);
-
-        double yr = m.yaw * DEG2RAD;
-        double ct = std::cos(yr), st = std::sin(yr);
-        for (const auto& kv : ham_sonuc) {
-            const auto& g = kv.second;
-            // Uzak/bulanık (>2.25 m veya <20 px) işaretleri haritaya alma; yaklaşınca net kilitlensin
-            if (g.id <= 0 || g.id > 7 || g.mesafe > 2.25 || g.kenar_px < 20.0) continue;
-            double mx = m.x + (g.x * ct + g.z * st);
-            double my = std::max(0.08, std::min(0.90, H_KAM + g.y));
-            double mz = m.z + (-g.x * st + g.z * ct);
-            double ma = wrap_rad(yr + g.aci);
-            double w_obs = poz_w / (g.mesafe * g.mesafe + 0.2);
-
-            auto it = m.harita.find(g.id);
-            if (it == m.harita.end()) {
-                m.harita[g.id] = HaritaKayit{ g.id, mx, my, mz, ma, 1, w_obs, yuksek_guven };
-            } else {
-                auto& hk = it->second;
-                double d_old = std::hypot(mx - hk.x, mz - hk.z);
-                if (!hk.guvenli_kilit && yuksek_guven) {
-                    // Düşük güvenle tek kuleden tahmin edilen konum, Kapı/çift kule görünce temiz değere çekilir
-                    hk.x = mx; hk.y = my; hk.z = mz; hk.aci = ma;
-                    hk.gozlem = std::max(hk.gozlem, 2);
-                    hk.agirlik = w_obs;
-                    hk.guvenli_kilit = true;
-                } else if (d_old < 0.35 && hk.agirlik < 120.0) {
-                    double nw = hk.agirlik + w_obs;
-                    double al = w_obs / nw;
-                    hk.x += (mx - hk.x) * al;
-                    hk.y += (my - hk.y) * al;
-                    hk.z += (mz - hk.z) * al;
-                    if (!g.belirsiz) hk.aci = wrap_rad(hk.aci + wrap_rad(ma - hk.aci) * al);
-                    hk.agirlik = nw;
-                    hk.gozlem = std::min(99, hk.gozlem + 1);
-                }
-            }
-        }
-
-        // Çevrimiçi 2B yay gevşetme (<0.02 ms): tüm kuleler arası mesafeyi ölçülen gerçek tvec mesafesine kilitle
-        if (m.harita.size() >= 3 && m.cift_mesafe.size() >= 2) {
-            for (int iter = 0; iter < 6; ++iter) {
-                for (const auto& kv : m.cift_mesafe) {
-                    if (kv.second.adet < 3) continue;
-                    int a = kv.first.first, b = kv.first.second;
-                    auto ia = m.harita.find(a), ib = m.harita.find(b);
-                    if (ia == m.harita.end() || ib == m.harita.end()) continue;
-                    double d_hedef = kv.second.toplam / kv.second.adet;
-                    double dx_ab = ib->second.x - ia->second.x;
-                    double dz_ab = ib->second.z - ia->second.z;
-                    double d_cur = std::hypot(dx_ab, dz_ab);
-                    if (d_cur < 0.05) continue;
-                    double err_d = d_cur - d_hedef;
-                    double ux = dx_ab / d_cur, uz = dz_ab / d_cur;
-                    double wa = (a == 0) ? 0.0 : (1.0 / (ia->second.agirlik + 1.0));
-                    double wb = (b == 0) ? 0.0 : (1.0 / (ib->second.agirlik + 1.0));
-                    double wt = wa + wb;
-                    if (wt < 1e-9) continue;
-                    double step = 0.15 * err_d;
-                    ia->second.x += step * (wa / wt) * ux;
-                    ia->second.z += step * (wa / wt) * uz;
-                    ib->second.x -= step * (wb / wt) * ux;
-                    ib->second.z -= step * (wb / wt) * uz;
-                }
-            }
-        }
-    }
-
-    auto t1 = std::chrono::steady_clock::now();
-    float ms = std::chrono::duration<float, std::milli>(t1 - t0).count();
-
-    int maske = 0;
-    for (const auto& kv : ham_sonuc)
-        if (kv.first >= 0 && kv.first <= 7) maske |= (1 << kv.first);
-
-    out->x = static_cast<float>(m.x);
-    out->z = static_cast<float>(m.z);
-    out->yaw_deg = static_cast<float>(m.yaw);
-    out->inited = m.inited ? 1 : 0;
-    out->kapi_gorunuyor = kapi_gor;
-    out->goren_bilinen = static_cast<int>(good.size());
-    out->goren_toplam = static_cast<int>(ham_sonuc.size());
-    out->gap_frames = m.gap_frames;
-    out->harita_sayisi = static_cast<int>(m.harita.size());
-    out->min_mesafe = static_cast<float>(min_d);
-    out->islem_ms = ms;
-    out->gorunen_maske = maske;
-    out->poz_guven = static_cast<float>(m.poz_guven);
-    out->egim_yan_deg = static_cast<float>(m.egim_yan_deg);
-    out->egim_ileri_deg = static_cast<float>(m.egim_ileri_deg);
-    out->egim_kalibre = m.egim_kalibre ? 1 : 0;
+    // 2) Isaretler + suzgec
+    m.tespit_et(gri, m.son_tespit);
+    suzgec_ve_sonuc(m, out);
+    out->islem_ms = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - t0).count();
     return 1;
 }

@@ -65,13 +65,15 @@ namespace ARaki.Stillhouse
     public static class Ilerleme
     {
         static IlerlemeVerisi _v;
-        static string Yol => Path.Combine(Application.persistentDataPath, "stillhouse_kayit.json");
-        static string YedekYol => Path.Combine(Application.persistentDataPath, "stillhouse_kayit_yedek.json");
+        /// <summary>Otomatik deneme turu (ARAKI_OTOTUR=1): oyuncunun gerçek ilerleme kaydına dokunmaz.</summary>
+        public static readonly bool DenemeKaydi = !Application.isMobilePlatform && Environment.GetEnvironmentVariable("ARAKI_OTOTUR") == "1";
+        static string Yol => Path.Combine(Application.persistentDataPath, DenemeKaydi ? "stillhouse_ototur.json" : "stillhouse_kayit.json");
+        static string YedekYol => Path.Combine(Application.persistentDataPath, DenemeKaydi ? "stillhouse_ototur_yedek.json" : "stillhouse_kayit_yedek.json");
         public static bool TestModunda => File.Exists(YedekYol);
         /// <summary>Deneme modu: yaratık saldırmaz, hasar/kule kırılması ve batarya bitmesi kapalı (test sürüşü için).</summary>
         public static bool DenemeModu
         {
-            get => PlayerPrefs.GetInt("stillhouse_deneme_modu", 0) == 1;
+            get => DenemeKaydi ? Environment.GetEnvironmentVariable("ARAKI_DENEME") != "0" : PlayerPrefs.GetInt("stillhouse_deneme_modu", 0) == 1;
             set { PlayerPrefs.SetInt("stillhouse_deneme_modu", value ? 1 : 0); PlayerPrefs.Save(); }
         }
 

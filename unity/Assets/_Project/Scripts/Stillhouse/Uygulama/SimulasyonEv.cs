@@ -56,6 +56,7 @@ namespace ARaki.Stillhouse
         MidasDerinlik _midas;
         bool _voOkuyor;
         float _sonMidasZaman = -1f;
+        Pose _derinlikPoz = Pose.identity;
         public Action<NativeArray<byte>, float> VoKaresiGeldi;
 
         const float MinX = -4.22f, MaxX = 4.22f, MinZ = 0.25f, MaxZ = 7.12f;
@@ -245,6 +246,8 @@ namespace ARaki.Stillhouse
         public void DerinlikVeVoGuncelle(Vector2 gercekKonum, float gercekYawDeg, float bakisYaw, float bakisPitch)
         {
             if (_derinlikKam == null) return;
+            // Dokuda bir önceki karede çizilen görüntü durur, derinlik onun pozuyla işlenir
+            _derinlikPoz = new Pose(_derinlikKam.transform.position, _derinlikKam.transform.rotation);
             // Gerçek 360° robotta ön derinlik penceresi HER ZAMAN robotun fiziksel ön eksenine bakar (kullanıcı aşağı/yana bakınca eğilmez!)
             _derinlikKam.transform.SetPositionAndRotation(
                 new Vector3(gercekKonum.x, CanliOnKamera.KameraYukseklik, gercekKonum.y),
@@ -254,7 +257,7 @@ namespace ARaki.Stillhouse
             if (_midas != null && _midas.Hazir && !_midas.Mesgul && simdi - _sonMidasZaman > 0.09f)
             {
                 _sonMidasZaman = simdi;
-                _midas.Isle(_derinlikRt);
+                _midas.Isle(_derinlikRt, _derinlikPoz);
             }
 
             if (!_voOkuyor && VoKaresiGeldi != null && _voRt != null && _voRt.IsCreated())

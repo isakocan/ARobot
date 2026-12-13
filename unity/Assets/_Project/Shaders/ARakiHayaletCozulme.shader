@@ -16,13 +16,14 @@ Shader "ARaki/HayaletCozulme"
         _ShadeColor ("Gölge rengi", Color) = (0.30, 0.32, 0.45, 1)
         [HDR] _RimColor ("Kenar parıltısı", Color) = (0.65, 0.80, 0.95, 1)
         _RimPower ("Kenar keskinliği", Range(0.5, 8)) = 3.0
-        _RimStrength ("Kenar gücü", Range(0, 2)) = 0.30
+        _RimStrength ("Kenar gücü", Range(0, 2)) = 0.12
         _GovdeAlfa ("Saydamlık (1 = katı)", Range(0, 1)) = 1.0
         _CozulmeAlfa ("Görünürlük (erime)", Range(0, 1)) = 1.0
         _DumanRenk ("Erime duman rengi", Color) = (0.72, 0.84, 0.92, 1)
         _GurultuOlcek ("Duman dokusu ölçeği", Float) = 6.5
         _KesYukseklik ("Bu yükseklikten (m) yukarısını çizme", Float) = 100
         _FenerEtkisi ("Fener ışığının etkisi (1 tam, 0 yok)", Range(0, 1)) = 1
+        _YumusakKenar ("Kenar saydamlaşması (silüet)", Range(0, 1)) = 0
     }
 
     SubShader
@@ -56,6 +57,7 @@ Shader "ARaki/HayaletCozulme"
                 float _GurultuOlcek;
                 float _KesYukseklik;
                 float _FenerEtkisi;
+                float _YumusakKenar;
             CBUFFER_END
 
             struct DV { float4 positionCS : SV_POSITION; float y : TEXCOORD0; };
@@ -110,6 +112,7 @@ Shader "ARaki/HayaletCozulme"
                 float _GurultuOlcek;
                 float _KesYukseklik;
                 float _FenerEtkisi;
+                float _YumusakKenar;
             CBUFFER_END
 
             struct Attributes
@@ -177,6 +180,8 @@ Shader "ARaki/HayaletCozulme"
                 float ust = saturate(n.y * 0.5 + 0.5);
                 float band = smoothstep(0.05, 0.45, ndv) * 0.75 + ust * 0.25;
                 float3 col = lerp(_ShadeColor.rgb * baseCol * 1.2, baseCol, band);
+                // Zemine değen kısım odadan daha az ışık alır: nesne yere basıyor görünür
+                col *= lerp(0.55, 1.0, smoothstep(0.0, 0.045, i.positionWS.y));
                 col += _RimColor.rgb * pow(1.0 - ndv, _RimPower) * _RimStrength * _GovdeAlfa;
 
                 // Kameranın rengine uydur, sonra arka planla aynı fener ışığını ve sisi uygula
@@ -185,9 +190,12 @@ Shader "ARaki/HayaletCozulme"
                 float z = LinearEyeDepth(i.positionCS.z, _ZBufferParams);
                 col *= lerp(float3(0.55, 0.55, 0.55), ARakiFenerIsik(suv, z), _FenerEtkisi);
                 col = lerp(col, SIS_RENK, ARakiSis(z));
+                // Silüetin kenarında ince, soğuk bir duman hattı: koyu odada bile "orada bir şey var" dedirtir
+                col += float3(0.075, 0.092, 0.105) * _YumusakKenar * smoothstep(0.02, 0.28, ndv) * (1.0 - smoothstep(0.30, 0.62, ndv));
 
                 // Yumuşak duman çözülmesi
                 float finalAlfa = _BaseColor.a * i.color.a * _GovdeAlfa;
+                finalAlfa *= lerp(1.0, smoothstep(0.0, 0.62, ndv), _YumusakKenar);
                 if (a < 0.99)
                 {
                     float2 gp = i.positionWS.xz * _GurultuOlcek + float2(0.0, i.positionWS.y * _GurultuOlcek);

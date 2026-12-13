@@ -86,6 +86,7 @@ namespace ARaki.Stillhouse
         readonly Dictionary<string, string> _kaydedilenAglar = new Dictionary<string, string>();
         bool _demoWifiKurulum;           // sadece otomatik ekran görüntüsü doğrulamasında kurulum görünümü
         StreamWriter _denemeLog;
+        PcKaydi _pcKaydi;                // yalnız PC + deneme modu
         float _denemeLogZaman;
         Vector2 _denemeOncekiPoz;
         float _denemeOncekiYaw;
@@ -119,22 +120,26 @@ namespace ARaki.Stillhouse
             _simAruco.HaritaDegisti += isr => KuleHaritadanGuncelle(KaynakModu.Simulasyon, isr);
             _simAruco.IsaretKilitlendi += id => KuleSinyalAnimasyonu(KaynakModu.Simulasyon, id);
             KuleGorseli.PozGuvenKaynagi = () => _mod == KaynakModu.Robot && _aruco != null ? _aruco.PozGuveni01 : 1f;
-            KuleGorseli.IsaretGorunuyorKaynagi = id => _mod != KaynakModu.Robot || _aruco == null || !_aruco.YerelAktif || _aruco.IsaretGorunuyor(id);
-            if (video != null) video.OnYFrame += VideoKaresiGeldi;
+            KuleGorseli.IsaretYasiKaynagi = id => _mod != KaynakModu.Robot || _aruco == null || !_aruco.YerelAktif ? 0f : _aruco.IsaretYasi(id);
+            KuleGorseli.KameraVarKaynagi = () => _mod == KaynakModu.Robot && _canli != null && _canli.Etkin;
+            if (video != null)
+            {
+                video.ArkaKareIsleyici = _aruco.ArkaKareIsle;
+                video.KareSunuldu += VideoKaresiSunuldu;
+            }
             if (tur != null) tur.HaptikGuclu += Titret;
         }
 
-        void VideoKaresiGeldi(byte[] yData, int w, int h, int stride)
+        /// <summary>Yeni kare ekrana kondu: aynı karenin pozu da aynı anda kameraya verilir (görüntü ile AR hiç ayrışmaz).</summary>
+        void VideoKaresiSunuldu(object sonuc)
         {
             if (_mod != KaynakModu.Robot || _aruco == null)
             {
                 ARaki.AR.DerinlikliARObjesi.SinyalGuveni = 1f;
                 return;
             }
-            bool duruyor = link?.Status?.motor == null || (link.Status.motor.sol == 0 && link.Status.motor.sag == 0);
-            if (_aruco.YerelKareIsle(yData, w, h, stride, duruyor) && _ekran == Ekran.Tur && _canli != null)
+            if (_aruco.SonucUygula(sonuc) && _ekran == Ekran.Tur && _canli != null)
             {
-                // Aynı video karesiyle 1:1 kilitli kamera pozu (0 ağ gecikmesi!)
                 _canli.KonumAyarla(_aruco.Konum, _aruco.YawDerece);
                 ARaki.AR.DerinlikliARObjesi.SinyalGuveni = _aruco.KonumKilitli ? _aruco.PozGuveni01 : 0f;
             }
@@ -143,7 +148,11 @@ namespace ARaki.Stillhouse
         void OnDestroy()
         {
             DenemeLogKapat();
-            if (video != null) video.OnYFrame -= VideoKaresiGeldi;
+            if (video != null)
+            {
+                video.ArkaKareIsleyici = null;
+                video.KareSunuldu -= VideoKaresiSunuldu;
+            }
             if (_klavyeAbone && UnityEngine.InputSystem.Keyboard.current != null) UnityEngine.InputSystem.Keyboard.current.onTextInput -= KlavyeYazi;
             _klavyeAbone = false;
         }
@@ -178,7 +187,10 @@ namespace ARaki.Stillhouse
                 midas.DerinlikHazir += (z, w, h) =>
                 {
                     if ((_mod == KaynakModu.Robot || _mod == KaynakModu.Simulasyon) && _ekran == Ekran.Tur)
-                        derinlik?.DerinlikKaresiIsle(z, w, h);
+                    {
+                        // Derinlik, çekildiği karenin pozu ve en-boyuyla işlenir
+                        derinlik?.DerinlikKaresiIsle(z, w, h, midas.SonPoz, midas.SonEnBoy);
+                    }
                 };
             yield return null;   // KayitOynatici.Start kaydı yüklesin
             _kayitVar = oynatici != null && oynatici.Hazir;
@@ -197,8 +209,9 @@ namespace ARaki.Stillhouse
             SahneGizle(true);
             ses?.OrtamAyarla(false);
             ses?.OfisMuzigiAyarla(true, Ilerleme.V.TasmaOldu);
-            _otomatik = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ARAKI_SHOT_DIR"));
-            if (_otomatik) StartCoroutine(EkranGoruntuleri(Environment.GetEnvironmentVariable("ARAKI_SHOT_DIR")));
+            _otomatik = OtoTurDenemesi || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ARAKI_SHOT_DIR"));
+            if (OtoTurDenemesi) StartCoroutine(OtoTur());
+            else if (_otomatik) StartCoroutine(EkranGoruntuleri(Environment.GetEnvironmentVariable("ARAKI_SHOT_DIR")));
         }
 
         void CizimOlceginiAyarla()
@@ -261,7 +274,9 @@ namespace ARaki.Stillhouse
             }
             else
             {
-                mevcut.Konum = new Vector2(isr.x, isr.z);
+                var yeniYer = new Vector2(isr.x, isr.z);
+                tur.KuleKaydi(mevcut, yeniYer - mevcut.Konum);
+                mevcut.Konum = yeniYer;
                 mevcut.Normal = n;
             }
             float arucoY = isr.y > 0.02f ? isr.y : 0.24f;
@@ -617,7 +632,7 @@ namespace ARaki.Stillhouse
             if (_mod == KaynakModu.Robot)
             {
                 _aruco?.TurHaritasiniSifirla();
-                FindFirstObjectByType<ARaki.Video.RobotCameraMount>()?.DinamikEgimAyarla(2.46f, 0.73f);
+                FindFirstObjectByType<ARaki.Video.RobotCameraMount>()?.VarsayilanEgim();
             }
             KuleleriKur(_mod);
             _simKaynak = null;
@@ -669,6 +684,18 @@ namespace ARaki.Stillhouse
         {
             DenemeLogKapat();
             if (!Ilerleme.DenemeModu) return;
+            if (PcKaydi.Uygun && _mod == KaynakModu.Robot)
+            {
+                try
+                {
+                    string yer = Environment.GetEnvironmentVariable("ARAKI_KAYIT_YERI");
+                    _pcKaydi = string.IsNullOrEmpty(yer) ? new PcKaydi() : new PcKaydi(yer, 0.25f, 1280);
+                    if (video != null) video.PaketGeldi = _pcKaydi.Paket;
+                    StartCoroutine(EkranKaydi(_pcKaydi));
+                    Toast("Tur bu bilgisayara kaydediliyor.");
+                }
+                catch (Exception e) { Debug.LogWarning("[PC kaydı] açılamadı: " + e.Message); _pcKaydi = null; }
+            }
             try
             {
                 string yol = Path.Combine(Application.persistentDataPath, "deneme_log.jsonl");
@@ -676,11 +703,28 @@ namespace ARaki.Stillhouse
                 _denemeLogZaman = 0f;
                 _denemeOncekiVar = false;
                 var inv = System.Globalization.CultureInfo.InvariantCulture;
-                _denemeLog.WriteLine(string.Format(inv,
+                DenemeSatir(string.Format(inv,
                     "{{\"olay\":\"basla\",\"zaman\":\"{0}\",\"mod\":\"{1}\",\"yerel\":{2},\"seviye\":{3},\"yaratik\":\"{4}\"}}",
                     DateTime.Now.ToString("HH:mm:ss"), _mod, (_aruco != null && _aruco.YerelAktif) ? 1 : 0, Ilerleme.Seviye, tur.Yaratik?.Ad ?? ""));
             }
             catch (Exception e) { Debug.LogWarning("[DenemeLog] açılamadı: " + e.Message); }
+        }
+
+        IEnumerator EkranKaydi(PcKaydi k)
+        {
+            var son = new WaitForEndOfFrame();
+            while (_pcKaydi == k)
+            {
+                yield return son;
+                if (_pcKaydi != k) yield break;
+                k.EkranAdim(video != null ? video.KareNo : -1);
+            }
+        }
+
+        void DenemeSatir(string s)
+        {
+            _denemeLog?.WriteLine(s);
+            _pcKaydi?.Olay(s);
         }
 
         void DenemeLogOlay(string olay, string ekstraJson)
@@ -689,7 +733,7 @@ namespace ARaki.Stillhouse
             try
             {
                 var inv = System.Globalization.CultureInfo.InvariantCulture;
-                _denemeLog.WriteLine(string.Format(inv, "{{\"olay\":\"{0}\",\"t\":{1:0.00},{2}}}", olay, tur != null ? tur.TurSuresi : 0f, ekstraJson));
+                DenemeSatir(string.Format(inv, "{{\"olay\":\"{0}\",\"t\":{1:0.00},\"ms\":{3:0},{2}}}", olay, tur != null ? tur.TurSuresi : 0f, ekstraJson, _pcKaydi != null ? _pcKaydi.Ms : 0.0));
             }
             catch (Exception) { }
         }
@@ -718,6 +762,13 @@ namespace ARaki.Stillhouse
             _denemeOncekiYaw = yaw;
             _denemeOncekiVar = true;
 
+            if (_pcKaydi != null && _pcKaydi.DurumZamani())
+            {
+                var m = link?.Status?.motor;
+                _pcKaydi.Durum(m?.sol ?? 0, m?.sag ?? 0, video != null ? video.KareNo : -1, p, yaw, _aruco != null ? _aruco.PozGuveni01 : 0f,
+                    video != null ? video.BirikmeMs : -1f, link != null ? link.RoundTripMs : -1, link?.Status?.sinyal ?? 0, video != null ? video.Fps : 0f);
+            }
+
             if (Time.unscaledTime - _denemeLogZaman < 0.25f) return;
             _denemeLogZaman = Time.unscaledTime;
             try
@@ -725,7 +776,7 @@ namespace ARaki.Stillhouse
                 var inv = System.Globalization.CultureInfo.InvariantCulture;
                 var ar = _mod == KaynakModu.Simulasyon ? _simAruco : _aruco;
                 var mot = link?.Status?.motor;
-                _denemeLog.WriteLine(string.Format(inv,
+                DenemeSatir(string.Format(inv,
                     "{{\"olay\":\"kare\",\"t\":{0:0.00},\"x\":{1:0.000},\"z\":{2:0.000},\"yaw\":{3:0.0},\"yerel\":{4},\"ms\":{5:0.0},\"kapi\":{6},\"gb\":{7},\"gt\":{8},\"yas\":{9:0.00},\"fps\":{10:0.0},\"rtt\":{11:0},\"dbm\":{12},\"ml\":{13},\"mr\":{14},\"kule\":{15},\"fren\":{16}}}",
                     tur.TurSuresi, p.x, p.y, yaw,
                     (ar != null && ar.YerelAktif) ? 1 : 0,
@@ -747,6 +798,13 @@ namespace ARaki.Stillhouse
 
         void DenemeLogKapat()
         {
+            if (_pcKaydi != null)
+            {
+                if (video != null) video.PaketGeldi = null;
+                var k = _pcKaydi;
+                _pcKaydi = null;
+                k.Dispose();
+            }
             if (_denemeLog == null) return;
             try { _denemeLog.Flush(); _denemeLog.Dispose(); } catch (Exception) { }
             _denemeLog = null;
@@ -793,6 +851,11 @@ namespace ARaki.Stillhouse
         {
             Isaretcileri();
             bool bagli = RobotBagli;
+            if (_aruco != null)
+            {
+                var mot = link?.Status?.motor;
+                _aruco.RobotDuruyor = mot == null || (mot.sol == 0 && mot.sag == 0);
+            }
             if (bagli && !_oncekiBagli)
             {
                 WifiYenile();
@@ -896,6 +959,32 @@ namespace ARaki.Stillhouse
         }
 
         // ------------------------------------------------------------ ekran görüntüsü (PC doğrulaması)
+        /// <summary>Geliştirici denemesi (ARAKI_OTOTUR=1): robota (ya da tools/sahte_robot.py'ye) bağlanınca turu kendi başlatır, mum koyar, kaydeder.</summary>
+        static bool OtoTurDenemesi => Ilerleme.DenemeKaydi;
+
+        IEnumerator OtoTur()
+        {
+            while (!RobotBagli || video == null || !video.HasFrame) yield return null;
+            _katman = Katman.Yok;
+            int seviye = int.TryParse(Environment.GetEnvironmentVariable("ARAKI_SEVIYE"), out int sv) ? sv : 3;
+            Ilerleme.TestSeviyesiSec(seviye, seviye >= 6, false);
+            RobotlaOyna();
+            yield return null;
+            _ofisEgitimAdim = 3;
+            _isAyari = SiradakiIs();
+            _yukleme[0] = Slot.Tur(TurAleti.Mum);
+            _yukleme[1] = Slot.Tur(TurAleti.Diyapazon);
+            _yukleme[2] = Slot.Tur(TurAleti.Tuz);
+            TuruBaslat();
+            int adim = 0;
+            while (_ekran == Ekran.Tur)
+            {
+                if (!tur.Robot.FarAcik && tur.TurSuresi > 2f && Environment.GetEnvironmentVariable("ARAKI_FAR") != "0") tur.FarDegistir();
+                if (adim < 3 && tur.TurSuresi > 12f + adim * 14f) { tur.SlotKullan(adim); adim++; }
+                yield return new WaitForSeconds(0.5f);
+            }
+        }
+
         IEnumerator EkranGoruntuleri(string klasor)
         {
             Directory.CreateDirectory(klasor);

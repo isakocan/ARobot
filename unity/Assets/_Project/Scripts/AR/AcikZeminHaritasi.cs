@@ -32,6 +32,7 @@ namespace ARaki.AR
         float _egimRad;
         float _dikeyFovRad;
         float _yatayFovRad;
+        float _enBoy;
         float[] _zeminDerinlik;   // [satır]: o satırdaki düz zeminin kamera z derinliği (m)
         Vector3[] _isinlar;       // [satır * gw + sütun]: kamera ekseninde birim z=1 ışın yönü
         int _vUzak;               // harita menzili (2,5 m) içindeki en üst satır
@@ -95,9 +96,11 @@ namespace ARaki.AR
         /// Kamera yüksekliği, eğimi ve derinlik dokusu boyutu için ışın/zemin tablosunu kurar.
         /// Unity kamera ekseni: +X sağ, +Y yukarı, +Z ileri.
         /// </summary>
-        public void KameraHazirla(int genislik, int yukseklik, float kameraYukseklikM, float egimDerece, float yatayFovDerece)
+        public void KameraHazirla(int genislik, int yukseklik, float kameraYukseklikM, float egimDerece, float yatayFovDerece, float enBoy = 0f)
         {
-            if (_gw == genislik && _gh == yukseklik
+            // Derinlik ızgarası ekran karesinin sıkıştırılmış hâli: dikey odak ızgaranın değil ekranın en-boyundan bulunur
+            if (enBoy < 0.1f) enBoy = (float)genislik / yukseklik;
+            if (_gw == genislik && _gh == yukseklik && Mathf.Approximately(_enBoy, enBoy)
                 && Mathf.Approximately(_kameraYukseklik, kameraYukseklikM)
                 && Mathf.Approximately(_egimRad, egimDerece * Mathf.Deg2Rad)
                 && Mathf.Approximately(_yatayFovRad, yatayFovDerece * Mathf.Deg2Rad))
@@ -105,6 +108,7 @@ namespace ARaki.AR
                 return;
             }
 
+            _enBoy = enBoy;
             _gw = genislik;
             _gh = yukseklik;
             _kameraYukseklik = kameraYukseklikM;
@@ -112,7 +116,7 @@ namespace ARaki.AR
             _yatayFovRad = yatayFovDerece * Mathf.Deg2Rad;
 
             float fx = (genislik * 0.5f) / Mathf.Tan(_yatayFovRad * 0.5f);
-            float fy = fx;
+            float fy = (yukseklik * 0.5f * enBoy) / Mathf.Tan(_yatayFovRad * 0.5f);
             _dikeyFovRad = 2f * Mathf.Atan((yukseklik * 0.5f) / fy);
             float cx = genislik * 0.5f;
             float cy = yukseklik * 0.5f;

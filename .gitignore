@@ -39,3 +39,7 @@ unity/Assets/**/*.onnx.meta
 unity/Assets/StreamingAssets/midas_v21_small_256.tflite
 unity/Assets/StreamingAssets/midas_v21_small_256.tflite.meta
 unity/.utmp/
+
+# OpenCV (65 MB): native/araki_konum/derle_windows.bat bunu C:/opencv kurulumundan kopyalar
+unity/Assets/Plugins/x86_64/opencv_world4110.dll
+unity/Assets/Plugins/x86_64/opencv_world4110.dll.meta

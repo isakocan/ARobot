@@ -351,7 +351,7 @@ namespace ARaki.Stillhouse
     public sealed class CanliOnKamera : MonoBehaviour
     {
         public const int En = 640, Boy = 380;
-        public const float YatayFov = 95f, Egim = 4f, KameraYukseklik = 0.1721f;
+        public const float YatayFov = 95f, Egim = 4f, KameraYukseklik = 0.1815f;
         const int Katman = 30;
 
         RobotVideo _video;
@@ -403,8 +403,9 @@ namespace ARaki.Stillhouse
 
             // Ekran en-boy oranına göre tam ekran 360° pencere üret (siyah kenar boşluğu kalmaz)
             float ekran = (float)Screen.width / Mathf.Max(1, Screen.height);
-            _rtBoy = 384;
-            _rtEn = Mathf.Clamp(Mathf.RoundToInt(_rtBoy * ekran / 4f) * 4, 640, 896);
+            // Ekranın kendi satır sayısında çizilir: 384 satıra küçültüp büyütmek görüntüyü bulandırıyordu
+            _rtBoy = Application.isMobilePlatform ? Mathf.Clamp(Screen.height, 480, 720) : Mathf.Clamp(Screen.height, 720, 1440);
+            _rtEn = Mathf.Clamp(Mathf.RoundToInt(_rtBoy * ekran / 4f) * 4, 640, 2560);
 
             // Unity 6 URP Render Graph için derinlik tamponu (16 bit) şarttır; 0 olursa her kare hata verir
             _rt = new RenderTexture(_rtEn, _rtBoy, 16, RenderTextureFormat.ARGB32)
@@ -450,6 +451,7 @@ namespace ARaki.Stillhouse
         public void ArkaPlanaBagla()
         {
             if (_arkaPlan != null && _rt != null) _arkaPlan.material.SetTexture("_MainTex", _rt);
+            Shader.SetGlobalTexture("_ARakiKameraDoku", _rt);
             OnKameraGeometrisi.Uygula(_anaKamera, _arkaPlan, _rtEn, _rtBoy, YatayFov, Egim);
         }
 
@@ -470,21 +472,36 @@ namespace ARaki.Stillhouse
         float _sonMidasYaw;
         bool _midasPozHazir;
 
+        /// <summary>_rt'de duran görüntünün pozu: yakalama kamerası LateUpdate'ten sonra çizdiği için bir önceki karenin pozudur.</summary>
+        Pose _cizilenPoz = Pose.identity;
+        int _islenecekKare = -1;
+
         void LateUpdate()
+        {
+            KareyiDagit();
+            if (_anaKamera != null) _cizilenPoz = new Pose(_anaKamera.transform.position, _anaKamera.transform.rotation);
+        }
+
+        void KareyiDagit()
         {
             bool hazir = _etkin && _video != null && _yakalama != null && _video.HasFrame;
             if (_yakalama != null && _yakalama.enabled != hazir) _yakalama.enabled = hazir;
             if (!hazir || _okunuyor) return;
-            if (_video.FramesDecoded == _sonKare) return;
-            _sonKare = _video.FramesDecoded;
+            // Yeni video karesi bu Unity karesinde çizilecek: doku ancak bir sonraki karede hazırdır
+            int gelen = _video.FramesDecoded;
+            bool dokuHazir = _islenecekKare >= 0 && _islenecekKare != _sonKare;
+            int hazirKare = _islenecekKare;
+            _islenecekKare = gelen;
+            if (!dokuHazir) return;
+            _sonKare = hazirKare;
             _sonGelen = Time.unscaledTime;
             if (!_rt.IsCreated()) return;
 
             // 1) Derinlik modeli (docs/1-konum-harita.md): hareketliyken canlı, dururken ~1 Hz (gereksiz GPU/CPU gecikmesi yok)
             if (_midas != null && Mathf.Abs(BakisYaw) < 22f && Mathf.Abs(BakisPitch) < 16f && _anaKamera != null)
             {
-                var kp = new Vector2(_anaKamera.transform.position.x, _anaKamera.transform.position.z);
-                float ky = _anaKamera.transform.eulerAngles.y;
+                var kp = new Vector2(_cizilenPoz.position.x, _cizilenPoz.position.z);
+                float ky = _cizilenPoz.rotation.eulerAngles.y;
                 bool hareketli = !_midasPozHazir || Vector2.Distance(kp, _sonMidasKonum) > 0.015f || Mathf.Abs(Mathf.DeltaAngle(ky, _sonMidasYaw)) > 1.2f;
                 if (hareketli || Time.unscaledTime - _sonMidasZaman >= 0.9f)
                 {
@@ -492,7 +509,7 @@ namespace ARaki.Stillhouse
                     _sonMidasKonum = kp;
                     _sonMidasYaw = ky;
                     _sonMidasZaman = Time.unscaledTime;
-                    _midas.Isle(_rt);
+                    _midas.Isle(_rt, _cizilenPoz);
                 }
             }
 

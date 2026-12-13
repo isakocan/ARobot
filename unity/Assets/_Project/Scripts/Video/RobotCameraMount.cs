@@ -22,9 +22,13 @@ namespace ARaki.Video
 
         // 2. lensin 1. lense göre dönmesi (derece, x/y/z); karelerden ölçüldü
         static readonly Vector3 Lens2Rotation = new Vector3(-0.141f, 0.984f, 0.683f);
-        // teta_geometri.py ölçülmüş varsayılan kamera eğimi; tur başında Kapı (ID 0) ArUco'dan dinamik güncellenebilir
-        float _egimIleri = 0.73f;
-        float _egimYan = 2.46f;
+        // Kamera eğimi: zemin dokusunun hareketinden ölçüldü (tools/konum_olcum/zemin_kalibre.py), araki_konum.cpp ile aynı
+        // olmalı. Tur sırasında konum motoru artık eğimi işaretlerden ölçüp düzeltir.
+        public const float VarsayilanYan = 2.05f, VarsayilanIleri = 0.30f;
+        float _egimIleri = VarsayilanIleri;
+        float _egimYan = VarsayilanYan;
+
+        public void VarsayilanEgim() => DinamikEgimAyarla(VarsayilanYan, VarsayilanIleri);
 
         /// <summary>Native konum motorunun Kapı (ID 0) işaretinden ölçtüğü gerçek kamera eğimini 360° küreye uygular.</summary>
         public void DinamikEgimAyarla(float yanDeg, float ileriDeg)

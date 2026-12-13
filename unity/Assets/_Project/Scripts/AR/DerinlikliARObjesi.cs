@@ -25,6 +25,8 @@ namespace ARaki.AR
         public bool DuvarSabiti { get; set; }
         /// <summary>Sahnenin verdiği görünürlük (belirme / eşyanın içine girip erime / sahnede yok): örtmeyle çarpılır.</summary>
         public float SenaryoAlfa { get; set; } = 1f;
+        /// <summary>Görünme menzilinin katı. Yere bırakılan aletler yaratıklardan daha uzaktan seçilir.</summary>
+        public float MenzilCarpani { get; set; } = 1f;
         public float IsinYaricapi => isinYaricapi;
         public float MevcutGorunurluk { get; private set; } = 1f;
 

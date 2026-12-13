@@ -17,7 +17,7 @@ namespace ARaki.AR
 
         [Header("Kamera Geometrisi")]
         [SerializeField] Transform kameraTransform;
-        [SerializeField] float kameraYukseklikM = 0.1721f;
+        [SerializeField] float kameraYukseklikM = 0.1815f;
         [SerializeField] float kameraEgimDerece = 4f;
         [SerializeField] float yatayFovDerece = 95f;
 
@@ -57,6 +57,7 @@ namespace ARaki.AR
         bool _anlikOnEngel;
         float _anlikOnMesafe = 9.9f;
         bool _derinlikGeldi;
+        float _enBoy = 128f / 76f;
 
         public AcikZeminHaritasi Harita { get; private set; }
         public bool CarpismaFreniAktif { get; private set; }
@@ -134,27 +135,32 @@ namespace ARaki.AR
         /// <summary>
         /// Telefonda MiDaS-V2 yeni bir derinlik karesi (metre, üstten alta satır sırası) ürettiğinde çağrılır.
         /// </summary>
-        public void DerinlikKaresiIsle(float[] derinlikMetre, int genislik, int yukseklik)
+        /// <param name="cekimPozu">Derinliğin hesaplandığı karenin kamera pozu. Model birkaç kare sonra bittiği için
+        /// o anki poz kullanılırsa dönüşte engeller haritada yanlış yere yazılır.</param>
+        /// <param name="enBoy">Derinlik karesinin gerçek en-boy oranı (kare 128x76'ya sıkıştırılmıştır).</param>
+        public void DerinlikKaresiIsle(float[] derinlikMetre, int genislik, int yukseklik, Pose? cekimPozu = null, float enBoy = 0f)
         {
             if (derinlikMetre == null || derinlikMetre.Length < genislik * yukseklik) return;
             _derinlikGeldi = true;
 
             Transform kam = kameraTransform != null ? kameraTransform : transform;
-            Vector3 kamKonum = kam.position;
-            Quaternion kamDonus = kam.rotation;
+            Vector3 kamKonum = cekimPozu.HasValue ? cekimPozu.Value.position : kam.position;
+            Quaternion kamDonus = cekimPozu.HasValue ? cekimPozu.Value.rotation : kam.rotation;
+            Vector3 kamIleri = kamDonus * Vector3.forward;
+            _enBoy = enBoy > 0.1f ? enBoy : (float)genislik / yukseklik;
             // Gerçek kamera yüksekliği ve aşağı eğim açısını (varsayılan 4°) doğrudan kameradan oku
             float gercekH = kamKonum.y > 0.05f ? kamKonum.y : kameraYukseklikM;
-            float gercekEgim = -Mathf.Asin(Mathf.Clamp(kam.forward.y, -0.9f, 0.9f)) * Mathf.Rad2Deg;
+            float gercekEgim = -Mathf.Asin(Mathf.Clamp(kamIleri.y, -0.9f, 0.9f)) * Mathf.Rad2Deg;
             kameraYukseklikM = gercekH;
             kameraEgimDerece = gercekEgim;
 
-            Harita.KameraHazirla(genislik, yukseklik, gercekH, gercekEgim, yatayFovDerece);
+            Harita.KameraHazirla(genislik, yukseklik, gercekH, gercekEgim, yatayFovDerece, _enBoy);
             Harita.KareIsle(derinlikMetre, genislik, yukseklik, kamKonum, kamDonus);
 
             _islenenKare++;
             YumusakDerinlikDokusuGuncelle(derinlikMetre, genislik, yukseklik);
             AnlikOnEngelHesapla(derinlikMetre, genislik, yukseklik);
-            FrenDurumunuGuncelle(kamKonum, kam.forward);
+            FrenDurumunuGuncelle(kamKonum, kamIleri);
         }
 
         /// <summary>
@@ -163,7 +169,7 @@ namespace ARaki.AR
         /// </summary>
         void AnlikOnEngelHesapla(float[] z, int w, int h)
         {
-            float f = w * 0.5f / Mathf.Tan(yatayFovDerece * 0.5f * Mathf.Deg2Rad);
+            float f = h * 0.5f * _enBoy / Mathf.Tan(yatayFovDerece * 0.5f * Mathf.Deg2Rad);
             float cy = h * 0.5f;
             float e = kameraEgimDerece * Mathf.Deg2Rad;
             float cosE = Mathf.Cos(e), sinE = Mathf.Sin(e);
@@ -262,15 +268,16 @@ namespace ARaki.AR
                         girisAlfa = Mathf.Clamp01(dEngel / esyaGirisBandiM);
                     }
                     // 1,6 m'den uzaklaşan yaratık/alet karanlıkta solar, 2,0 m'de yok olur
-                    menzilAlfa = Mathf.Clamp01((menzilYokOlmaM - uzak) / Mathf.Max(menzilYokOlmaM - menzilSolmaBaslangicM, 0.05f));
+                    float mc = nesne.MenzilCarpani;
+                    menzilAlfa = Mathf.Clamp01((menzilYokOlmaM * mc - uzak) / Mathf.Max((menzilYokOlmaM - menzilSolmaBaslangicM) * mc, 0.05f));
                 }
                 else
                 {
-                    // Kule ve Kapı 2.8m içinde %100 opak ve ArUco'yu tam örter; çok uzakta (3.0-4.6m) yumuşakça sisleşir
-                    menzilAlfa = Mathf.Clamp01((4.6f - uzak) / 1.6f);
+                    // Kule ve Kapı 3,2 m içinde tam görünür, 4,4 m'de karanlığa karışır
+                    menzilAlfa = Mathf.Clamp01((4.4f - uzak) / 1.2f);
                 }
 
-                float sonAlfa = nesne.DuvarSabiti ? Mathf.Max(0.25f, menzilAlfa) : Mathf.Min(st.Alfa, Mathf.Min(girisAlfa, menzilAlfa));
+                float sonAlfa = nesne.DuvarSabiti ? menzilAlfa : Mathf.Min(st.Alfa, Mathf.Min(girisAlfa, menzilAlfa));
                 nesne.GorunurlukUygula(sonAlfa);
             }
         }

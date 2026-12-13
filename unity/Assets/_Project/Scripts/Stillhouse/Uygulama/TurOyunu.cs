@@ -120,6 +120,7 @@ namespace ARaki.Stillhouse
         float _cagriSaat, _cagriLutfu, _itmeUyari, _olayBitis, _sonAlevHasar = -10f, _sonSinyalUyari = -10f, _sonFrenSes = -10f, _gicirtiSayaci = 18f, _kopyaOmur, _kesikBasSure;
         string _olay = "";
         bool _frenAbone;
+        bool _ilkKuleBulundu;        // yaratık, sesleri ve olaylar ilk Sinyal Kulesi bulunmadan başlamaz
         int _egitimAdim;
         Vector2 _sonJoy, _sonHamJoy;
         readonly Queue<(float t, Vector2 j)> _gecikme = new Queue<(float, Vector2)>();
@@ -247,6 +248,7 @@ namespace ARaki.Stillhouse
             _nefesArasi = UyanikTur ? ilkSakin * 0.78f : ilkSakin;
             _sonGorunme = -30f;
             _gorunmeSayaci = 8f + (float)_rng.NextDouble() * 4f;
+            _ilkKuleBulundu = false;
             _hasarKorumasi = 0f;
             _farAcikSure = 0f;
             _sonFarAcmaZamani = -10f;
@@ -470,6 +472,13 @@ namespace ARaki.Stillhouse
             AletBirak(i);
         }
 
+        /// <summary>Kulenin haritadaki yeri ince ayar görünce yanına konmuş eşyalar da onunla gider: oda içinde yerleri oynamaz.</summary>
+        public void KuleKaydi(Kule k, Vector2 fark)
+        {
+            if (fark.sqrMagnitude < 1e-8f || fark.sqrMagnitude > 1f) return;
+            foreach (var y in Yerdekiler) if (y.BagliKule == k.Ad) y.HaritaylaTasi(fark);
+        }
+
         void AletBirak(int i)
         {
             var tur = (TurAleti)Slotlar[i].Alet;
@@ -485,6 +494,12 @@ namespace ARaki.Stillhouse
                 return;
             }
             var y = YerAleti.Yap(this, tur, p3, Kaynak.Yaw + 180f);
+            float kuleUzak = 2.6f;
+            foreach (var k in Kuleler)
+            {
+                float kd = Vector2.Distance(hedef, k.Konum);
+                if (kd < kuleUzak) { kuleUzak = kd; y.BagliKule = k.Ad; }
+            }
             Yerdekiler.Add(y);
             if (tur == TurAleti.Tuz) { Ses?.TuzDokuldu(); Slotlar[i].Kalan--; if (Slotlar[i].Kalan <= 0) Slotlar[i] = default; }
             else { Ses?.AletBirakildi(); Slotlar[i] = default; }
@@ -715,6 +730,7 @@ namespace ARaki.Stillhouse
             }
 
             KuleVeBaglam(p);
+            IlkKuleKontrol(p);
             if (!Ayar.KuleKurulum)
             {
                 Sensorler(p, dt);
@@ -842,8 +858,11 @@ namespace ARaki.Stillhouse
                     : $"Kule bağlantısı ({kalibreKule}/{toplamKule}) · Evdeki diğer kuleyi bul.");
             }
 
-            // Kulelerin içine girmeden hemen yanında (~1.15m) durunca SAKLAN aktif olur
-            YakinKule = enKisa < 1.15f ? enYakin : null;
+            // SAKLAN yalnız kulenin dibinde çıkar ki yanına eşya bırakmayı engellemesin. Kapı ve tamir biraz daha uzaktan.
+            // Tuş bir kez çıkınca sınırda yanıp sönmesin diye 15 cm pay vardır, saklanırken pay daha geniştir.
+            float yakinSinir = enYakin == null ? 0f : enYakin.Kapi ? 0.85f : (enYakin.Kirik || (Ayar != null && Ayar.SonIs && !_sonIsKalibre)) ? 0.75f : 0.45f;
+            if (enYakin != null && YakinKule == enYakin) yakinSinir += Saklaniyor ? 0.60f : 0.15f;
+            YakinKule = enKisa < yakinSinir ? enYakin : null;
             float sinyalMenzil = Ilerleme.Var("anten") ? 4.2f : 3.2f;
             float kuleSinyal = Mathf.Clamp01(1.25f - saglamKisa / sinyalMenzil);
             Sinyal01 = Mathf.Min(Kaynak.Sinyal, Mathf.Max(0.12f, kuleSinyal));
@@ -899,6 +918,7 @@ namespace ARaki.Stillhouse
             // Yanlış alarm kısa süreli dalga şeklinde gelir: oyuncu durup 2-3 sn izlerse gerçeğiyle ayırt eder
             float yalanciDalga = Mathf.PerlinNoise(Time.time * 0.36f + 9.7f, p.x * 0.45f + p.y * 0.45f);
             float hataPayi = (1f - kalibrasyon * 0.85f) * turHata * Mathf.Clamp01((yalanciDalga - 0.56f) * 2.4f);
+            if (!_ilkKuleBulundu && _dinamikBolge) yakin = 0f;   // bölge daha belli değil
             float gercekEtki = yakin * (Yaratik.Tip == VarlikTipi.Ruhsal ? 1f : 0.84f);
             float hedef = Mathf.Clamp01(Mathf.Max(gercekEtki, hataPayi));
             if (Aktor != null && Aktor.Gorunur) hedef = Mathf.Max(hedef, Mathf.Clamp01(1.15f - Aktor.Mesafe / 2.3f));
@@ -1114,9 +1134,37 @@ namespace ARaki.Stillhouse
         // ------------------------------------------------------------ yaratık
         float IlgiCarpani => (UyanikTur ? 1.25f : 1f) * (Ayar.Egitim ? 0.52f : 1f) * (0.82f + 0.13f * Mathf.Clamp((Ayar != null ? Ayar.Zorluk : 1) - 1, 0, 4));
 
+        /// <summary>
+        /// Tur keşifle başlar: oyuncu ilk Sinyal Kulesi'ne varana kadar yaratık yoktur, ses çıkarmaz, ilgi birikmez.
+        /// Kule bulununca sakin gözlem süresi o andan başlar.
+        /// </summary>
+        void IlkKuleKontrol(Vector2 p)
+        {
+            if (_ilkKuleBulundu || Ayar == null || Ayar.KuleKurulum) return;
+            foreach (var k in Kuleler)
+            {
+                if (k.Kapi || Vector2.Distance(p, k.Konum) > 1.9f) continue;
+                _ilkKuleBulundu = true;
+                _bekleme = Mathf.Max(_bekleme, 10f);
+                _gorunmeSayaci = 10f + (float)_rng.NextDouble() * 6f;
+                _ilgi = 0f;
+                // Geç bulunan ilk kulede yaratık hemen üstüne gelmesin
+                _nefesArasi = Mathf.Max(_nefesArasi, 30f);
+                if (_tasmaZamani > 0f) _tasmaZamani = Mathf.Max(_tasmaZamani, TurSuresi + 45f);
+                Olay("İlk kuleye ulaşıldı: " + k.Ad);
+                return;
+            }
+        }
+
         void YaratikGuncelle(Vector2 p, float dt)
         {
             if (Aktor == null) return;
+            if (!_ilkKuleBulundu)
+            {
+                _ilgi = 0f;
+                Aktor.Guncelle(dt, p, Kaynak.Yaw, Hareket, Robot.FarAcik, true, _farAcikSure);
+                return;
+            }
             var id = Yaratik.Id;
             float dBolge = Vector2.Distance(p, _bolge);
             bool bolgede = dBolge < Cekirdek.BolgeYaricapi;
@@ -1492,7 +1540,7 @@ namespace ARaki.Stillhouse
         // ------------------------------------------------------------ Taşma ve uyanık olaylar
         void OlaylariGuncelle(Vector2 p, float dt)
         {
-            if (_tasmaZamani > 0f && !_tasmaOldu && TurSuresi > _tasmaZamani)
+            if (_tasmaZamani > 0f && !_tasmaOldu && _ilkKuleBulundu && TurSuresi > _tasmaZamani)
             {
                 _tasmaOldu = true;
                 Ilerleme.V.TasmaOldu = true;
