@@ -32,10 +32,10 @@ float3 ARakiFenerIsik(float2 suv, float z)
     float r = length(d);
     float koni = 1.0 - smoothstep(0.18, 1.05, r);
     float vinyet = 1.0 - 0.55 * smoothstep(0.50, 1.30, r);
-    float mesafeIsik = pow(saturate((2.45 - z) / 1.95), 1.35);
-    // Fenerin aydınlatmadığı yer: önceki 0,14-0,28 yerine 0,06-0,13 (daha karanlık)
-    float3 ortam = (0.06 + 0.07 * saturate((1.70 - z) / 1.40)) * ORTAM_RENK;
-    float3 huzme = (FENER_GUCU * _ARakiFenerAcik * koni * (0.24 + 0.76 * mesafeIsik)) * FENER_RENK;
+    float mesafeIsik = pow(saturate((2.65 - z) / 2.15), 1.20);
+    // Fenerin aydınlatmadığı yer: yumuşak karanlık, fener hüzmesi ise gürültüsüz ve pürüzsüz
+    float3 ortam = (0.06 + 0.06 * saturate((1.80 - z) / 1.50)) * ORTAM_RENK;
+    float3 huzme = (FENER_GUCU * _ARakiFenerAcik * koni * (0.48 + 0.52 * mesafeIsik)) * FENER_RENK;
     return min(ortam + huzme, 1.18) * vinyet;
 }
 
@@ -52,8 +52,11 @@ float ARakiSis(float z)
 float ARakiArkaPlanZ(float2 suv, float z)
 {
     float ufuk = (_ARakiUfuk > 0.01) ? _ARakiUfuk : 0.55;
-    float w = smoothstep(ufuk - 0.03, ufuk + 0.16, suv.y);
-    return lerp(z, max(z, 2.2), w);
+    // Zemin için analitik düz-zemin mesafesiyle harmanla: MiDaS lekeleri feneri asla dalgalandırmaz
+    float zZemin = clamp(0.28 / max(ufuk - suv.y, 0.08), 0.35, 3.2);
+    float zKarisim = lerp(zZemin, z, 0.38);
+    float w = smoothstep(ufuk - 0.06, ufuk + 0.12, suv.y);
+    return lerp(zKarisim, max(zKarisim, 2.25), w);
 }
 
 // Nesnenin "temiz" rengini kameranın o anki görüntüsüne uydurur: pozlama, doygunluk, beyaz dengesi.

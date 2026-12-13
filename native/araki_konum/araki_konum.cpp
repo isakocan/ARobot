@@ -598,7 +598,9 @@ ARAKI_API int araki_adim(const uint8_t* y_data, int w, int h, int stride, int st
                         chosen_rx = r_ev.x; chosen_rz = r_ev.z; chosen_yaw = yd;
                         break;
                     }
-                    double df = std::abs(aci_fark_deg(yd, m.yaw));
+                    // Zamansal IPPE: hem pozisyon mesafesi hem yaw farkıyla ayna-dal sıçramasını tamamen önle!
+                    double dp_m = std::hypot(r_ev.x - m.x, r_ev.z - m.z);
+                    double df = dp_m * 45.0 + std::abs(aci_fark_deg(yd, m.yaw));
                     if (df < best_df) {
                         best_df = df;
                         chosen_i = static_cast<int>(s);
@@ -643,35 +645,40 @@ ARAKI_API int araki_adim(const uint8_t* y_data, int w, int h, int stride, int st
         } else {
             double jump_cm = std::hypot(ax - m.x, az - m.z) * 100.0;
             double dyaw_err = std::abs(aci_fark_deg(ayaw, m.yaw));
+            // Tek işarette 30 cm / 22° üstü ani ayna-dal veya bozuk işaret sıçramasını kes (360° VO akışını koru)
+            bool aykiri = (good.size() == 1 && m.gap_frames < 12 && (jump_cm > 30.0 || dyaw_err > 22.0));
             double k_gain = 0.0;
-            if (stationary) {
-                k_gain = (jump_cm > 8.0 || dyaw_err > 4.0) ? 0.35 : (min_d <= 1.6 ? 0.04 : 0.015);
-            } else if (good.size() >= 2) {
-                k_gain = 0.45;
-            } else if (min_d <= 1.55) {
-                k_gain = 0.38;
-            } else if (min_d <= 1.85) {
-                k_gain = 0.18;
-            } else {
-                k_gain = (m.gap_frames < 5 && jump_cm > 12.0) ? 0.0 : 0.08;
+            if (!aykiri) {
+                if (stationary) {
+                    k_gain = (jump_cm > 8.0 || dyaw_err > 4.0) ? 0.28 : (min_d <= 1.6 ? 0.04 : 0.015);
+                } else if (good.size() >= 2) {
+                    k_gain = 0.45;
+                } else if (min_d <= 1.55) {
+                    k_gain = 0.35;
+                } else if (min_d <= 1.85) {
+                    k_gain = 0.18;
+                } else {
+                    k_gain = (m.gap_frames < 5 && jump_cm > 12.0) ? 0.0 : 0.08;
+                }
+                if (m.gap_frames > 15 && min_d <= 1.8) k_gain = 0.25;
+                m.x += k_gain * (ax - m.x);
+                m.z += k_gain * (az - m.z);
+                m.yaw = wrap_deg(m.yaw + k_gain * aci_fark_deg(ayaw, m.yaw));
             }
-            if (m.gap_frames > 15 && min_d <= 1.8) k_gain = 0.25;
-            m.x += k_gain * (ax - m.x);
-            m.z += k_gain * (az - m.z);
-            m.yaw = wrap_deg(m.yaw + k_gain * aci_fark_deg(ayaw, m.yaw));
         }
         m.gap_frames = 0;
     } else {
         m.gap_frames++;
     }
 
-    // 4) Instant per-round SLAM map: register new ID 1..7 when pose is locked and observation is clean
-    if (m.inited && m.gap_frames <= 3) {
+    // 4) Sıfır-drift ortak görüş kuralı (docs/1-konum-harita.md):
+    // Yeni kule (ID 1..7) YALNIZCA kayıtlı bir işaretle AYNI 360° karede (!good.empty()) göründüğünde eklenir/inceltilir.
+    if (m.inited && !good.empty()) {
         double yr = m.yaw * DEG2RAD;
         double ct = std::cos(yr), st = std::sin(yr);
         for (const auto& kv : ham_sonuc) {
             const auto& g = kv.second;
-            if (g.id <= 0 || g.id > 7 || g.belirsiz || g.mesafe > 2.6 || g.kenar_px < 18.0) continue;
+            if (g.id <= 0 || g.id > 7 || g.belirsiz || g.mesafe > 2.5 || g.kenar_px < 20.0) continue;
             double mx = m.x + (g.x * ct + g.z * st);
             double my = std::max(0.08, std::min(0.90, H_KAM + g.y));
             double mz = m.z + (-g.x * st + g.z * ct);
@@ -682,6 +689,8 @@ ARAKI_API int araki_adim(const uint8_t* y_data, int w, int h, int stride, int st
                 m.harita[g.id] = HaritaKayit{ g.id, mx, my, mz, ma, 1 };
             } else if (it->second.gozlem < 25) {
                 auto& hk = it->second;
+                // Aykırı (35 cm'den fazla sapmış) gözlemi haritaya karıştırma
+                if (std::hypot(mx - hk.x, mz - hk.z) > 0.35) continue;
                 hk.gozlem++;
                 double a = 1.0 / hk.gozlem;
                 hk.x += (mx - hk.x) * a;

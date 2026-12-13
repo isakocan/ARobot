@@ -32,9 +32,9 @@ namespace ARaki.AR
 
         [Header("3D Fener ve Karanlık (Yumuşak MiDaS)")]
         [SerializeField] bool fenerAcik = true;
-        [SerializeField, Range(0.05f, 0.6f)] float fenerZamanYumusatma = 0.25f;
-        [SerializeField] float sisBaslangicM = 1.45f;
-        [SerializeField] float sisBitisM = 2.55f;
+        [SerializeField, Range(0.05f, 0.6f)] float fenerZamanYumusatma = 0.12f;
+        [SerializeField] float sisBaslangicM = 1.60f;
+        [SerializeField] float sisBitisM = 2.85f;
 
         [Header("Çarpışma Freni")]
         [SerializeField] float frenMinMesafeM = 0.28f;
@@ -42,8 +42,8 @@ namespace ARaki.AR
         [SerializeField] float frenYariEnM = 0.16f;
         [SerializeField] int frenOnayKaresi = 2;
 
-        // Yumuşak fener için 64x64 düşük frekanslı derinlik dokusu (hem çok hızlı hem doğal bulanık)
-        const int YumusakBoyut = 64;
+        // Yumuşak fener için 24x24 çok düşük frekanslı derinlik dokusu (MiDaS gürültü/lekelerini %100 söndürür)
+        const int YumusakBoyut = 24;
         readonly float[] _yumusakA = new float[YumusakBoyut * YumusakBoyut];
         readonly float[] _yumusakB = new float[YumusakBoyut * YumusakBoyut];
         readonly float[] _emaDerinlik = new float[YumusakBoyut * YumusakBoyut];
@@ -306,35 +306,37 @@ namespace ARaki.AR
                 }
             }
 
-            // 2) İki geçişli hızlı 5-tap kutu bulanıklaştırma (kenar titremesini tamamen söndürür)
-            for (int y = 0; y < YumusakBoyut; y++)
+            // 2) İki geçişli geniş 7-tap kutu bulanıklaştırma (24x24 üzerinde tüm MiDaS beneklerini tamamen düzler)
+            for (int gecis = 0; gecis < 2; gecis++)
             {
-                int row = y * YumusakBoyut;
-                for (int x = 0; x < YumusakBoyut; x++)
+                for (int y = 0; y < YumusakBoyut; y++)
                 {
-                    float s = 0f;
-                    for (int dx = -2; dx <= 2; dx++)
+                    int row = y * YumusakBoyut;
+                    for (int x = 0; x < YumusakBoyut; x++)
                     {
-                        s += _yumusakA[row + Mathf.Clamp(x + dx, 0, YumusakBoyut - 1)];
+                        float s = 0f;
+                        for (int dx = -3; dx <= 3; dx++)
+                            s += _yumusakA[row + Mathf.Clamp(x + dx, 0, YumusakBoyut - 1)];
+                        _yumusakB[row + x] = s / 7f;
                     }
-                    _yumusakB[row + x] = s * 0.2f;
+                }
+                for (int y = 0; y < YumusakBoyut; y++)
+                {
+                    for (int x = 0; x < YumusakBoyut; x++)
+                    {
+                        float s = 0f;
+                        for (int dy = -3; dy <= 3; dy++)
+                            s += _yumusakB[Mathf.Clamp(y + dy, 0, YumusakBoyut - 1) * YumusakBoyut + x];
+                        _yumusakA[y * YumusakBoyut + x] = s / 7f;
+                    }
                 }
             }
-            for (int y = 0; y < YumusakBoyut; y++)
+            for (int idx = 0; idx < YumusakBoyut * YumusakBoyut; idx++)
             {
-                for (int x = 0; x < YumusakBoyut; x++)
-                {
-                    float s = 0f;
-                    for (int dy = -2; dy <= 2; dy++)
-                    {
-                        s += _yumusakB[Mathf.Clamp(y + dy, 0, YumusakBoyut - 1) * YumusakBoyut + x];
-                    }
-                    float bulanik = s * 0.2f;
-                    int idx = y * YumusakBoyut + x;
-                    _emaDerinlik[idx] = _emaHazir
-                        ? Mathf.Lerp(_emaDerinlik[idx], bulanik, fenerZamanYumusatma)
-                        : bulanik;
-                }
+                float bulanik = _yumusakA[idx];
+                _emaDerinlik[idx] = _emaHazir
+                    ? Mathf.Lerp(_emaDerinlik[idx], bulanik, fenerZamanYumusatma)
+                    : bulanik;
             }
             _emaHazir = true;
 

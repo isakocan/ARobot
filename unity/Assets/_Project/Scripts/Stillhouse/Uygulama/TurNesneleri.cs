@@ -25,8 +25,8 @@ namespace ARaki.Stillhouse
         Color _bantRenk;
         float _boy;
 
-        // Robota oranlı gerçekçi küçük alet boyutları (Tuz beğenildi — hepsi ona oranlı!)
-        static float Boy(TurAleti t) => t switch { TurAleti.Tuz => 0.058f, TurAleti.Mum => 0.052f, TurAleti.Diyapazon => 0.068f, TurAleti.Prizma => 0.048f, _ => 0.054f };
+        // Yerden net okunan, robota orantılı alet boyutları
+        static float Boy(TurAleti t) => t switch { TurAleti.Tuz => 0.070f, TurAleti.Mum => 0.085f, TurAleti.Diyapazon => 0.095f, TurAleti.Prizma => 0.072f, _ => 0.082f };
 
         public static YerAleti Yap(TurOyunu t, TurAleti tur, Vector3 p, float yaw)
         {

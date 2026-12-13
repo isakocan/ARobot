@@ -32,18 +32,23 @@ import serial
 import ham_kayit
 import websoket
 
-# Hafif algılama (3 aşamalı bulanıklık kapısı + sıkıştırılmamış ham ArUco):
-# OpenCV/NumPy yoksa köprü yine sürüş + video ile çalışır, yalnız algılama kapalı olur.
-try:
-    import numpy as _np
-    import cv2 as _cv2
-    import teta_geometri as _teta
-    import bulaniklik as _bulaniklik
-    import aruco_bulucu as _aruco
-    ALGILAMA_HATASI = None if _aruco.ARUCO_VAR else "OpenCV aruco yok"
-except Exception as _e:
+# docs/1-konum-harita.md (5 Ara 2026 kararı):
+# ArUco ve odometri doğrudan istemcide (PC/telefon) aynı 15 fps video karesi üzerinde çalışır.
+# Jetson Nano 5W yalnızca H.264 video + UDP motor çalıştırır (isteğe bağlı ARAKI_JETSON_ALGILAMA=1 ile açılabilir).
+if os.environ.get("ARAKI_JETSON_ALGILAMA", "0") == "1":
+    try:
+        import numpy as _np
+        import cv2 as _cv2
+        import teta_geometri as _teta
+        import bulaniklik as _bulaniklik
+        import aruco_bulucu as _aruco
+        ALGILAMA_HATASI = None if _aruco.ARUCO_VAR else "OpenCV aruco yok"
+    except Exception as _e:
+        _np = _cv2 = _teta = _bulaniklik = _aruco = None
+        ALGILAMA_HATASI = repr(_e)
+else:
     _np = _cv2 = _teta = _bulaniklik = _aruco = None
-    ALGILAMA_HATASI = repr(_e)
+    ALGILAMA_HATASI = "istemci tarafında (5W hafif mod)"
 
 SERI_PORT = "/dev/ttyACM0"
 KAMERA_ADI = "THETA"         # /sys/class/video4linux/*/name içinde aranır

@@ -328,6 +328,7 @@ namespace ARaki.Stillhouse
             if (_link != null) _link.SendDrive(baglanti ? new DriveCommand(l, r) : DriveCommand.Stop);
 
             // Konum yalnız gerçek ArUco gözlemlerinden güncellenir (motor tahmini yok)
+            if (_aruco != null && _aruco.YerelAktif && _on != null && _on.VoKaresiGeldi == VoIsle) _on.VoKaresiGeldi = null;
             if (baglanti && _link != null) _aruco.Guncelle(_link.Status, dt);
             _on?.KonumAyarla(_aruco.Konum, _aruco.YawDerece);
         }
@@ -461,6 +462,11 @@ namespace ARaki.Stillhouse
         }
 
         float _sonVoPitch;
+        float _sonUyumZaman = -10f;
+        float _sonMidasZaman = -10f;
+        Vector2 _sonMidasKonum;
+        float _sonMidasYaw;
+        bool _midasPozHazir;
 
         void LateUpdate()
         {
@@ -472,13 +478,27 @@ namespace ARaki.Stillhouse
             _sonGelen = Time.unscaledTime;
             if (!_rt.IsCreated()) return;
 
-            // 1) Derinlik modeli doğrudan GPU RenderTexture (_rt) alır: ters çevirme hatası yok, sıfır CPU kopya!
-            if (_midas != null && Mathf.Abs(BakisYaw) < 22f && Mathf.Abs(BakisPitch) < 16f)
-                _midas.Isle(_rt);
+            // 1) Derinlik modeli (docs/1-konum-harita.md): hareketliyken canlı, dururken ~1 Hz (gereksiz GPU/CPU gecikmesi yok)
+            if (_midas != null && Mathf.Abs(BakisYaw) < 22f && Mathf.Abs(BakisPitch) < 16f && _anaKamera != null)
+            {
+                var kp = new Vector2(_anaKamera.transform.position.x, _anaKamera.transform.position.z);
+                float ky = _anaKamera.transform.eulerAngles.y;
+                bool hareketli = !_midasPozHazir || Vector2.Distance(kp, _sonMidasKonum) > 0.015f || Mathf.Abs(Mathf.DeltaAngle(ky, _sonMidasYaw)) > 1.2f;
+                if (hareketli || Time.unscaledTime - _sonMidasZaman >= 0.9f)
+                {
+                    _midasPozHazir = true;
+                    _sonMidasKonum = kp;
+                    _sonMidasYaw = ky;
+                    _sonMidasZaman = Time.unscaledTime;
+                    _midas.Isle(_rt);
+                }
+            }
 
-            // 2) 128x72 küçük kopya: görsel odometri ve kamera renk uyumu (AsyncGPUReadback satır 0 = alt, ters çevirme YOK)
+            // 2) 128x72 küçük kopya: yerel C++ odometri aktifse yalnız kamera renk uyumu için 3 Hz oku
             if (_voRt == null || !_voRt.IsCreated()) return;
-            // Yukarı/aşağı bakarken VO'ya sahte ileri/geri kayma girmesin
+            bool voGerek = VoKaresiGeldi != null;
+            if (!voGerek && Time.unscaledTime - _sonUyumZaman < 0.33f) return;
+            _sonUyumZaman = Time.unscaledTime;
             bool pitchSabit = Mathf.Abs(BakisPitch) <= 12f && Mathf.Abs(BakisPitch - _sonVoPitch) < 0.8f;
             _sonVoPitch = BakisPitch;
             Graphics.Blit(_rt, _voRt);

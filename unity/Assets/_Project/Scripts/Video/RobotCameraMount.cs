@@ -22,6 +22,9 @@ namespace ARaki.Video
 
         // 2. lensin 1. lense göre dönmesi (derece, x/y/z); karelerden ölçüldü
         static readonly Vector3 Lens2Rotation = new Vector3(-0.141f, 0.984f, 0.683f);
+        // teta_geometri.py ölçülmüş kamera eğimi: ileri 0.73°, yan 2.46° (AR dünyası ile video 0.00° hizalanır!)
+        const float EgimIleri = 0.73f;
+        const float EgimYan = 2.46f;
 
         string loadedFrom;
 
@@ -53,7 +56,10 @@ namespace ARaki.Video
         {
             if (sphere == null) return;
             var mat = sphere.sharedMaterial;
-            mat.SetMatrix("_Mount", Mul(Mul(Rz(roll), Rx(pitch)), Ry(yaw)));
+            // teta_geometri.py ile birebir aynı dönüşüm: önce EGIM (düz robot -> eğik kamera), sonra Rz(90°) (lens ekseni)
+            var egim = Mul(Rz(EgimYan), Rx(-EgimIleri));
+            var mount = Mul(Mul(Mul(Rz(roll), Rx(pitch)), Ry(yaw)), egim);
+            mat.SetMatrix("_Mount", mount);
             mat.SetMatrix("_Lens2Rotation", Mul(Mul(Rz(Lens2Rotation.z), Ry(Lens2Rotation.y)), Rx(Lens2Rotation.x)));
         }
 

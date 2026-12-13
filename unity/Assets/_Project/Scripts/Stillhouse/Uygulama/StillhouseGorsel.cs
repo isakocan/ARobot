@@ -278,7 +278,7 @@ namespace ARaki.Stillhouse
         public static System.Func<float> PozGuvenKaynagi;
 
         Material _lamba, _portal, _kivilcim;
-        Transform _modelKok, _parilti, _portalYuz, _kivilcimT;
+        Transform _modelKok, _kabin, _ayakSol, _ayakSag, _taban, _parilti, _portalYuz, _kivilcimT;
         Renderer _pariltiR, _portalR, _kivilcimR;
         DerinlikliARObjesi _ob;
         Camera _kam;
@@ -307,10 +307,20 @@ namespace ARaki.Stillhouse
             var model = Kapi ? V?.kapiModel : V?.kuleModel;
             if (model != null)
             {
-                // Yerden (y = 0) ArUco kağıdının tepesine kadar yükselen temiz 3B kule (havada siyah plaka yok!)
-                _tabanBoy = Kapi ? 0.42f : 0.34f;
+                // Yerden (y = 0) başlayan ayaklı gövde + ArUco kağıdını tamamen örten entegre sinyal kabini + tepede 3B anten/kule
+                var demir = StillhouseGorsel.Hayalet(new Color(0.13f, 0.14f, 0.16f), new Color(0.55f, 0.44f, 0.24f), 0.55f, 1f);
+                var pirinc = StillhouseGorsel.Hayalet(new Color(0.42f, 0.34f, 0.19f), new Color(0.85f, 0.72f, 0.42f), 0.65f, 1f);
+                _taban = StillhouseGorsel.Parca(PrimitiveType.Cube, t, "KuleTaban", new Vector3(0f, 0.012f, 0.035f), new Vector3(0.28f, 0.024f, 0.09f), pirinc).transform;
+                _ayakSol = StillhouseGorsel.Parca(PrimitiveType.Cube, t, "AyakSol", new Vector3(-0.095f, 0.12f, 0.028f), new Vector3(0.024f, 0.24f, 0.028f), demir).transform;
+                _ayakSag = StillhouseGorsel.Parca(PrimitiveType.Cube, t, "AyakSag", new Vector3(0.095f, 0.12f, 0.028f), new Vector3(0.024f, 0.24f, 0.028f), demir).transform;
+                // 18x18 cm ArUco + beyaz A4 kenarlarını tamamen örten, ayaklara bağlı koyu demir sinyal kabini
+                float kabinGen = Kapi ? 0.28f : 0.25f;
+                float kabinYuk = Kapi ? 0.28f : 0.24f;
+                _kabin = StillhouseGorsel.Parca(PrimitiveType.Cube, t, "SinyalKabini", new Vector3(0f, 0.24f, 0.026f), new Vector3(kabinGen, kabinYuk, 0.048f), demir).transform;
+
+                _tabanBoy = Kapi ? 0.34f : 0.24f;
                 var kok = StillhouseGorsel.ModelKoku(Kapi ? "KapiModel" : "KuleModel", model, _tabanBoy, 0f, null, 1f, null, t);
-                kok.transform.localPosition = new Vector3(0f, 0f, 0.030f);
+                kok.transform.localPosition = new Vector3(0f, 0.36f, 0.040f);
                 _modelKok = kok.transform;
                 if (kok.TryGetComponent<DerinlikliARObjesi>(out var icOb)) Destroy(icOb);
                 _ob = gameObject.AddComponent<DerinlikliARObjesi>();
@@ -320,13 +330,13 @@ namespace ARaki.Stillhouse
                 {
                     _portal = StillhouseGorsel.Efekt(new Color(0.26f, 0.62f, 0.88f, 0.42f), true, StillhouseGorsel.Yuvarlak, 0.25f);
                     var p = Ilkel.Yap(PrimitiveType.Quad, "portal", t);
-                    p.transform.localPosition = new Vector3(0f, _tabanBoy * 0.46f, 0.048f);
-                    p.transform.localScale = new Vector3(_tabanBoy * 0.40f, _tabanBoy * 0.40f, 1f);
+                    p.transform.localPosition = new Vector3(0f, 0.24f, 0.056f);
+                    p.transform.localScale = new Vector3(0.20f, 0.20f, 1f);
                     _portalR = p.GetComponent<Renderer>();
                     _portalR.sharedMaterial = _portal;
                     _portalYuz = p.transform;
                 }
-                _parilti = StillhouseGorsel.Parilti(t, "lamba", new Vector3(0, _tabanBoy + 0.02f, 0.036f), Kapi ? 0.07f : 0.06f, _lamba);
+                _parilti = StillhouseGorsel.Parilti(t, "lamba", new Vector3(0, 0.62f, 0.045f), Kapi ? 0.08f : 0.07f, _lamba);
                 _pariltiR = _parilti != null ? _parilti.GetComponent<Renderer>() : null;
             }
             else
@@ -363,18 +373,34 @@ namespace ARaki.Stillhouse
             _kivilcimR = _kivilcimT != null ? _kivilcimT.GetComponent<Renderer>() : null;
         }
 
-        /// <summary>Kuleyi yerden (y=0) duvardaki ArUco kağıdının üst kenarına kadar uzanacak şekilde ölçekler.</summary>
+        /// <summary>Kule ayaklarını yerden (y=0) ArUco yüksekliğine uzatır, kabini tam ArUco kağıdının üstüne oturtur.</summary>
         public void YukseklikAyarla(float arucoMerkezY)
         {
-            if (_modelKok == null || _tabanBoy <= 0.01f) return;
-            float hedefBoy = Mathf.Clamp(arucoMerkezY + 0.11f, Kapi ? 0.30f : 0.24f, 0.72f);
-            float olcek = hedefBoy / _tabanBoy;
-            _modelKok.localScale = new Vector3(Mathf.Clamp(olcek, 0.75f, 1.35f), olcek, Mathf.Clamp(olcek, 0.75f, 1.35f));
-            if (_parilti != null) _parilti.localPosition = new Vector3(0f, hedefBoy + 0.02f, 0.036f);
+            float cy = Mathf.Clamp(arucoMerkezY, 0.14f, 0.72f);
+            float kabinYari = Kapi ? 0.14f : 0.12f;
+            float kabinUst = cy + kabinYari;
+            if (_kabin != null) _kabin.localPosition = new Vector3(0f, cy, 0.026f);
+            float ayakBoy = Mathf.Max(0.02f, cy - kabinYari + 0.02f);
+            if (_ayakSol != null)
+            {
+                _ayakSol.localPosition = new Vector3(-0.095f, ayakBoy * 0.5f, 0.028f);
+                _ayakSol.localScale = new Vector3(0.024f, ayakBoy, 0.028f);
+            }
+            if (_ayakSag != null)
+            {
+                _ayakSag.localPosition = new Vector3(0.095f, ayakBoy * 0.5f, 0.028f);
+                _ayakSag.localScale = new Vector3(0.024f, ayakBoy, 0.028f);
+            }
+            if (_modelKok != null)
+            {
+                _modelKok.localPosition = new Vector3(0f, kabinUst - 0.02f, 0.036f);
+                _modelKok.localScale = Vector3.one;
+            }
+            if (_parilti != null) _parilti.localPosition = new Vector3(0f, kabinUst + _tabanBoy, 0.042f);
             if (_portalYuz != null)
             {
-                _portalYuz.localPosition = new Vector3(0f, hedefBoy * 0.48f, 0.048f);
-                _portalYuz.localScale = new Vector3(hedefBoy * 0.38f, hedefBoy * 0.38f, 1f);
+                _portalYuz.localPosition = new Vector3(0f, cy, 0.056f);
+                _portalYuz.localScale = new Vector3(0.20f, 0.20f, 1f);
             }
         }
 
@@ -386,10 +412,11 @@ namespace ARaki.Stillhouse
             {
                 Vector3 d = transform.position - _kam.transform.position;
                 float uzak = Mathf.Sqrt(d.x * d.x + d.z * d.z);
-                float mesafeAlfa = uzak <= 1.7f ? 1f
-                    : uzak >= 2.6f ? 0f
-                    : Mathf.Lerp(1f, 0.14f, (uzak - 1.7f) / 0.9f);
-                float guven = PozGuvenKaynagi != null ? Mathf.Clamp01(PozGuvenKaynagi()) : 1f;
+                // 2.6 m içinde tam net, 2.6-3.8 m arası yumuşakça silikleşir, 3.8 m ötesinde gizlenir
+                float mesafeAlfa = uzak <= 2.6f ? 1f
+                    : uzak >= 3.8f ? 0f
+                    : Mathf.Lerp(1f, 0.16f, (uzak - 2.6f) / 1.2f);
+                float guven = PozGuvenKaynagi != null ? Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(PozGuvenKaynagi())) : 1f;
                 hedefAlfa = mesafeAlfa * guven;
                 if (hedefAlfa < 0.08f) hedefAlfa = 0f;
             }
