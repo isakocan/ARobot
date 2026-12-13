@@ -85,6 +85,11 @@ namespace ARaki.Stillhouse
         bool _sifreGoster;
         readonly Dictionary<string, string> _kaydedilenAglar = new Dictionary<string, string>();
         bool _demoWifiKurulum;           // sadece otomatik ekran görüntüsü doğrulamasında kurulum görünümü
+        StreamWriter _denemeLog;
+        float _denemeLogZaman;
+        Vector2 _denemeOncekiPoz;
+        float _denemeOncekiYaw;
+        bool _denemeOncekiVar;
 
         // Kayıttaki işaretler (oda_15fps): 0 Kapı, 2 Sinyal Kulesi.
         static readonly (string ad, float x, float z, float aci, bool kapi)[] Isaretler =
@@ -123,6 +128,7 @@ namespace ARaki.Stillhouse
 
         void OnDestroy()
         {
+            DenemeLogKapat();
             if (video != null) video.OnYFrame -= VideoKaresiGeldi;
             if (_klavyeAbone && UnityEngine.InputSystem.Keyboard.current != null) UnityEngine.InputSystem.Keyboard.current.onTextInput -= KlavyeYazi;
             _klavyeAbone = false;
@@ -246,6 +252,10 @@ namespace ARaki.Stillhouse
             float arucoY = isr.y > 0.02f ? isr.y : 0.24f;
             mevcut.Gorsel.transform.SetPositionAndRotation(new Vector3(isr.x, 0f, isr.z), Quaternion.LookRotation(new Vector3(n.x, 0f, n.y)));
             mevcut.Gorsel.YukseklikAyarla(arucoY);
+            if (Ilerleme.DenemeModu)
+                DenemeLogOlay("kule", string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                    "\"id\":{0},\"x\":{1:0.000},\"y\":{2:0.000},\"z\":{3:0.000},\"aci\":{4:0.0},\"gozlem\":{5}",
+                    isr.id, isr.x, arucoY, isr.z, isr.aci * Mathf.Rad2Deg, isr.gozlem));
         }
 
         /// <summary>Tur dışında saha kamerası kapanır, 3B ofis sahnesi açılır (pil ve net görüntü).</summary>
@@ -632,10 +642,99 @@ namespace ARaki.Stillhouse
             _acikOge = null;
             _hazirlik = false;
             tur.Buzzer("EF_ACILIS");
+            DenemeLogBaslat();
+        }
+
+        void DenemeLogBaslat()
+        {
+            DenemeLogKapat();
+            if (!Ilerleme.DenemeModu) return;
+            try
+            {
+                string yol = Path.Combine(Application.persistentDataPath, "deneme_log.jsonl");
+                _denemeLog = new StreamWriter(yol, false, System.Text.Encoding.UTF8) { AutoFlush = true };
+                _denemeLogZaman = 0f;
+                _denemeOncekiVar = false;
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                _denemeLog.WriteLine(string.Format(inv,
+                    "{{\"olay\":\"basla\",\"zaman\":\"{0}\",\"mod\":\"{1}\",\"yerel\":{2},\"seviye\":{3},\"yaratik\":\"{4}\"}}",
+                    DateTime.Now.ToString("HH:mm:ss"), _mod, (_aruco != null && _aruco.YerelAktif) ? 1 : 0, Ilerleme.Seviye, tur.Yaratik?.Ad ?? ""));
+            }
+            catch (Exception e) { Debug.LogWarning("[DenemeLog] açılamadı: " + e.Message); }
+        }
+
+        void DenemeLogOlay(string olay, string ekstraJson)
+        {
+            if (_denemeLog == null) return;
+            try
+            {
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                _denemeLog.WriteLine(string.Format(inv, "{{\"olay\":\"{0}\",\"t\":{1:0.00},{2}}}", olay, tur != null ? tur.TurSuresi : 0f, ekstraJson));
+            }
+            catch (Exception) { }
+        }
+
+        void DenemeLogAdim()
+        {
+            if (!Ilerleme.DenemeModu) { if (_denemeLog != null) DenemeLogKapat(); return; }
+            if (_denemeLog == null) DenemeLogBaslat();
+            if (_denemeLog == null || _kaynak == null) return;
+
+            var p = _kaynak.Konum;
+            float yaw = _kaynak.Yaw;
+            if (_denemeOncekiVar)
+            {
+                float dp = Vector2.Distance(p, _denemeOncekiPoz);
+                float dy = Mathf.Abs(Mathf.DeltaAngle(yaw, _denemeOncekiYaw));
+                if (dp > 0.15f || dy > 12f)
+                {
+                    var invS = System.Globalization.CultureInfo.InvariantCulture;
+                    DenemeLogOlay("poz_sicrama", string.Format(invS,
+                        "\"dp_cm\":{0:0.0},\"dy_deg\":{1:0.0},\"x\":{2:0.00},\"z\":{3:0.00},\"yaw\":{4:0.0}",
+                        dp * 100f, dy, p.x, p.y, yaw));
+                }
+            }
+            _denemeOncekiPoz = p;
+            _denemeOncekiYaw = yaw;
+            _denemeOncekiVar = true;
+
+            if (Time.unscaledTime - _denemeLogZaman < 0.25f) return;
+            _denemeLogZaman = Time.unscaledTime;
+            try
+            {
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                var ar = _mod == KaynakModu.Simulasyon ? _simAruco : _aruco;
+                var mot = link?.Status?.motor;
+                _denemeLog.WriteLine(string.Format(inv,
+                    "{{\"olay\":\"kare\",\"t\":{0:0.00},\"x\":{1:0.000},\"z\":{2:0.000},\"yaw\":{3:0.0},\"yerel\":{4},\"ms\":{5:0.1},\"kapi\":{6},\"gb\":{7},\"gt\":{8},\"yas\":{9:0.00},\"fps\":{10:0.0},\"rtt\":{11:0},\"dbm\":{12},\"ml\":{13},\"mr\":{14},\"kule\":{15}}}",
+                    tur.TurSuresi, p.x, p.y, yaw,
+                    (ar != null && ar.YerelAktif) ? 1 : 0,
+                    ar != null ? ar.SonIslemMs : 0f,
+                    (ar != null && ar.KapiGorunuyor) ? 1 : 0,
+                    ar != null ? ar.GorenBilinen : 0,
+                    ar != null ? ar.GorenToplam : 0,
+                    ar != null ? ar.SonGozlemYasi : 99f,
+                    video != null ? video.Fps : 0f,
+                    link != null ? link.RoundTripMs : -1,
+                    link?.Status != null ? link.Status.sinyal : 0,
+                    mot != null ? mot.sol : 0,
+                    mot != null ? mot.sag : 0,
+                    tur.Kuleler.Count));
+            }
+            catch (Exception) { }
+        }
+
+        void DenemeLogKapat()
+        {
+            if (_denemeLog == null) return;
+            try { _denemeLog.Flush(); _denemeLog.Dispose(); } catch (Exception) { }
+            _denemeLog = null;
+            _denemeOncekiVar = false;
         }
 
         void TuruBitir()
         {
+            DenemeLogKapat();
             var r = tur.Bitir();
             RaporGoster(r);
         }
@@ -655,6 +754,7 @@ namespace ARaki.Stillhouse
 
         void TuruBirak()
         {
+            DenemeLogKapat();
             tur.Iptal();
             OfiseGec();
         }
@@ -742,6 +842,7 @@ namespace ARaki.Stillhouse
                     OtoIzlemeGuncelle(Time.deltaTime);
                 }
                 if (_robotlu && !bagli && tur.Aktif) tur.Sur(Vector2.zero);
+                DenemeLogAdim();
             }
             else
             {
