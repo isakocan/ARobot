@@ -1918,6 +1918,13 @@ namespace ARaki.Stillhouse
                 bakisKaydi = BakisSurukleCiz();
 
             // --- zayıf sinyal ve ön engel uyarıları (saklanma şeridiyle ve yakalama barıyla çakışmaz!)
+            bool surucuAriza = _robotlu && link != null && link.Status != null && link.Status.motor != null && link.Status.motor.ariza;
+            if (surucuAriza)
+            {
+                var ar = new Rect((W - 520f) * 0.5f, 134f, 520f, 44f);
+                Kutu(ar, new Color(0.72f, 0.12f, 0.10f, 0.92f), 22f);
+                Yaz(ar, "▲  MOTOR SÜRÜCÜSÜ ARIZA BİLDİRİYOR  ·  DUR VE KONTROL ET", 18, Metin, TextAnchor.MiddleCenter, _baslik);
+            }
             bool zayifSinyal = sinyal < 0.52f || (_robotlu && link != null && link.IsWeak);
             if (zayifSinyal)
             {

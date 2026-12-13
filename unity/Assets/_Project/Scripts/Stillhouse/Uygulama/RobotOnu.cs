@@ -13,8 +13,8 @@ namespace ARaki.Stillhouse
     /// </summary>
     public sealed class RobotOnu : MonoBehaviour
     {
-        // Gerçek sumo şasi + yan kablolar (~35 cm en, ~38 cm boy, alçak 11,9 cm üst kaput, kameranın ~2,4 cm gerisinde)
-        const float RobotEnM = 0.35f, RobotBoyM = 0.38f, RobotYukOlcek = 0.42f, KesM = 0.105f;
+        // Kuşbakışı gerçek şasi ölçümünden (en 25 cm + kablo, boy 24 cm, 2,5 cm oynama payıyla 35x34 cm, alçak 12 cm kaput)
+        const float RobotEnM = 0.35f, RobotBoyM = 0.34f, RobotYukOlcek = 0.41f, KesM = 0.105f;
 
         Camera _kam;
         Transform _seviye, _robot, _kanca, _aletYeri;
@@ -463,9 +463,9 @@ namespace ARaki.Stillhouse
             tut.SetParent(_seviye, false);
             var robot = Instantiate(V.robotModel, tut, false);
 
-            // 1. şahısta 360° kamera çubuğu ve tampon altındaki görünmeyen kanca gizlenir (kaput üstündeki K4 kıskacı eşyayı kavrar!)
+            // 1. şahısta 360° kamera çubuğu, alt kanca ve sahte 3B anten gizlenir (gerçek fiziksel antenler arka köşeden görünür)
             foreach (var tr in robot.GetComponentsInChildren<Transform>(true))
-                if (tr.name.StartsWith("kamera_360") || tr.name.StartsWith("kanca_k4")) tr.gameObject.SetActive(false);
+                if (tr.name.StartsWith("kamera_360") || tr.name.StartsWith("kanca_k4") || tr.name.StartsWith("anten")) tr.gameObject.SetActive(false);
 
             var rendler = robot.GetComponentsInChildren<Renderer>(false);
             Sinirlar(_seviye, rendler, out var mn, out var mx);
@@ -476,8 +476,8 @@ namespace ARaki.Stillhouse
                 ls.y * RobotYukOlcek,
                 ls.z * (RobotBoyM / (mx.z - mn.z)));
             Sinirlar(_seviye, rendler, out mn, out mx);
-            // Gerçek şasinin (~10 cm üst plaka, yan kablolar ve arka güverte) tamamını her 360° açıdan örtecek alçak-geniş hiza
-            robot.transform.localPosition += new Vector3(-(mn.x + mx.x) * 0.5f, -kamH - mn.y + 0.004f, -(mn.z + mx.z) * 0.5f - 0.024f);
+            // Kuşbakışı ölçülmüş gerçek şasi merkezi (z=-2,2 cm): her yönden ~2,5 cm güvenlik payıyla gerçek gövde ve turuncu kablo tam örtülür
+            robot.transform.localPosition += new Vector3(-(mn.x + mx.x) * 0.5f, -kamH - mn.y + 0.002f, -(mn.z + mx.z) * 0.5f - 0.022f);
 
             float kes = Mathf.Min(KesM, kamH - 0.024f);
             var tabanMat = PirincMalzeme(V, new Color(0.08f, 0.09f, 0.10f));

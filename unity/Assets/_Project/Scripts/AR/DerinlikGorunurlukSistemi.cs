@@ -17,8 +17,8 @@ namespace ARaki.AR
 
         [Header("Kamera Geometrisi")]
         [SerializeField] Transform kameraTransform;
-        [SerializeField] float kameraYukseklikM = 0.18f;
-        [SerializeField] float kameraEgimDerece = 0f;
+        [SerializeField] float kameraYukseklikM = 0.1721f;
+        [SerializeField] float kameraEgimDerece = 4f;
         [SerializeField] float yatayFovDerece = 95f;
 
         [Header("Yumuşak Erime ve Menzil")]
@@ -142,8 +142,13 @@ namespace ARaki.AR
             Transform kam = kameraTransform != null ? kameraTransform : transform;
             Vector3 kamKonum = kam.position;
             Quaternion kamDonus = kam.rotation;
+            // Gerçek kamera yüksekliği ve aşağı eğim açısını (varsayılan 4°) doğrudan kameradan oku
+            float gercekH = kamKonum.y > 0.05f ? kamKonum.y : kameraYukseklikM;
+            float gercekEgim = -Mathf.Asin(Mathf.Clamp(kam.forward.y, -0.9f, 0.9f)) * Mathf.Rad2Deg;
+            kameraYukseklikM = gercekH;
+            kameraEgimDerece = gercekEgim;
 
-            Harita.KameraHazirla(genislik, yukseklik, kameraYukseklikM, kameraEgimDerece, yatayFovDerece);
+            Harita.KameraHazirla(genislik, yukseklik, gercekH, gercekEgim, yatayFovDerece);
             Harita.KareIsle(derinlikMetre, genislik, yukseklik, kamKonum, kamDonus);
 
             _islenenKare++;

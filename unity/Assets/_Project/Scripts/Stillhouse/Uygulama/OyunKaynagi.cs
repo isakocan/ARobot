@@ -323,7 +323,7 @@ namespace ARaki.Stillhouse
             // %100'e orantılı 3 vites (Yavaş %33, Normal %67, Hızlı %100); yerinde dönüşte rolling-shutter koruması (~85°/sn)
             float hizOran = Mathf.Clamp01(_maks / EnYuksekHiz);
             float oran = hizOran <= 0.01f ? 0f : hizOran;
-            float donusPay = Mathf.Abs(ileri) < 0.20f ? Mathf.Min(0.75f, 0.72f / Mathf.Max(oran, 0.35f)) : 1.25f;
+            float donusPay = Mathf.Abs(ileri) < 0.20f ? Mathf.Min(0.75f, 0.54f / Mathf.Max(oran, 0.33f)) : 1.25f;
             float l = Mathf.Clamp(ileri + _donus * donusPay, -1f, 1f) * oran;
             float r = Mathf.Clamp(ileri - _donus * donusPay, -1f, 1f) * oran;
             bool baglanti = _link != null && _link.IsConnected && !_link.IsWeak;
