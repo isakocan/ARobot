@@ -36,7 +36,7 @@ Ağır Mac hattı (XFeat + DINOv2 + 4 yüz DAv2 + 2B harita + bulanıklık kapı
 
 ## Çalışan konum motoru (13 Ara 2026, yalnız Windows)
 
-`native/araki_konum/araki_konum.cpp`: ArUco işaretleri + zemin odometrisi tek süzgeçte (EKF) birleşir, işaretlerin yeri de süzgecin içinde iyileşir. Motor komutu kullanılmaz.
+`native/araki_konum/araki_konum.cpp`: ArUco işaretleri + zemin odometrisi tek süzgeçte (EKF) birleşir, işaretlerin yeri de süzgecin içinde iyileşir. Motor komutundan yol ya da dönüş tahmin edilmez. Tek istisna (**karar**, kullanıcı, 14 Ara): motorlar duruyorsa **ve** kamera da neredeyse hareket görmüyorsa konum sabit tutulur, dururken titreme azalsın diye.
 - **Kayma (ekranda, medyan):** 13 Ara canlı kaydı 16,6 → 4,0 px, `oda_15fps` 25,3 → 2,3 px. Titreme dururken 4,31 → 1,95 px, giderken 5,27 → 2,78 px.
 - **İşaretsiz yol:** 29 sn hiç işaret görmeden dönüşte ~12 cm hata (eski yol 3 sn'de donuyordu).
 - **Güven:** sabit süreden değil süzgecin belirsizliğinden hesaplanır (0,07-0,28 arası 1'den 0'a iner). "Sinyal zayıf" uyarısı böylece birkaç saniyelik işaret kaybında çıkmaz.
