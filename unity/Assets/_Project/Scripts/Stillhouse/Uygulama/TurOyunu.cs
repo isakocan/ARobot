@@ -1025,7 +1025,7 @@ namespace ARaki.Stillhouse
                     y.Bant(c, id == YaratikId.Wisp ? 0.38f : guc);
                     break;
                 default:
-                    if (!gercek) { y.Ampul(0.75f, false); Ses?.AmpulTitredi(0.32f, pan, arkada); break; }
+                    if (!gercek) { y.Ampul(0.28f, false); Ses?.AmpulTitredi(0.24f, pan, arkada); break; }
                     bool patla = id == YaratikId.Gremlin && _rng.NextDouble() < 0.7;
                     y.Ampul(guc, patla);
                     if (patla) { Ses?.AmpulPatladi(pan, arkada); y.Bitti = true; }

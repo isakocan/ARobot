@@ -39,9 +39,11 @@ namespace ARaki.AR
         float _tabanaKemik;
         bool _goruldu;
 
-        // Yürüme
+        // Yürüme / koşma
         float _hedefHiz;
+        bool _kosuyor;
         bool _yuruyor;
+        string _aktifKlip;
         float _dogalHiz;          // klibin 1x hızda ayağın yere göre geri gittiği hız (m/sn)
         Transform _kokKemik;
         Vector3 _kokSabit;        // kök kemiğin yaratık köküne göre bekleme duruşundaki yeri
@@ -50,6 +52,9 @@ namespace ARaki.AR
 
         /// <summary>Sahne bileşeni atar: derlemeye girmesi için shader'lar sahnede başvurulu olmalı.</summary>
         public static Shader HayaletShader, GolgeShader;
+
+        /// <summary>Ortak aile gölgesi gibi ek 3B katmanlarda çift temas gölgesini önler.</summary>
+        public bool Golgesiz { get; set; }
 
         public float DogalHiz => _dogalHiz;
         public bool KokKilitli => _kokKilit;
@@ -64,7 +69,11 @@ namespace ARaki.AR
         }
 
         /// <summary>Yolun o anki hızı (m/sn). 0 ise durur ve bekleme hareketi oynar.</summary>
-        public void HareketAyarla(float hizMs) => _hedefHiz = hizMs;
+        public void HareketAyarla(float hizMs, bool kos = false)
+        {
+            _hedefHiz = hizMs;
+            _kosuyor = kos;
+        }
 
         void Start()
         {
@@ -74,7 +83,7 @@ namespace ARaki.AR
             Olcekle();
             YurumeOlc();
             MalzemeleriCevir();
-            GolgeEkle();
+            if (!Golgesiz) GolgeEkle();
             if (GetComponent<DerinlikliARObjesi>() == null) gameObject.AddComponent<DerinlikliARObjesi>();
             if (ses != null)
             {
@@ -360,7 +369,7 @@ namespace ARaki.AR
 
         void AnimasyonHazirla()
         {
-            _anim = GetComponentInChildren<Animation>(true);
+            _anim = _model != null ? _model.GetComponentInChildren<Animation>(true) : GetComponentInChildren<Animation>(true);
             if (_anim == null) return;
             foreach (AnimationState s in _anim)
             {
@@ -388,20 +397,25 @@ namespace ARaki.AR
 
             if (_anim != null && _anim.gameObject.activeInHierarchy)
             {
-                bool yuru = !string.IsNullOrEmpty(yuruKlibi) && _anim[yuruKlibi] != null && _hedefHiz > 0.02f;
+                string seciliYuru = _kosuyor && _anim["Run"] != null ? "Run" : yuruKlibi;
+                bool yuru = !string.IsNullOrEmpty(seciliYuru) && _anim[seciliYuru] != null && _hedefHiz > 0.02f;
                 if (yuru)
                 {
-                    var st = _anim[yuruKlibi];
-                    if (!_yuruyor || !_anim.IsPlaying(yuruKlibi)) _anim.CrossFade(yuruKlibi, 0.18f);
-                    // ayak kaymasın: klip hızı = yol hızı / klibin doğal hızı (havada süzülen klipte ayak yok: 1x)
-                    st.speed = _dogalHiz > 0.01f ? Mathf.Clamp(_hedefHiz / _dogalHiz, 0.25f, 3f) : 1f;
+                    var st = _anim[seciliYuru];
+                    if (!_yuruyor || _aktifKlip != seciliYuru || !_anim.IsPlaying(seciliYuru))
+                    {
+                        _anim.CrossFade(seciliYuru, 0.16f);
+                        _aktifKlip = seciliYuru;
+                    }
+                    // ayak kaymasın: klip hızı = yol hızı / klibin doğal hızı (yerinde klipte doğal hız 0 ise 1.15x canlı adım)
+                    st.speed = _dogalHiz > 0.01f ? Mathf.Clamp(_hedefHiz / _dogalHiz, 0.35f, 3f) : (_kosuyor ? 1.35f : 1.10f);
                     _yuruyor = true;
                 }
                 else
                 {
                     if (_yuruyor || (!_anim.isPlaying && _bekleme != null))
                     {
-                        if (_bekleme != null) _anim.CrossFade(_bekleme, 0.22f);
+                        if (_bekleme != null) { _anim.CrossFade(_bekleme, 0.22f); _aktifKlip = _bekleme; }
                         _durmaBas = Time.time;
                         _sonrakiHareket = Time.time + Random.Range(0.8f, 1.6f);
                     }
@@ -413,6 +427,7 @@ namespace ARaki.AR
                         {
                             _anim.CrossFade(ad, 0.25f);
                             _anim.CrossFadeQueued(_bekleme, 0.3f, QueueMode.CompleteOthers);
+                            _aktifKlip = ad;
                         }
                         _sonrakiHareket = Time.time + Random.Range(4f, 7f);
                     }
@@ -420,8 +435,9 @@ namespace ARaki.AR
             }
             else if (_anim != null)
             {
-                // Model örtülüyken pasifse, açıldığı karede yürüme/bekleme animasyonu taze başlasın (kayma önlenir!)
+                // Model örtülüyken pasifse, açıldığı karede yürüme/koşma/bekleme animasyonu taze başlasın
                 _yuruyor = false;
+                _aktifKlip = null;
             }
 
             if (_kaynak != null && kam != null)

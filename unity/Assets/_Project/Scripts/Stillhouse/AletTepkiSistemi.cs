@@ -107,15 +107,16 @@ namespace ARaki.Stillhouse
                 });
             }
 
-            // 3. Sahte tepki: aynı yerde ikinci kez ASLA tekrar etmez
-            if (!AyniYerdeSahteOlduMu(alet, aletKonumu) && rng.NextDouble() < bazSahteOlasilik)
+            // 3. Yaratığa özel hikâye tabanlı yanıltma: rastgele her alette çıkmaz, yalnız o yaratığın
+            //    doğasına uyan tek yanıltıcı alette (ve aynı yerde en fazla bir kez) görülür!
+            if (bolgeIcinde && YaniltmaAletiMi(yaratik.Id, alet) && !AyniYerdeSahteOlduMu(alet, aletKonumu) && rng.NextDouble() < bazSahteOlasilik * 1.45f)
             {
                 SahteKonumEkle(alet, aletKonumu);
                 return Kaydet(new TepkiSonucu
                 {
                     Alet = alet, Enerji = enerji, Tip = TepkiTipi.SahteTepki,
-                    Guc = 0.35f + (float)rng.NextDouble() * 0.25f,
-                    AyrıntıNotu = "Tek seferlik sahte tepki"
+                    Guc = 0.24f + (float)rng.NextDouble() * 0.14f,
+                    AyrıntıNotu = YaniltmaAciklamasi(yaratik.Id, alet)
                 });
             }
 
@@ -202,6 +203,37 @@ namespace ARaki.Stillhouse
             (YaratikId.Wisp, TurAleti.Mum) => "Mum sondu",
             (YaratikId.Wisp, TurAleti.Prizma) => "Prizmada soluk zayif mavi bant cikti",
             _ => "Tepki alindi"
+        };
+
+        /// <summary>Her yaratığın folklor/doğasına göre yanıltıcı anlık tepki verebildiği tek alet (sahip olmadığı bir enerji).</summary>
+        public static bool YaniltmaAletiMi(YaratikId id, TurAleti alet) => id switch
+        {
+            YaratikId.Karakoncolos => alet == TurAleti.Ampul,     // dondurucu buğu filamanı anlık titretir
+            YaratikId.Kobold => alet == TurAleti.Ampul,           // parlak cam ampulü merakla kurcalar
+            YaratikId.Gremlin => alet == TurAleti.Prizma,         // sıçrayan kıvılcım prizmada anlık beyaz parlar
+            YaratikId.Ifrit => alet == TurAleti.Diyapazon,        // sıcak metal genleşmesi tek boğuk tınlama yapar
+            YaratikId.Barghest => alet == TurAleti.Diyapazon,     // ağır adımlar zemini sarsıp diyapazonu titretir
+            YaratikId.Changeling => alet == TurAleti.Mum,         // yanıltıcı esinti mumu ürpertir ama söndürmez
+            YaratikId.Lampad => alet == TurAleti.Tuz,             // meşale esintisi tuzu izsiz savurur
+            YaratikId.Dullahan => alet == TurAleti.Tuz,           // nal sarsıntısı tuzu iz bırakmadan dağıtır
+            YaratikId.Kikimora => alet == TurAleti.Mum,           // hızlı geçiş rüzgârı mumu hafifçe titretir
+            YaratikId.Wisp => alet == TurAleti.Diyapazon,         // soğuk elektrik yükü metalde ince cızırtı bırakır
+            _ => false
+        };
+
+        static string YaniltmaAciklamasi(YaratikId id, TurAleti alet) => id switch
+        {
+            YaratikId.Karakoncolos => "Yanıltma: soğuk buğu ampulü anlık titretti",
+            YaratikId.Kobold => "Yanıltma: Kobold parlak cam ampulü kurcaladı",
+            YaratikId.Gremlin => "Yanıltma: kıvılcım prizmada renksiz parladı",
+            YaratikId.Ifrit => "Yanıltma: sıcaklık metal diyapazonu anlık çıtlattı",
+            YaratikId.Barghest => "Yanıltma: ağır adımlar diyapazonu sarstı",
+            YaratikId.Changeling => "Yanıltma: esinti mumu anlık ürpertti",
+            YaratikId.Lampad => "Yanıltma: meşale esintisi tuzu izsiz savurdu",
+            YaratikId.Dullahan => "Yanıltma: nal sarsıntısı tuzu izsiz dağıttı",
+            YaratikId.Kikimora => "Yanıltma: ani geçiş mumu hafifçe titretti",
+            YaratikId.Wisp => "Yanıltma: statik yük diyapazonda kısa cızırtı yaptı",
+            _ => "Tek seferlik yanıltma"
         };
 
         bool AyniYerdeSahteOlduMu(TurAleti alet, Vector2 konum)

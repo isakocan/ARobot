@@ -230,18 +230,18 @@ namespace ARaki.Stillhouse
         TurOyunu _t;
         YaratikId _id;
         Aile _aile;
-        GameObject _kok, _olayKok, _anomaliKok, _gercekModelGo, _yemKok;
-        Transform _anomaliMerkez, _anomaliBas, _anomaliHalka, _yakalamaHalka, _karanlikIsik, _yemParilti;
+        GameObject _kok, _olayKok, _anomaliKok, _gercekModelGo, _aileGolgeKok, _yemKok;
+        Transform _anomaliMerkez, _anomaliBas, _yakalamaHalka, _karanlikIsik, _yemParilti;
         Transform _gozSol, _gozSag;
         Transform[] _anomaliDuman = new Transform[4];
-        Material _anomaliMerkezMat, _anomaliDumanMat, _anomaliHalkaMat, _gozMat, _yakalamaHalkaMat, _karanlikIsikMat, _yemMat;
-        Renderer[] _gercekRendler;
-        Material[][] _orijinalMatlar, _ofkeMatlar;
-        bool _matHazir;
+        Material _anomaliMerkezMat, _anomaliDumanMat, _gozMat, _yakalamaHalkaMat, _karanlikIsikMat, _yemMat;
+        Renderer[] _aileRendler;
+        Material[][] _golgeSakinMatlar, _golgeHuzursuzMatlar, _golgeOfkeMatlar;
+        bool _matHazir, _aileMatHazir;
         GorunumKademe _kademe = GorunumKademe.Yok;
         Vector2 _yemKonum;
-        ModelGorunum _mg;
-        DerinlikliARObjesi _ob;
+        ModelGorunum _mg, _aileMg;
+        DerinlikliARObjesi _ob, _aileOb;
         Vector2 _p, _hedef;
         float _yaw, _alfa, _hedefAlfa, _gizliSure, _gezSure, _takili, _hiz, _uyanmaHiz = 1f, _zorlukHiz = 1f, _animFazi;
         float _donmaSure, _merakSure;
@@ -278,18 +278,25 @@ namespace ARaki.Stillhouse
             a._mg = a._kok.GetComponent<ModelGorunum>();
             if (a._kok.transform.childCount > 0) a._gercekModelGo = a._kok.transform.GetChild(0).gameObject;
 
-            // 3 Ortak Gölge Ailesi (Alçak / Dik / Süzülen) + her aileye özel örtülü hareket animasyonu ve parlayan gözler
+            // 3 Ortak Animasyonlu 3B Gölge Ailesi (Alçak / Dik / Süzülen) — mavi halka yok, 1-2-3. aşamada ortak yürüyen 3B gölge!
+            var aileModelId = a._aile == Aile.Alcak ? YaratikId.Barghest : a._aile == Aile.Suzulen ? YaratikId.Ifrit : YaratikId.Changeling;
+            float aileBoy = a._aile == Aile.Alcak ? 0.24f : a._aile == Aile.Suzulen ? 0.33f : 0.30f;
+            float aileHava = a._aile == Aile.Suzulen ? 0.06f : 0f;
+            string aileYuru = a._aile == Aile.Suzulen ? "Glide" : "Walk";
+            a._aileGolgeKok = StillhouseGorsel.ModelKoku("AileGolge_" + a._aile, V.yaratikModelleri[(int)aileModelId], aileBoy, aileHava, null, 0.72f, aileYuru, a._kok.transform);
+            a._aileMg = a._aileGolgeKok.GetComponent<ModelGorunum>();
+            if (a._aileMg != null) a._aileMg.Golgesiz = true;
+
+            // Organik koyu duman katmanı ve parlayan gözler (mavi halka kaldırıldı)
             a._anomaliKok = new GameObject("KaraltiAnomali");
             a._anomaliKok.transform.SetParent(a._kok.transform, false);
-            a._anomaliMerkezMat = StillhouseGorsel.Efekt(new Color(0.015f, 0.018f, 0.025f, 0.84f), false, StillhouseGorsel.Yuvarlak, 0.55f);
-            a._anomaliMerkez = StillhouseGorsel.Parilti(a._anomaliKok.transform, "MerkezDuman", new Vector3(0f, 0.14f, 0f), 0.26f, a._anomaliMerkezMat);
-            a._anomaliBas = StillhouseGorsel.Parilti(a._anomaliKok.transform, "BasDuman", new Vector3(0f, 0.24f, 0f), 0.16f, a._anomaliMerkezMat);
-            a._anomaliDumanMat = StillhouseGorsel.Efekt(new Color(0.035f, 0.045f, 0.062f, 0.64f), false, StillhouseGorsel.Yuvarlak, 0.72f);
+            a._anomaliMerkezMat = StillhouseGorsel.Efekt(new Color(0.015f, 0.018f, 0.025f, 0.80f), false, StillhouseGorsel.Yuvarlak, 0.55f);
+            a._anomaliMerkez = StillhouseGorsel.Parilti(a._anomaliKok.transform, "MerkezDuman", new Vector3(0f, 0.14f, 0f), 0.24f, a._anomaliMerkezMat);
+            a._anomaliBas = StillhouseGorsel.Parilti(a._anomaliKok.transform, "BasDuman", new Vector3(0f, 0.24f, 0f), 0.15f, a._anomaliMerkezMat);
+            a._anomaliDumanMat = StillhouseGorsel.Efekt(new Color(0.032f, 0.038f, 0.048f, 0.66f), false, StillhouseGorsel.Yuvarlak, 0.72f);
             for (int i = 0; i < 4; i++)
-                a._anomaliDuman[i] = StillhouseGorsel.Parilti(a._anomaliKok.transform, "Duman_" + i, new Vector3(0f, 0.10f + i * 0.055f, 0f), 0.17f, a._anomaliDumanMat);
-            a._anomaliHalkaMat = StillhouseGorsel.Efekt(new Color(0.32f, 0.42f, 0.50f, 0.30f), true, StillhouseGorsel.Halka, 0.40f);
-            a._anomaliHalka = StillhouseGorsel.Parilti(a._anomaliKok.transform, "SpektralHalka", new Vector3(0f, 0.15f, 0f), 0.26f, a._anomaliHalkaMat);
-            a._gozMat = StillhouseGorsel.Efekt(new Color(0.85f, 0.94f, 1f, 0f), true, StillhouseGorsel.Yuvarlak, 0.25f);
+                a._anomaliDuman[i] = StillhouseGorsel.Parilti(a._anomaliKok.transform, "Duman_" + i, new Vector3(0f, 0.10f + i * 0.055f, 0f), 0.18f, a._anomaliDumanMat);
+            a._gozMat = StillhouseGorsel.Efekt(new Color(0.88f, 0.96f, 1f, 0f), true, StillhouseGorsel.Yuvarlak, 0.25f);
             a._gozSol = StillhouseGorsel.Parilti(a._anomaliKok.transform, "GozSol", new Vector3(-0.024f, 0.22f, 0.04f), 0f, a._gozMat);
             a._gozSag = StillhouseGorsel.Parilti(a._anomaliKok.transform, "GozSag", new Vector3(0.024f, 0.22f, 0.04f), 0f, a._gozMat);
             a._yakalamaHalkaMat = StillhouseGorsel.Efekt(new Color(0.96f, 0.76f, 0.34f, 0f), true, StillhouseGorsel.Halka, 0.25f);
@@ -318,53 +325,75 @@ namespace ARaki.Stillhouse
 
         void MalzemeleriHazirla()
         {
-            if (_matHazir || _gercekModelGo == null) return;
-            var rendler = _gercekModelGo.GetComponentsInChildren<Renderer>(true);
-            if (rendler == null || rendler.Length == 0) return;
-            if (rendler[0].sharedMaterial == null || rendler[0].sharedMaterial.shader != StillhouseGorsel.V?.hayalet) return;
-            _gercekRendler = rendler;
-            _orijinalMatlar = new Material[rendler.Length][];
-            _ofkeMatlar = new Material[rendler.Length][];
-            for (int i = 0; i < rendler.Length; i++)
+            var sh = StillhouseGorsel.V?.hayalet;
+            if (!_matHazir && _gercekModelGo != null)
             {
-                var orig = rendler[i].sharedMaterials;
-                _orijinalMatlar[i] = orig;
-                var ofke = new Material[orig.Length];
-                for (int j = 0; j < orig.Length; j++)
-                {
-                    // Kademe 3 (Öfke Gölgesi): gerçek 3B animasyonlu gövde seçilir ama doku/renk/yüz ele vermez!
-                    var m = orig[j] != null ? new Material(orig[j]) : StillhouseGorsel.Hayalet(new Color(0.02f, 0.015f, 0.02f), new Color(0.58f, 0.16f, 0.12f), 0.52f, 0.68f);
-                    if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", null);
-                    if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", new Color(0.018f, 0.014f, 0.018f, 1f));
-                    if (m.HasProperty("_ShadeColor")) m.SetColor("_ShadeColor", new Color(0.007f, 0.005f, 0.008f, 1f));
-                    if (m.HasProperty("_RimColor")) m.SetColor("_RimColor", new Color(0.58f, 0.16f, 0.12f, 1f));
-                    if (m.HasProperty("_RimPower")) m.SetFloat("_RimPower", 2.8f);
-                    if (m.HasProperty("_RimStrength")) m.SetFloat("_RimStrength", 0.52f);
-                    if (m.HasProperty("_GovdeAlfa")) m.SetFloat("_GovdeAlfa", 0.68f);
-                    ofke[j] = m;
-                }
-                _ofkeMatlar[i] = ofke;
+                var rendler = _gercekModelGo.GetComponentsInChildren<Renderer>(true);
+                if (rendler != null && rendler.Length > 0 && rendler[0].sharedMaterial != null && rendler[0].sharedMaterial.shader == sh)
+                    _matHazir = true;
             }
-            _matHazir = true;
+            if (!_aileMatHazir && _aileGolgeKok != null)
+            {
+                var rendler = _aileGolgeKok.GetComponentsInChildren<Renderer>(true);
+                if (rendler == null || rendler.Length == 0) return;
+                if (rendler[0].sharedMaterial == null || rendler[0].sharedMaterial.shader != sh) return;
+                _aileRendler = rendler;
+                _golgeSakinMatlar = new Material[rendler.Length][];
+                _golgeHuzursuzMatlar = new Material[rendler.Length][];
+                _golgeOfkeMatlar = new Material[rendler.Length][];
+
+                Material GolgeMat(Color baseCol, Color shadeCol, Color rimCol, float rimPow, float rimStr, float alfa)
+                {
+                    var m = new Material(sh);
+                    if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", baseCol);
+                    if (m.HasProperty("_ShadeColor")) m.SetColor("_ShadeColor", shadeCol);
+                    if (m.HasProperty("_RimColor")) m.SetColor("_RimColor", rimCol);
+                    if (m.HasProperty("_RimPower")) m.SetFloat("_RimPower", rimPow);
+                    if (m.HasProperty("_RimStrength")) m.SetFloat("_RimStrength", rimStr);
+                    if (m.HasProperty("_GovdeAlfa")) m.SetFloat("_GovdeAlfa", alfa);
+                    if (m.HasProperty("_FenerEtkisi")) m.SetFloat("_FenerEtkisi", 0.20f);
+                    return m;
+                }
+
+                var mSakin = GolgeMat(new Color(0.012f, 0.014f, 0.020f, 1f), new Color(0.005f, 0.006f, 0.010f, 1f), new Color(0.10f, 0.13f, 0.17f, 1f), 3.4f, 0.28f, 0.56f);
+                var mHuzursuz = GolgeMat(new Color(0.014f, 0.016f, 0.022f, 1f), new Color(0.006f, 0.007f, 0.010f, 1f), new Color(0.22f, 0.28f, 0.36f, 1f), 3.0f, 0.42f, 0.72f);
+                var mOfke = GolgeMat(new Color(0.018f, 0.008f, 0.010f, 1f), new Color(0.006f, 0.003f, 0.004f, 1f), new Color(0.92f, 0.20f, 0.12f, 1f), 2.2f, 1.05f, 0.90f);
+
+                for (int i = 0; i < rendler.Length; i++)
+                {
+                    int n = Mathf.Max(1, rendler[i].sharedMaterials.Length);
+                    _golgeSakinMatlar[i] = new Material[n];
+                    _golgeHuzursuzMatlar[i] = new Material[n];
+                    _golgeOfkeMatlar[i] = new Material[n];
+                    for (int j = 0; j < n; j++)
+                    {
+                        _golgeSakinMatlar[i][j] = mSakin;
+                        _golgeHuzursuzMatlar[i][j] = mHuzursuz;
+                        _golgeOfkeMatlar[i][j] = mOfke;
+                    }
+                }
+                _aileMatHazir = true;
+            }
         }
 
         void KademeUygula(GorunumKademe yeni)
         {
             MalzemeleriHazirla();
-            // ModelGorunum.Start() henüz çalışıp animasyon/ölçek/malzemeyi kurmadıysa 3B modeli pasifleştirme (yoksa animasyon donar!)
-            if (!_matHazir) return;
+            // Hem gerçek 3B hem ortak aile gölgesi ModelGorunum.Start()'ı bitirmeden pasifleştirme (animasyon donmaz!)
+            if (!_matHazir || !_aileMatHazir) return;
             if (_kademe == yeni) return;
             _kademe = yeni;
-            bool modelAcik = yeni == GorunumKademe.Ofke3B || yeni == GorunumKademe.Tam3B;
-            bool dumanAcik = yeni != GorunumKademe.Tam3B;
-            if (_anomaliKok != null) _anomaliKok.SetActive(dumanAcik);
-            // Gerçek 3B model yalnız Kademe 3 (Öfke gövde gölgesi) ve Kademe 4 (Yakalama Kilidi tam 3B) anlarında açılır
-            if (_gercekModelGo != null) _gercekModelGo.SetActive(modelAcik);
-            if (modelAcik)
+            bool gercekAcik = yeni == GorunumKademe.Tam3B;
+            if (_gercekModelGo != null) _gercekModelGo.SetActive(gercekAcik);
+            if (_aileGolgeKok != null) _aileGolgeKok.SetActive(!gercekAcik);
+            if (_anomaliKok != null) _anomaliKok.SetActive(!gercekAcik);
+            if (!gercekAcik && _aileRendler != null)
             {
-                bool ofkeMod = yeni == GorunumKademe.Ofke3B;
-                for (int i = 0; i < _gercekRendler.Length; i++)
-                    if (_gercekRendler[i] != null) _gercekRendler[i].sharedMaterials = ofkeMod ? _ofkeMatlar[i] : _orijinalMatlar[i];
+                var set = yeni == GorunumKademe.Ofke3B ? _golgeOfkeMatlar
+                        : yeni == GorunumKademe.Huzursuz ? _golgeHuzursuzMatlar
+                        : _golgeSakinMatlar;
+                for (int i = 0; i < _aileRendler.Length; i++)
+                    if (_aileRendler[i] != null) _aileRendler[i].sharedMaterials = set[i];
             }
         }
 
@@ -484,6 +513,7 @@ namespace ARaki.Stillhouse
         {
             if (_kok == null) return;
             if (_ob == null) _ob = _kok.GetComponent<DerinlikliARObjesi>();
+            if (_aileOb == null && _aileGolgeKok != null) _aileOb = _aileGolgeKok.GetComponent<DerinlikliARObjesi>();
             if (Kopya && !_golgeGizli)
             {
                 var g = _kok.transform.Find("TemasGolgesi");
@@ -608,17 +638,18 @@ namespace ARaki.Stillhouse
                 if (_anomaliMerkez != null && _anomaliMerkezMat != null)
                 {
                     _anomaliMerkez.localPosition = new Vector3(salinimX, govdeY, 0f);
-                    _anomaliMerkez.localScale = new Vector3(govdeW * (ofke ? 0.92f : 1.12f), govdeH * (ofke ? 0.92f : 1.12f), 1f);
-                    _anomaliMerkezMat.SetColor("_BaseColor", new Color(0.018f, 0.022f, 0.034f, Mathf.Min(0.94f, dumanAlfa * 1.05f) * a));
+                    // Kademe 1'de yoğun koyu sis, Kademe 3'te öfkeli 3B aile gölgesi önde seçilsin diye sis hafif açılır
+                    float sisOlcek = ofke ? 0.72f : (gozAcik ? 0.90f : 1.05f);
+                    _anomaliMerkez.localScale = new Vector3(govdeW * sisOlcek, govdeH * sisOlcek, 1f);
+                    _anomaliMerkezMat.SetColor("_BaseColor", new Color(0.015f, 0.018f, 0.025f, (ofke ? 0.50f : 0.78f) * a));
                 }
                 if (_anomaliBas != null)
                 {
-                    // Kademe 3'te de baş/yüz çevresini hafif sis örter, böylece gövde seçilir ama tam tür/yüz ele vermez
                     _anomaliBas.localPosition = new Vector3(salinimX * 1.15f, basY, 0f);
-                    _anomaliBas.localScale = Vector3.one * (basBoy * 1.12f);
+                    _anomaliBas.localScale = Vector3.one * (basBoy * (ofke ? 0.78f : 1.05f));
                 }
                 if (_anomaliDumanMat != null)
-                    _anomaliDumanMat.SetColor("_BaseColor", ofke ? new Color(0.14f, 0.030f, 0.024f, 0.72f * a) : new Color(0.055f, 0.075f, 0.105f, 0.74f * a));
+                    _anomaliDumanMat.SetColor("_BaseColor", ofke ? new Color(0.16f, 0.028f, 0.022f, 0.62f * a) : new Color(0.028f, 0.034f, 0.046f, 0.68f * a));
                 for (int i = 0; i < _anomaliDuman.Length; i++)
                 {
                     if (_anomaliDuman[i] == null) continue;
@@ -629,33 +660,23 @@ namespace ARaki.Stillhouse
                     // Hareket ederken duman kuyruğu belirgin biçimde geriye (-Z yerel) savrulur
                     float kuyrukZ = -hareketOran * 0.085f * (i + 1) * 0.42f;
                     _anomaliDuman[i].localPosition = new Vector3(salinimX + Mathf.Cos(faz) * rx, dy + salinimY + Mathf.Sin(faz * 1.3f) * 0.028f, kuyrukZ + Mathf.Sin(faz) * rx * 0.65f);
-                    _anomaliDuman[i].localScale = Vector3.one * ((ofke ? 0.22f : 0.19f) + 0.048f * Mathf.Sin(faz * 1.6f));
+                    _anomaliDuman[i].localScale = Vector3.one * ((ofke ? 0.21f : 0.18f) + 0.045f * Mathf.Sin(faz * 1.6f));
                 }
-                if (_anomaliHalka != null && _anomaliHalkaMat != null)
-                {
-                    float hNabiz = 0.88f + 0.20f * Mathf.Sin(t * (ofke ? 8.5f : 4.2f));
-                    _anomaliHalka.localPosition = new Vector3(salinimX, govdeY, 0f);
-                    _anomaliHalka.localScale = new Vector3(govdeW * 1.26f * hNabiz, govdeH * 1.16f * hNabiz, 1f);
-                    Color hr = ofke ? new Color(0.95f, 0.28f, 0.18f, 0.56f * a * hNabiz)
-                                    : gozAcik ? new Color(0.54f, 0.76f, 0.92f, 0.60f * a * hNabiz)
-                                    : new Color(0.46f, 0.64f, 0.78f, 0.48f * a * hNabiz);
-                    _anomaliHalkaMat.SetColor("_BaseColor", hr);
-                }
-                // Kademe 2 (Huzursuz Gölge) & Kademe 3 (Öfke Gölgesi): parlayan iki göz kameraya dönük biçimde bakar
+                // Kademe 2 (Huzursuz Gölge) & Kademe 3 (Öfke Aile 3B Gölgesi): mavi halka yok, yalnız parlayan gözler!
                 if (_gozSol != null && _gozSag != null && _gozMat != null)
                 {
                     if (gozAcik && a > 0.1f)
                     {
                         float gNabiz = 0.84f + 0.20f * Mathf.Sin(t * 7.5f);
-                        float gozY = _aile == Aile.Alcak ? basY - 0.005f : basY + 0.005f;
+                        float gozY = _aile == Aile.Alcak ? 0.165f + salinimY : _aile == Aile.Suzulen ? 0.305f + salinimY : 0.265f + salinimY;
                         var kam = Camera.main;
                         Vector3 sag = kam != null ? _kok.transform.InverseTransformDirection(kam.transform.right) : Vector3.right;
                         Vector3 ileri = kam != null ? _kok.transform.InverseTransformDirection(-kam.transform.forward) : Vector3.forward;
-                        Vector3 merkez = new Vector3(salinimX * 1.1f, gozY, 0f) + ileri * 0.08f;
-                        _gozSol.localPosition = merkez - sag * 0.028f;
-                        _gozSag.localPosition = merkez + sag * 0.028f;
-                        _gozSol.localScale = _gozSag.localScale = Vector3.one * ((ofke ? 0.040f : 0.036f) * gNabiz);
-                        Color gr = (ofke || Durum == Hal.Yaklasiyor) ? new Color(1.55f, 0.36f, 0.20f, a) : new Color(0.95f, 1.15f, 1.35f, a);
+                        Vector3 merkez = new Vector3(salinimX * 0.6f, gozY, 0f) + ileri * 0.085f;
+                        _gozSol.localPosition = merkez - sag * 0.026f;
+                        _gozSag.localPosition = merkez + sag * 0.026f;
+                        _gozSol.localScale = _gozSag.localScale = Vector3.one * ((ofke ? 0.038f : 0.032f) * gNabiz);
+                        Color gr = (ofke || Durum == Hal.Yaklasiyor) ? new Color(1.55f, 0.34f, 0.18f, a) : new Color(0.95f, 1.15f, 1.35f, a);
                         _gozMat.SetColor("_BaseColor", gr);
                     }
                     else
@@ -738,8 +759,11 @@ namespace ARaki.Stillhouse
         void Yerlestir(float hiz)
         {
             _kok.transform.SetPositionAndRotation(new Vector3(_p.x, 0f, _p.y), Quaternion.Euler(0f, _yaw, 0f));
-            _mg?.HareketAyarla(hiz);
+            bool kos = Durum == Hal.Yaklasiyor;
+            _mg?.HareketAyarla(hiz, kos);
+            _aileMg?.HareketAyarla(hiz, kos);
             if (_ob != null) _ob.SenaryoAlfa = _alfa;
+            if (_aileOb != null) _aileOb.SenaryoAlfa = _alfa;
         }
     }
 

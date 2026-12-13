@@ -110,69 +110,69 @@ Genel bakış:
 ### 1. Karakoncolos
 *Türk folkloru. Zemheri gecelerinde dışarıda dolaşan, yolculara adlarıyla seslenen kıllı kış varlığı.*
 
-Karakoncolos girdiği odanın havasını sessizce dondurur. Yere konulan mumun alevini bir nefeste soğuk dumanla söndürür, dökülen tuzun üstüne mavi kırağı kristalleri serer ve diyapazonu buzlu, boğuk bir tınıyla çınlatır. Bölgesinde uzun süre kıpırdamadan bekleyen robotun merceğinde bile soğuk nefesinden ince bir buğu birikir.
+En sert zemheri gecelerinde kapı altından sızan ayaz, bazen rüzgârdan değil eski bir misafirden gelir. Anadolu'nun ücra evlerinden gelen çağrılarda operatörlerin ilk fark ettiği şey dondurucu soğuk değil, evin üstüne aniden çöken o tuhaf sessizliktir. Saatlerin tıkırtısı, rüzgârın uğultusu, hatta kendi düşüncelerin bile bir anda yutulmuş gibi kesilir.
 
-En belirgin işareti geride bıraktığı ağır sessizliktir. Karakoncolos iyice yaklaştığında evdeki bütün ortam sesleri bir anda vakum gibi kesilir. Termos açıldığında ağır gövdesiyle robotu kendine doğru çekmeye çalışır. Karanlığın içinden seslendiği anlarda kıpırdamadan durmayı bilen operatör onu elinden kaçırmaz.
+Sakin kaldığında köşelerde sessizce bekler ama dondurucu nefesi camları buğulandırıp en ufak bir ışığı bile ürpertmeye yeter. Eski operatörler, muhafaza sırasında karanlığın içinden bir sesin adını fısıldadığını duyarsan kumandadan elini çekmeni öğütler. Karakoncolos'un karşısında telaş edenin nefesi yarıda kalır.
 
 ### 2. Kobold
 *Alman folkloru. Parlak eşyalara düşkün, küçük ve yaramaz ev ruhu.*
 
-Kobold yerinde durmayan, girdiği odada iz bırakıp hızla sıvışan haşarı bir varlıktır. Yere dökülen tuzu görünce dayanamaz, gelip karıştırırken minik ayak izleri bırakır ve bazen tuzu olduğu yerden biraz öteye sürükler. Diyapazonu ince, hızlı çınlamalarla titretir, far tutulan prizmada ise kısa ve parlak bir kıvılcım çakar.
+Eski Alman madenlerinden ve kilerlerden taşınan bu ufak ev ruhu, karanlıktan çok parlak ve gürültülü şeylerin peşindedir. Çoğu vakada robota doğrudan zarar vermeye çalışmaz, ama işi yokuşa sürmekten çocuksu bir keyif alır. Parlak camlara ve yere bırakılan eşyalara duyduğu merak yüzünden elini sürmeden edemez, bazen sırf kurcalamak için etraftaki ampulleri bile kıpırdatıp operatörü yanlış izlere sürükler.
 
-Sürekli üstüne tutulan parlak fardan hoşlanmaz, gözü kamaşınca hemen gölgelere kaçar. Buna karşılık farı kısa bir an yakıp söndürmek merakını uyandırıp onu yeniden yakına çekebilir. Çok çevik olduğu için Cam Fanus ile yakalanırken doğru anı kollayıp iyice yaklaşmak gerekir.
+Sürekli üzerine tutulan sert bir ışık gözünü kamaştırıp onu gölgelere kaçırır. Oysa feneri kısa bir an yakıp söndürmek merakını kabartır. Eski saha kayıtlarında, yeni dökülmüş bir avuç tuzun başında oyalanırken yakalanan pek çok Kobold vakasına rastlanır.
 
 ### 3. Gremlin
 *İngiliz folkloru. Makineleri bozup kablolarla oynadığına inanılan küçük gölge.*
 
-Gremlin insanlardan çok çalışan makinelerin peşine düşer. Dolaştığı odada ampulleri titretip sık sık patlatır, tuzun üstünde tırnak çizikleri bırakır ve diyapazonda metalik, tiz bir tıkırtı çıkarır. Yakınındayken robotun Tılsım'ı bile sık sık şaşırıp yanlış alarmlar verebilir.
+Savaş yıllarının hangarlarından kalma efsaneler abartı değildir. Gremlin'in insanlarla değil, dönen dişlilerle ve çalışan kablolarla derdi vardır. Sessiz duran bir makineye dönüp bakmaz bile, ama motor sesi yükseldiği an karanlıktan çıkıp gövdenin etrafında dolanmaya başlar.
 
-Motor sesi duydukça heyecanlanıp robota yaklaşır, duran bir robota ise çabucak ilgisini kaybeder. Saldırıya geçtiğinde ekranı karıncalandırıp farı söndürebilir. Leyden Şişesi ile yakalanırken hareket hâlinde kalmak dolumu hızlandırır, ama elektrik yükü şişeyi çok çabuk doldurduğu için dolduğu an bırakmazsan kavanoz elinde patlar.
+Yakınındayken şirket Tılsımı bile sağlıklı ölçüm yapamaz, havada sıçrayan kıvılcımları ise bazen cam yüzeylerde yanıltıcı bir parıltı bırakır. Onu durgun bir köşede kıstırmaya çalışmak boşunadır. Hareket hâlindeyken şişeyi hızla doldurur, fakat göz açıp kapayıncaya kadar aşırı yüklenip patlayabileceğini unutmayan operatörler sağlam döner.
 
 ### 4. Ifrit
 *Arap folkloru. Ateşten doğmuş, gururlu ve çabuk öfkelenen varlık.*
 
-Ifrit uzun süre karanlığın içinde sessizce süzülür ama geçtiği yerde sıcaklığını gizleyemez. Yere bırakılan mumu kuvvetle harlatır, tuzun üzerinde yanık siyah bir is halkası bırakır ve prizmadan geçirilen far ışığında belirgin bir turuncu bant çıkarır.
+Ateşten doğanların en gururlusu, karanlık bir odada uzun süre tek bir çıt bile çıkarmadan bekleyebilir. Varlığını çoğu zaman ancak ortamın ağırlaşan sıcaklığı ve genleşen metallerin arada çıkardığı boğuk bir çatırtı ele verir. Farı kapatıp karanlığa bakan dikkatli gözler, uzakta kor gibi titreşen o soluk parıltıyı seçebilir.
 
-Far kapalıyken karanlıkta alevimsi, sıcak bir parıltı gibi seçilir. Üstüne far yakmak ise onun gözünde açık bir meydan okumadır: hızla öfkelenir, buna karşılık Termos açıldığında çekim daha çabuk dolar. Sıcaklığı kapağı zorladığından termos dolduğu anda tereddüt etmeden kapatmak gerekir.
+Üzerine doğrudan ışık yakmak Ifrit'in gözünde açık bir meydan okumadır. Öfkesi bir anda kabarır, ama aynı gurur onu çekim aracına daha hızlı teslim eder. Ne var ki sabırsız ateşi kapağı içeriden zorlar, son anda tereddüt edenin karşısında öfkesiyle dikilir.
 
 ### 5. Barghest
 *Kuzey İngiltere folkloru. Kor gözlü, iri ve yırtıcı kara köpek.*
 
-Barghest saklanmaktan çok avının üstüne yürümeyi seçen ağır ve hızlı bir varlıktır. Tuzda iri pençe izleri bırakır, yakılan mumu harlatır ve yakınındaki ampulleri titretip parazit yayar. Yaklaştığında kamera görüntüsü karıncalanmaya başlar ve hızla mesafeyi kapatır.
+Kuzey İngiltere'nin sisli geçitlerinde anlatılan kara tazı, saklanarak avlanan gölgelere benzemez. Varlığını fark ettirdiği an doğrudan üstüne yürür. Eski ahşap döşemeyi sarsan ağır adımları, odanın öbür ucundaki metal aletleri bile anlık bir titreşimle şaşırtabilir.
 
-Cam Fanus ile yakalamak cesaret ister, çünkü fanusu kapatmak için neredeyse dibine kadar girmek gerekir. Sıcak nefesi fanusu kısa sürede zorladığı için dolum tamamlandığı an fırsatı kaçırmamak şarttır.
+Yaklaştığında kamera görüntüsü karıncalanmaya başlar ve aradaki mesafeyi şaşırtıcı bir hızla kapatır. Onu muhafaza altına almak soğukkanlılık ister, çünkü neredeyse nefesinin sıcaklığını hissedecek kadar yaklaşmadan kapanmaz. Sıcaklığı camı çabuk zorladığı için fırsat doğduğu an beklememek gerekir.
 
 ### 6. Changeling
 *Kelt folkloru. Gerçeğinin yerine bırakılan sahte suret ve aldatmaca ruhu.*
 
-Changeling operatörün gözüne güvenmesini engellemek için uğraşır. Prizmada renkleri yerinden oynatıp kaydırır, ampulleri cılız bir titremeyle yakar ve tuzdaki izini kimi zaman silikleştirip belirsiz bırakır. Öfkelendiğinde karşısına sahte bir kopyasını çıkarıp gerçeğiyle robotun arkasına dolanır. Sahte kopyanın ayağının altında gölge yoktur, yere gölge düşüren her zaman gerçek olandır.
+Perilerin gerçeğin yerine bıraktığı bu sahte suret, bir operatörün en çok güvendiği şeye, yani kendi gözlerine saldırır. Rüzgârsız bir odada bile mum alevini anlık bir ürpertiyle sallayıp dikkati dağıtabilir. Daha da kötüsü, köşeye sıkıştığında karşısına kendisinin birebir bir kopyasını çıkarıp gerçeğiyle arkadan dolaşır.
 
-Ayna ile yakalanırken farın açık olması gerekir. Kendi gerçek yansımasını aynada gördüğü ilk an kısa bir şaşkınlıkla donakalır, ama çırpınırken robotu geri iter ve yakınındaki elektrik yükü direksiyon tepkisini geciktirir.
+Stillhouse arşivlerindeki tek güvenilir kural basittir: sahte suret ne kadar gerçek görünürse görünsün yere gölge düşürmez. Aynanın karşısında kendi hakiki yüzüyle burun buruna geldiği an kısa bir şaşkınlıkla donakalır, ama o sırada robotun direksiyonu bile elinden kayıyormuş gibi ağırlaşır.
 
 ### 7. Lampad
 *Yunan mitolojisi. Yeraltı koridorlarında meşale taşıyan yol şaşırtıcı peri.*
 
-Lampad karanlık odaların ucunda yanıp sönen sıcak bir meşale ışığıyla operatörü kendine çeker. Prizmada parlak altın bir bant yakar, mumu hafifçe harlatır ve diyapazonu yumuşak, tek bir notayla çınlatır.
+Yeraltı koridorlarının meşale taşıyan perisi, karanlıkta yolunu arayanlara yardım ediyormuş gibi görünür. Odanın uzak bir köşesinde yanıp sönen sıcak ışığı gören acemi operatörler hep o ışığın peşinden gider, oysa bu yalnızca bölgeyi gizlemek için kurulan bir yemdir. Sıcak meşale esintisi yere dökülen tuzu bile iz varmış gibi dalgalandırıp aklı karıştırabilir.
 
-Uzakta titreşen o meşale ışığı aslında bir yemdir: peşine düşen robotu kendi bölgesinden uzaklaştırıp boş köşelere sürükler. Oysa farı kapatıp bölgesinde sakince beklendiğinde kendisi yaklaşır. Ayna ile yakalanırken kendi meşalesi yansıma için yeterlidir, ama sıcaklığı aynaları çabuk zorladığından çekimi fazla uzatmamak gerekir.
+Işığının peşine takılmak yerine bölgesinde farı kapatıp sessizce beklemeyi seçenler, onun kendi isteğiyle karanlıktan süzülüp yaklaştığına tanık olur. Aynalar arasına girdiğinde kendi meşalesi ona yeter, ama yükselen hararet yüzünden çekimi uzun tutmamak gerekir.
 
 ### 8. Dullahan
 *İrlanda folkloru. Kesik başını yanında taşıyan, kara atlı sessiz süvari.*
 
-Dullahan gözleriyle değil, yalnızca sesle avlanır. Diyapazonda ağır nal vuruşlarını andıran tok bir çınlama bırakır, mumu soğuk bir esintiyle söndürür ve yakınındaki ampulleri titretir. Motor gürültüsü ve hızlı sürüş onu hızla üstüne çeker, bu yüzden bölgesinde yavaş viteste ilerlemek ya da kulenin gölgesinde beklemek en güvenli yoldur.
+İrlanda'nın kara atlı süvarisi gözleriyle değil, yalnızca kulaklarıyla avlanır. Koridorun derinliklerinden gelen o ağır nal sarsıntısı bazen yerdeki tuzu bile iz bırakmadan dağıtır. Yüksek devirde çalışan bir motor ya da dikkatsizce çıkarılan her gürültü onu anında robotun üstüne çeker.
 
-Gramofon ile yakalanırken robot tamamen hareketsiz durmalıdır. Kayıt sırasında yaydığı soğuk gramofonu zorlar ve elektrik yükü kamerayı ağır parazitle karartır, operatör o anlarda yalnız seslere kulak vererek sabretmek zorundadır.
+Onun olduğu evde acele etmek hatadır. Yavaş viteste süzülmek ve gerektiğinde bir sinyal kulesinin gölgesinde nefesini tutmak çoğu vakayı kurtarmıştır. Plak kaydı başladığında robot tek bir santim bile kıpırdamamalıdır. Yaydığı soğuk ve parazit ekranı neredeyse tamamen kararttığında operatörün elinde yalnız kulakları kalır.
 
 ### 9. Kikimora
 *Slav folkloru. Geceleri evde dolaşıp tıkırdayan, sinsi ve sabırlı ev ruhu.*
 
-Kikimora en çok operatörün durup beklediği anları sever. Diyapazonda düzenli ve ince bir tıkırtı çıkarır, prizmada koyu gölge bir bant oluşturur ve ampulleri kısa parlamalarla titretir. Karanlığın içinden başka varlıkların seslerini taklit edebildiği için duyduğun tek bir sese hemen kanmamak gerekir.
+Slav evlerinin sinsi gölgesi, hareketli hedeflerden hazzetmez. Robot ilerlediği sürece olduğu yerde taş kesilir, tekerlekler durduğu an ise karanlıktan sessizce yaklaşmaya başlar. Hızla yanından geçerken çıkardığı ince hava akımı mum alevini bile ürpertip geçebilir. Üstelik başka varlıkların seslerini taklit etmeyi sevdiğinden, karanlıktan gelen tek bir ulumaya ya da nal sesine hemen inanmamak gerekir.
 
-Robot hareket ettiği sürece olduğu yerde donup kalır, robot durduğunda ise sessizce yaklaşmaya başlar. Gramofon ile yakalanırken hem kıpırdamadan durmak hem de farı kapalı tutmak gerekir. Kayıt ortasında robotun farını kendi kendine yakıp susmaya çalışır, fark ettiğin an farı yeniden kapatıp kaydı sürdürmelisin.
+Kayıt sırasında hem kıpırdamadan durmak hem de karanlığı korumak şarttır. Tam yakalanmak üzereyken robotun farını kendi kendine açıp sesini kesmeye çalışır. Işığın yandığını fark ettiği an kapatmayı başaran operatör bu oyunu kazanır.
 
 ### 10. Wisp
 *Avrupa folkloru. Bataklıklarda gece süzülen, ürkek ve soluk mavi ışık.*
 
-Wisp karşılaşılan en ürkek varlıklardan biridir. Ampulleri kendiliğinden yakıp parlatır, mumu soğukla söndürür ve prizmada soluk mavi, ince bir ışık bandı bırakır. Üstüne far ışığı vurduğu an gözden silinip kaçar, bu yüzden far sürekli açık gezilirse prizma tepkisini bile yakalamak zorlaşır.
+Bataklık gecelerinin soluk mavi kıvılcımı, kayıtlardaki en ürkek varlıktır. Üzerine sert bir far ışığı vurduğu an karanlığın içinde eriyip kaybolur, bu yüzden ışığı hiç kapatmadan dolaşan operatörler onun izini bile zor yakalar. Taşıdığı soğuk elektrik yükü bazen yakındaki metallere değip kısa bir cızırtı bırakabilir.
 
-Yalnızca karanlıkta, far kapalıyken havada süzülen soluk mavi bir parıltı gibi kendini gösterir. Leyden Şişesi ile yakalanırken de far kapalı kalmalıdır. Soğuk enerjisi şişeyi hızla zorladığı için dolum tamamlandığı an bırakıp varlığı içine hapsetmek gerekir.
+Onu gerçekten görebilmenin tek yolu farı söndürüp karanlığa gözünü alıştırmaktır. Havada süzülen o soluk parıltı yalnız karanlıkta yaklaşmaya cesaret eder. Muhafaza sırasında da ışık kapalı kalmalı, soğuğu şişeyi kilitlemeden hemen önce dolum tamamlandığı an hamle yapılmalıdır.
