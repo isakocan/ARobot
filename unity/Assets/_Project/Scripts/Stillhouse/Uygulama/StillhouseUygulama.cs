@@ -115,6 +115,7 @@ namespace ARaki.Stillhouse
             {
                 SinyalIsini.Baslat(k.Gorsel.transform);
                 ses?.CemberSecildi();
+                tur?.Buzzer("EF_BAGLANDI");
                 Toast($"{ad} sinyali kilitlendi.");
             }
         }
@@ -560,7 +561,7 @@ namespace ARaki.Stillhouse
             _katman = Katman.Yok;
             _acikOge = null;
             _hazirlik = false;
-            if (_mod == KaynakModu.Robot) tur.Buzzer("EF_ZIL");
+            tur.Buzzer("EF_ACILIS");
         }
 
         void TuruBitir()

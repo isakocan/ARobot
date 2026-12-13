@@ -45,23 +45,25 @@ def dizi_cal(notalar, ms, son_ms):
 
 
 E = {
-    # açılış: yükselen akor + sonda parlayan kayış ("ta-da-dam-viiin")
-    "E_ACILIS": nota(784, 110) + nota(988, 110) + nota(1175, 110) + kay(1175, 1568, 120) + nota(1568, 260),
-    # bağlandı: yukarı kayış + net bip ("vuuup-bip")
-    "E_BAGLANDI": kay(700, 1400, 150) + sus(50) + nota(1400, 120),
-    # koptu: aşağı kayış ("viiuuuv")
-    "E_KOPTU": kay(1400, 520, 360) + sus(30) + nota(520, 160),
-    # kapanış: inen akor, sonda sönen kayış
-    "E_KAPANIS": nota(1568, 140) + nota(1175, 140) + nota(988, 140) + kay(988, 494, 260),
+    # açılış: 4 notalı temiz saha cihazı açılış tınısı (Mi5 -> Si5 -> Mi6 -> Si6)
+    "E_ACILIS": nota(659, 65) + sus(20) + nota(988, 65) + sus(20) + nota(1319, 85) + sus(25) + nota(1976, 170),
+    # bağlandı: 3 adımlı keskin sinyal kilitlenme tınısı (Re6 -> Sol6 -> Do7)
+    "E_BAGLANDI": nota(1175, 55) + sus(28) + nota(1568, 55) + sus(28) + nota(2093, 130),
+    # koptu: keskin düşen bağlantı/güç kaybı uyarısı
+    "E_KOPTU": nota(1319, 85) + sus(25) + nota(988, 95) + sus(30) + kay(880, 494, 210) + sus(25) + nota(494, 150),
+    # kapanış: açılışın tersi, sakin 3 notalı kapanış (Mi6 -> Si5 -> Mi5)
+    "E_KAPANIS": nota(1319, 80) + sus(22) + nota(988, 90) + sus(24) + nota(659, 210),
     # vites: kalın, tok, arka planda kalan tek "tok" (kavrama oturuyor gibi kısa kalın ses + daha kalın vuruş)
     "E_VITES": nota(392, 18) + nota(262, 34),
-    # alarm: iki tonlu acil uyarı, 3 kez
-    "E_ALARM": (nota(1760, 140) + nota(1175, 140)) * 3,
+    # alarm: keskin üçlü acil durum darbesi (Si6 -> Mi6 x3)
+    "E_ALARM": (nota(1976, 85) + sus(35) + nota(1319, 85) + sus(65)) * 3,
     # foto: gür deklanşör "çık-ÇAK": piezonun en gür çaldığı 2-2,5 kHz'te, duyulacak kadar uzun
     "E_FOTO": nota(2489, 35) + sus(45) + nota(1865, 70),
-    # kayıt başladı / bitti: iki ton yukarı / aşağı
-    "E_KAYIT_BASLA": nota(988, 110) + sus(25) + nota(1480, 170),
-    "E_KAYIT_BITTI": nota(1480, 110) + sus(25) + nota(988, 170),
+    # kayıt başladı / bitti: keskin yukarı / aşağı onay tonu (Do6 -> Sol6 / Sol6 -> Do6)
+    "E_KAYIT_BASLA": nota(1047, 55) + sus(22) + nota(1568, 110),
+    "E_KAYIT_BITTI": nota(1568, 55) + sus(22) + nota(1047, 110),
+    # zil: kısa net çift ping (La6 -> Re7)
+    "E_ZIL": nota(1760, 45) + sus(35) + nota(2349, 65),
     # La Cucaracha kornası (sol sol sol do mi, iki kez)
     "E_CUCARACHA": (nota(784, 120) + sus(25) + nota(784, 120) + sus(25) + nota(784, 120) + sus(25) + nota(1047, 260)
                     + sus(30) + nota(1319, 360) + sus(120)) * 2,

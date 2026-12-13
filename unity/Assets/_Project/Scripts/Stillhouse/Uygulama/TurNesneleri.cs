@@ -539,9 +539,9 @@ namespace ARaki.Stillhouse
             GorunumKademe hedefKademe;
             if (AcikSergile || _yakalandi || yakalamaAcik)
                 hedefKademe = GorunumKademe.Tam3B;
-            else if (!Kopya && ((Durum == Hal.Yaklasiyor && Mesafe < 1.15f) || kizginlik >= 0.92f))
+            else if (!Kopya && ((Durum == Hal.Yaklasiyor && Mesafe < 1.35f) || kizginlik >= 0.80f))
                 hedefKademe = GorunumKademe.Ofke3B;
-            else if (kizginlik >= 0.42f || Durum == Hal.Yaklasiyor)
+            else if (kizginlik >= 0.36f || Durum == Hal.Yaklasiyor)
                 hedefKademe = GorunumKademe.Huzursuz;
             else
                 hedefKademe = GorunumKademe.Sakli;

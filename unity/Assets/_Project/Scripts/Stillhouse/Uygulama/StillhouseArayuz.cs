@@ -525,7 +525,7 @@ namespace ARaki.Stillhouse
 
             ("BÖLÜM 03  ·  ENERJİ FORMLARI VE TILSIM",
              "Kapının altından yalnızca robot geçer.",
-             "Bu evlerdeki varlıklar etten kemikten değildir; her biri üç farklı enerjiden oluşan ve bir baskın enerji taşıyan gölge formlardır. İnsan sıcaklığına ve paniğe hızla tepki verdikleri için içeri yalnız robot girer. Robotun sol önüne asılı pirinç Tılsım şirket yapımıdır: enerji dalgalanmalarını hisseder ama ilk dakikalarda yanılabilir, odada durdukça kendini kalibre eder."),
+             "Bu evlerdeki varlıklar etten kemikten değildir. Her biri üç farklı enerjiden iz bırakan gölge formlardır. İnsan sıcaklığına ve paniğe hızla tepki verdikleri için içeri yalnız robot girer. Robotun sol önüne asılı pirinç Tılsım şirket yapımıdır: enerji dalgalanmalarını hisseder ama ilk dakikalarda yanılabilir, odada durdukça kendini kalibre eder."),
 
             ("BÖLÜM 04  ·  SİNYAL KULELERİ",
              "Karanlıkta hayatta kalmanın tek kuralı.",
@@ -1343,28 +1343,30 @@ namespace ARaki.Stillhouse
             if (_kitapSayfa < 10)
             {
                 var yv = StillhouseKatalog.Getir((YaratikId)_kitapSayfa);
-                // İnce kitap süs çizgisi — kaba kırmızı kutu veya "bedenli" sınıflandırması YOK!
+                // İnce kitap süs çizgisi — sade 3 enerji ve doğrudan yakalama aracı
                 Kutu(new Rect(px + pw * 0.22f, y, pw * 0.56f, 1.2f), new Color(0.28f, 0.22f, 0.16f, 0.28f));
-                y += 28f;
+                y += 30f;
 
-                string isiNot = yv.BaskinEnerji == Enerji.Isi && yv.Isi != IsiYonu.Yok ? (yv.Isi == IsiYonu.Soguk ? " (Soğuk)" : " (Sıcak)") : "";
-                Yaz(new Rect(px, y, pw, 24), "Baskın Enerjisi", 18, MurekkepSoluk, TextAnchor.MiddleCenter, _kitapFont);
-                Yaz(new Rect(px, y + 26, pw, 48), TurOyunu.EnerjiAdi(yv.BaskinEnerji) + isiNot, 36, MurekkepKirmizi, TextAnchor.MiddleCenter, _kitapBaslikFont);
-                y += 90f;
-
-                var diger = new List<string>();
+                var enerjiAdlari = new List<string>();
                 for (int j = 0; j < yv.Enerjiler.Length; j++)
-                    if (yv.Enerjiler[j] != yv.BaskinEnerji) diger.Add(TurOyunu.EnerjiAdi(yv.Enerjiler[j]));
-                Yaz(new Rect(px, y, pw, 24), "Taşıdığı diğer izler", 17, MurekkepSoluk, TextAnchor.MiddleCenter, _kitapFont);
-                Yaz(new Rect(px, y + 26, pw, 36), string.Join("  ve  ", diger), 24, Murekkep, TextAnchor.MiddleCenter, _kitapFont);
-                y += 78f;
+                {
+                    var ej = yv.Enerjiler[j];
+                    string ad = TurOyunu.EnerjiAdi(ej);
+                    if (ej == Enerji.Isi && yv.Isi != IsiYonu.Yok)
+                        ad += yv.Isi == IsiYonu.Soguk ? " (Soğuk)" : " (Sıcak)";
+                    enerjiAdlari.Add(ad);
+                }
+                Yaz(new Rect(px, y, pw, 24), "Taşıdığı Enerjiler", 18, MurekkepSoluk, TextAnchor.MiddleCenter, _kitapFont);
+                float eh = Yukseklik(string.Join("  ·  ", enerjiAdlari), 25, pw - 12f, _kitapFont);
+                Yaz(new Rect(px + 6f, y + 28, pw - 12f, eh + 12f), string.Join("  ·  ", enerjiAdlari), 25, Murekkep, TextAnchor.UpperCenter, _kitapFont, true);
+                y += eh + 68f;
 
-                Yaz(new Rect(px, y, pw, 24), "Muhafaza aracı", 17, MurekkepSoluk, TextAnchor.MiddleCenter, _kitapFont);
-                Yaz(new Rect(px, y + 26, pw, 34), TurOyunu.YakalamaAdi(yv.YakalamaAleti), 22, new Color32(72, 58, 44, 255), TextAnchor.MiddleCenter, _kitapBaslikFont);
+                Yaz(new Rect(px, y, pw, 24), "Yakalama Aracı", 18, MurekkepSoluk, TextAnchor.MiddleCenter, _kitapFont);
+                Yaz(new Rect(px, y + 28, pw, 44), TurOyunu.YakalamaAdi(yv.YakalamaAleti), 32, MurekkepKirmizi, TextAnchor.MiddleCenter, _kitapBaslikFont);
             }
 
-            // --- SAĞ SAYFA: akan eski kitap düzyazısı, tablo çizgisi olmadan zarif paragraf başlıkları!
-            var ic = new Rect(sagSayfa.x + 12f, sagSayfa.y + 18f, sagSayfa.width - 24f, sagSayfa.height - 74f);
+            // --- SAĞ SAYFA: bölüm başlığı ve kutu olmadan tek tip akan hikâyesel saha günlüğü
+            var ic = new Rect(sagSayfa.x + 14f, sagSayfa.y + 22f, sagSayfa.width - 28f, sagSayfa.height - 78f);
             GUI.BeginClip(ic);
             float ky = -kaydir;
             var satirlar = s.Metin.Split('\n');
@@ -1373,33 +1375,9 @@ namespace ARaki.Stillhouse
                 string t = ham.Trim();
                 if (t.Length == 0) continue;
                 if (t.StartsWith("•")) t = t.Substring(1).Trim();
-                int ikiNokta = t.IndexOf(':');
-                if (ikiNokta > 0 && ikiNokta < 24)
-                {
-                    string bas = t.Substring(0, ikiNokta).Trim();
-                    string gov = t.Substring(ikiNokta + 1).Trim();
-                    if (bas.Equals("Enerji", StringComparison.OrdinalIgnoreCase) && _kitapSayfa < 10) continue;
-                    bool dikkat = bas.Equals("Dikkat", StringComparison.OrdinalIgnoreCase);
-
-                    string stilBaslik = bas.Equals("İzleri", StringComparison.OrdinalIgnoreCase) ? "§  Gözlenen İzler"
-                                      : bas.Equals("Huyu", StringComparison.OrdinalIgnoreCase) ? "§  Davranışı"
-                                      : dikkat ? "※  Operatör Notu"
-                                      : bas.Equals("Yakalama", StringComparison.OrdinalIgnoreCase) ? "§  Muhafaza Üzerine"
-                                      : "§  " + bas;
-
-                    float sol = dikkat ? 22f : 0f;
-                    Yaz(new Rect(sol, ky, ic.width - sol - 8f, 32), stilBaslik, 21, dikkat ? MurekkepKirmizi : new Color32(94, 72, 50, 255), TextAnchor.MiddleLeft, _kitapBaslikFont);
-                    float gh = Yukseklik(gov, 24, ic.width - sol - 12f, _kitapFont);
-                    if (dikkat) Kutu(new Rect(4f, ky + 6f, 3f, gh + 32f), new Color(0.58f, 0.17f, 0.13f, 0.72f), 1.5f);
-                    Yaz(new Rect(sol, ky + 34f, ic.width - sol - 12f, gh + 12f), gov, 24, dikkat ? new Color32(96, 28, 22, 255) : Murekkep, TextAnchor.UpperLeft, _kitapFont, true);
-                    ky += gh + 58f;
-                }
-                else
-                {
-                    float mh = Yukseklik(t, 24, ic.width - 10f, _kitapFont);
-                    Yaz(new Rect(0, ky, ic.width - 10f, mh + 10), t, 24, Murekkep, TextAnchor.UpperLeft, _kitapFont, true);
-                    ky += mh + 20f;
-                }
+                float mh = Yukseklik(t, 24, ic.width - 10f, _kitapFont);
+                Yaz(new Rect(0, ky, ic.width - 10f, mh + 12f), t, 24, Murekkep, TextAnchor.UpperLeft, _kitapFont, true);
+                ky += mh + 26f;
             }
             float toplam = ky + kaydir;
             GUI.EndClip();
@@ -1908,12 +1886,13 @@ namespace ARaki.Stillhouse
             var kb = !Application.isMobilePlatform && _girdi && _alanId == "" ? Keyboard.current : null;
             float rx = sx - 76f;
 
-            // Koyu cam taktik anahtarlar (sarı yuvarlak çıkartma yerine ince pirinç çerçeveli koyu cam)
+            // Koyu cam taktik anahtarlar (kulede saklanırken far kilitli görünür ve açılmaz)
+            bool farKilitli = tur.Saklaniyor || rb.Bozuldu;
             var farR = new Rect(rx, 86f, 68f, 64f);
-            Kutu(farR, rb.FarAcik ? new Color(0.20f, 0.15f, 0.08f, 0.86f) : new Color(0.03f, 0.04f, 0.05f, 0.64f), 12f);
-            Cerceve(farR, rb.FarAcik ? Kehribar : PirincSoluk, 12f, rb.FarAcik ? 1.8f : 1.1f);
-            FarSimgesiCiz(new Vector2(farR.center.x, farR.y + 23f), rb.FarAcik ? Kehribar : Metin, rb.FarAcik, 0.64f);
-            Yaz(new Rect(farR.x, farR.y + 40f, farR.width, 20f), "FAR", 11, rb.FarAcik ? Kehribar : Soluk, TextAnchor.MiddleCenter, _mono);
+            Kutu(farR, farKilitli ? new Color(0.03f, 0.04f, 0.05f, 0.34f) : rb.FarAcik ? new Color(0.20f, 0.15f, 0.08f, 0.86f) : new Color(0.03f, 0.04f, 0.05f, 0.64f), 12f);
+            Cerceve(farR, farKilitli ? new Color(0.45f, 0.42f, 0.36f, 0.32f) : rb.FarAcik ? Kehribar : PirincSoluk, 12f, rb.FarAcik ? 1.8f : 1.1f);
+            FarSimgesiCiz(new Vector2(farR.center.x, farR.y + 23f), farKilitli ? new Color(0.55f, 0.55f, 0.55f, 0.42f) : rb.FarAcik ? Kehribar : Metin, !farKilitli && rb.FarAcik, 0.64f);
+            Yaz(new Rect(farR.x, farR.y + 40f, farR.width, 20f), "FAR", 11, farKilitli ? new Color(0.55f, 0.55f, 0.55f, 0.45f) : rb.FarAcik ? Kehribar : Soluk, TextAnchor.MiddleCenter, _mono);
             if (Tik(farR) || (kb != null && kb.fKey.wasPressedThisFrame)) { tur.FarDegistir(); Titret(); }
 
             var fotoR = new Rect(rx, 162f, 68f, 64f);
@@ -2396,7 +2375,7 @@ namespace ARaki.Stillhouse
             // --- SAĞ SAYFA: OLASI TÜRLER (fotoğrafsız & ikonsuz, 2 sütun x 5 satır gerçek dedektif dizini!)
             var aday = defter.UyanYaratiklar();
             Yaz(new Rect(sagSayfa.x, sagSayfa.y, sagSayfa.width, 44), $"OLASI TÜRLER  ({aday.Count})", 34, Murekkep, TextAnchor.MiddleLeft, _kitapBaslikFont);
-            Yaz(new Rect(sagSayfa.x, sagSayfa.y + 44, sagSayfa.width, 24), "Kırmızı enerji baskındır  ·  Teşhis için türe dokun", 16, MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
+            Yaz(new Rect(sagSayfa.x, sagSayfa.y + 44, sagSayfa.width, 24), "Kanıtlara uyan türler kalır  ·  Teşhis için türe dokun", 16, MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
             Kutu(new Rect(sagSayfa.x, sagSayfa.y + 76, sagSayfa.width, 1.8f), MurekkepCizgi);
 
             float colGap = 24f;
@@ -2437,19 +2416,14 @@ namespace ARaki.Stillhouse
                     Yaz(dm, "TEŞHİS", 15, MurekkepKirmizi, TextAnchor.MiddleCenter, _mono);
                 }
 
-                // 3 enerji sade metin dizisi — BASKIN enerji kırmızı/kalın, doğrulanmış enerji yeşil!
+                // 3 enerji sade metin dizisi — doğrulanmış enerji yeşil ve kalın
                 var parcalar = new List<string>();
                 for (int j = 0; j < y.Enerjiler.Length; j++)
                 {
                     var ej = y.Enerjiler[j];
                     string ad = TurOyunu.EnerjiAdi(ej);
-                    bool baskin = ej == y.BaskinEnerji;
                     bool isVar = defter.IsaretGetir(ej) == DefterIsareti.Var;
-                    if (!uyar)
-                        parcalar.Add(baskin ? $"<b>{ad}</b>" : ad);
-                    else if (baskin)
-                        parcalar.Add($"<color=#942C22><b>{Buyuk(ad)}</b></color>" + (isVar ? "<color=#247040>✓</color>" : ""));
-                    else if (isVar)
+                    if (uyar && isVar)
                         parcalar.Add($"<color=#247040><b>{ad}✓</b></color>");
                     else
                         parcalar.Add(ad);
