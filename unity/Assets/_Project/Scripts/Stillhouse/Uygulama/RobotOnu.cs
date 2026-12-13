@@ -47,7 +47,8 @@ namespace ARaki.Stillhouse
             _kam = kam;
             if (kam.nearClipPlane > 0.01f) kam.nearClipPlane = 0.01f;
             kam.cullingMask &= ~(1 << TilsimHudKatman);
-            _kamEgim = kam.transform.localEulerAngles.x;
+            _kamEgim = CanliOnKamera.Egim;
+            _kancaUcKonum = new Vector3(0f, -CanliOnKamera.KameraYukseklik + 0.045f, 0.24f);
             _seviye = new GameObject("RobotOnu").transform;
             _seviye.SetParent(kam.transform, false);
             _seviye.localRotation = Quaternion.Euler(-_kamEgim, 0f, 0f);
@@ -548,7 +549,8 @@ namespace ARaki.Stillhouse
         {
             var V = StillhouseGorsel.V;
             _kanca = new GameObject("KancaK4").transform;
-            _kanca.SetParent(_robot != null ? _robot : _seviye, false);
+            // _seviye'ye bağlanır ki Mod 2 (Kanca Ucu) kaputu gizlerken kancayı ve seçili eşyayı kapatmasın!
+            _kanca.SetParent(_seviye, false);
             _kanca.localPosition = _kancaUcKonum;
 
             var pirinc = PirincMalzeme(V, new Color(0.78f, 0.60f, 0.29f));

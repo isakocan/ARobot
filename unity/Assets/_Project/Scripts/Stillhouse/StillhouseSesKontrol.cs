@@ -110,6 +110,9 @@ namespace ARaki.Stillhouse
         float hedefTehlike;
         bool _ofisTasma;
         bool _ofisAcik;
+        bool _ortamAcik;
+        AudioSource[] _yonluHavuz;
+        int _yonluIdx;
         float hedefEylemSes;
         float hedefEylemPerde = 1f;
 
@@ -184,10 +187,10 @@ namespace ARaki.Stillhouse
         {
             float dt = Time.unscaledDeltaTime;
             float k = 1f - Mathf.Exp(-6f * dt);
-            if (ortamKaynak != null && !_ofisAcik)
+            if (ortamKaynak != null)
             {
-                // Karakoncolos yaklaşınca oda tamamen sessizleşir (vakum korku hissi), gerilimde ton hafif derinleşir
-                float hedefOrtam = ortamSes * (1f - hedefOrtamBastir);
+                // Yalnız saha aktifken çalar; Rapor ve Bağlantı ekranlarında tekrar yükselmez!
+                float hedefOrtam = (_ortamAcik && !_ofisAcik) ? ortamSes * (1f - hedefOrtamBastir) : 0f;
                 ortamKaynak.volume = Mathf.Lerp(ortamKaynak.volume, hedefOrtam, 1f - Mathf.Exp(-3.5f * dt));
                 ortamKaynak.pitch = Mathf.Lerp(ortamKaynak.pitch, Mathf.Lerp(1.0f, 0.88f, hedefTehlike), k);
             }
@@ -248,9 +251,10 @@ namespace ARaki.Stillhouse
             }
         }
 
-        /// <summary>Stillhouse ortam uğultusu: sahada açık, ofiste kapalı.</summary>
+        /// <summary>Stillhouse ortam uğultusu: sahada açık, ofiste/raporda kapalı.</summary>
         public void OrtamAyarla(bool acik)
         {
+            _ortamAcik = acik;
             if (ortamKaynak == null) return;
             ortamKaynak.volume = acik ? ortamSes : 0f;
             if (!acik)
@@ -357,11 +361,26 @@ namespace ARaki.Stillhouse
 
         void YonluCal(AudioClip klip, float ses, float perde, float pan, bool arkada)
         {
-            var src = yonluEfektKaynak != null ? yonluEfektKaynak : efektKaynak;
-            if (src == null || klip == null) return;
+            if (klip == null) return;
             float simdi = Time.unscaledTime;
             if (_sonCal.TryGetValue(klip, out float once) && simdi - once < 0.14f) return;
             _sonCal[klip] = simdi;
+            // 4 kaynaklı havuz: arka arkaya çalan yönlü sesler birbirinin pan/perdesini bozmaz
+            if (_yonluHavuz == null)
+            {
+                _yonluHavuz = new AudioSource[4];
+                _yonluHavuz[0] = yonluEfektKaynak != null ? yonluEfektKaynak : gameObject.AddComponent<AudioSource>();
+                for (int i = 1; i < _yonluHavuz.Length; i++)
+                {
+                    var s = gameObject.AddComponent<AudioSource>();
+                    s.playOnAwake = false;
+                    s.spatialBlend = 0f;
+                    _yonluHavuz[i] = s;
+                }
+            }
+            var src = _yonluHavuz[_yonluIdx];
+            _yonluIdx = (_yonluIdx + 1) % _yonluHavuz.Length;
+            if (src == null) return;
             src.panStereo = Mathf.Clamp(pan, -0.88f, 0.88f);
             src.pitch = Mathf.Clamp(perde * (arkada ? 0.93f : 1f), 0.55f, 1.75f);
             src.PlayOneShot(klip, ses * (arkada ? 0.68f : 0.84f));

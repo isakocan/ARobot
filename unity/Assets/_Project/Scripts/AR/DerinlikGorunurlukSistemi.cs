@@ -27,8 +27,8 @@ namespace ARaki.AR
         [SerializeField] int kararTutmaKaresi = 3;
         [SerializeField] float erimeSuresiSn = 0.40f;
         [SerializeField] float esyaGirisBandiM = 0.20f;
-        [SerializeField] float menzilSolmaBaslangicM = 1.60f;
-        [SerializeField] float menzilYokOlmaM = 2.00f;
+        [SerializeField] float menzilSolmaBaslangicM = 3.00f;
+        [SerializeField] float menzilYokOlmaM = 4.00f;
 
         [Header("3D Fener ve Karanlık (Yumuşak MiDaS)")]
         [SerializeField] bool fenerAcik = true;

@@ -35,7 +35,7 @@ namespace ARaki.Stillhouse
         public AletTepkiSistemi Tepkiler { get; private set; }
         public YakalamaSistemi Yakalama { get; private set; }
         public Vector2 BolgeMerkezi { get; private set; }
-        public bool UyanikTur => asama >= OyunAsamasi.Tasma;
+        public bool UyanikTur { get; private set; }
         public bool AletCemberiAcik { get; private set; }
 
         public event Action<TepkiSonucu> AletTepkiVerdi;
@@ -66,7 +66,7 @@ namespace ARaki.Stillhouse
         bool _yalitimliKapak;
 
         /// <summary>Uygulama turu kurarken çağırır: aşama, zorluk ve (eğitim için) sabit yaratık.</summary>
-        public void Ayarla(OyunAsamasi a, int z, YaratikId? sabit, float yaricap, bool egitim = false, bool yalitimliKapak = false)
+        public void Ayarla(OyunAsamasi a, int z, YaratikId? sabit, float yaricap, bool egitim = false, bool yalitimliKapak = false, bool uyanik = false)
         {
             asama = a;
             zorluk = Mathf.Clamp(z, 1, 5);
@@ -75,12 +75,14 @@ namespace ARaki.Stillhouse
             bolgeYaricapi = yaricap;
             _egitim = egitim;
             _yalitimliKapak = yalitimliKapak;
+            UyanikTur = uyanik;
         }
 
         /// <summary>Taşma anında yakalama aletleri uyanık kurallarla yeniden kurulur.</summary>
         public void Uyandir()
         {
             asama = OyunAsamasi.Tasma;
+            UyanikTur = true;
             Yakalama = new YakalamaSistemi(AktifYaratik.Id, true, _yalitimliKapak, zorluk);
         }
 

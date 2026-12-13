@@ -94,6 +94,7 @@ namespace ARaki.Stillhouse
 
         void Awake()
         {
+            AudioListener.volume = PlayerPrefs.GetFloat("stillhouse_ses", 0.85f);
             StillhouseGorsel.V = varliklar;
             ModelGorunum.HayaletShader = varliklar.hayalet;
             ModelGorunum.GolgeShader = varliklar.golge;
@@ -104,6 +105,12 @@ namespace ARaki.Stillhouse
             _simAruco.HaritaDegisti += isr => KuleHaritadanGuncelle(KaynakModu.Simulasyon, isr);
             _simAruco.IsaretKilitlendi += id => KuleSinyalAnimasyonu(KaynakModu.Simulasyon, id);
             if (tur != null) tur.HaptikGuclu += Titret;
+        }
+
+        void OnDestroy()
+        {
+            if (_klavyeAbone && UnityEngine.InputSystem.Keyboard.current != null) UnityEngine.InputSystem.Keyboard.current.onTextInput -= KlavyeYazi;
+            _klavyeAbone = false;
         }
 
         void KuleSinyalAnimasyonu(KaynakModu kaynakMod, int id)
@@ -147,6 +154,8 @@ namespace ARaki.Stillhouse
             yield return null;
             _robotOnu = new GameObject("RobotOnuYonetici").AddComponent<RobotOnu>();
             _robotOnu.Kur(kamera, 0);
+            // _kameraMaske'yi RobotOnu Tılsım HUD katmanını çıkardıktan sonra kaydet!
+            _kameraMaske = kamera.cullingMask;
             _ofis = new GameObject("OfisSahnesi").AddComponent<OfisSahnesi>();
             _ofis.Kur(varliklar, kamera);
             _ofis.ModAyarla(OfisSahnesi.KameraModu.Baglanti, "", 0f, Ilerleme.V.TasmaOldu, true);
@@ -159,7 +168,7 @@ namespace ARaki.Stillhouse
 
         void CizimOlceginiAyarla()
         {
-            if (Application.isEditor) return;
+            if (!Application.isMobilePlatform) return;
             if (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset urp)
                 urp.renderScale = Mathf.Clamp(380f * 1.7f / Mathf.Max(1, Screen.height), 0.65f, 1f);
         }
@@ -207,6 +216,7 @@ namespace ARaki.Stillhouse
             {
                 mevcut = new Kule { Ad = ad, Konum = new Vector2(isr.x, isr.z), Normal = n, Kapi = kapi };
                 mevcut.Gorsel = KuleGorseli.Yap(_kuleKok, ad, kapi);
+                if (!kapi && tur.Aktif && tur.Ayar != null && tur.Ayar.KuleKurulum) mevcut.Gorsel.Parlama = 0.45f;
                 tur.Kuleler.Add(mevcut);
                 if (bildir) Toast($"{ad} oda haritasına eklendi.");
             }
@@ -353,6 +363,8 @@ namespace ARaki.Stillhouse
             _acikOge = null;
             _aramaBaslangic = Time.unscaledTime;
             SahneGizle(true);
+            ses?.OrtamAyarla(false);
+            ses?.OfisMuzigiAyarla(true, Ilerleme.V.TasmaOldu);
             _ofis?.ModAyarla(OfisSahnesi.KameraModu.Baglanti, "", 0f, Ilerleme.V.TasmaOldu);
         }
 
@@ -468,7 +480,7 @@ namespace ARaki.Stillhouse
             var v = Ilerleme.V;
             var a = new TurAyari { Asama = Ilerleme.Asama };
             if (!v.EgitimBitti) { a.Egitim = true; a.Asama = OyunAsamasi.Tespit; a.Sabit = YaratikId.Karakoncolos; return a; }
-            if (Ilerleme.SonIsHazir) { a.SonIs = true; a.Asama = OyunAsamasi.Tasma; return a; }
+            if (Ilerleme.SonIsHazir) { a.SonIs = true; a.Asama = OyunAsamasi.Tasma; a.Zorluk = 4; return a; }
             a.Zorluk = a.Asama == OyunAsamasi.Sonsuz ? v.SonsuzZorluk : Mathf.Clamp(1 + Ilerleme.Seviye / 2, 1, 4);
             // Yakalama aşamasından sonra tüm standart işler muhafazaya açık: isteyen yakalar, isteyen yalnız tespitle döner
             a.YakalamaIsi = a.Asama >= OyunAsamasi.Yakalama;

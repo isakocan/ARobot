@@ -460,6 +460,8 @@ namespace ARaki.Stillhouse
                 Quaternion.Euler(Egim + BakisPitch, yaw + BakisYaw, 0f));
         }
 
+        float _sonVoPitch;
+
         void LateUpdate()
         {
             bool hazir = _etkin && _video != null && _yakalama != null && _video.HasFrame;
@@ -476,6 +478,9 @@ namespace ARaki.Stillhouse
 
             // 2) 128x72 küçük kopya: görsel odometri ve kamera renk uyumu (AsyncGPUReadback satır 0 = alt, ters çevirme YOK)
             if (_voRt == null || !_voRt.IsCreated()) return;
+            // Yukarı/aşağı bakarken VO'ya sahte ileri/geri kayma girmesin
+            bool pitchSabit = Mathf.Abs(BakisPitch) <= 12f && Mathf.Abs(BakisPitch - _sonVoPitch) < 0.8f;
+            _sonVoPitch = BakisPitch;
             Graphics.Blit(_rt, _voRt);
             float anlikBakis = BakisYaw;
             _okunuyor = true;
@@ -484,7 +489,7 @@ namespace ARaki.Stillhouse
                 _okunuyor = false;
                 if (istek.hasError || _dokuVo == null) return;
                 var veri = istek.GetData<byte>();
-                VoKaresiGeldi?.Invoke(veri, anlikBakis);
+                if (pitchSabit) VoKaresiGeldi?.Invoke(veri, anlikBakis);
                 _dokuVo.LoadRawTextureData(veri);
                 _dokuVo.Apply(false);
                 _uyum?.KareIsle(_dokuVo);

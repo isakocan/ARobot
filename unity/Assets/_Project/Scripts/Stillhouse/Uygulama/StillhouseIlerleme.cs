@@ -105,7 +105,7 @@ namespace ARaki.Stillhouse
         public static bool SonIsHazir => V.TasmaOldu && Seviye >= SonIsSeviyesi && !V.SonIsYapildi && V.Son == 0;
         public static bool SonSecimBekliyor => V.SonIsYapildi && V.Son == 0;
         public static bool Var(string y) => V.Yukseltmeler.Contains(y);
-        public static int PortalUcreti => Asama >= OyunAsamasi.Tasma ? 0 : 20;
+        public static int PortalUcreti => V.TasmaOldu ? 0 : 20;
         public static int SigortaPrimi => Mathf.Min(95, 35 + V.Bozulma * 15);
 
         static readonly string[] Adresler = { "41 Hollis Lane", "9 Marrow Court", "17 Ashgrove Road", "3 Wren Terrace", "41 Hollis Lane", "22 Pell Street", "9 Marrow Court", "41 Hollis Lane" };

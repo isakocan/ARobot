@@ -36,6 +36,7 @@ namespace ARaki.Stillhouse
         readonly bool uyanik;
         readonly float yalitimCarpani;
         readonly float zorlukCarpani;
+        bool _kikimoraFarTetiklendi;
 
         public YakalamaAleti SeciliAlet { get; private set; }
         public YakalamaDurumu Durum { get; private set; } = YakalamaDurumu.HazirDegil;
@@ -63,7 +64,25 @@ namespace ARaki.Stillhouse
             Dolum = 0f;
             Tehlike = 0f;
             Doluyor = false;
+            _kikimoraFarTetiklendi = false;
             DurumAyarla(YakalamaDurumu.Hazir, $"{alet} on kancada hazir");
+        }
+
+        public void Sifirla()
+        {
+            Dolum = 0f;
+            Tehlike = 0f;
+            Doluyor = false;
+            _kikimoraFarTetiklendi = false;
+            DurumAyarla(YakalamaDurumu.HazirDegil, "");
+        }
+
+        public void BasarisizYap(string mesaj)
+        {
+            Dolum = 0f;
+            Tehlike = 0f;
+            Doluyor = false;
+            DurumAyarla(YakalamaDurumu.Basarisiz, mesaj ?? "Yakalama basarisiz");
         }
 
         public YakalamaEtkiCiktisi Guncelle(YakalamaGirdisi g, out bool robotHasarAldi)
@@ -125,8 +144,11 @@ namespace ARaki.Stillhouse
             {
                 etki.KameraParazit = hedef.Id == YaratikId.Dullahan ? 0.92f : 0.50f;
                 etki.KontrolGecikmesi = hedef.Id == YaratikId.Changeling ? 0.28f : 0.10f;
-                if (hedef.Id == YaratikId.Kikimora && !g.FarAcik && Dolum > 0.44f && Dolum < 0.52f)
+                if (hedef.Id == YaratikId.Kikimora && !_kikimoraFarTetiklendi && !g.FarAcik && Dolum > 0.44f && Dolum < 0.54f)
+                {
+                    _kikimoraFarTetiklendi = true;
                     etki.FariZorlaAc = true;
+                }
             }
 
             // Leyden Şişesi dolduktan sonra fazla tutulursa patlar (15 fps / 200-400 ms gecikmeye adil pencere)

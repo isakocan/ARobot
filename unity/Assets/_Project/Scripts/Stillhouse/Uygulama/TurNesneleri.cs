@@ -232,6 +232,7 @@ namespace ARaki.Stillhouse
         public Vector2 Konum2 => _p;
         public Vector2 BasKonum { get; private set; } = new Vector2(999, 999);
         public Vector2 DuvarKonum { get; private set; } = new Vector2(999, 999);
+        Vector2 _duvarIleri, _duvarYan;
 
         TurOyunu _t;
         YaratikId _id;
@@ -259,7 +260,7 @@ namespace ARaki.Stillhouse
         public void Meraklan(float sure) => _merakSure = Mathf.Max(_merakSure, sure);
 
         public float GercekMesafe => Durum == Hal.Gizli ? Vector2.Distance(_t.BolgeMerkezi, KameraKonum) : Mesafe;
-        public bool Gorunur => _ob != null ? _ob.MevcutGorunurluk > 0.3f : _alfa > 0.3f;
+        public bool Gorunur => _alfa > 0.3f && (_ob == null || _ob.MevcutGorunurluk > 0.15f);
         Vector2 KameraKonum => _t.Kaynak != null ? _t.Kaynak.Konum : Vector2.zero;
 
         public bool EkranIcinde
@@ -280,7 +281,8 @@ namespace ARaki.Stillhouse
             int zorluk = t.Ayar != null ? Mathf.Clamp(t.Ayar.Zorluk, 1, 5) : 1;
             float zHiz = 0.90f + 0.095f * (zorluk - 1);
             var a = new YaratikAktor { _t = t, _id = id, _aile = AileGetir(id), Kopya = kopya, _uyanmaHiz = t.UyanikTur ? 1.24f : 1f, _zorlukHiz = zHiz };
-            a._kok = StillhouseGorsel.ModelKoku(id.ToString() + (kopya ? "_kopya" : ""), V.yaratikModelleri[(int)id], tb.boy, tb.havada, kopya ? null : V.yaratikSesleri[(int)id], tb.saydam, tb.yuru, t.EfektKok);
+            // Yaratık sesi TurOyunu'ndan uzamsal ve huya göre (Karakoncolos sessizliği, Kikimora taklidi) çalınır; ham 3B ses verilmez
+            a._kok = StillhouseGorsel.ModelKoku(id.ToString() + (kopya ? "_kopya" : ""), V.yaratikModelleri[(int)id], tb.boy, tb.havada, null, tb.saydam, tb.yuru, t.EfektKok);
             a._mg = a._kok.GetComponent<ModelGorunum>();
             if (a._kok.transform.childCount > 0) a._gercekModelGo = a._kok.transform.GetChild(0).gameObject;
 
@@ -322,7 +324,13 @@ namespace ARaki.Stillhouse
                 a._yemKok.transform.SetParent(t.EfektKok, false);
                 a._yemMat = StillhouseGorsel.Efekt(new Color(1f, 0.82f, 0.36f, 0f), true, StillhouseGorsel.Kivilcim, 0.6f);
                 a._yemParilti = StillhouseGorsel.Parilti(a._yemKok.transform, "mesale", new Vector3(0f, 0.26f, 0f), 0.18f, a._yemMat);
-                a._yemKonum = t.BolgeMerkezi + new Vector2(1.1f, 0.9f);
+                a._yemKonum = t.BolgeMerkezi;
+                for (int i = 0; i < 12; i++)
+                {
+                    float ac = i * (Mathf.PI * 2f / 12f) + 0.4f;
+                    var aday = t.BolgeMerkezi + new Vector2(Mathf.Cos(ac), Mathf.Sin(ac)) * 1.2f;
+                    if (t.Ev == null || t.Ev.AcikZeminMi(aday)) { a._yemKonum = aday; break; }
+                }
                 a._yemKok.transform.position = new Vector3(a._yemKonum.x, 0f, a._yemKonum.y);
             }
             a._kok.transform.position = new Vector3(0f, -50f, 0f);
@@ -405,6 +413,7 @@ namespace ARaki.Stillhouse
 
         public bool Belir(Vector2 robot, float robotYaw, Vector2 bolge, bool saldir)
         {
+            if (_yakalandi) return false;
             var harita = _t.Derinlik != null ? _t.Derinlik.Harita : null;
             Vector2? enIyi = null;
             float enIyiPuan = float.MinValue;
@@ -438,11 +447,21 @@ namespace ARaki.Stillhouse
         public void ArkadanGel(Vector2 robot, float robotYaw)
         {
             if (_yakalandi) return;
-            float yr = (robotYaw + 180f + ((float)_t.Rng.NextDouble() - 0.5f) * 60f) * Mathf.Deg2Rad;
-            _p = robot + new Vector2(Mathf.Sin(yr), Mathf.Cos(yr)) * 0.9f;
+            Vector2 secilen = robot;
+            bool bulundu = false;
+            for (int i = 0; i < 12; i++)
+            {
+                float yr = (robotYaw + 180f + ((float)_t.Rng.NextDouble() - 0.5f) * 90f) * Mathf.Deg2Rad;
+                var aday = robot + new Vector2(Mathf.Sin(yr), Mathf.Cos(yr)) * 0.95f;
+                if (_t.Ev == null || _t.Ev.AcikZeminMi(aday)) { secilen = aday; bulundu = true; break; }
+            }
+            if (!bulundu) return;
+            _p = secilen;
+            _yaw = Mathf.Atan2(robot.x - _p.x, robot.y - _p.y) * Mathf.Rad2Deg;
             Durum = Hal.Yaklasiyor;
             _hedefAlfa = 1f;
             _takili = 0f;
+            Yerlestir(0f);
         }
 
         public void GizliTakip(Vector2 robot, float robotYaw)
@@ -472,26 +491,43 @@ namespace ARaki.Stillhouse
         {
             OlayTemizle();
             float yr = robotYaw * Mathf.Deg2Rad;
-            var ileri = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr));
-            var yan = new Vector2(ileri.y, -ileri.x);
-            DuvarKonum = robot + ileri * 0.9f;
+            _duvarIleri = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr));
+            _duvarYan = new Vector2(_duvarIleri.y, -_duvarIleri.x);
+            DuvarKonum = robot + _duvarIleri * 1.15f;
             _olayKok = new GameObject("AlevDuvari");
             _olayKok.transform.SetParent(_t.EfektKok, false);
             for (int i = -3; i <= 3; i++)
             {
-                var c = DuvarKonum + yan * (i * 0.12f);
+                var c = DuvarKonum + _duvarYan * (i * 0.14f);
                 bool zayif = i == 0;
-                var m = StillhouseGorsel.Efekt(zayif ? new Color(1f, 0.45f, 0.15f, 0.35f) : new Color(1f, 0.5f, 0.15f, 1f), true, StillhouseGorsel.Yuvarlak, 1f);
-                var t = StillhouseGorsel.Parilti(_olayKok.transform, "alev" + i, new Vector3(c.x, 0.1f, c.y), zayif ? 0.12f : 0.22f, m);
-                t.gameObject.AddComponent<AlevTitresim>().Zayif = zayif;
+                var m = StillhouseGorsel.Efekt(zayif ? new Color(1f, 0.45f, 0.15f, 0.45f) : new Color(1f, 0.5f, 0.15f, 1f), true, StillhouseGorsel.Yuvarlak, 1f);
+                var t = StillhouseGorsel.Parilti(_olayKok.transform, "alev" + i, new Vector3(c.x, 0.1f, c.y), zayif ? 0.14f : 0.22f, m);
+                var tit = t.gameObject.AddComponent<AlevTitresim>();
+                tit.Zayif = zayif;
+                tit.Tur = _t;
             }
+        }
+
+        public bool AlevDuvariCarptiMi(Vector2 p, bool farAcik)
+        {
+            if (DuvarKonum.x > 500f) return false;
+            var fark = p - DuvarKonum;
+            float derin = Mathf.Abs(Vector2.Dot(fark, _duvarIleri));
+            float enine = Mathf.Abs(Vector2.Dot(fark, _duvarYan));
+            if (derin > 0.22f || enine > 0.48f) return false;
+            // Far kapalıyken ortadaki zayıf boşluktan (< 0.15 m) hasarsız geçilir!
+            if (!farAcik && enine < 0.16f) return false;
+            return true;
         }
 
         public void BasBirak(Vector2 robot, float robotYaw)
         {
             OlayTemizle();
             float yr = robotYaw * Mathf.Deg2Rad;
-            BasKonum = robot + new Vector2(Mathf.Sin(yr), Mathf.Cos(yr)) * 1.0f;
+            var ileri = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr));
+            var aday = robot + ileri * 1.55f;
+            if (_t.Ev != null && !_t.Ev.AcikZeminMi(aday)) aday = robot + ileri * 1.15f;
+            BasKonum = aday;
             _olayKok = new GameObject("KesikBas");
             _olayKok.transform.SetParent(_t.EfektKok, false);
             _olayKok.transform.position = new Vector3(BasKonum.x, 0f, BasKonum.y);
@@ -787,16 +823,18 @@ namespace ARaki.Stillhouse
         }
     }
 
-    /// <summary>Alev duvarının dilleri; zayıf yer far kapalıyken belirginleşir.</summary>
+    /// <summary>Alev duvarının dilleri; zayıf yer far kapalıyken sönükleşip geçiş boşluğunu gösterir.</summary>
     public sealed class AlevTitresim : MonoBehaviour
     {
         public bool Zayif;
+        public TurOyunu Tur;
         Vector3 _o;
         void Start() => _o = transform.localScale;
         void Update()
         {
             float s = 0.8f + 0.4f * Mathf.PerlinNoise(Time.time * 6f, transform.position.x * 10f);
-            transform.localScale = _o * s;
+            bool zayifAcik = Zayif && Tur != null && Tur.Robot != null && !Tur.Robot.FarAcik;
+            transform.localScale = _o * s * (zayifAcik ? 0.28f : 1f);
         }
     }
 }

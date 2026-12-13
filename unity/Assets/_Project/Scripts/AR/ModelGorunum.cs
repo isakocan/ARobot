@@ -256,7 +256,9 @@ namespace ARaki.AR
         void LateUpdate()
         {
             // İnsansı modellerin GLB Walk/Run kliplerinde kollar A-pose sabit kalıyorsa doğal sallanma ve öne eğilme ekle
-            if (_solKol != null || _sagKol != null || _omurga != null)
+            // Yalnız model aktif ve Animation çalıyorken uygula — aksi hâlde *= her karede birikip kemikleri büker!
+            if (_model != null && _model.gameObject.activeInHierarchy && _anim != null && _anim.isPlaying
+                && (_solKol != null || _sagKol != null || _omurga != null))
             {
                 float dt = Time.deltaTime;
                 float hizOran = Mathf.Clamp01(_hedefHiz / 0.25f);
