@@ -56,6 +56,7 @@ namespace ARaki.Stillhouse
             public float x, z, yaw_deg;
             public int inited, kapi_gorunuyor, goren_bilinen, goren_toplam, gap_frames, harita_sayisi;
             public float min_mesafe, islem_ms;
+            public int gorunen_maske;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -77,6 +78,7 @@ namespace ARaki.Stillhouse
 
         static bool _yerelDllBozuk;
         readonly ArakiIsaret[] _yerelTampon = new ArakiIsaret[16];
+        readonly float[] _sonIsaretZamani = { -999f, -999f, -999f, -999f, -999f, -999f, -999f, -999f };
         float _sonKapiZaman = -999f;
         int _yerelKareSayac;
 
@@ -84,6 +86,8 @@ namespace ARaki.Stillhouse
         public bool YerelAktif { get; private set; }
         /// <summary>Son 1,8 sn içinde Kapı (ID 0) ArUco işareti net olarak görüldü mü?</summary>
         public bool KapiGorunuyor => (Time.unscaledTime - _sonKapiZaman) <= 1.8f;
+        /// <summary>Bu ID'li ArUco işareti şu an kameradan görünüyor mu (0,55 sn titreme toleransı)?</summary>
+        public bool IsaretGorunuyor(int id) => id >= 0 && id < _sonIsaretZamani.Length && (Time.unscaledTime - _sonIsaretZamani[id]) <= 0.55f;
         public float SonIslemMs { get; private set; }
 
         public Vector2 Konum => _konum;
@@ -193,6 +197,8 @@ namespace ARaki.Stillhouse
                 GorenToplam = s.goren_toplam;
                 float simdi = Time.unscaledTime;
                 if (s.kapi_gorunuyor != 0) _sonKapiZaman = simdi;
+                for (int i = 0; i < _sonIsaretZamani.Length; i++)
+                    if ((s.gorunen_maske & (1 << i)) != 0) _sonIsaretZamani[i] = simdi;
                 if (s.inited != 0)
                 {
                     var yeniKonum = new Vector2(s.x, s.z);

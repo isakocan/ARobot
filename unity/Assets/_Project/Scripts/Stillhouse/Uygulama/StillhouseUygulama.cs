@@ -111,6 +111,7 @@ namespace ARaki.Stillhouse
             _simAruco.HaritaDegisti += isr => KuleHaritadanGuncelle(KaynakModu.Simulasyon, isr);
             _simAruco.IsaretKilitlendi += id => KuleSinyalAnimasyonu(KaynakModu.Simulasyon, id);
             KuleGorseli.PozGuvenKaynagi = () => _mod == KaynakModu.Robot && _aruco != null ? _aruco.PozGuveni01 : 1f;
+            KuleGorseli.IsaretGorunuyorKaynagi = id => _mod != KaynakModu.Robot || _aruco == null || !_aruco.YerelAktif || _aruco.IsaretGorunuyor(id);
             if (video != null) video.OnYFrame += VideoKaresiGeldi;
             if (tur != null) tur.HaptikGuclu += Titret;
         }
@@ -238,6 +239,7 @@ namespace ARaki.Stillhouse
             {
                 mevcut = new Kule { Ad = ad, Konum = new Vector2(isr.x, isr.z), Normal = n, Kapi = kapi };
                 mevcut.Gorsel = KuleGorseli.Yap(_kuleKok, ad, kapi);
+                mevcut.Gorsel.IsaretId = isr.id;
                 if (!kapi && tur.Aktif && tur.Ayar != null && tur.Ayar.KuleKurulum) mevcut.Gorsel.Parlama = 0.45f;
                 tur.Kuleler.Add(mevcut);
                 if (!kapi) tur.YeniKuleKesfedildi(mevcut);

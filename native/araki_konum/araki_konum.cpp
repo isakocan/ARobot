@@ -405,6 +405,7 @@ struct ArakiPozSonuc {
     int harita_sayisi;
     float min_mesafe;
     float islem_ms;
+    int gorunen_maske;
 };
 
 struct ArakiIsaret {
@@ -715,6 +716,10 @@ ARAKI_API int araki_adim(const uint8_t* y_data, int w, int h, int stride, int st
     auto t1 = std::chrono::steady_clock::now();
     float ms = std::chrono::duration<float, std::milli>(t1 - t0).count();
 
+    int maske = 0;
+    for (const auto& kv : ham_sonuc)
+        if (kv.first >= 0 && kv.first <= 7) maske |= (1 << kv.first);
+
     out->x = static_cast<float>(m.x);
     out->z = static_cast<float>(m.z);
     out->yaw_deg = static_cast<float>(m.yaw);
@@ -726,5 +731,6 @@ ARAKI_API int araki_adim(const uint8_t* y_data, int w, int h, int stride, int st
     out->harita_sayisi = static_cast<int>(m.harita.size());
     out->min_mesafe = static_cast<float>(min_d);
     out->islem_ms = ms;
+    out->gorunen_maske = maske;
     return 1;
 }

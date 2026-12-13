@@ -276,6 +276,7 @@ namespace ARaki.Stillhouse
     public sealed class KuleGorseli : MonoBehaviour
     {
         public static System.Func<float> PozGuvenKaynagi;
+        public static System.Func<int, bool> IsaretGorunuyorKaynagi;
 
         Material _lamba, _portal, _kivilcim;
         Transform _modelKok, _kabin, _ayakSol, _ayakSag, _taban, _parilti, _portalYuz, _kivilcimT;
@@ -284,6 +285,7 @@ namespace ARaki.Stillhouse
         Camera _kam;
         float _tabanBoy = 0.36f;
         float _gorunurluk = 1f;
+        public int IsaretId { get; set; } = -1;
         public bool Kapi { get; private set; }
         public bool Kirik { get; set; }
         public float Parlama { get; set; }       // Taşma anında 1'e çıkar
@@ -408,7 +410,12 @@ namespace ARaki.Stillhouse
         {
             if (_kam == null) _kam = Camera.main;
             float hedefAlfa = 1f;
-            if (_kam != null)
+            if (IsaretId >= 0 && IsaretGorunuyorKaynagi != null && !IsaretGorunuyorKaynagi(IsaretId))
+            {
+                // ArUco kameradan görünmüyorsa (eşya arkası, ters açı, çok uzak) kule görünmez
+                hedefAlfa = 0f;
+            }
+            else if (_kam != null)
             {
                 Vector3 d = transform.position - _kam.transform.position;
                 float uzak = Mathf.Sqrt(d.x * d.x + d.z * d.z);
@@ -420,7 +427,7 @@ namespace ARaki.Stillhouse
                 hedefAlfa = mesafeAlfa * guven;
                 if (hedefAlfa < 0.08f) hedefAlfa = 0f;
             }
-            _gorunurluk = Mathf.MoveTowards(_gorunurluk, hedefAlfa, Time.unscaledDeltaTime * 2.8f);
+            _gorunurluk = Mathf.MoveTowards(_gorunurluk, hedefAlfa, Time.unscaledDeltaTime * 3.8f);
             if (_ob != null)
             {
                 _ob.SenaryoAlfa = _gorunurluk;
