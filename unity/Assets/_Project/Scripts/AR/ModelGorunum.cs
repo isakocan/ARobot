@@ -39,13 +39,14 @@ namespace ARaki.AR
         float _tabanaKemik;
         bool _goruldu;
 
-        // Yürüme / koşma
+        // Yürüme / koşma + prosedürel üst gövde/kol hareketi (A-pose sertliğini giderir)
         float _hedefHiz;
         bool _kosuyor;
         bool _yuruyor;
         string _aktifKlip;
         float _dogalHiz;          // klibin 1x hızda ayağın yere göre geri gittiği hız (m/sn)
-        Transform _kokKemik;
+        Transform _kokKemik, _solKol, _sagKol, _omurga, _bas;
+        float _salinimFaz;
         Vector3 _kokSabit;        // kök kemiğin yaratık köküne göre bekleme duruşundaki yeri
         bool _kokKilit;
         float _durmaBas;
@@ -53,8 +54,9 @@ namespace ARaki.AR
         /// <summary>Sahne bileşeni atar: derlemeye girmesi için shader'lar sahnede başvurulu olmalı.</summary>
         public static Shader HayaletShader, GolgeShader;
 
-        /// <summary>Ortak aile gölgesi gibi ek 3B katmanlarda çift temas gölgesini önler.</summary>
+        /// <summary>Ortak aile gölgesi gibi ek 3B katmanlarda çift temas gölgesini ve çift derinlik bileşenini önler.</summary>
         public bool Golgesiz { get; set; }
+        public bool Derinliksiz { get; set; }
 
         public float DogalHiz => _dogalHiz;
         public bool KokKilitli => _kokKilit;
@@ -83,8 +85,9 @@ namespace ARaki.AR
             Olcekle();
             YurumeOlc();
             MalzemeleriCevir();
+            UstGovdeKemikleriniBul();
             if (!Golgesiz) GolgeEkle();
-            if (GetComponent<DerinlikliARObjesi>() == null) gameObject.AddComponent<DerinlikliARObjesi>();
+            if (!Derinliksiz && GetComponent<DerinlikliARObjesi>() == null) gameObject.AddComponent<DerinlikliARObjesi>();
             if (ses != null)
             {
                 _kaynak = gameObject.AddComponent<AudioSource>();
@@ -237,8 +240,35 @@ namespace ARaki.AR
             _kemikler = kemikler;
         }
 
+        void UstGovdeKemikleriniBul()
+        {
+            if (_model == null) return;
+            foreach (var tr in _model.GetComponentsInChildren<Transform>(true))
+            {
+                string ad = tr.name;
+                if (_solKol == null && (ad == "LeftUpperArm" || ad == "upper_arm_l")) _solKol = tr;
+                else if (_sagKol == null && (ad == "RightUpperArm" || ad == "upper_arm_r")) _sagKol = tr;
+                else if (_omurga == null && (ad == "Spine" || ad == "Chest")) _omurga = tr;
+                else if (_bas == null && ad == "Head") _bas = tr;
+            }
+        }
+
         void LateUpdate()
         {
+            // İnsansı modellerin GLB Walk/Run kliplerinde kollar A-pose sabit kalıyorsa doğal sallanma ve öne eğilme ekle
+            if (_solKol != null || _sagKol != null || _omurga != null)
+            {
+                float dt = Time.deltaTime;
+                float hizOran = Mathf.Clamp01(_hedefHiz / 0.25f);
+                _salinimFaz += dt * (_yuruyor ? (_kosuyor ? 10.5f : 6.8f) : 2.1f);
+                float sal = Mathf.Sin(_salinimFaz);
+                float kolSallanma = _yuruyor ? (_kosuyor ? 32f : 20f) * hizOran : 3.5f;
+                // A-pose'tan doğal aşağı/öne kapanma + bacaklara zıt ritmik kol salınımı
+                if (_solKol != null) _solKol.localRotation *= Quaternion.Euler(sal * kolSallanma, 0f, -18f - (_kosuyor ? 8f : 0f));
+                if (_sagKol != null) _sagKol.localRotation *= Quaternion.Euler(-sal * kolSallanma, 0f, 18f + (_kosuyor ? 8f : 0f));
+                if (_omurga != null) _omurga.localRotation *= Quaternion.Euler(_yuruyor ? (_kosuyor ? 14f : 7f) : 2.5f * sal, sal * (_yuruyor ? 5f : 1.5f), 0f);
+                if (_bas != null) _bas.localRotation *= Quaternion.Euler(0f, -sal * (_yuruyor ? 4f : 3f), Mathf.Sin(_salinimFaz * 0.5f) * 5f);
+            }
             // Klip kökü kendisi ileri taşıyorsa: kök kemiği yatayda bekleme yerinde tut (yolu sahne sürer)
             if (_kokKilit && _kokKemik != null && _yuruyor)
             {

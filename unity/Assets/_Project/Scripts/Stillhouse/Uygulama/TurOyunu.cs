@@ -113,7 +113,7 @@ namespace ARaki.Stillhouse
         float _nefesArasi, _gorunmeSayaci, _hasarKorumasi, _farAcikSure, _sonFarAcmaZamani = -10f, _sonFotoZamani = -10f, _yakalamaItme;
         bool _tasmaOldu, _uyanikOldu, _kuleKirildi, _sonIsKalibre, _kopyaYakin, _yakalamaBasiliOnceki, _cagriBekliyor;
         bool _saklanmaGoruldu, _pilUyari20, _pilUyari10, _changelingDondu, _bosYakalamaUyarildi;
-        float _cagriSaat, _itmeUyari, _olayBitis, _sesYon, _sonFrenSes = -10f, _gicirtiSayaci = 18f;
+        float _cagriSaat, _itmeUyari, _olayBitis, _sesYon, _sonFrenSes = -10f, _gicirtiSayaci = 18f, _kopyaOmur;
         string _olay = "";
         bool _frenAbone;
         int _egitimAdim;
@@ -725,6 +725,7 @@ namespace ARaki.Stillhouse
             Ses?.DonanimUyariCal();
             Buzzer("EF_KOPTU");
             if (Aktor != null) Aktor.Kac(999f);
+            KopyalariTemizle();
             Saklaniyor = false;
         }
 
@@ -1064,8 +1065,8 @@ namespace ARaki.Stillhouse
             if (id == YaratikId.Karakoncolos && bolgede && _hareketsiz > 7.5f) Buz01 = Mathf.Max(Buz01, Mathf.Clamp01((_hareketsiz - 7.5f) / 4f) * 0.6f);
 
             _bekleme -= dt;
-            if (bolgede && _ilgi >= 0.12f && Aktor.Durum == YaratikAktor.Hal.Gizli) _gorunmeSayaci -= dt;
-            if (Aktor.Durum == YaratikAktor.Hal.Gizli && _bekleme <= 0f && !Robot.Bozuldu && !_sonIsKalibre && !_yakalandi && !KapiAcik)
+            if (bolgede && _ilgi >= 0.12f && Aktor.Durum == YaratikAktor.Hal.Gizli && _kopyalar.Count == 0) _gorunmeSayaci -= dt;
+            if (Aktor.Durum == YaratikAktor.Hal.Gizli && _kopyalar.Count == 0 && _bekleme <= 0f && !Robot.Bozuldu && !_sonIsKalibre && !_yakalandi && !KapiAcik)
             {
                 bool saldir = _ilgi >= 0.80f && _nefesArasi <= 0f;
                 bool gorun = bolgede && _ilgi >= 0.15f && _gorunmeSayaci <= 0f && (TurSuresi - _sonGorunme > 10f);
@@ -1087,6 +1088,11 @@ namespace ARaki.Stillhouse
             bool yakalamaAktif = (Cekirdek.Yakalama.Durum == YakalamaDurumu.Aktif || Cekirdek.Yakalama.Durum == YakalamaDurumu.KapatmaPenceresi) && Cekirdek.Yakalama.Doluyor;
             Aktor.YakalamaDirenci = yakalamaAktif;
             Aktor.Guncelle(dt, p, Kaynak.Yaw, Hareket, Robot.FarAcik, Saklaniyor && !_saklanmaGoruldu, _farAcikSure);
+            if (_kopyalar.Count > 0)
+            {
+                _kopyaOmur -= dt;
+                if (_kopyaOmur <= 0f) foreach (var k in _kopyalar) k.Kac(4f);
+            }
             foreach (var k in _kopyalar) k.Guncelle(dt, p, Kaynak.Yaw, Hareket, Robot.FarAcik, Saklaniyor && !_saklanmaGoruldu, _farAcikSure);
 
             // Changeling: kopyaya yaklaşan robota gerçeği arkadan saldırır
@@ -1122,8 +1128,16 @@ namespace ARaki.Stillhouse
             }
         }
 
+        void KopyalariTemizle()
+        {
+            foreach (var k in _kopyalar) k.Yok();
+            _kopyalar.Clear();
+            _kopyaOmur = 0f;
+        }
+
         void KopyaKoy(Vector2 p)
         {
+            KopyalariTemizle();
             int n = UyanikTur && _olay == "Kalabalik" ? 3 : 1;
             for (int i = 0; i < n; i++)
             {
@@ -1131,6 +1145,9 @@ namespace ARaki.Stillhouse
                 if (k.Belir(p, Kaynak.Yaw + (i - n / 2) * 35f, _bolge, true)) _kopyalar.Add(k); else k.Yok();
             }
             Aktor.GizliTakip(p, Kaynak.Yaw);
+            _bekleme = 14f;
+            _nefesArasi = Mathf.Max(_nefesArasi, 12f);
+            _kopyaOmur = 11f;
             _kopyaYakin = false;
         }
 
@@ -1263,6 +1280,7 @@ namespace ARaki.Stillhouse
                 Ses?.YakalamaBasariliCal();
                 Buzzer("EF_YAKALANDI");
                 Aktor?.Yakalandi();
+                KopyalariTemizle();
                 Olay("Yakalandı: " + Yaratik.Ad);
                 if (UyanikTur) Ilerleme.V.UyanikYakalanan++;
                 Slotlar[SeciliYakalama] = default;

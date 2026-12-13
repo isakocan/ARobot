@@ -285,7 +285,7 @@ namespace ARaki.Stillhouse
             string aileYuru = a._aile == Aile.Suzulen ? "Glide" : "Walk";
             a._aileGolgeKok = StillhouseGorsel.ModelKoku("AileGolge_" + a._aile, V.yaratikModelleri[(int)aileModelId], aileBoy, aileHava, null, 0.72f, aileYuru, a._kok.transform);
             a._aileMg = a._aileGolgeKok.GetComponent<ModelGorunum>();
-            if (a._aileMg != null) a._aileMg.Golgesiz = true;
+            if (a._aileMg != null) { a._aileMg.Golgesiz = true; a._aileMg.Derinliksiz = true; }
 
             // Organik koyu duman katmanı ve parlayan gözler (mavi halka kaldırıldı)
             a._anomaliKok = new GameObject("KaraltiAnomali");
@@ -662,20 +662,22 @@ namespace ARaki.Stillhouse
                     _anomaliDuman[i].localPosition = new Vector3(salinimX + Mathf.Cos(faz) * rx, dy + salinimY + Mathf.Sin(faz * 1.3f) * 0.028f, kuyrukZ + Mathf.Sin(faz) * rx * 0.65f);
                     _anomaliDuman[i].localScale = Vector3.one * ((ofke ? 0.21f : 0.18f) + 0.045f * Mathf.Sin(faz * 1.6f));
                 }
-                // Kademe 2 (Huzursuz Gölge) & Kademe 3 (Öfke Aile 3B Gölgesi): mavi halka yok, yalnız parlayan gözler!
+                // Kademe 2 (Huzursuz Gölge) & Kademe 3 (Öfke Aile 3B Gölgesi): mavi halka yok, gözler tam yüz hizasında!
                 if (_gozSol != null && _gozSag != null && _gozMat != null)
                 {
                     if (gozAcik && a > 0.1f)
                     {
-                        float gNabiz = 0.84f + 0.20f * Mathf.Sin(t * 7.5f);
-                        float gozY = _aile == Aile.Alcak ? 0.165f + salinimY : _aile == Aile.Suzulen ? 0.305f + salinimY : 0.265f + salinimY;
+                        float gNabiz = 0.86f + 0.16f * Mathf.Sin(t * 7.5f);
+                        float gozY = _aile == Aile.Alcak ? 0.145f : _aile == Aile.Suzulen ? 0.312f : 0.232f;
+                        float gozIleri = _aile == Aile.Alcak ? 0.095f : _aile == Aile.Suzulen ? 0.065f : 0.055f;
+                        float gozAralik = _aile == Aile.Dik ? 0.019f : 0.022f;
                         var kam = Camera.main;
                         Vector3 sag = kam != null ? _kok.transform.InverseTransformDirection(kam.transform.right) : Vector3.right;
                         Vector3 ileri = kam != null ? _kok.transform.InverseTransformDirection(-kam.transform.forward) : Vector3.forward;
-                        Vector3 merkez = new Vector3(salinimX * 0.6f, gozY, 0f) + ileri * 0.085f;
-                        _gozSol.localPosition = merkez - sag * 0.026f;
-                        _gozSag.localPosition = merkez + sag * 0.026f;
-                        _gozSol.localScale = _gozSag.localScale = Vector3.one * ((ofke ? 0.038f : 0.032f) * gNabiz);
+                        Vector3 merkez = new Vector3(0f, gozY, 0f) + ileri * gozIleri;
+                        _gozSol.localPosition = merkez - sag * gozAralik;
+                        _gozSag.localPosition = merkez + sag * gozAralik;
+                        _gozSol.localScale = _gozSag.localScale = Vector3.one * ((ofke ? 0.026f : 0.022f) * gNabiz);
                         Color gr = (ofke || Durum == Hal.Yaklasiyor) ? new Color(1.55f, 0.34f, 0.18f, a) : new Color(0.95f, 1.15f, 1.35f, a);
                         _gozMat.SetColor("_BaseColor", gr);
                     }
