@@ -99,7 +99,7 @@ namespace ARaki.Stillhouse
             StillhouseGorsel.V = varliklar;
             ModelGorunum.HayaletShader = varliklar.hayalet;
             ModelGorunum.GolgeShader = varliklar.golge;
-            _aruco = new ArucoKonumlayici("stillhouse_oda.json");
+            _aruco = new ArucoKonumlayici("stillhouse_oda.json", kaliciKayit: false);
             _aruco.HaritaDegisti += isr => KuleHaritadanGuncelle(KaynakModu.Robot, isr);
             _aruco.IsaretKilitlendi += id => KuleSinyalAnimasyonu(KaynakModu.Robot, id);
             _simAruco = new ArucoKonumlayici("stillhouse_sim_ev6.json");
@@ -220,6 +220,7 @@ namespace ARaki.Stillhouse
                 mevcut.Gorsel = KuleGorseli.Yap(_kuleKok, ad, kapi);
                 if (!kapi && tur.Aktif && tur.Ayar != null && tur.Ayar.KuleKurulum) mevcut.Gorsel.Parlama = 0.45f;
                 tur.Kuleler.Add(mevcut);
+                if (!kapi) tur.YeniKuleKesfedildi(mevcut);
                 if (!kapi && !Ilerleme.V.OdaKuruldu) { Ilerleme.V.OdaKuruldu = true; Ilerleme.Kaydet(); }
                 if (bildir) Toast($"{ad} oda haritasına eklendi.");
             }
@@ -566,6 +567,7 @@ namespace ARaki.Stillhouse
             var ayar = ozelAyar ?? _isAyari ?? SiradakiIs();
             if (!ayar.KuleKurulum)
                 for (int i = 0; i < 3; i++) ayar.Yukleme[i] = _yukleme[i];
+            if (_mod == KaynakModu.Robot) _aruco?.TurHaritasiniSifirla();
             KuleleriKur(_mod);
             _simKaynak = null;
             if (_mod == KaynakModu.Robot)

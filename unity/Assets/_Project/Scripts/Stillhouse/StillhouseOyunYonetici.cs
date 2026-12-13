@@ -87,6 +87,8 @@ namespace ARaki.Stillhouse
             else Yakalama = new YakalamaSistemi(AktifYaratik.Id, true, _yalitimliKapak, zorluk);
         }
 
+        public void BolgeGuncelle(Vector2 bolgeMerkezi) => BolgeMerkezi = bolgeMerkezi;
+
         public void YeniTurBaslat(Vector2 bolgeMerkezi, int? tohum = null, YaratikId? haricTut = null)
         {
             var rng = tohum.HasValue ? new System.Random(tohum.Value) : new System.Random(Guid.NewGuid().GetHashCode());

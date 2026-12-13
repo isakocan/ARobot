@@ -110,6 +110,8 @@ namespace ARaki.Stillhouse
         public const int MaksFoto = 3;
         Kule _bolgeKulesi;
         Vector2 _bolge;
+        bool _dinamikBolge;
+        int _kesfedilenKuleSayisi;
         float _ilgi, _bekleme, _hareketsiz, _sonCizirti, _sonGorunme, _foto, _tasmaZamani = -1f, _uyanikZamani = -1f;
         float _nefesArasi, _gorunmeSayaci, _hasarKorumasi, _farAcikSure, _sonFarAcmaZamani = -10f, _sonFotoZamani = -10f, _yakalamaItme;
         bool _tasmaOldu, _uyanikOldu, _kuleKirildi, _sonIsKalibre, _kopyaYakin, _yakalamaBasiliOnceki, _cagriBekliyor;
@@ -187,6 +189,7 @@ namespace ARaki.Stillhouse
                 var adaylar = Kuleler.FindAll(k => !k.Kapi);
                 if (adaylar.Count > 0)
                 {
+                    _dinamikBolge = false;
                     var havuz = adaylar.Count > 1 ? adaylar.FindAll(k => k.Ad != _sonKuleBolgeAd) : adaylar;
                     if (havuz.Count == 0) havuz = adaylar;
                     _bolgeKulesi = havuz[_rng.Next(havuz.Count)];
@@ -195,8 +198,11 @@ namespace ARaki.Stillhouse
                 }
                 else
                 {
+                    // Anlık SLAM turu: önceden kaç ArUco olduğu bilinmiyor, robot gezip kule buldukça rastgele yerleşir
+                    _dinamikBolge = true;
+                    _kesfedilenKuleSayisi = 0;
                     _bolgeKulesi = Kuleler.Count > 0 ? Kuleler[0] : new Kule { Ad = "Salon", Konum = new Vector2(0f, 2f), Normal = Vector2.up };
-                    _bolge = _bolgeKulesi.Konum + _bolgeKulesi.Normal * 0.95f;
+                    _bolge = _bolgeKulesi.Konum + _bolgeKulesi.Normal * 1.85f;
                 }
             }
             UyanikTur = ayar.Asama >= OyunAsamasi.Tasma && Ilerleme.V.TasmaOldu;
@@ -1771,6 +1777,22 @@ namespace ARaki.Stillhouse
             Kaynak?.Durdur();
             if (Link != null) Link.State.Led = false;
             Temizle();
+        }
+
+        /// <summary>Anlık SLAM turunda robot yeni bir kule keşfettiğinde yaratığı keşfedilen kulelerden birine eşit olasılıkla yerleştirir.</summary>
+        public void YeniKuleKesfedildi(Kule k)
+        {
+            if (!Aktif || !_dinamikBolge || k == null || k.Kapi) return;
+            // Oyuncu henüz bir alet bırakmadıysa ve yaratık görünmediyse her yeni kule eşit olasılıkla (1/N) aday olur
+            if (Yerdekiler.Count > 0 || _sonGorunme > 0f) { _dinamikBolge = false; return; }
+            _kesfedilenKuleSayisi++;
+            if (_kesfedilenKuleSayisi == 1 || _rng.Next(_kesfedilenKuleSayisi) == 0)
+            {
+                _bolgeKulesi = k;
+                _sonKuleBolgeAd = k.Ad;
+                _bolge = k.Konum + k.Normal * 0.95f;
+                Cekirdek?.BolgeGuncelle(_bolge);
+            }
         }
 
         public Transform EfektKok => _efektKok;

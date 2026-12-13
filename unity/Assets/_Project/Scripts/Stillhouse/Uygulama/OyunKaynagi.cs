@@ -251,7 +251,7 @@ namespace ARaki.Stillhouse
             _aruco = aruco;
             if (_link != null)
             {
-                _link.PwmLimit = 0.74f;
+                _link.PwmLimit = 1.0f;
                 _link.State.ReverseBeep = false;
                 _link.State.EngineSound = false;
                 _link.State.AutoEffects = false;
@@ -319,9 +319,9 @@ namespace ARaki.Stillhouse
         {
             float ileri = _ileri;
             if (_derinlik != null && _derinlik.CarpismaFreniAktif && ileri > 0f) ileri = 0f;
-            // Sürüş modu oranını motor ölü bölgesinin üstünde seri ve akıcı olacak şekilde eşle
+            // Yavaş ~%54, Normal ~%77, Hızlı tam güç (%100 = 255 PWM)
             float hizOran = Mathf.Clamp01(_maks / EnYuksekHiz);
-            float oran = hizOran <= 0.01f ? 0f : Mathf.Lerp(0.42f, 1f, hizOran);
+            float oran = hizOran <= 0.01f ? 0f : Mathf.Lerp(0.32f, 1f, hizOran);
             float l = Mathf.Clamp(ileri + _donus * 0.95f, -1f, 1f) * oran;
             float r = Mathf.Clamp(ileri - _donus * 0.95f, -1f, 1f) * oran;
             bool baglanti = _link != null && _link.IsConnected && !_link.IsWeak;

@@ -1632,31 +1632,29 @@ namespace ARaki.Stillhouse
             Yaz(new Rect(r.xMax - 90f, r.y, 90f, r.height), $"%{Mathf.RoundToInt(val * 100f)}", 26, Kehribar, TextAnchor.MiddleRight, _mono);
         }
 
-        // ------------------------------------------------------------ ayarlar katmanı (ses kaydırıcısı + hikâyeye yedirilmiş ev/kule seçenekleri)
+        // ------------------------------------------------------------ ayarlar katmanı (ses kaydırıcısı + test/seviye seçici + bağlantı)
         void AyarlarKatmani()
         {
-            var r = KatmanKutusu(1080, 770, "Ayarlar");
-            float x = r.x + 44f, w = r.width - 88f, y = r.y + 108f;
+            var r = KatmanKutusu(1120, 840, "Ayarlar");
+            float x = r.x + 44f, w = r.width - 88f, y = r.y + 96f;
 
             // 1) Sürüklenebilir Ses Seviyesi Çubuğu
             Baslik(new Rect(x, y, 500, 26), "SES SEVİYESİ", 20);
-            y += 32f;
-            SesKaydiriciCiz(new Rect(x, y, w, 62f), "ayarlar_ses");
+            y += 28f;
+            SesKaydiriciCiz(new Rect(x, y, w, 56f), "ayarlar_ses");
 
             // 2) Hikâye ve Eğitim
-            y += 86f;
+            y += 74f;
             Baslik(new Rect(x, y, 500, 26), "HİKÂYE VE OFİS EĞİTİMİ", 20);
-            y += 30f;
-            Yaz(new Rect(x, y, w, 34), "Masa 8'deki ilk gününe dönüp açılış hikâyesini izleyebilir ya da ofis ve saha eğitimini baştan açabilirsin.", 21, Soluk, TextAnchor.MiddleLeft, _govde);
-            y += 42f;
-            float yari = (w - 20f) * 0.5f;
-            if (Tus(new Rect(x, y, yari, 62), "AÇILIŞ HİKÂYESİNİ İZLE", false, true, 23))
+            y += 28f;
+            float yari = (w - 18f) * 0.5f;
+            if (Tus(new Rect(x, y, yari, 52), "AÇILIŞ HİKÂYESİNİ İZLE", false, true, 21))
             {
                 _katman = Katman.Yok;
                 TanitimiBaslat();
                 return;
             }
-            if (Tus(new Rect(x + yari + 20f, y, yari, 62), "EĞİTİMİ BAŞTAN BAŞLAT", false, true, 23))
+            if (Tus(new Rect(x + yari + 18f, y, yari, 52), "EĞİTİMİ BAŞTAN BAŞLAT", false, true, 21))
             {
                 Ilerleme.V.EgitimBitti = false;
                 Ilerleme.Kaydet();
@@ -1666,36 +1664,72 @@ namespace ARaki.Stillhouse
                 return;
             }
 
-            // 3) Ev Haritası ve Sinyal Kuleleri (kuleler görev sırasında gezerken otomatik öğrenilir, burada yalnız harita sıfırlanır)
-            y += 88f;
-            Baslik(new Rect(x, y, 600, 26), "SİNYAL KULELERİ VE EV HARİTASI", 20);
-            y += 30f;
-            Yaz(new Rect(x, y, w, 54), "Yeni bir eve taşındığında ya da kulelerin yerini değiştirdiğinde haritayı sıfırla. Robot sonraki görevde odaları gezerken kuleleri kendiliğinden haritaya işler.", 21, Soluk, TextAnchor.UpperLeft, _govde, true);
-            y += 62f;
-            if (Tus(new Rect(x, y, w, 62), "KAYITLI EV HARİTASINI SIFIRLA", false, true, 22))
-                Onayla("Ev haritası sıfırlansın mı?", "Kayıtlı sinyal kulelerinin konumları silinir. Sonraki görevde odaları gezerken robot yeni kuleleri kendiliğinden öğrenir.", "SIFIRLA", () =>
+            // 3) Test ve Seviye Seçimi (gerçek kayıt otomatik yedeklenir, tek tıkla geri dönülebilir)
+            y += 72f;
+            string testBaslik = Ilerleme.TestModunda
+                ? $"TEST VE SEVİYE SEÇİMİ  ·  ŞU AN S{Ilerleme.Seviye} (TEST MODU)"
+                : $"TEST VE SEVİYE SEÇİMİ  ·  ŞU AN S{Ilerleme.Seviye}";
+            Baslik(new Rect(x, y, w, 26), testBaslik, 20);
+            y += 26f;
+            Yaz(new Rect(x, y, w, 28), "İstediğin aşamaya atlayıp test et. Gerçek kaydın korunur, istediğin zaman geri dönebilirsin.", 19, Soluk, TextAnchor.MiddleLeft, _govde);
+            y += 32f;
+
+            void SeviyeyeGec(string ad, int sev, bool tasma, bool sonsuz, bool egitim = false)
+            {
+                Ilerleme.TestSeviyesiSec(sev, tasma, sonsuz, egitim);
+                _ofisEgitimAdim = egitim ? 0 : 3;
+                _katman = Katman.Yok;
+                if (tur.Aktif) tur.Iptal();
+                OfiseGec();
+                Toast($"Test modu: {ad} yüklendi.");
+            }
+
+            float uclu = (w - 32f) / 3f;
+            if (Tus(new Rect(x, y, uclu, 50), "S1 · EĞİTİM", false, true, 20)) { SeviyeyeGec("S1 Eğitim", 1, false, false, true); return; }
+            if (Tus(new Rect(x + uclu + 16f, y, uclu, 50), "S1 · TESPİT", false, true, 20)) { SeviyeyeGec("S1 Tespit", 1, false, false); return; }
+            if (Tus(new Rect(x + (uclu + 16f) * 2f, y, uclu, 50), "S3 · YAKALAMA", false, true, 20)) { SeviyeyeGec("S3 Yakalama", 3, false, false); return; }
+            y += 58f;
+            if (Tus(new Rect(x, y, uclu, 50), "S6 · TAŞMA", false, true, 20)) { SeviyeyeGec("S6 Taşma", 6, true, false); return; }
+            if (Tus(new Rect(x + uclu + 16f, y, uclu, 50), "S9 · SON İŞ", false, true, 20)) { SeviyeyeGec("S9 Son İş", 9, true, false); return; }
+            if (Tus(new Rect(x + (uclu + 16f) * 2f, y, uclu, 50), "S10 · SONSUZ", false, true, 20)) { SeviyeyeGec("S10 Sonsuz", 10, true, true); return; }
+            y += 60f;
+            if (Tus(new Rect(x, y, yari, 52), "GERÇEK KAYDA GERİ DÖN", Ilerleme.TestModunda, Ilerleme.TestModunda, 20))
+            {
+                if (Ilerleme.GercekKaydaDon())
                 {
-                    (_mod == KaynakModu.Simulasyon ? _simAruco : _aruco)?.HaritayiSifirla();
-                    Ilerleme.V.OdaKuruldu = false;
-                    Ilerleme.Kaydet();
-                    Toast("Ev haritası sıfırlandı. Sonraki görevde kuleler kendiliğinden öğrenilecek.");
+                    _katman = Katman.Yok;
+                    if (tur.Aktif) tur.Iptal();
+                    OfiseGec();
+                    Toast($"Gerçek kaydına dönüldü (S{Ilerleme.Seviye}).");
+                    return;
+                }
+            }
+            if (Tus(new Rect(x + yari + 18f, y, yari, 52), "SIFIRDAN BAŞLA (KALICI)", false, true, 20))
+                Onayla("Tüm ilerleme sıfırlansın mı?", "Para, seviye, raporlar ve yedek silinir, oyun en baştan başlar.", "SIFIRLA", () =>
+                {
+                    Ilerleme.Sifirla();
+                    Epostalar.Dagit();
+                    _ofisEgitimAdim = 0;
+                    _katman = Katman.Yok;
+                    if (tur.Aktif) tur.Iptal();
+                    OfiseGec();
+                    Toast("Oyun sıfırdan başlatıldı.");
                 });
 
             // 4) Robot ve Bağlantı
-            y += 88f;
+            y += 72f;
             Baslik(new Rect(x, y, 500, 26), "ROBOT VE BAĞLANTI", 20);
-            y += 30f;
+            y += 28f;
             string durum = _mod == KaynakModu.Robot
-                ? (RobotBagli ? (!string.IsNullOrEmpty(_panel.Status?.ag) ? $"Saha robotu '{_panel.Status.ag}' ağına bağlı ve göreve hazır." : "Saha robotu bağlı ve göreve hazır.") : "Saha robotuyla bağlantı kesildi.")
+                ? (RobotBagli ? (!string.IsNullOrEmpty(_panel.Status?.ag) ? $"Saha robotu '{_panel.Status.ag}' ağına bağlı. Harita her turda anlık çıkarılır." : "Saha robotu bağlı. Harita her turda anlık çıkarılır.") : "Saha robotuyla bağlantı kesildi.")
                 : _mod == KaynakModu.Simulasyon
                     ? "Şu an 3B Simülasyon Ev modundasın — gerçek robot olmadan özgürce test edebilirsin."
                     : "Şu an Kayıtlı Oda modundasın — gerçek robot bağlı değil.";
-            Yaz(new Rect(x, y, w, 34), durum, 21, Soluk, TextAnchor.MiddleLeft, _govde);
-            y += 42f;
-            float uclu = (w - 32f) / 3f;
-            if (Tus(new Rect(x, y, uclu, 60), "BAĞLANTI EKRANI", false, true, 21)) { _katman = Katman.Yok; BaglantiyaDon(); }
-            if (Tus(new Rect(x + uclu + 16f, y, uclu, 60), "WI-FI AYARLARI", false, RobotBagli, 21)) { _katman = Katman.Wifi; WifiYenile(); }
-            if (Tus(new Rect(x + (uclu + 16f) * 2f, y, uclu, 60), "ROBOTU KAPAT", false, RobotBagli, 21))
+            Yaz(new Rect(x, y, w, 30), durum, 20, Soluk, TextAnchor.MiddleLeft, _govde);
+            y += 38f;
+            if (Tus(new Rect(x, y, uclu, 54), "BAĞLANTI EKRANI", false, true, 20)) { _katman = Katman.Yok; BaglantiyaDon(); }
+            if (Tus(new Rect(x + uclu + 16f, y, uclu, 54), "WI-FI AYARLARI", false, RobotBagli, 20)) { _katman = Katman.Wifi; WifiYenile(); }
+            if (Tus(new Rect(x + (uclu + 16f) * 2f, y, uclu, 54), "ROBOTU KAPAT", false, RobotBagli, 20))
                 Onayla("Saha robotu kapatılsın mı?", "Robot güvenli biçimde kapanır. Yeniden açmak için üzerindeki güç anahtarını kullanman gerekir.", "KAPAT", RobotuKapat);
         }
 

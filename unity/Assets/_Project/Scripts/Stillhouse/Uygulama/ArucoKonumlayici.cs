@@ -35,6 +35,7 @@ namespace ARaki.Stillhouse
         const int EnBuyukKuleId = 7;   // Yalnız bastırılan geçerli ID 0 (Kapı) ve ID 1..7 (Kuleler)
 
         readonly string _dosyaAdi;
+        readonly bool _kaliciKayit;
         readonly Dictionary<int, IsaretKaydi> _harita = new Dictionary<int, IsaretKaydi>();
         readonly Dictionary<int, int> _adaySayac = new Dictionary<int, int>();
         readonly HashSet<int> _kilitAnimasyonuGosterildi = new HashSet<int>();
@@ -81,9 +82,10 @@ namespace ARaki.Stillhouse
 
         string Yol => Path.Combine(Application.persistentDataPath, _dosyaAdi);
 
-        public ArucoKonumlayici(string dosyaAdi = DosyaAdi)
+        public ArucoKonumlayici(string dosyaAdi = DosyaAdi, bool kaliciKayit = true)
         {
             _dosyaAdi = string.IsNullOrEmpty(dosyaAdi) ? DosyaAdi : dosyaAdi;
+            _kaliciKayit = kaliciKayit;
             Yukle();
         }
 
@@ -94,6 +96,7 @@ namespace ARaki.Stillhouse
             _harita.Clear();
             // ID 0 (Kapı) her zaman başlangıç referansıdır
             _harita[0] = new IsaretKaydi { id = 0, x = 0f, z = 0f, aci = 0f, gozlem = 100 };
+            if (!_kaliciKayit) return;
             try
             {
                 if (File.Exists(Yol))
@@ -109,6 +112,7 @@ namespace ARaki.Stillhouse
 
         public void Kaydet()
         {
+            if (!_kaliciKayit) return;
             try
             {
                 var veri = new OdaHaritasi();
@@ -116,6 +120,19 @@ namespace ARaki.Stillhouse
                 File.WriteAllText(Yol, JsonUtility.ToJson(veri, true));
             }
             catch (Exception e) { Debug.LogWarning("[ArucoKonum] harita yazılamadı: " + e.Message); }
+        }
+
+        /// <summary>Her tur başında anlık SLAM haritasını temizler (yalnız Kapı ID 0 kalır, kuleler gezerken öğrenilir).</summary>
+        public void TurHaritasiniSifirla()
+        {
+            _harita.Clear();
+            _harita[0] = new IsaretKaydi { id = 0, x = 0f, z = 0f, aci = 0f, gozlem = 100 };
+            _kilitAnimasyonuGosterildi.Clear();
+            _sonArucoKare = -1;
+            KonumKilitli = false;
+            _ilkKilit = false;
+            GorenBilinen = GorenToplam = 0;
+            SonGorulenOzet = "";
         }
 
         public void HaritayiSifirla()

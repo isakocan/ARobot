@@ -66,6 +66,8 @@ namespace ARaki.Stillhouse
     {
         static IlerlemeVerisi _v;
         static string Yol => Path.Combine(Application.persistentDataPath, "stillhouse_kayit.json");
+        static string YedekYol => Path.Combine(Application.persistentDataPath, "stillhouse_kayit_yedek.json");
+        public static bool TestModunda => File.Exists(YedekYol);
 
         public static IlerlemeVerisi V
         {
@@ -85,7 +87,65 @@ namespace ARaki.Stillhouse
             catch (Exception e) { Debug.LogWarning("[Ilerleme] yazılamadı: " + e.Message); }
         }
 
-        public static void Sifirla() { _v = new IlerlemeVerisi(); Kaydet(); }
+        public static void Sifirla()
+        {
+            try { if (File.Exists(YedekYol)) File.Delete(YedekYol); } catch (Exception) { }
+            _v = new IlerlemeVerisi();
+            Kaydet();
+        }
+
+        /// <summary>Gerçek kaydı yedekleyip istenen seviye/aşamaya anında geçer; tek tıkla eski kayda dönülebilir.</summary>
+        public static void TestSeviyesiSec(int seviye, bool tasmaOldu, bool sonsuz, bool egitim = false)
+        {
+            var mevcut = V;
+            if (!File.Exists(YedekYol))
+            {
+                try { File.WriteAllText(YedekYol, JsonUtility.ToJson(mevcut)); }
+                catch (Exception e) { Debug.LogWarning("[Ilerleme] yedek alınamadı: " + e.Message); }
+            }
+            int s = Mathf.Clamp(seviye, 1, 12);
+            var yeni = new IlerlemeVerisi
+            {
+                TP = (s - 1) * SeviyeTp,
+                IsNo = Mathf.Max(1, s),
+                Para = s >= 6 ? 600 : (s >= 2 ? 320 : 120),
+                EgitimBitti = !egitim,
+                OdaKuruldu = true,
+                TanitimIzlendi = true,
+                TasmaOldu = tasmaOldu,
+                TasmaHikayeGoruldu = tasmaOldu,
+                SonIsYapildi = sonsuz,
+                Son = sonsuz ? 1 : 0,
+                RobotAdresi = mevcut.RobotAdresi,
+                RobotOnu = mevcut.RobotOnu,
+                GorunusRengi = mevcut.GorunusRengi,
+            };
+            if (s >= 4) { yeni.Yukseltmeler.Add("tuz_kese"); yeni.Yukseltmeler.Add("far"); }
+            if (s >= 6) { yeni.Yukseltmeler.Add("batarya"); yeni.Yukseltmeler.Add("kapak"); }
+            _v = yeni;
+            Kaydet();
+            Epostalar.Dagit();
+        }
+
+        /// <summary>Test modundan çıkıp yedeklenen gerçek oyuncu kaydına geri döner.</summary>
+        public static bool GercekKaydaDon()
+        {
+            if (!File.Exists(YedekYol)) return false;
+            try
+            {
+                var eski = JsonUtility.FromJson<IlerlemeVerisi>(File.ReadAllText(YedekYol));
+                if (eski == null) return false;
+                _v = eski;
+                Kaydet();
+                File.Delete(YedekYol);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[Ilerleme] gerçek kayıt geri yüklenemedi: " + e.Message);
+                return false;
+            }
+        }
 
         public const int SeviyeTp = 100;
         public static int Seviye => 1 + V.TP / SeviyeTp;
