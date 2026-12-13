@@ -50,7 +50,7 @@ namespace ARaki.AR
         /// <summary>0 = tamamen erimiş/görünmez, 1 = tam görünür.</summary>
         public void GorunurlukUygula(float alfa)
         {
-            float sinyalCarpan = DuvarSabiti ? 1f : Mathf.Lerp(0.15f, 1f, Mathf.InverseLerp(0.15f, 0.58f, SinyalGuveni));
+            float sinyalCarpan = DuvarSabiti ? 1f : Mathf.InverseLerp(0.15f, 0.55f, SinyalGuveni);
             MevcutGorunurluk = Mathf.Clamp01(alfa) * Mathf.Clamp01(SenaryoAlfa) * sinyalCarpan;
             bool ciz = MevcutGorunurluk > 0.005f;
 

@@ -13,8 +13,8 @@ namespace ARaki.Stillhouse
     /// </summary>
     public sealed class RobotOnu : MonoBehaviour
     {
-        // Gerçek sumo şasi + yan kablolar (~30 cm en, ~34 cm boy, kameranın ~2 cm gerisinde ortalı) tam örtülür
-        const float RobotEnM = 0.31f, KesM = 0.105f;
+        // Gerçek sumo şasi + yan kablolar (~35 cm en, ~38 cm boy, alçak 11,9 cm üst kaput, kameranın ~2,4 cm gerisinde)
+        const float RobotEnM = 0.35f, RobotBoyM = 0.38f, RobotYukOlcek = 0.42f, KesM = 0.105f;
 
         Camera _kam;
         Transform _seviye, _robot, _kanca, _aletYeri;
@@ -469,16 +469,20 @@ namespace ARaki.Stillhouse
 
             var rendler = robot.GetComponentsInChildren<Renderer>(false);
             Sinirlar(_seviye, rendler, out var mn, out var mx);
-            if (mx.x - mn.x < 1e-4f) return;
-            robot.transform.localScale *= RobotEnM / (mx.x - mn.x);
+            if (mx.x - mn.x < 1e-4f || mx.z - mn.z < 1e-4f) return;
+            var ls = robot.transform.localScale;
+            robot.transform.localScale = new Vector3(
+                ls.x * (RobotEnM / (mx.x - mn.x)),
+                ls.y * RobotYukOlcek,
+                ls.z * (RobotBoyM / (mx.z - mn.z)));
             Sinirlar(_seviye, rendler, out mn, out mx);
-            // Gerçek şasinin (~10 cm üst plaka, yan kablolar ve arka güverte) tamamını her 360° açıdan örtecek hiza
-            robot.transform.localPosition += new Vector3(-(mn.x + mx.x) * 0.5f, -kamH - mn.y + 0.008f, -(mn.z + mx.z) * 0.5f - 0.018f);
+            // Gerçek şasinin (~10 cm üst plaka, yan kablolar ve arka güverte) tamamını her 360° açıdan örtecek alçak-geniş hiza
+            robot.transform.localPosition += new Vector3(-(mn.x + mx.x) * 0.5f, -kamH - mn.y + 0.004f, -(mn.z + mx.z) * 0.5f - 0.024f);
 
             float kes = Mathf.Min(KesM, kamH - 0.024f);
             var tabanMat = PirincMalzeme(V, new Color(0.08f, 0.09f, 0.10f));
             var taban = StillhouseGorsel.Parca(PrimitiveType.Cube, tut, "AltOrtu",
-                new Vector3(0f, -kamH + 0.048f, -0.018f), new Vector3(0.32f, 0.085f, 0.35f), tabanMat);
+                new Vector3(0f, -kamH + 0.030f, -0.020f), new Vector3(0.25f, 0.050f, 0.25f), tabanMat);
             taban.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             Renderer kancaPenceR = null, govdeR = null;

@@ -522,7 +522,9 @@ ARAKI_API int araki_adim(const uint8_t* y_data, int w, int h, int stride, int st
     double ad = std::hypot(dx_l, dz_l);
     if (m.inited) {
         if (!(stationary && std::abs(dy) < 0.4 && ad < 0.008)) {
-            if (ad > 0.005 && ad < 0.42) {
+            // docs/1-konum-harita.md: odometri yalnız 0,2-2,0 sn (<=30 kare) kör boşlukta (x, z) taşır;
+            // >2 sn kör bölgede sürüklenmeyi önlemek için (x, z) dondurulur, yalnız 360° yaw sürer.
+            if (m.gap_frames <= 30 && ad > 0.005 && ad < 0.42) {
                 double ym = (m.yaw + 0.5 * dy) * DEG2RAD;
                 m.x += dx_l * std::cos(ym) + dz_l * std::sin(ym);
                 m.z += -dx_l * std::sin(ym) + dz_l * std::cos(ym);
@@ -776,7 +778,9 @@ ARAKI_API int araki_adim(const uint8_t* y_data, int w, int h, int stride, int st
             if (rms < 0.22 && (m.gap_frames > 10 || (jump_cm < 45.0 && dyaw_err < 28.0))) {
                 // Dururken tam kilit (ZUPT, 0 titreme); hareketliyken küçük gürültüyü süzen yumuşak kazanç
                 double kp = 0.0, ky = 0.0;
-                if (stationary) {
+                if (m.gap_frames > 30) {
+                    kp = 0.45; ky = 0.45;
+                } else if (stationary) {
                     if (jump_cm >= 4.5) kp = 0.08;
                     if (dyaw_err >= 2.2) ky = 0.08;
                 } else {
@@ -786,11 +790,12 @@ ARAKI_API int araki_adim(const uint8_t* y_data, int w, int h, int stride, int st
                 double dx_step = kp * (rx - m.x);
                 double dz_step = kp * (rz - m.z);
                 double dy_step = ky * aci_fark_deg(ryaw, m.yaw);
-                // ~0,2 sn yumuşak sıçrama eritme (tek karede sert ışınlanma yok)
-                double max_step = (m.gap_frames > 20) ? 0.09 : 0.05;
+                // ~0,2 sn yumuşak sıçrama eritme (uzun kör boşluk dönüşünde hızlı kilit)
+                double max_step = (m.gap_frames > 30) ? 0.25 : ((m.gap_frames > 20) ? 0.09 : 0.05);
                 double sn = std::hypot(dx_step, dz_step);
                 if (sn > max_step) { dx_step *= max_step / sn; dz_step *= max_step / sn; }
-                dy_step = std::max(-3.5, std::min(3.5, dy_step));
+                double max_dy = (m.gap_frames > 30) ? 12.0 : 3.5;
+                dy_step = std::max(-max_dy, std::min(max_dy, dy_step));
                 m.x += dx_step;
                 m.z += dz_step;
                 m.yaw = wrap_deg(m.yaw + dy_step);
@@ -815,14 +820,15 @@ ARAKI_API int araki_adim(const uint8_t* y_data, int w, int h, int stride, int st
             double jump_cm = std::hypot(rx_bear - m.x, rz_bear - m.z) * 100.0;
             if (m.gap_frames > 10 || jump_cm < 35.0) {
                 double kp = 0.0;
-                if (stationary) kp = (jump_cm < 5.0) ? 0.0 : 0.08;
+                if (m.gap_frames > 30) kp = 0.42;
+                else if (stationary) kp = (jump_cm < 5.0) ? 0.0 : 0.08;
                 else if (jump_cm < 2.0) kp = 0.07;
                 else if (a.dist <= 1.60) kp = 0.18;
                 else if (a.dist <= 2.20) kp = 0.12;
                 else kp = 0.06;
                 double dx_step = kp * (rx_bear - m.x);
                 double dz_step = kp * (rz_bear - m.z);
-                double max_step = (m.gap_frames > 20) ? 0.09 : 0.045;
+                double max_step = (m.gap_frames > 30) ? 0.25 : ((m.gap_frames > 20) ? 0.09 : 0.045);
                 double sn = std::hypot(dx_step, dz_step);
                 if (sn > max_step) { dx_step *= max_step / sn; dz_step *= max_step / sn; }
                 m.x += dx_step;
@@ -846,8 +852,9 @@ ARAKI_API int araki_adim(const uint8_t* y_data, int w, int h, int stride, int st
         } else {
             double gap_s = m.gap_frames / 15.0;
             if (gap_s <= 1.0) hedef_guven = 0.90 - 0.25 * gap_s;
-            else if (gap_s <= 2.5) hedef_guven = 0.65 - 0.40 * ((gap_s - 1.0) / 1.5);
-            else hedef_guven = 0.10;
+            else if (gap_s <= 2.0) hedef_guven = 0.65 - 0.45 * (gap_s - 1.0);
+            else if (gap_s <= 2.5) hedef_guven = 0.20 * (1.0 - (gap_s - 2.0) / 0.5);
+            else hedef_guven = 0.0;
         }
     }
     m.poz_guven = m.inited ? (m.poz_guven + 0.22 * (hedef_guven - m.poz_guven)) : 0.0;
