@@ -21,11 +21,14 @@ from stillhouse_sesler import (  # noqa: E402
     SR,
     bandpass,
     dongu_yap,
+    formant_filtre,
+    girtlak_darbe,
     highpass,
     karanlik_yanki,
     lowpass,
     modal_vurus,
     normalize_dbfs,
+    ters_yanki,
     wav_yaz,
     yumusak_uc,
     zaman,
@@ -286,21 +289,25 @@ def telsiz_cizirti_kisa():
 # --- EKSİK ALET & YAKALAMA SESLERİ ---
 
 def ampul_patlama():
-    """Elektrik kanıtı: ampul patlaması (keskin elektrik patı + ince cam şıngırtıları)."""
+    """Elektrik kanıtı: keskin elektrik ark patlaması + yere saçılan gerçekçi cam kırıkları."""
     rng = np.random.default_rng(420)
-    t = zaman(0.72)
-    pat = bandpass(rng.standard_normal(len(t)), 350, 5400, order=2) * np.exp(-np.maximum(t - 0.01, 0) * 95.0) * (t >= 0.01)
-    y = 1.15 * pat
-    # 24 küçük cam kırığı tınlaması
-    for m in rng.uniform(0.03, 0.52, size=24):
+    t = zaman(0.92)
+    sub = np.sin(2.0 * np.pi * 92.0 * t) * np.exp(-t * 48.0) * 0.65
+    pat = bandpass(rng.standard_normal(len(t)), 380, 6400, order=2) * np.exp(-np.maximum(t - 0.006, 0) * 90.0) * (t >= 0.006)
+    ark = highpass(rng.standard_normal(len(t)), 2800, order=2) * np.exp(-np.maximum(t - 0.005, 0) * 32.0) * (t >= 0.005) * 0.55
+    y = sub + 1.20 * pat + ark
+    # 38 küçük cam parçası şıngırtısı (başta yoğun, sonra yere düşen tek tük kırıklar)
+    for m in rng.beta(1.5, 3.2, size=38) * 0.72 + 0.025:
         i0 = int(m * SR)
-        uz = min(int(0.08 * SR), len(t) - i0)
-        if uz > 10:
+        uz = min(int(0.11 * SR), len(t) - i0)
+        if uz > 12:
             dt = np.arange(uz) / SR
-            f = rng.uniform(2800, 7600)
-            y[i0 : i0 + uz] += rng.uniform(0.08, 0.30) * np.sin(2 * np.pi * f * dt) * np.exp(-dt * 42.0)
-    y = karanlik_yanki(y, sure=0.55, karisim=0.22, parlaklik=4500, tohum=420)
-    return normalize_dbfs(yumusak_uc(y, 1.0, 45.0), -2.5)
+            f = rng.uniform(2900, 8600)
+            y[i0 : i0 + uz] += rng.uniform(0.08, 0.34) * (
+                np.sin(2 * np.pi * f * dt) + 0.4 * np.sin(2 * np.pi * f * 1.58 * dt)
+            ) * np.exp(-dt * 38.0)
+    y = karanlik_yanki(y, sure=0.65, karisim=0.25, parlaklik=5200, tohum=420)
+    return normalize_dbfs(yumusak_uc(y, 1.0, 55.0), -2.0)
 
 
 def prizma_isik_yansima():
@@ -386,140 +393,283 @@ def yakalama_basarisiz():
     return normalize_dbfs(yumusak_uc(y, 4.0, 70.0), -3.0)
 
 
-# --- KALAN 8 YARATIK SES İMZASI (10/10 TAM KADRO) ---
+# --- KALAN 8 YARATIK SES İMZASI (10/10 ORGANİK FORMANT + FOLEY KADRO) ---
 
 def kobold_kikirdama():
-    """Kobold: hızlı, yaramaz, tiz rezonanslı kıkırdama serisi."""
+    """Kobold: hırıltılı yaramaz cin kıkırdaması (vokal formant) + zeminde hızlı pençe tıkırtısı (1.65s)."""
     rng = np.random.default_rng(430)
-    t = zaman(1.3)
+    t = zaman(1.65)
     y = np.zeros_like(t)
-    heceler = [(0.08, 620), (0.21, 740), (0.33, 680), (0.45, 810), (0.58, 720), (0.74, 880), (0.90, 640)]
-    for z0, f0 in heceler:
+    # 7 nefesli, tiz ve hırıltılı kıkırdama hecesi (hı-hi-hi-he-hi-ha)
+    heceler = [(0.08, 360, 0.11), (0.21, 440, 0.10), (0.33, 410, 0.10), (0.45, 510, 0.12), (0.60, 460, 0.11), (0.74, 540, 0.13), (0.91, 390, 0.14)]
+    for z0, f0, uz in heceler:
         dt = np.maximum(t - z0, 0.0)
-        m = (t >= z0) & (t < z0 + 0.11)
-        env = np.sin(np.pi * np.clip(dt / 0.11, 0, 1)) ** 1.3 * m
-        f_h = f0 * (1.0 + 0.18 * np.sin(2 * np.pi * 12.0 * dt))
-        ses = np.tanh(2.2 * np.sin(2 * np.pi * np.cumsum(f_h) / SR))
-        y += bandpass(ses, 450, 2600, order=2) * env * 0.55
-    y = karanlik_yanki(y, sure=0.55, karisim=0.30, parlaklik=3200, tohum=430)
-    return normalize_dbfs(yumusak_uc(y, 5.0, 65.0), -3.5)
+        m = (t >= z0) & (t < z0 + uz)
+        env = np.sin(np.pi * np.clip(dt / uz, 0, 1)) ** 1.15 * m
+        f_h = f0 * (1.0 - 0.14 * np.clip(dt / uz, 0, 1) + 0.08 * np.sin(2 * np.pi * 16.0 * dt))
+        faz = 2.0 * np.pi * np.cumsum(f_h) / SR
+        ses = girtlak_darbe(faz, parlaklik=8)
+        nefes = rng.standard_normal(len(t)) * 0.45
+        hece = formant_filtre(np.tanh((ses + nefes) * 1.6), [680, 1680, 2950], [220, 420, 680], [0.75, 0.85, 0.45])
+        y += hece * env * 0.90
+    # Peşinden karanlıkta kaçışan 8 minik tırnak/adım tıkırtısı
+    for k_i, z0 in enumerate([1.06, 1.12, 1.18, 1.24, 1.31, 1.38, 1.45, 1.52]):
+        dt = np.maximum(t - z0, 0.0)
+        m = t >= z0
+        adim = modal_vurus(dt, [920 + k_i * 40, 2400], [95, 175], [0.30, 0.22]) * m * (1.0 - k_i * 0.09)
+        y += adim * 0.55
+    y = karanlik_yanki(y, sure=0.65, karisim=0.32, parlaklik=3400, tohum=430)
+    return normalize_dbfs(yumusak_uc(y, 5.0, 70.0), -2.5)
 
 
 def gremlin_mekanik_tirmik():
-    """Gremlin: metal gövde tırmalaması + kısa elektrik kıvılcımı."""
+    """Gremlin: sert metal gövde tırmalaması + hırıltılı diş tıkırtısı + keskin elektrik arkı (1.75s)."""
     rng = np.random.default_rng(431)
-    t = zaman(1.4)
+    t = zaman(1.75)
     y = np.zeros_like(t)
-    for z0, uz in ((0.06, 0.34), (0.52, 0.28), (0.90, 0.32)):
-        env = np.sin(np.pi * np.clip((t - z0) / uz, 0, 1)) ** 1.2 * (t >= z0) * (t <= z0 + uz)
-        tirmik = bandpass(rng.standard_normal(len(t)), 1900, 5600, order=2) * env
-        metal = np.sin(2 * np.pi * (2450.0 + 420.0 * np.sin(2 * np.pi * 16 * t)) * t) * env * 0.28
-        y += 0.65 * tirmik + metal
-    # Ortada kısa elektrik zıplaması
-    kiv = highpass(rng.standard_normal(len(t)), 2400, order=2) * np.exp(-np.maximum(t - 0.82, 0) * 60.0) * (t >= 0.82) * 0.9
-    y = karanlik_yanki(y + kiv, sure=0.45, karisim=0.22, parlaklik=4200, tohum=431)
-    return normalize_dbfs(yumusak_uc(y, 4.0, 60.0), -3.0)
+    # 3 keskin metal üstünde tırnak kazıması
+    for z0, uz, f_base in ((0.06, 0.34, 1950.0), (0.48, 0.30, 2380.0), (0.86, 0.38, 1780.0)):
+        dt = np.maximum(t - z0, 0.0)
+        env = np.sin(np.pi * np.clip(dt / uz, 0, 1)) ** 1.1 * (t >= z0) * (t <= z0 + uz)
+        ham = rng.standard_normal(len(t))
+        tirmik = formant_filtre(ham, [f_base, f_base * 1.62, f_base * 2.45], [240, 380, 620], [0.85, 0.65, 0.45]) * env
+        metal = girtlak_darbe(2.0 * np.pi * np.cumsum(f_base * (1.0 + 0.16 * np.sin(2 * np.pi * 22 * t))) / SR, parlaklik=3) * env * 0.22
+        y += 0.90 * tirmik + metal
+    # Arada hızlı mekanik çene/diş tıkırtısı
+    for z0 in (0.40, 0.44, 0.80, 0.83, 1.28, 1.32, 1.36):
+        dt = np.maximum(t - z0, 0.0)
+        m = t >= z0
+        y += modal_vurus(dt, [1250, 3100], [110, 210], [0.35, 0.25]) * m * 0.65
+    # Sert elektrik arkı zıplaması (1.26s)
+    dt_k = np.maximum(t - 1.24, 0.0)
+    ark = bandpass(rng.standard_normal(len(t)), 1400, 7400, order=2) * np.exp(-dt_k * 28.0) * (t >= 1.24)
+    ark *= 0.65 + 0.35 * np.sign(np.sin(2 * np.pi * 95 * t))
+    y = karanlik_yanki(y + 0.85 * ark, sure=0.55, karisim=0.25, parlaklik=4600, tohum=431)
+    return normalize_dbfs(yumusak_uc(y, 4.0, 65.0), -2.5)
 
 
 def ifrit_alev_harlama():
-    """Ifrit: ani sıcak ateş harlaması + kor çıtırtıları."""
+    """Ifrit: derin fırın patlaması, uğuldayan alev hırlaması ve çıtırdayan korlar (2.15s)."""
     rng = np.random.default_rng(432)
-    t = zaman(1.8)
-    env = (1.0 - np.exp(-np.maximum(t - 0.04, 0) * 14.0)) * np.exp(-np.maximum(t - 0.24, 0) * 2.1) * (t >= 0.04)
-    har = lowpass(rng.standard_normal(len(t)), 620.0, order=2) * env * 1.1
-    alev = bandpass(rng.standard_normal(len(t)), 420, 2100, order=2) * env * 0.65
+    t = zaman(2.15)
+    env = (1.0 - np.exp(-np.maximum(t - 0.04, 0) * 16.0)) * np.exp(-np.maximum(t - 0.26, 0) * 1.85) * (t >= 0.04)
+    # 1) Derin alev parlaması sub-bas darbesi (95 Hz -> 38 Hz)
+    sub = np.sin(2.0 * np.pi * np.cumsum(38.0 + 58.0 * np.exp(-np.maximum(t - 0.04, 0) * 9.0)) / SR) * np.exp(-np.maximum(t - 0.04, 0) * 5.2) * (t >= 0.04) * 0.95
+    # 2) Uğuldayan fırın alevi + derinden ateşli gırtlak titreşimi
+    har = lowpass(rng.standard_normal(len(t)), 540.0, order=2) * env * 1.25
+    alev = formant_filtre(rng.standard_normal(len(t)), [380, 920, 2100], [220, 480, 950], [0.85, 0.55, 0.32]) * env
+    gur = girtlak_darbe(2.0 * np.pi * 64.0 * t, parlaklik=5)
+    gur = lowpass(np.tanh(gur * 2.0), 280.0, order=2) * env * 0.42
+    # 3) Canlı çıtırdayan kor kıvılcımları
     kor = np.zeros_like(t)
-    for idx in rng.integers(int(0.1 * SR), int(1.5 * SR), size=42):
-        dt = np.arange(min(180, len(t) - idx)) / SR
-        kor[idx : idx + len(dt)] += rng.uniform(0.25, 0.85) * highpass(rng.standard_normal(len(dt)), 3000, order=2) * np.exp(-dt * 160.0)
-    y = karanlik_yanki(har + alev + 0.55 * kor, sure=0.8, karisim=0.28, parlaklik=2600, tohum=432)
-    return normalize_dbfs(yumusak_uc(y, 6.0, 90.0), -2.5)
+    for idx in rng.integers(int(0.08 * SR), int(1.85 * SR), size=65):
+        uz = min(220, len(t) - idx)
+        dt = np.arange(uz) / SR
+        kor[idx : idx + uz] += rng.uniform(0.22, 0.95) * highpass(rng.standard_normal(uz), 2800, order=2) * np.exp(-dt * 150.0)
+    y = karanlik_yanki(sub + har + alev + gur + 0.65 * kor, sure=0.95, karisim=0.30, parlaklik=2800, tohum=432)
+    return normalize_dbfs(yumusak_uc(y, 6.0, 100.0), -2.0)
 
 
 def barghest_uluma():
-    """Barghest: uzak, karanlık, ürkütücü kara köpek uluması."""
+    """Barghest: göğüsten gelen yırtıcı kara köpek hırlaması + karanlık koridor uluması (2.9s)."""
     rng = np.random.default_rng(433)
-    t = zaman(2.6)
-    # 210 Hz -> 370 Hz yükseliş -> 260 Hz uzun iniş + doğal vibrato
-    egri = np.sin(np.pi * np.clip(t / 2.35, 0, 1)) ** 0.75
-    f_t = 195.0 + 175.0 * egri + 7.5 * np.sin(2 * np.pi * 5.2 * t) * egri
-    faz = 2.0 * np.pi * np.cumsum(f_t) / SR
-    env = (1.0 - np.exp(-t * 3.2)) * np.exp(-np.maximum(t - 1.55, 0) * 2.6)
-    ul = (0.65 * np.sin(faz) + 0.30 * np.sin(faz * 2.0 + 0.4) + 0.14 * np.sin(faz * 3.0))
-    ul = bandpass(np.tanh(ul * 1.9), 180, 1650, order=2) * env
-    nefes = bandpass(rng.standard_normal(len(t)), 350, 1200, order=2) * env * 0.16
-    y = karanlik_yanki(ul + nefes, sure=1.35, karisim=0.48, parlaklik=1900, tohum=433)
-    return normalize_dbfs(yumusak_uc(y, 15.0, 130.0), -3.0)
+    t = zaman(2.9)
+    # 1) İlk 0.75s: derin yırtıcı köpek hırlaması (68 Hz gırtlak + göğüs formantları)
+    hir_env = np.sin(np.pi * np.clip((t - 0.04) / 0.85, 0, 1)) ** 1.1 * (t >= 0.04) * (t <= 0.89)
+    f_hir = 74.0 - 12.0 * np.clip(t / 0.8, 0, 1) + 4.5 * np.sin(2.0 * np.pi * 24.0 * t)
+    hir = girtlak_darbe(2.0 * np.pi * np.cumsum(f_hir) / SR, parlaklik=9)
+    hir = formant_filtre(np.tanh(hir * 2.4) + rng.standard_normal(len(t)) * 0.25, [190, 480, 1080], [110, 220, 380], [1.1, 0.85, 0.45]) * hir_env
+    # 2) 0.55s -> 2.65s: güçlü, organik kurt/köpek uluması (gerçek vokal formantlı)
+    dt_u = np.maximum(t - 0.55, 0.0)
+    mu = (t >= 0.55) & (t <= 2.70)
+    egri = np.sin(np.pi * np.clip(dt_u / 2.15, 0, 1)) ** 0.72 * mu
+    f_u = 185.0 + 195.0 * egri + 6.5 * np.sin(2 * np.pi * 5.4 * dt_u) * egri
+    faz_u = 2.0 * np.pi * np.cumsum(f_u) / SR
+    ul_ham = girtlak_darbe(faz_u, parlaklik=7)
+    ul_env = (1.0 - np.exp(-dt_u * 4.5)) * np.exp(-np.maximum(dt_u - 1.35, 0) * 2.4) * mu
+    ul = formant_filtre(np.tanh(ul_ham * 1.85), [440, 920, 1650], [210, 340, 520], [1.05, 0.65, 0.25]) * ul_env
+    nefes = formant_filtre(rng.standard_normal(len(t)), [420, 1150], [220, 480], [0.28, 0.16]) * ul_env
+    y = karanlik_yanki(0.95 * hir + 1.05 * ul + nefes, sure=1.45, karisim=0.48, parlaklik=2100, tohum=433)
+    return normalize_dbfs(yumusak_uc(y, 12.0, 140.0), -2.5)
 
 
 def changeling_fisilti():
-    """Changeling: faz kaymış ikiz fısıltı / sahte kopya yankısı."""
+    """Changeling: ters yankılı yaklaşan ikiz fısıltılar (sanki iki kişi aynı anda fısıldıyor, 2.3s)."""
     rng = np.random.default_rng(434)
-    t = zaman(1.9)
-    n1 = bandpass(rng.standard_normal(len(t)), 680, 2400, order=2)
-    n2 = bandpass(rng.standard_normal(len(t)), 1400, 4200, order=2)
-    env = (
-        np.exp(-((t - 0.45) / 0.24) ** 2)
-        + 0.85 * np.exp(-((t - 1.10) / 0.28) ** 2)
-    )
-    fisi = (n1 * 0.7 + n2 * 0.4) * env
-    # İkiz gecikme (90 ms) + hafif perde kayması hissi
-    gecikme = int(0.092 * SR)
-    ikiz = np.roll(fisi, gecikme) * 0.65
-    ikiz[:gecikme] = 0.0
-    y = karanlik_yanki(fisi + ikiz, sure=0.95, karisim=0.40, parlaklik=3400, tohum=434)
-    return normalize_dbfs(yumusak_uc(y, 12.0, 100.0), -4.0)
+    t = zaman(2.3)
+    # 3 ayrı ünlü formant hecesi (şş-aa ... ee-ss ... hh-uu)
+    ham1 = rng.standard_normal(len(t))
+    ham2 = rng.standard_normal(len(t))
+    e1 = np.exp(-((t - 0.52) / 0.18) ** 2)
+    e2 = np.exp(-((t - 1.08) / 0.22) ** 2) * 0.92
+    e3 = np.exp(-((t - 1.62) / 0.20) ** 2) * 0.80
+    s1 = formant_filtre(ham1, [750, 1450, 3600], [190, 320, 900], [0.75, 0.70, 0.55]) * e1
+    s2 = formant_filtre(ham1, [480, 2150, 4200], [150, 380, 950], [0.60, 0.85, 0.50]) * e2
+    s3 = formant_filtre(ham2, [580, 1280, 2850], [170, 280, 750], [0.72, 0.65, 0.42]) * e3
+    fisi = s1 + s2 + s3
+    # İkiz ses: 85 ms gecikmeli, hafif daha ince formantlı ikinci fısıltı (kopya hissi!)
+    gec = int(0.085 * SR)
+    ikiz = np.roll(formant_filtre(fisi, [920, 2450, 4600], [280, 520, 1100], [0.65, 0.75, 0.45]), gec)
+    ikiz[:gec] = 0.0
+    y = ters_yanki(fisi + 0.72 * ikiz, sure=0.45, karisim=0.32, parlaklik=3200, tohum=434)
+    y = karanlik_yanki(y, sure=1.1, karisim=0.42, parlaklik=3600, tohum=444)
+    return normalize_dbfs(yumusak_uc(y, 12.0, 120.0), -3.0)
 
 
 def lampad_ezgi():
-    """Lampad: karanlıkta cezbeden, ürkütücü minör nefesli/vokal ezgi (3.2s)."""
+    """Lampad: karanlıkta cezbeden, ürkütücü koro/soprano ağıt ezgisi + uzak meşale hışırtısı (3.4s)."""
     rng = np.random.default_rng(435)
-    t = zaman(3.2)
-    # A minör gizemli 4 notalık çağrı (A4 -> C5 -> B4 -> E4)
-    notalar = [(0.10, 0.72, 440.0), (0.84, 0.68, 523.25), (1.54, 0.62, 493.88), (2.18, 0.90, 329.63)]
+    t = zaman(3.4)
+    # A armonik minör ürpertici çağrı (A4 -> C5 -> B4 -> G#4 -> A4)
+    notalar = [(0.12, 0.68, 440.0), (0.76, 0.64, 523.25), (1.36, 0.58, 493.88), (1.92, 0.62, 415.30), (2.48, 0.82, 440.0)]
     y = np.zeros_like(t)
     for bas, uz, f in notalar:
         dt = np.maximum(t - bas, 0.0)
         m = (t >= bas) & (t < bas + uz)
         env = np.sin(np.pi * np.clip(dt / uz, 0, 1)) ** 1.15 * m
-        vib = f * (1.0 + 0.012 * np.sin(2 * np.pi * 5.0 * dt))
-        faz = 2.0 * np.pi * np.cumsum(vib) / SR
-        ses = (0.70 * np.sin(faz) + 0.22 * np.sin(faz * 2.0) + 0.08 * np.sin(faz * 3.0)) * env
-        nefes = bandpass(rng.standard_normal(len(t)), f * 0.85, f * 1.4, order=2) * env * 0.16
+        # Çift sesli hafif detune koro (hayalet soprano tınısı)
+        vib1 = f * (1.0 + 0.011 * np.sin(2 * np.pi * 5.2 * dt))
+        vib2 = f * 1.004 * (1.0 + 0.013 * np.sin(2 * np.pi * 4.7 * dt + 1.1))
+        ses = 0.62 * girtlak_darbe(2.0 * np.pi * np.cumsum(vib1) / SR, parlaklik=5) + 0.42 * girtlak_darbe(2.0 * np.pi * np.cumsum(vib2) / SR, parlaklik=5)
+        ses = formant_filtre(ses, [480, 1080, 2650], [220, 380, 620], [1.0, 0.70, 0.30]) * env
+        nefes = formant_filtre(rng.standard_normal(len(t)), [f, f * 2.1], [180, 380], [0.22, 0.14]) * env
         y += ses + nefes
-    y = karanlik_yanki(y, sure=1.45, karisim=0.50, parlaklik=2600, tohum=435)
-    return normalize_dbfs(yumusak_uc(y, 15.0, 140.0), -4.0)
+    # Altta çok ince meşale alevi çıtırtısı
+    mesale = bandpass(rng.standard_normal(len(t)), 600, 2600, order=2) * 0.04
+    y = karanlik_yanki(y + mesale, sure=1.6, karisim=0.52, parlaklik=3000, tohum=435)
+    return normalize_dbfs(yumusak_uc(y, 18.0, 160.0), -3.0)
 
 
 def kikimora_tikirtilar():
-    """Kikimora: huzursuz edici hızlı tırnak/ahşap tıkırtıları + ince iğ vızıltısı."""
+    """Kikimora: huzursuz edici düzensiz tırnak tıkırtısı + eski döşeme gıcırtısı + çıkrık hışırtısı (2.2s)."""
     rng = np.random.default_rng(436)
-    t = zaman(1.9)
+    t = zaman(2.2)
     y = np.zeros_like(t)
-    # İki seri hızlı tıkırtı (parmak/ahşap vurma)
-    vuruslar = [0.08, 0.16, 0.23, 0.31, 0.38, 0.96, 1.03, 1.10, 1.18, 1.26, 1.33, 1.41]
-    for z0 in vuruslar:
+    # Örümcek gibi hızlı düzensiz 15 tırnak/ahşap vuruşu
+    vuruslar = [0.06, 0.12, 0.19, 0.25, 0.33, 0.38, 0.92, 0.98, 1.03, 1.10, 1.16, 1.24, 1.31, 1.37, 1.46]
+    for k_i, z0 in enumerate(vuruslar):
         dt = np.maximum(t - z0, 0.0)
         m = t >= z0
-        f1 = rng.uniform(760, 1080)
-        tik = modal_vurus(dt, [f1, f1 * 2.15, f1 * 3.4], [65, 115, 185], [0.55, 0.32, 0.18]) * m
-        y += tik * rng.uniform(0.65, 1.0)
-    # Altta çok hafif dönen iğ hışırtısı
-    ig = bandpass(rng.standard_normal(len(t)), 1400, 3200, order=2) * (0.5 + 0.5 * np.sin(2 * np.pi * 6.5 * t)) * 0.07
-    y = karanlik_yanki(y + ig, sure=0.55, karisim=0.28, parlaklik=3500, tohum=436)
-    return normalize_dbfs(yumusak_uc(y, 4.0, 75.0), -3.5)
+        f1 = rng.uniform(720, 1180)
+        tik = modal_vurus(dt, [f1, f1 * 2.18, f1 * 3.55], [75, 130, 210], [0.58, 0.36, 0.22]) * m
+        kuru = bandpass(rng.standard_normal(len(t)), 1800, 5600, order=2) * np.exp(-dt * 210.0) * m * 0.38
+        y += (tik + kuru) * rng.uniform(0.65, 1.05)
+    # Ortada gerilimli ahşap gıcırtısı (0.50..0.88s)
+    dt_g = np.maximum(t - 0.50, 0.0)
+    mg = (t >= 0.50) & (t <= 0.88)
+    f_g = 240.0 + 110.0 * np.sin(2.0 * np.pi * 4.5 * dt_g)
+    gic = girtlak_darbe(2.0 * np.pi * np.cumsum(f_g) / SR, parlaklik=6)
+    gic = formant_filtre(gic, [380, 920, 1850], [140, 280, 480], [0.65, 0.55, 0.30]) * np.sin(np.pi * np.clip(dt_g / 0.38, 0, 1)) * mg * 0.42
+    # İnce dönen iğ/çıkrık hışırtısı
+    ig = bandpass(rng.standard_normal(len(t)), 1500, 3800, order=2) * (0.5 + 0.5 * np.sin(2 * np.pi * 7.5 * t)) * 0.09
+    y = karanlik_yanki(y + gic + ig, sure=0.65, karisim=0.30, parlaklik=3800, tohum=436)
+    return normalize_dbfs(yumusak_uc(y, 4.0, 85.0), -2.5)
 
 
 def wisp_titresim():
-    """Wisp: ince, yüksek frekanslı, kaçışan bataklık ışığı titremesi."""
-    t = zaman(1.6)
-    env = np.sin(np.pi * np.clip(t / 1.55, 0, 1)) ** 1.3
-    tit = 0.55 + 0.45 * np.sin(2 * np.pi * 13.5 * t)
-    f_t = 1320.0 + 620.0 * np.sin(2 * np.pi * 1.4 * t) + 90.0 * np.sin(2 * np.pi * 19.0 * t)
+    """Wisp: ince kristal cam armonik parıltısı + narin elektrostatik bataklık çıtırtısı (1.9s)."""
+    rng = np.random.default_rng(437)
+    t = zaman(1.9)
+    env = np.sin(np.pi * np.clip(t / 1.85, 0, 1)) ** 1.35
+    # Narin cam armonikası akoru (E6, B6, F#7 hafif pırıltı — UFO lazeri değil!)
+    parilti = (
+        0.48 * np.sin(2.0 * np.pi * 1318.5 * t + 0.4 * np.sin(2 * np.pi * 2.1 * t))
+        + 0.32 * np.sin(2.0 * np.pi * 1975.5 * t + 0.3 * np.sin(2 * np.pi * 3.4 * t))
+        + 0.22 * np.sin(2.0 * np.pi * 2637.0 * t + 0.5 * np.sin(2 * np.pi * 4.8 * t))
+    ) * env * (0.72 + 0.28 * np.sin(2 * np.pi * 5.5 * t))
+    # İnce soğuk elektrostatik kıvılcım taneleri
+    stat = np.zeros_like(t)
+    for idx in rng.integers(int(0.10 * SR), int(1.65 * SR), size=50):
+        uz = min(150, len(t) - idx)
+        dt = np.arange(uz) / SR
+        stat[idx : idx + uz] += rng.uniform(0.14, 0.55) * np.sin(2 * np.pi * rng.uniform(3400, 7400) * dt) * np.exp(-dt * 210.0)
+    hava = bandpass(rng.standard_normal(len(t)), 1400, 4200, order=2) * env * 0.16
+    y = karanlik_yanki(parilti + 0.55 * stat + hava, sure=1.15, karisim=0.45, parlaklik=5800, tohum=437)
+    return normalize_dbfs(yumusak_uc(y, 12.0, 120.0), -3.5)
+
+
+# --- YENİ KORKU & ETKİLEŞİM SES EFEKTLERİ (6 EK WAV) ---
+
+def yaratik_belirme():
+    """Yaratık karanlıkta belirdiğinde derin sub-bas düşüşü + soğuk hava dalgası (1.35s)."""
+    rng = np.random.default_rng(450)
+    t = zaman(1.35)
+    # Sub-bas düşüş (88 Hz -> 34 Hz)
+    sub = np.sin(2.0 * np.pi * np.cumsum(34.0 + 54.0 * np.exp(-t * 3.6)) / SR) * (1.0 - np.exp(-t * 22.0)) * np.exp(-t * 2.4) * 0.95
+    # Ters yankılı soğuk esinti
+    hava = formant_filtre(rng.standard_normal(len(t)), [340, 880, 2100], [180, 380, 800], [0.65, 0.45, 0.25]) * np.exp(-((t - 0.24) / 0.16) ** 2)
+    y = ters_yanki(sub + 0.72 * hava, sure=0.35, karisim=0.25, parlaklik=2000, tohum=450)
+    y = karanlik_yanki(y, sure=0.95, karisim=0.38, parlaklik=2200, tohum=451)
+    return normalize_dbfs(yumusak_uc(y, 6.0, 95.0), -3.0)
+
+
+def yaratik_saldiri_uyari():
+    """Yaratık saldırıya geçtiğinde keskin korku gerilim yükselişi + tok darbe (1.15s)."""
+    rng = np.random.default_rng(452)
+    t = zaman(1.15)
+    # Uyumsuz gerilim yaylı/metalik yükseliş (triton: 233 Hz + 330 Hz + 659 Hz)
+    env = (1.0 - np.exp(-t * 18.0)) * np.exp(-np.maximum(t - 0.18, 0) * 3.1)
+    f1 = 233.0 * (1.0 + 0.10 * np.clip(t / 0.5, 0, 1))
+    f2 = 330.0 * (1.0 + 0.14 * np.clip(t / 0.5, 0, 1))
+    yay = girtlak_darbe(2.0 * np.pi * np.cumsum(f1) / SR, parlaklik=5) * 0.55 + girtlak_darbe(2.0 * np.pi * np.cumsum(f2) / SR, parlaklik=6) * 0.48
+    yay = bandpass(np.tanh(yay * 1.9), 220, 3200, order=2) * env
+    sub = np.sin(2.0 * np.pi * np.cumsum(105.0 * np.exp(-t * 10.0) + 38.0) / SR) * np.exp(-t * 4.5) * 1.05
+    hava = bandpass(rng.standard_normal(len(t)), 500, 2800, order=2) * np.exp(-t * 5.5) * 0.42
+    y = karanlik_yanki(sub + 0.78 * yay + hava, sure=0.95, karisim=0.40, parlaklik=2800, tohum=452)
+    return normalize_dbfs(yumusak_uc(y, 3.0, 90.0), -2.0)
+
+
+def kalp_atisi_dongu():
+    """Dikişsiz 1.8 sn boğuk gerçekçi çift vuruşlu kalp atışı (yüksek tehlike ve son canda)."""
+    sure = 1.8
+    t = zaman(sure)
+    y = np.zeros_like(t)
+    # 0.90 sn'de bir lub-dub (iki tam döngü -> 0 dikiş!)
+    for baz in (0.08, 0.98):
+        for offset, f_bas, kaz in ((0.0, 62.0, 1.0), (0.21, 52.0, 0.72)):
+            z0 = baz + offset
+            dt = np.maximum(t - z0, 0.0)
+            m = t >= z0
+            f = f_bas * np.exp(-dt * 14.0) + 26.0
+            v = np.sin(2.0 * np.pi * np.cumsum(f) / SR) * (1.0 - np.exp(-dt * 95.0)) * np.exp(-dt * 16.0) * m
+            y += kaz * v
+    y = lowpass(y, 165.0, order=2)
+    return normalize_dbfs(y, -5.5)
+
+
+def alet_birak():
+    """Tür aletini yere bırakma: tok ahşap/zemin oturuşu + hafif pirinç/cam tınısı (0.36s)."""
+    rng = np.random.default_rng(453)
+    t = zaman(0.36)
+    otur = lowpass(rng.standard_normal(len(t)), 340.0, order=2) * np.exp(-np.maximum(t - 0.01, 0) * 55.0) * (t >= 0.01) * 0.95
+    pirinc = modal_vurus(np.maximum(t - 0.012, 0), [360, 1080, 2640], [32, 65, 120], [0.50, 0.32, 0.18]) * (t >= 0.012)
+    tik2 = modal_vurus(np.maximum(t - 0.075, 0), [480, 1420], [50, 95], [0.25, 0.16]) * (t >= 0.075)
+    y = karanlik_yanki(otur + 0.65 * pirinc + tik2, sure=0.30, karisim=0.16, parlaklik=3200, tohum=453)
+    return normalize_dbfs(yumusak_uc(y, 1.5, 28.0), -3.5)
+
+
+def alet_al():
+    """Yerden alet geri alma: pirinç kıskaç kapanış tıkı + kısa yukarı tını (0.28s)."""
+    rng = np.random.default_rng(454)
+    t = zaman(0.28)
+    tik = bandpass(rng.standard_normal(len(t)), 1400, 5200, order=2) * np.exp(-np.maximum(t - 0.005, 0) * 160.0) * (t >= 0.005)
+    kanca = modal_vurus(np.maximum(t - 0.008, 0), [720, 1680, 3420], [55, 95, 155], [0.45, 0.34, 0.20]) * (t >= 0.008)
+    kilit = modal_vurus(np.maximum(t - 0.055, 0), [1040, 2180], [45, 85], [0.35, 0.22]) * (t >= 0.055)
+    return normalize_dbfs(yumusak_uc(0.80 * tik + 0.65 * kanca + 0.60 * kilit, 1.5, 22.0), -3.5)
+
+
+def ev_gicirti():
+    """Eski karanlık evde uzaktan duyulan gerçekçi ahşap döşeme gıcırtısı (1.9s)."""
+    rng = np.random.default_rng(455)
+    t = zaman(1.9)
+    # 2 aşamalı yavaş gerilen ahşap sürtünme darbesi
+    env = np.exp(-((t - 0.55) / 0.28) ** 2) + 0.65 * np.exp(-((t - 1.12) / 0.24) ** 2)
+    f_t = 145.0 + 95.0 * np.sin(2.0 * np.pi * 0.9 * t) + 18.0 * np.sin(2.0 * np.pi * 7.5 * t)
     faz = 2.0 * np.pi * np.cumsum(f_t) / SR
-    y = (0.55 * np.sin(faz) + 0.28 * np.sin(faz * 1.5 + 0.5) + 0.14 * np.sin(faz * 2.2)) * env * tit
-    y = karanlik_yanki(y, sure=0.9, karisim=0.42, parlaklik=5400, tohum=437)
-    return normalize_dbfs(yumusak_uc(y, 10.0, 100.0), -4.5)
+    tahta = girtlak_darbe(faz, parlaklik=8)
+    tahta = formant_filtre(np.tanh(tahta * 2.1), [260, 640, 1480], [110, 240, 420], [0.90, 0.70, 0.35]) * env
+    y = karanlik_yanki(tahta, sure=1.15, karisim=0.48, parlaklik=2100, tohum=455)
+    return normalize_dbfs(yumusak_uc(y, 15.0, 120.0), -6.5)
 
 
 EK_SESLER = [
@@ -552,6 +702,12 @@ EK_SESLER = [
     ("lampad_ezgi", lampad_ezgi, False),
     ("kikimora_tikirtilar", kikimora_tikirtilar, False),
     ("wisp_titresim", wisp_titresim, False),
+    ("yaratik_belirme", yaratik_belirme, False),
+    ("yaratik_saldiri_uyari", yaratik_saldiri_uyari, False),
+    ("kalp_atisi_dongu", kalp_atisi_dongu, True),
+    ("alet_birak", alet_birak, False),
+    ("alet_al", alet_al, False),
+    ("ev_gicirti", ev_gicirti, False),
 ]
 
 

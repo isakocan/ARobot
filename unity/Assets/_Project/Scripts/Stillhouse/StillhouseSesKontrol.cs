@@ -25,6 +25,7 @@ namespace ARaki.Stillhouse
         AudioSource perdeEfektKaynak;
         AudioSource yonluEfektKaynak;
         AudioSource eylemDonguKaynak;
+        AudioSource kalpKaynak;
 
         [Header("Ofis Muzigi ve Ortam")]
         [SerializeField] AudioClip muzikOfisNormalDongu;
@@ -84,6 +85,14 @@ namespace ARaki.Stillhouse
         [SerializeField] AudioClip kikimoraTikirtilar;
         [SerializeField] AudioClip wispTitresim;
 
+        [Header("Ek Korku ve Etkilesim Efektleri")]
+        [SerializeField] AudioClip yaratikBelirme;
+        [SerializeField] AudioClip yaratikSaldiriUyari;
+        [SerializeField] AudioClip kalpAtisiDongu;
+        [SerializeField] AudioClip aletBirak;
+        [SerializeField] AudioClip aletAl;
+        [SerializeField] AudioClip evGicirti;
+
         [Header("Denge")]
         [SerializeField, Range(0f, 1f)] float ortamSes = 0.42f;
         [SerializeField, Range(0f, 1f)] float ofisMuzikSes = 0.34f;
@@ -117,6 +126,7 @@ namespace ARaki.Stillhouse
             if (perdeEfektKaynak == null) perdeEfektKaynak = KaynakEkle("PerdeEfekt", false);
             if (yonluEfektKaynak == null) yonluEfektKaynak = KaynakEkle("YonluEfekt", false);
             if (eylemDonguKaynak == null) eylemDonguKaynak = KaynakEkle("EylemDongu", true);
+            if (kalpKaynak == null) kalpKaynak = KaynakEkle("KalpAtisi", true);
         }
 
         static AudioClip TelsizArkaKlipUret()
@@ -159,6 +169,7 @@ namespace ARaki.Stillhouse
             DonguBaslat(tilsimKaynak, tilsimUgultu, 0f);
             DonguBaslat(parazitKaynak, elektrikParazitDongu, 0f);
             DonguBaslat(motorKaynak, motorRobotDongu, 0f);
+            if (kalpAtisiDongu != null) DonguBaslat(kalpKaynak, kalpAtisiDongu, 0f);
             if (telsizArkaKaynak != null && telsizArkaKaynak.clip == null)
                 DonguBaslat(telsizArkaKaynak, TelsizArkaKlipUret(), 0f);
         }
@@ -197,6 +208,13 @@ namespace ARaki.Stillhouse
                 eylemDonguKaynak.pitch = Mathf.Lerp(eylemDonguKaynak.pitch, hedefEylemPerde, k);
                 if (hedefEylemSes <= 0.005f && eylemDonguKaynak.volume < 0.01f && eylemDonguKaynak.isPlaying)
                     eylemDonguKaynak.Stop();
+            }
+            if (kalpKaynak != null && kalpAtisiDongu != null)
+            {
+                // Yalnız yüksek tehlikede veya son canda boğuk kalp atışı yükselir
+                float kalpYogunluk = _ofisAcik ? 0f : Mathf.InverseLerp(0.32f, 0.95f, hedefTehlike);
+                kalpKaynak.volume = Mathf.Lerp(kalpKaynak.volume, kalpYogunluk * 0.44f, 1f - Mathf.Exp(-4.5f * dt));
+                kalpKaynak.pitch = Mathf.Lerp(kalpKaynak.pitch, Mathf.Lerp(0.94f, 1.26f, kalpYogunluk), k);
             }
             if (motorKaynak != null)
             {
@@ -239,6 +257,7 @@ namespace ARaki.Stillhouse
             {
                 hedefTilsim = hedefParazit = hedefMotorHiz = hedefTelsiz = hedefOrtamBastir = hedefTehlike = hedefEylemSes = 0f;
                 if (eylemDonguKaynak != null && eylemDonguKaynak.isPlaying) eylemDonguKaynak.Stop();
+                if (kalpKaynak != null) kalpKaynak.volume = 0f;
             }
         }
 
@@ -290,8 +309,19 @@ namespace ARaki.Stillhouse
                 YaratikId.Wisp => wispTitresim,
                 _ => null
             };
-            YonluCal(klip, ses, arkada ? 0.90f : 1.0f, pan, arkada);
+            float dogalPerde = Random.Range(0.94f, 1.06f) * (arkada ? 0.91f : 1.0f);
+            YonluCal(klip, ses, dogalPerde, pan, arkada);
         }
+
+        public void YaratikBelirdi(bool saldiri, float pan = 0f, bool arkada = false)
+        {
+            AudioClip klip = saldiri ? yaratikSaldiriUyari : yaratikBelirme;
+            YonluCal(klip, saldiri ? 0.86f : 0.62f, Random.Range(0.95f, 1.05f), pan, arkada);
+        }
+
+        public void AletBirakildi() => TekCal(aletBirak != null ? aletBirak : cemberSec, 0.85f);
+        public void AletAlindi() => TekCal(aletAl != null ? aletAl : cemberSec, 0.85f);
+        public void EvGicirtisiCal(float pan) => YonluCal(evGicirti, 0.36f, Random.Range(0.90f, 1.08f), pan, false);
 
         public void FarDegisti(bool acik) => TekCal(acik ? farAc : farKapat, 0.9f);
         public void VitesDegisti() => TekCal(vitesDegis, 0.75f);

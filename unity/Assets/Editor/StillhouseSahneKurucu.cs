@@ -345,6 +345,14 @@ namespace ARaki.EditorTools
             Bagla("kikimoraTikirtilar",   "kikimora_tikirtilar");
             Bagla("wispTitresim",         "wisp_titresim");
 
+            // Ek korku ve etkileşim efektleri
+            Bagla("yaratikBelirme",       "yaratik_belirme");
+            Bagla("yaratikSaldiriUyari",  "yaratik_saldiri_uyari");
+            Bagla("kalpAtisiDongu",       "kalp_atisi_dongu");
+            Bagla("aletBirak",            "alet_birak");
+            Bagla("aletAl",               "alet_al");
+            Bagla("evGicirti",            "ev_gicirti");
+
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

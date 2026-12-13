@@ -113,7 +113,7 @@ namespace ARaki.Stillhouse
         float _nefesArasi, _gorunmeSayaci, _hasarKorumasi, _farAcikSure, _sonFarAcmaZamani = -10f, _sonFotoZamani = -10f, _yakalamaItme;
         bool _tasmaOldu, _uyanikOldu, _kuleKirildi, _sonIsKalibre, _kopyaYakin, _yakalamaBasiliOnceki, _cagriBekliyor;
         bool _saklanmaGoruldu, _pilUyari20, _pilUyari10, _changelingDondu, _bosYakalamaUyarildi;
-        float _cagriSaat, _itmeUyari, _olayBitis, _sesYon, _sonFrenSes = -10f;
+        float _cagriSaat, _itmeUyari, _olayBitis, _sesYon, _sonFrenSes = -10f, _gicirtiSayaci = 18f;
         string _olay = "";
         bool _frenAbone;
         int _egitimAdim;
@@ -238,6 +238,7 @@ namespace ARaki.Stillhouse
             _sonFarAcmaZamani = -10f;
             _sonFotoZamani = -10f;
             _yakalamaItme = 0f;
+            _gicirtiSayaci = 18f + (float)_rng.NextDouble() * 14f;
             _saklanmaGoruldu = _pilUyari20 = _pilUyari10 = _changelingDondu = _bosYakalamaUyarildi = false;
             if (Derinlik != null && !_frenAbone) { Derinlik.CarpismaFreniDegisti += FrenDegisti; _frenAbone = true; }
             GorevAyarla(ayar.KuleKurulum ? "Evdeki pirinç sinyal kulelerini bulup haritaya bağla." :
@@ -435,8 +436,7 @@ namespace ARaki.Stillhouse
             var y = YerAleti.Yap(this, tur, p3, Kaynak.Yaw + 180f);
             Yerdekiler.Add(y);
             if (tur == TurAleti.Tuz) { Ses?.TuzDokuldu(); Slotlar[i].Kalan--; if (Slotlar[i].Kalan <= 0) Slotlar[i] = default; }
-            else Slotlar[i] = default;
-            Ses?.CemberSecildi();
+            else { Ses?.AletBirakildi(); Slotlar[i] = default; }
             if (_egitimAdim == 2 && tur == TurAleti.Mum) EgitimIlerle();
             // Kobold yeni dökülen tuza dayanamaz
             if (tur == TurAleti.Tuz && Yaratik.Id == YaratikId.Kobold && Vector2.Distance(hedef, _bolge) < 1.6f) _ilgi += 0.3f;
@@ -532,6 +532,7 @@ namespace ARaki.Stillhouse
                 Bildir(TurAdi(y.Tur) + " geri alındı.");
             }
             else Bildir("Kullanılmış alet geride kaldı.");
+            Ses?.AletAlindi();
             Yerdekiler.Remove(y);
             Destroy(y.Kok);
         }
@@ -684,9 +685,23 @@ namespace ARaki.Stillhouse
             float ortamBastir = 0f;
             if (!Ayar.KuleKurulum && Yaratik != null && Yaratik.Id == YaratikId.Karakoncolos && Aktor != null && !Robot.Bozuldu)
                 ortamBastir = Mathf.Clamp01(Mathf.InverseLerp(2.35f, 1.25f, Aktor.GercekMesafe)) * 0.95f;
-            float tekCan = (!Robot.Bozuldu && Robot.Hasar >= Robot.EfektifMaksHasar - 1) ? 0.35f : 0f;
-            float tehlikeSes = Mathf.Clamp01(Mathf.Max(TelsizSeviye, tekCan));
+            float saldiriTehlike = (!Ayar.KuleKurulum && Aktor != null && Aktor.Durum == YaratikAktor.Hal.Yaklasiyor && !Robot.Bozuldu)
+                ? Mathf.InverseLerp(2.8f, 0.75f, Aktor.Mesafe) : 0f;
+            float tekCan = (!Robot.Bozuldu && Robot.Hasar >= Robot.EfektifMaksHasar - 1) ? 0.48f : 0f;
+            float tehlikeSes = Mathf.Clamp01(Mathf.Max(TelsizSeviye, Mathf.Max(saldiriTehlike, tekCan)));
             Ses?.CevreSiddetiGuncelle(Tilsim01, Parazit01, Hiz01, false, 0f, ortamBastir, tehlikeSes);
+
+            // Sessiz keşifte uzaktan arada bir eski ev ahşap gıcırtısı (gerilimi diri tutar)
+            if (!Ayar.KuleKurulum && !KapiAcik && !Robot.Bozuldu && ortamBastir < 0.35f)
+            {
+                _gicirtiSayaci -= dt;
+                if (_gicirtiSayaci <= 0f)
+                {
+                    _gicirtiSayaci = 24f + (float)_rng.NextDouble() * 18f;
+                    if (saldiriTehlike < 0.2f)
+                        Ses?.EvGicirtisiCal(((float)_rng.NextDouble() - 0.5f) * 1.4f);
+                }
+            }
 
             // Aktif yakalama veya kule tamiri için canlı döngü sesi
             if (TamirIlerleme > 0.01f)
@@ -1061,8 +1076,9 @@ namespace ARaki.Stillhouse
                         _sonGorunme = TurSuresi;
                         _gorunmeSayaci = 7.5f + (float)_rng.NextDouble() * 3.5f;
                         SesYonu(Aktor.Konum2, out float panY, out bool arkY);
-                        if (saldir) Ses?.YaratikSesiCal(id, 0.88f, panY, arkY);
-                        else Ses?.YaratikSesiCal(id, 0.45f, panY, arkY);
+                        Ses?.YaratikBelirdi(saldir, panY, arkY);
+                        if (saldir) Ses?.YaratikSesiCal(id, 0.90f, panY, arkY);
+                        else Ses?.YaratikSesiCal(id, 0.52f, panY, arkY);
                         if (id == YaratikId.Changeling && saldir) KopyaKoy(p);
                     }
                     else _bekleme = 1.5f;
