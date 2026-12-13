@@ -264,7 +264,7 @@ struct KonumMotoru {
 
     void sifirla() {
         harita.clear();
-        harita[0] = HaritaKayit{ 0, 0.0, 0.12, 0.0, 100 };
+        harita[0] = HaritaKayit{ 0, 0.0, 0.12, 0.0, 0.0, 100 };
         x = z = yaw = 0.0;
         inited = false;
         gap_frames = 0;
