@@ -68,6 +68,12 @@ namespace ARaki.Stillhouse
         static string Yol => Path.Combine(Application.persistentDataPath, "stillhouse_kayit.json");
         static string YedekYol => Path.Combine(Application.persistentDataPath, "stillhouse_kayit_yedek.json");
         public static bool TestModunda => File.Exists(YedekYol);
+        /// <summary>Deneme modu: yaratık saldırmaz, hasar/kule kırılması ve batarya bitmesi kapalı (test sürüşü için).</summary>
+        public static bool DenemeModu
+        {
+            get => PlayerPrefs.GetInt("stillhouse_deneme_modu", 0) == 1;
+            set { PlayerPrefs.SetInt("stillhouse_deneme_modu", value ? 1 : 0); PlayerPrefs.Save(); }
+        }
 
         public static IlerlemeVerisi V
         {

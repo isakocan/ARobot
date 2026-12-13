@@ -1703,7 +1703,13 @@ namespace ARaki.Stillhouse
             if (Tus(new Rect(x + uclu + 16f, y, uclu, 50), "S9 · SON İŞ", false, true, 20)) { SeviyeyeGec("S9 Son İş", 9, true, false); return; }
             if (Tus(new Rect(x + (uclu + 16f) * 2f, y, uclu, 50), "S10 · SONSUZ", false, true, 20)) { SeviyeyeGec("S10 Sonsuz", 10, true, true); return; }
             y += 60f;
-            if (Tus(new Rect(x, y, yari, 52), "GERÇEK KAYDA GERİ DÖN", Ilerleme.TestModunda, Ilerleme.TestModunda, 20))
+            bool deneme = Ilerleme.DenemeModu;
+            if (Tus(new Rect(x, y, uclu, 52), deneme ? "DENEME MODU: AÇIK" : "DENEME MODU: KAPALI", deneme, true, 18))
+            {
+                Ilerleme.DenemeModu = !deneme;
+                Toast(Ilerleme.DenemeModu ? "Deneme modu açıldı (saldırı, hasar ve pil bitişi kapalı)." : "Deneme modu kapatıldı (normal kurallar).");
+            }
+            if (Tus(new Rect(x + uclu + 16f, y, uclu, 52), "GERÇEK KAYDA DÖN", Ilerleme.TestModunda, Ilerleme.TestModunda, 18))
             {
                 if (Ilerleme.GercekKaydaDon())
                 {
@@ -1714,7 +1720,7 @@ namespace ARaki.Stillhouse
                     return;
                 }
             }
-            if (Tus(new Rect(x + yari + 18f, y, yari, 52), "SIFIRDAN BAŞLA (KALICI)", false, true, 20))
+            if (Tus(new Rect(x + (uclu + 16f) * 2f, y, uclu, 52), "SIFIRDAN BAŞLA", false, true, 18))
                 Onayla("Tüm ilerleme sıfırlansın mı?", "Para, seviye, raporlar ve yedek silinir, oyun en baştan başlar.", "SIFIRLA", () =>
                 {
                     Ilerleme.Sifirla();

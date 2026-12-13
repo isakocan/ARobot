@@ -730,6 +730,7 @@ namespace ARaki.Stillhouse
                 TelsizSeviye = 0f;
             }
             // Tüm hasar ve batarya tüketimlerinden sonra bozulma kontrolü (darbe/olay ölümü asla kaçmaz!)
+            if (Ilerleme.DenemeModu && Robot.Batarya < 0.85f) Robot.PilYenile();
             if (!_bozulduIslendi && Robot.Bozuldu)
             {
                 _bozulduIslendi = true;
@@ -1142,7 +1143,7 @@ namespace ARaki.Stillhouse
             if (bolgede && _ilgi >= 0.05f && Aktor.Durum == YaratikAktor.Hal.Gizli && _kopyalar.Count == 0) _gorunmeSayaci -= dt;
             if (Aktor.Durum == YaratikAktor.Hal.Gizli && _kopyalar.Count == 0 && _bekleme <= 0f && !Robot.Bozuldu && !_sonIsKalibre && !_yakalandi && !KapiAcik)
             {
-                bool saldir = _ilgi >= 0.85f && _nefesArasi <= 0f;
+                bool saldir = !Ilerleme.DenemeModu && _ilgi >= 0.85f && _nefesArasi <= 0f;
                 bool gorun = bolgede && _ilgi >= 0.08f && _gorunmeSayaci <= 0f && (TurSuresi - _sonGorunme > 13f);
                 if (saldir || gorun)
                 {
@@ -1227,6 +1228,7 @@ namespace ARaki.Stillhouse
 
         void Saldiri()
         {
+            if (Ilerleme.DenemeModu) return;
             Robot.HasarAl(1);
             _hasarKorumasi = 2.5f;
             Ses?.HasarCal();
@@ -1248,6 +1250,7 @@ namespace ARaki.Stillhouse
 
         void KuleKir()
         {
+            if (Ilerleme.DenemeModu) return;
             var adaylar = Kuleler.FindAll(k => !k.Kapi && !k.Kirik);
             if (adaylar.Count == 0) return;
             var k = adaylar[_rng.Next(adaylar.Count)];
@@ -1552,7 +1555,7 @@ namespace ARaki.Stillhouse
                     { Aktor.ArkadanGel(p, Kaynak.Yaw); _ilgi = 1.2f; }
                     break;
                 case "AlevDuvari":
-                    if (Aktor != null && Aktor.AlevDuvariCarptiMi(p, Robot.FarAcik) && Hareket && _hasarKorumasi <= 0f && TurSuresi - _sonAlevHasar > 2f)
+                    if (!Ilerleme.DenemeModu && Aktor != null && Aktor.AlevDuvariCarptiMi(p, Robot.FarAcik) && Hareket && _hasarKorumasi <= 0f && TurSuresi - _sonAlevHasar > 2f)
                     { _sonAlevHasar = TurSuresi; _hasarKorumasi = 2.0f; Robot.HasarAl(1); Ses?.HasarCal(); Parazit01 = 1f; Bildir("Alevlerin içinden geçtin!"); }
                     break;
             }
