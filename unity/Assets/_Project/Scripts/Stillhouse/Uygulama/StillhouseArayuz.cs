@@ -1918,13 +1918,13 @@ namespace ARaki.Stillhouse
                 bakisKaydi = BakisSurukleCiz();
 
             // --- zayıf sinyal ve ön engel uyarıları (saklanma şeridiyle ve yakalama barıyla çakışmaz!)
-            bool zayifSinyal = sinyal < 0.35f || (_robotlu && link != null && link.IsWeak);
+            bool zayifSinyal = sinyal < 0.52f || (_robotlu && link != null && link.IsWeak);
             if (zayifSinyal)
             {
                 float nabiz = 0.72f + 0.28f * Mathf.Sin(Time.unscaledTime * 6f);
-                var sr = new Rect((W - 440f) * 0.5f, tur.Saklaniyor ? 132f : 84f, 440f, 42f);
+                var sr = new Rect((W - 520f) * 0.5f, tur.Saklaniyor ? 132f : 84f, 520f, 42f);
                 Kutu(sr, new Color(0.58f, 0.16f, 0.10f, 0.82f * nabiz), 21f);
-                Yaz(sr, "▲  KULE SİNYALİ ZAYIFLIYOR", 20, Metin, TextAnchor.MiddleCenter, _baslik);
+                Yaz(sr, "▲  KULE SİNYALİ ZAYIFLIYOR  ·  KULEYE YAKLAŞ", 19, Metin, TextAnchor.MiddleCenter, _baslik);
             }
             if (derinlik != null && derinlik.CarpismaFreniAktif)
             {

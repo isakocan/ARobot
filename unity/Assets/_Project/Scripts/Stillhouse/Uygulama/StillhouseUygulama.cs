@@ -107,6 +107,14 @@ namespace ARaki.Stillhouse
             _aruco = new ArucoKonumlayici("stillhouse_oda.json", kaliciKayit: false);
             _aruco.HaritaDegisti += isr => KuleHaritadanGuncelle(KaynakModu.Robot, isr);
             _aruco.IsaretKilitlendi += id => KuleSinyalAnimasyonu(KaynakModu.Robot, id);
+            _aruco.EgimKalibreEdildi += (yan, ileri) =>
+            {
+                var mount = FindFirstObjectByType<ARaki.Video.RobotCameraMount>();
+                if (mount != null) mount.DinamikEgimAyarla(yan, ileri);
+                if (Ilerleme.DenemeModu)
+                    DenemeLogOlay("egim", string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                        "\"yan\":{0:0.00},\"ileri\":{1:0.00}", yan, ileri));
+            };
             _simAruco = new ArucoKonumlayici("stillhouse_sim_ev6.json");
             _simAruco.HaritaDegisti += isr => KuleHaritadanGuncelle(KaynakModu.Simulasyon, isr);
             _simAruco.IsaretKilitlendi += id => KuleSinyalAnimasyonu(KaynakModu.Simulasyon, id);
@@ -118,12 +126,17 @@ namespace ARaki.Stillhouse
 
         void VideoKaresiGeldi(byte[] yData, int w, int h, int stride)
         {
-            if (_mod != KaynakModu.Robot || _aruco == null) return;
+            if (_mod != KaynakModu.Robot || _aruco == null)
+            {
+                ARaki.AR.DerinlikliARObjesi.SinyalGuveni = 1f;
+                return;
+            }
             bool duruyor = link?.Status?.motor == null || (link.Status.motor.sol == 0 && link.Status.motor.sag == 0);
             if (_aruco.YerelKareIsle(yData, w, h, stride, duruyor) && _ekran == Ekran.Tur && _canli != null)
             {
                 // Aynı video karesiyle 1:1 kilitli kamera pozu (0 ağ gecikmesi!)
                 _canli.KonumAyarla(_aruco.Konum, _aruco.YawDerece);
+                ARaki.AR.DerinlikliARObjesi.SinyalGuveni = _aruco.KonumKilitli ? _aruco.PozGuveni01 : 0f;
             }
         }
 
@@ -600,7 +613,12 @@ namespace ARaki.Stillhouse
             var ayar = ozelAyar ?? _isAyari ?? SiradakiIs();
             if (!ayar.KuleKurulum)
                 for (int i = 0; i < 3; i++) ayar.Yukleme[i] = _yukleme[i];
-            if (_mod == KaynakModu.Robot) _aruco?.TurHaritasiniSifirla();
+            ARaki.AR.DerinlikliARObjesi.SinyalGuveni = 1f;
+            if (_mod == KaynakModu.Robot)
+            {
+                _aruco?.TurHaritasiniSifirla();
+                FindFirstObjectByType<ARaki.Video.RobotCameraMount>()?.DinamikEgimAyarla(2.46f, 0.73f);
+            }
             KuleleriKur(_mod);
             _simKaynak = null;
             if (_mod == KaynakModu.Robot)

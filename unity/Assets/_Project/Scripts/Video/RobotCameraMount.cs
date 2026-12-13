@@ -22,9 +22,17 @@ namespace ARaki.Video
 
         // 2. lensin 1. lense göre dönmesi (derece, x/y/z); karelerden ölçüldü
         static readonly Vector3 Lens2Rotation = new Vector3(-0.141f, 0.984f, 0.683f);
-        // teta_geometri.py ölçülmüş kamera eğimi: ileri 0.73°, yan 2.46° (AR dünyası ile video 0.00° hizalanır!)
-        const float EgimIleri = 0.73f;
-        const float EgimYan = 2.46f;
+        // teta_geometri.py ölçülmüş varsayılan kamera eğimi; tur başında Kapı (ID 0) ArUco'dan dinamik güncellenebilir
+        float _egimIleri = 0.73f;
+        float _egimYan = 2.46f;
+
+        /// <summary>Native konum motorunun Kapı (ID 0) işaretinden ölçtüğü gerçek kamera eğimini 360° küreye uygular.</summary>
+        public void DinamikEgimAyarla(float yanDeg, float ileriDeg)
+        {
+            _egimYan = Mathf.Clamp(yanDeg, -10f, 10f);
+            _egimIleri = Mathf.Clamp(ileriDeg, -10f, 10f);
+            Apply();
+        }
 
         string loadedFrom;
 
@@ -57,7 +65,7 @@ namespace ARaki.Video
             if (sphere == null) return;
             var mat = sphere.sharedMaterial;
             // teta_geometri.py ile birebir aynı dönüşüm: önce EGIM (düz robot -> eğik kamera), sonra Rz(90°) (lens ekseni)
-            var egim = Mul(Rz(EgimYan), Rx(-EgimIleri));
+            var egim = Mul(Rz(_egimYan), Rx(-_egimIleri));
             var mount = Mul(Mul(Mul(Rz(roll), Rx(pitch)), Ry(yaw)), egim);
             mat.SetMatrix("_Mount", mount);
             mat.SetMatrix("_Lens2Rotation", Mul(Mul(Rz(Lens2Rotation.z), Ry(Lens2Rotation.y)), Rx(Lens2Rotation.x)));

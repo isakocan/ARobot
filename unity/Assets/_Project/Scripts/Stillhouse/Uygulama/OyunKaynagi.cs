@@ -302,7 +302,8 @@ namespace ARaki.Stillhouse
                 if (_link.IsWeak) return 0.15f;
                 int dbm = _link.Status != null ? _link.Status.sinyal : 0;
                 float s = dbm == 0 ? 0.8f : Mathf.InverseLerp(-85f, -45f, dbm);
-                return Mathf.Clamp01(s * (1f - _link.Loss));
+                float wifi = Mathf.Clamp01(s * (1f - _link.Loss));
+                return _aruco != null && _aruco.KonumKilitli ? Mathf.Min(wifi, _aruco.PozGuveni01) : wifi;
             }
         }
 

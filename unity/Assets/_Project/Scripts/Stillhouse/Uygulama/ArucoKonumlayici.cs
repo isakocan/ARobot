@@ -57,6 +57,8 @@ namespace ARaki.Stillhouse
             public int inited, kapi_gorunuyor, goren_bilinen, goren_toplam, gap_frames, harita_sayisi;
             public float min_mesafe, islem_ms;
             public int gorunen_maske;
+            public float poz_guven, egim_yan_deg, egim_ileri_deg;
+            public int egim_kalibre;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -101,12 +103,17 @@ namespace ARaki.Stillhouse
         public int GorenToplam { get; private set; }
         public int HaritaSayisi => _harita.Count;
         public float SonGozlemYasi => KonumKilitli ? Time.unscaledTime - _sonKilitZaman : 999f;
-        /// <summary>Mevcut konumun kararlılık güveni (0..1): taze ArUco varken 1, uzun süre görünmezse silikleşir.</summary>
+        float _yerelPozGuven = 1f;
+        bool _egimKalibreBildirildi;
+        /// <summary>Kapı (ID 0) işaretinden dinamik kamera eğimi ölçüldüğünde bir kez tetiklenir (yanDeg, ileriDeg).</summary>
+        public event Action<float, float> EgimKalibreEdildi;
+        /// <summary>Mevcut konumun kararlılık güveni (0..1): taze ArUco varken 1, kör bölgede silikleşir.</summary>
         public float PozGuveni01
         {
             get
             {
                 if (!KonumKilitli) return 0f;
+                if (YerelAktif) return Mathf.Clamp01(_yerelPozGuven);
                 float yas = SonGozlemYasi;
                 if (yas <= 1.8f) return 1f;
                 if (yas >= 6.0f) return 0.25f;
@@ -172,6 +179,8 @@ namespace ARaki.Stillhouse
             _sonArucoKare = -1;
             KonumKilitli = false;
             _ilkKilit = false;
+            _yerelPozGuven = 0f;
+            _egimKalibreBildirildi = false;
             GorenBilinen = GorenToplam = 0;
             SonGorulenOzet = "";
             if (!_yerelDllBozuk)
@@ -195,6 +204,12 @@ namespace ARaki.Stillhouse
                 SonIslemMs = s.islem_ms;
                 GorenBilinen = s.goren_bilinen;
                 GorenToplam = s.goren_toplam;
+                _yerelPozGuven = Mathf.Clamp01(s.poz_guven);
+                if (s.egim_kalibre != 0 && !_egimKalibreBildirildi)
+                {
+                    _egimKalibreBildirildi = true;
+                    EgimKalibreEdildi?.Invoke(s.egim_yan_deg, s.egim_ileri_deg);
+                }
                 float simdi = Time.unscaledTime;
                 if (s.kapi_gorunuyor != 0) _sonKapiZaman = simdi;
                 for (int i = 0; i < _sonIsaretZamani.Length; i++)
@@ -242,10 +257,14 @@ namespace ARaki.Stillhouse
                             HaritaDegisti?.Invoke(mevcut);
                             if (_kilitAnimasyonuGosterildi.Add(r.id)) IsaretKilitlendi?.Invoke(r.id);
                         }
-                        else if (r.gozlem != mevcut.gozlem)
+                        else if (r.gozlem != mevcut.gozlem
+                            || Mathf.Abs(r.x - mevcut.x) > 0.015f
+                            || Mathf.Abs(r.z - mevcut.z) > 0.015f
+                            || Mathf.Abs(r.y - mevcut.y) > 0.015f)
                         {
+                            bool buyukDegisim = Mathf.Abs(r.x - mevcut.x) > 0.03f || Mathf.Abs(r.z - mevcut.z) > 0.03f;
                             mevcut.x = r.x; mevcut.y = r.y; mevcut.z = r.z; mevcut.aci = r.aci; mevcut.gozlem = r.gozlem;
-                            if (r.gozlem == 101 || r.gozlem % 5 == 0 || r.gozlem == 25) HaritaDegisti?.Invoke(mevcut);
+                            if (buyukDegisim || r.gozlem == 101 || r.gozlem % 5 == 0 || r.gozlem == 25) HaritaDegisti?.Invoke(mevcut);
                         }
                     }
                 }

@@ -26,3 +26,4 @@
 - UI/UX profesyonel, akıcı ve özgün olmalı; jenerik görünüm istenmiyor.
 - Kullanıcıya sormadan tasarım kuralı/karar koyma, öneriyi karar gibi yazma.
 - Güncel durum, ölçümler ve yapılacaklar: `docs/guncel-durum.md` ve parça belgeleri.
+- **Belgeleri eksiksiz okuma kuralı (ZORUNLU):** Her teknik değişiklik, hata ayıklama veya yeni çözüm öncesi `docs/` altındaki ilgili tüm `.md` belgeleri (`guncel-durum.md`, `1-konum-harita.md`, `2-ar-sabitlik.md`, `olasi-sorunlar.md`, `revize-notlari.md`, `robot-teknik-notlar.md` vb.) satır satır okunur, daha önce bulunmuş nedenler ve kararlar atlanmaz.

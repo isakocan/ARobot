@@ -18,6 +18,8 @@ namespace ARaki.AR
         static readonly int PropCozulmeAlfa = Shader.PropertyToID("_CozulmeAlfa");
         MaterialPropertyBlock _mpb;
 
+        /// <summary>Canlı robot konum sinyali güveni (0..1): sinyal zayıflayınca yerdeki AR öğeleri kayık durmak yerine silikleşir.</summary>
+        public static float SinyalGuveni = 1f;
         public bool EsyayaGirinceErisin { get => esyayaGirinceErisin; set => esyayaGirinceErisin = value; }
         /// <summary>Duvara sabit Kapı ve Sinyal Kuleleri: duvardan erimez ve 2 m ötesinde silikleşip kaybolmaz.</summary>
         public bool DuvarSabiti { get; set; }
@@ -48,7 +50,8 @@ namespace ARaki.AR
         /// <summary>0 = tamamen erimiş/görünmez, 1 = tam görünür.</summary>
         public void GorunurlukUygula(float alfa)
         {
-            MevcutGorunurluk = Mathf.Clamp01(alfa) * Mathf.Clamp01(SenaryoAlfa);
+            float sinyalCarpan = DuvarSabiti ? 1f : Mathf.Lerp(0.15f, 1f, Mathf.InverseLerp(0.15f, 0.58f, SinyalGuveni));
+            MevcutGorunurluk = Mathf.Clamp01(alfa) * Mathf.Clamp01(SenaryoAlfa) * sinyalCarpan;
             bool ciz = MevcutGorunurluk > 0.005f;
 
             if (govdeRenderlari != null)
