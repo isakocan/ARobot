@@ -42,8 +42,8 @@ namespace ARaki.Stillhouse
             yaratik = StillhouseKatalog.Getir(tur);
             zorluk = Mathf.Clamp(zorluk, 1, 5);
             sansKorumasiLimiti = egitim ? 2 : 2 + zorluk; // eğitimde 2, kolayda 3, zorda 7 denemede kesin tepki
-            bazGercekOlasilik = egitim ? 0.85f : Mathf.Clamp(0.68f - 0.06f * (zorluk - 1), 0.36f, 0.72f);
-            bazSahteOlasilik = egitim ? 0f : Mathf.Clamp(0.08f + 0.035f * (zorluk - 1), 0.06f, 0.24f);
+            bazGercekOlasilik = egitim ? 0.85f : Mathf.Clamp(0.52f - 0.05f * (zorluk - 1), 0.30f, 0.54f);
+            bazSahteOlasilik = egitim ? 0f : Mathf.Clamp(0.08f + 0.03f * (zorluk - 1), 0.06f, 0.22f);
             rng = tohum.HasValue ? new System.Random(tohum.Value) : new System.Random();
         }
 

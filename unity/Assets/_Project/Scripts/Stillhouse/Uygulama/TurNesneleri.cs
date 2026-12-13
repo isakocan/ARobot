@@ -31,7 +31,13 @@ namespace ARaki.Stillhouse
         public static YerAleti Yap(TurOyunu t, TurAleti tur, Vector3 p, float yaw)
         {
             var V = StillhouseGorsel.V;
-            var y = new YerAleti { Tur = tur, Konum = p, _boy = Boy(tur), SonrakiDeneme = 3.5f + (float)t.Rng.NextDouble() * 2.0f };
+            var y = new YerAleti
+            {
+                Tur = tur,
+                Konum = p,
+                _boy = Boy(tur),
+                SonrakiDeneme = (t.Ayar != null && t.Ayar.Egitim ? 4.0f : 7.0f) + (float)t.Rng.NextDouble() * 4.0f
+            };
             y.Kok = StillhouseGorsel.ModelKoku(TurOyunu.TurAdi(tur), V.turAletiModelleri[(int)tur], y._boy, 0f, null, 1f, null, t.EfektKok);
             y.Kok.transform.SetPositionAndRotation(p, Quaternion.Euler(0f, yaw, 0f));
             y._model = y.Kok.transform.GetChild(0);
@@ -531,6 +537,14 @@ namespace ARaki.Stillhouse
                     _gizliSure -= dt;
                     break;
                 case Hal.Geziyor:
+                    if (YakalamaDirenci)
+                    {
+                        // Yakalama kilidi altındayken yaratık kaybolup kaçmaz, robotun önünde direnir
+                        _gezSure = Mathf.Max(_gezSure, 2.0f);
+                        _yaw = Mathf.MoveTowardsAngle(_yaw, Mathf.Atan2(robot.x - _p.x, robot.y - _p.y) * Mathf.Rad2Deg, 260f * dt);
+                        hiz = 0f;
+                        break;
+                    }
                     _gezSure -= dt;
                     if (Vector2.Distance(_p, _hedef) < 0.2f)
                     {
@@ -538,7 +552,6 @@ namespace ARaki.Stillhouse
                         _hedef = _t.BolgeMerkezi + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 0.8f;
                     }
                     hiz = _donmaSure > 0f ? 0f : tb.hiz * _zorlukHiz * (_merakSure > 0f ? 0.35f : 0.6f);
-                    if (YakalamaDirenci) hiz *= 0.35f;
                     if (hiz > 0f && Yuru(_merakSure > 0f ? robot : _hedef, hiz, dt) == false) _takili += dt;
                     if (_gezSure <= 0f || _takili > 1.8f) Kac(12f);
                     break;
@@ -549,8 +562,13 @@ namespace ARaki.Stillhouse
                     if (_id == YaratikId.Barghest) hiz *= 1.18f;
                     if (_id == YaratikId.Kobold && far && farAcikSure > 1.4f) { Kac(11f); break; } // sürekli far gözünü kamaştırır, kısa yanıp sönme meraklandırır
                     if (Kopya) hiz *= 0.5f;
-                    if (YakalamaDirenci) hiz *= 0.35f;                                    // yakalama aleti tutarken yaratık direnir, haksız anında vuruş olmaz
-                    if (Mesafe > 3.8f || (saklan && Mesafe > 1.1f)) { Kac(10f); break; }
+                    if (YakalamaDirenci)
+                    {
+                        // Aktif yakalama kilidi yaratığı 0.85 m'de tutar: direnir ama kilitliyken gelip vuramaz
+                        _yaw = Mathf.MoveTowardsAngle(_yaw, Mathf.Atan2(robot.x - _p.x, robot.y - _p.y) * Mathf.Rad2Deg, 260f * dt);
+                        hiz = Mesafe <= 0.85f ? 0f : hiz * 0.20f;
+                    }
+                    if (!YakalamaDirenci && (Mesafe > 3.8f || (saklan && Mesafe > 1.1f))) { Kac(10f); break; }
                     if (hiz > 0f && !Yuru(robot, hiz, dt)) { _takili += dt; if (_takili > 1.8f) Kac(8f); }
                     else _takili = 0f;
                     break;
@@ -574,9 +592,9 @@ namespace ARaki.Stillhouse
             GorunumKademe hedefKademe;
             if (AcikSergile || _yakalandi || yakalamaAcik)
                 hedefKademe = GorunumKademe.Tam3B;
-            else if (!Kopya && ((Durum == Hal.Yaklasiyor && Mesafe < 1.10f) || kizginlik >= 0.86f))
+            else if (!Kopya && ((Durum == Hal.Yaklasiyor && Mesafe < 1.15f) || kizginlik >= 0.84f))
                 hedefKademe = GorunumKademe.Ofke3B;
-            else if (kizginlik >= 0.40f || Durum == Hal.Yaklasiyor)
+            else if (kizginlik >= 0.42f || Durum == Hal.Yaklasiyor)
                 hedefKademe = GorunumKademe.Huzursuz;
             else
                 hedefKademe = GorunumKademe.Sakli;

@@ -80,7 +80,7 @@ namespace ARaki.Stillhouse
                 if (!g.KullanBasili) return etki;
 
                 // Yakında yakalanacak görünür bir varlık yoksa boş odaya basıldığında haksız hasar verme
-                if (g.YaratikMesafesi > 3.0f)
+                if (g.YaratikMesafesi > 3.2f)
                 {
                     SonMesaj = "Yakinda varlik yok";
                     return etki;
@@ -140,7 +140,9 @@ namespace ARaki.Stillhouse
             if (Dolum >= 0.84f && Durum == YakalamaDurumu.Aktif)
                 DurumAyarla(YakalamaDurumu.KapatmaPenceresi, "Simdi kapat!");
 
-            if (Durum == YakalamaDurumu.KapatmaPenceresi && (g.KapatTetiklendi || !g.KullanBasili))
+            // Termos ve Leyden zamanında bırakma ister; Fanus/Gramofon/Ayna %100 dolunca da doğrudan kapanır
+            bool zamanlamaAleti = SeciliAlet == YakalamaAleti.Termos || SeciliAlet == YakalamaAleti.LeydenSisesi;
+            if (Durum == YakalamaDurumu.KapatmaPenceresi && (g.KapatTetiklendi || !g.KullanBasili || (!zamanlamaAleti && Dolum >= 0.995f)))
             {
                 DurumAyarla(YakalamaDurumu.Yakalandi, $"{hedef.Ad} yakalandi");
                 return etki;
@@ -161,34 +163,34 @@ namespace ARaki.Stillhouse
             switch (SeciliAlet)
             {
                 case YakalamaAleti.CamFanus:
-                    // Yaklaşmak gerekir (< 1.35 m; 15 fps + gecikmede adil ama hâlâ tehlikeli)
-                    hiz = 0.46f;
-                    return g.YaratikMesafesi <= 1.35f;
+                    // Yaklaşmak gerekir (< 1.65 m; aktif çekimde yaratık kilitlenir, ucuz darbe vuramaz)
+                    hiz = 0.44f;
+                    return g.YaratikMesafesi <= 1.65f;
 
                 case YakalamaAleti.Gramofon:
                     // Kayıtta robot kıpırdamaz; Kikimora far açıkken susar
                     if (g.RobotHareketEdiyor) return false;
                     if (hedef.Id == YaratikId.Kikimora && g.FarAcik) return false;
-                    hiz = 0.26f;
-                    return g.YaratikMesafesi <= 2.5f;
+                    hiz = 0.30f;
+                    return g.YaratikMesafesi <= 2.80f;
 
                 case YakalamaAleti.Termos:
                     // Ifrit far yakılınca daha hızlı dolar; Karakoncolos'ta yüksek gerilim
-                    hiz = (hedef.Id == YaratikId.Ifrit && g.FarAcik) ? 0.40f : 0.27f;
-                    return g.YaratikMesafesi <= 2.15f;
+                    hiz = (hedef.Id == YaratikId.Ifrit && g.FarAcik) ? 0.42f : 0.30f;
+                    return g.YaratikMesafesi <= 2.50f;
 
                 case YakalamaAleti.Ayna:
                     // Lampad'ın kendi meşalesi yeter, Changeling için far açık olmalı
                     if (hedef.Id == YaratikId.Changeling && !g.FarAcik) return false;
-                    hiz = 0.32f;
-                    return g.YaratikMesafesi <= 2.35f;
+                    hiz = 0.34f;
+                    return g.YaratikMesafesi <= 2.65f;
 
                 case YakalamaAleti.LeydenSisesi:
                     // Wisp'te far kapalı olmalı, Gremlin'de hızlı dolar (hareket ederken daha hızlı)
                     if (hedef.Id == YaratikId.Wisp && g.FarAcik) return false;
                     if (hedef.Id == YaratikId.Gremlin && !g.RobotHareketEdiyor) return false;
-                    hiz = hedef.Id == YaratikId.Gremlin ? 0.44f : 0.30f;
-                    return g.YaratikMesafesi <= 2.35f;
+                    hiz = hedef.Id == YaratikId.Gremlin ? 0.44f : 0.32f;
+                    return g.YaratikMesafesi <= 2.65f;
 
                 default:
                     return false;
