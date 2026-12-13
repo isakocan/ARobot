@@ -1420,6 +1420,7 @@ namespace ARaki.Stillhouse
         public float YakalamaTehlike => Cekirdek.Yakalama.Tehlike;
         public YakalamaDurumu YakalamaDurum => Cekirdek.Yakalama.Durum;
         public bool YakalamaDoluyor => Cekirdek.Yakalama.Doluyor;
+        public bool YakalamaZayifladi => Cekirdek != null && Cekirdek.Yakalama != null && Cekirdek.Yakalama.Zayifladi;
 
         public string YakalamaIpucuCanli
         {

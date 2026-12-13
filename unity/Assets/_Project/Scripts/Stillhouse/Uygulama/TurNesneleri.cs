@@ -238,7 +238,7 @@ namespace ARaki.Stillhouse
         YaratikId _id;
         Aile _aile;
         GameObject _kok, _olayKok, _anomaliKok, _gercekModelGo, _aileGolgeKok, _yemKok;
-        Transform _anomaliMerkez, _anomaliBas, _yakalamaHalka, _karanlikIsik, _yemParilti;
+        Transform _anomaliMerkez, _anomaliBas, _yakalamaHalka, _karanlikIsik, _yemParilti, _aileBasKemik;
         Transform _gozSol, _gozSag;
         Transform[] _anomaliDuman = new Transform[4];
         Material _anomaliMerkezMat, _anomaliDumanMat, _gozMat, _yakalamaHalkaMat, _karanlikIsikMat, _yemMat;
@@ -396,6 +396,10 @@ namespace ARaki.Stillhouse
                         _golgeHuzursuzMatlar[i][j] = mHuzursuz;
                         _golgeOfkeMatlar[i][j] = mOfke;
                     }
+                }
+                foreach (var tr in _aileGolgeKok.GetComponentsInChildren<Transform>(true))
+                {
+                    if (tr.name == "Head" || tr.name == "head") { _aileBasKemik = tr; break; }
                 }
                 _aileMatHazir = true;
             }
@@ -636,9 +640,10 @@ namespace ARaki.Stillhouse
             // 1: Saklı aile gölgesi -> 2: Huzursuz gölge + parlayan gözler -> 3: Öfkeli saldırıda karanlık sisli 3B -> 4: Yakalama kilidinde %100 3B
             bool yakalamaAcik = !Kopya && _t.YakalamaBasili && _t.YakalamaDolum > 0.14f
                 && (_t.YakalamaDurum == YakalamaDurumu.Aktif || _t.YakalamaDurum == YakalamaDurumu.KapatmaPenceresi);
+            bool ortusuz = !Kopya && (_t.YakalamaZayifladi || _yakalandi || yakalamaAcik);
             float kizginlik = _t.Ilgi01;
             GorunumKademe hedefKademe;
-            if (AcikSergile || _yakalandi || yakalamaAcik)
+            if (AcikSergile || ortusuz)
                 hedefKademe = GorunumKademe.Tam3B;
             else if (!Kopya && ((Durum == Hal.Yaklasiyor && Mesafe < 1.15f) || kizginlik >= 0.84f))
                 hedefKademe = GorunumKademe.Ofke3B;
@@ -728,22 +733,25 @@ namespace ARaki.Stillhouse
                     _anomaliDuman[i].localPosition = new Vector3(salinimX + Mathf.Cos(faz) * rx, dy + salinimY + Mathf.Sin(faz * 1.3f) * 0.028f, kuyrukZ + Mathf.Sin(faz) * rx * 0.65f);
                     _anomaliDuman[i].localScale = Vector3.one * ((ofke ? 0.21f : 0.18f) + 0.045f * Mathf.Sin(faz * 1.6f));
                 }
-                // Kademe 2 (Huzursuz Gölge) & Kademe 3 (Öfke Aile 3B Gölgesi): mavi halka yok, gözler tam yüz hizasında!
+                // Kademe 2 & 3: gözler doğrudan 3B baş kemiğine ve yaratığın kendi yüz eksenine kilitlenir (yandan da tam yüzünde durur!)
                 if (_gozSol != null && _gozSag != null && _gozMat != null)
                 {
-                    if (gozAcik && a > 0.1f)
+                    var kam = Camera.main;
+                    bool yuzuDonuk = kam == null || Vector3.Dot(_kok.transform.forward, (kam.transform.position - _kok.transform.position).normalized) > -0.10f;
+                    if (gozAcik && a > 0.1f && yuzuDonuk)
                     {
-                        float gNabiz = 0.86f + 0.16f * Mathf.Sin(t * 7.5f);
-                        float gozY = _aile == Aile.Alcak ? 0.145f : _aile == Aile.Suzulen ? 0.312f : 0.232f;
-                        float gozIleri = _aile == Aile.Alcak ? 0.095f : _aile == Aile.Suzulen ? 0.065f : 0.055f;
-                        float gozAralik = _aile == Aile.Dik ? 0.019f : 0.022f;
-                        var kam = Camera.main;
-                        Vector3 sag = kam != null ? _kok.transform.InverseTransformDirection(kam.transform.right) : Vector3.right;
-                        Vector3 ileri = kam != null ? _kok.transform.InverseTransformDirection(-kam.transform.forward) : Vector3.forward;
-                        Vector3 merkez = new Vector3(0f, gozY, 0f) + ileri * gozIleri;
-                        _gozSol.localPosition = merkez - sag * gozAralik;
-                        _gozSag.localPosition = merkez + sag * gozAralik;
-                        _gozSol.localScale = _gozSag.localScale = Vector3.one * ((ofke ? 0.026f : 0.022f) * gNabiz);
+                        float gNabiz = 0.88f + 0.14f * Mathf.Sin(t * 7.5f);
+                        float fallbackY = _aile == Aile.Alcak ? 0.165f : _aile == Aile.Suzulen ? 0.315f : 0.268f;
+                        Vector3 basYerel = _aileBasKemik != null
+                            ? _kok.transform.InverseTransformPoint(_aileBasKemik.position)
+                            : new Vector3(0f, fallbackY, 0f);
+                        float gozYukari = _aile == Aile.Alcak ? 0.018f : _aile == Aile.Suzulen ? 0.022f : 0.024f;
+                        float gozIleri = _aile == Aile.Alcak ? 0.048f : _aile == Aile.Suzulen ? 0.032f : 0.024f;
+                        float gozAralik = _aile == Aile.Dik ? 0.011f : _aile == Aile.Suzulen ? 0.013f : 0.015f;
+                        Vector3 merkez = basYerel + new Vector3(0f, gozYukari, gozIleri);
+                        _gozSol.localPosition = merkez + new Vector3(-gozAralik, 0f, 0f);
+                        _gozSag.localPosition = merkez + new Vector3(+gozAralik, 0f, 0f);
+                        _gozSol.localScale = _gozSag.localScale = Vector3.one * ((ofke ? 0.020f : 0.016f) * gNabiz);
                         Color gr = (ofke || Durum == Hal.Yaklasiyor) ? new Color(1.55f, 0.34f, 0.18f, a) : new Color(0.95f, 1.15f, 1.35f, a);
                         _gozMat.SetColor("_BaseColor", gr);
                     }
