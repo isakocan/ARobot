@@ -37,6 +37,7 @@ namespace ARaki.Stillhouse
         public bool OdaKuruldu;
         public bool TanitimIzlendi;
         public bool TasmaOldu;
+        public bool TasmaHikayeGoruldu;
         public bool SonIsYapildi;
         public int Son;               // 0 yok, 1 kabul, 2 istifa
         public int SonsuzZorluk = 2;
@@ -89,7 +90,7 @@ namespace ARaki.Stillhouse
         public const int SeviyeTp = 100;
         public static int Seviye => 1 + V.TP / SeviyeTp;
         public static float SeviyeIlerleme => (V.TP % SeviyeTp) / (float)SeviyeTp;
-        public const int YakalamaSeviyesi = 2, TasmaSeviyesi = 5, SonIsSeviyesi = 7;
+        public const int YakalamaSeviyesi = 2, TasmaSeviyesi = 6, SonIsSeviyesi = 9;
 
         public static OyunAsamasi Asama
         {

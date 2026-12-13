@@ -221,8 +221,10 @@ namespace ARaki.Stillhouse
                 k.Kalibre = k.Kapi || !ayar.KuleKurulum;
                 if (k.Gorsel != null) { k.Gorsel.Kirik = false; k.Gorsel.Parlama = ayar.KuleKurulum && !k.Kapi ? 0.45f : 0f; }
             }
-            _tasmaZamani = !ayar.KuleKurulum && ayar.Asama >= OyunAsamasi.Tasma && !Ilerleme.V.TasmaOldu ? 50f + (float)_rng.NextDouble() * 30f : -1f;
-            _uyanikZamani = !ayar.KuleKurulum && UyanikTur ? 65f + (float)_rng.NextDouble() * 75f : -1f;
+            // İlk Taşma genel bir olaydır (tür ipucu vermez), 2 dk civarı veya doğru yakalama başlangıcında patlar;
+            // Türü ele veren uyanık olaylar ise YALNIZ doğru yakalama aletiyle kilide girince tetiklenir!
+            _tasmaZamani = !ayar.KuleKurulum && ayar.Asama >= OyunAsamasi.Tasma && !Ilerleme.V.TasmaOldu ? 125f + (float)_rng.NextDouble() * 30f : -1f;
+            _uyanikZamani = -1f;
             _egitimAdim = ayar.Egitim && !ayar.KuleKurulum ? 0 : -1;
             Aktif = true;
             Bitti = false;
@@ -332,7 +334,7 @@ namespace ARaki.Stillhouse
             tehlike01 = Mathf.Clamp01(Mathf.Max(TelsizSeviye, Mathf.Max(tekCan, _ilgi * 0.65f)));
             sisRenk = UyanikTur ? new Color(0.030f, 0.040f, 0.036f, 1f) : new Color(0.026f, 0.034f, 0.044f, 1f);
             if (Buz01 > 0.1f) sisRenk = Color.Lerp(sisRenk, new Color(0.06f, 0.12f, 0.18f, 1f), Buz01 * 0.7f);
-            if (_olay == "AlevDuvari" || (Yaratik != null && Yaratik.Id == YaratikId.Ifrit && Aktor != null && Aktor.Gorunur))
+            if (_olay == "AlevDuvari")
                 sisRenk = Color.Lerp(sisRenk, new Color(0.12f, 0.045f, 0.025f, 1f), 0.45f);
             sisYogunluk = (UyanikTur ? 0.25f : 0.20f) + tehlike01 * 0.11f;
         }
@@ -630,7 +632,12 @@ namespace ARaki.Stillhouse
         public void Teshis(YaratikId? id)
         {
             Cekirdek.Defter.TeshisSec(id);
-            if (id.HasValue) { Bildir("Teşhis kule sinyaliyle bildirildi: " + StillhouseKatalog.Getir(id.Value).Ad + "."); Olay("Teşhis: " + StillhouseKatalog.Getir(id.Value).Ad); Buzzer("EF_ZIL"); }
+            if (id.HasValue)
+            {
+                Bildir("Teşhis kule sinyaliyle bildirildi: " + StillhouseKatalog.Getir(id.Value).Ad + ".");
+                Olay("Teşhis: " + StillhouseKatalog.Getir(id.Value).Ad);
+                Buzzer("EF_ZIL");
+            }
         }
 
         public void DefterIsaret(Enerji e)
@@ -1310,6 +1317,9 @@ namespace ARaki.Stillhouse
                 _ilgi = 1.15f;
                 _nefesArasi = 0f;
                 _bekleme = 0f;
+                // İlk Taşma görevindeysek veya uyanık turdaysak kurtulma kovalamacası uyanık olayı ateşler!
+                if (_tasmaZamani > 0f && !_tasmaOldu) _tasmaZamani = Mathf.Min(_tasmaZamani, TurSuresi + 1.5f);
+                if (UyanikTur && !_uyanikOldu) _uyanikZamani = Mathf.Min(_uyanikZamani > 0f ? _uyanikZamani : 999f, TurSuresi + 2.5f);
                 Aktor?.OfkeyleKovala();
                 return;
             }
@@ -1366,6 +1376,9 @@ namespace ARaki.Stillhouse
                     _cagriSaat = 2.6f;
                     Buzzer("EF_KAYIT_BASLA");
                     if (y.SeciliAlet == YakalamaAleti.Ayna) Ses?.AynaParladi();
+                    // İlk Taşma görevindeysek doğru yakalama aletiyle kilide girince kule taşması da tetiklenebilir
+                    if (_tasmaZamani > 0f && !_tasmaOldu && y.SeciliAlet == Yaratik.YakalamaAleti)
+                        _tasmaZamani = Mathf.Min(_tasmaZamani, TurSuresi + 3f);
                 }
                 else if (y.Durum == YakalamaDurumu.KapatmaPenceresi) { Bildir("Şimdi bırak ve kapat!", 2.5f); Ses?.KapatmaPenceresiCal(); Buzzer("EF_ZIL"); HaptikGuclu?.Invoke(); }
                 else if (y.Durum == YakalamaDurumu.Yakalandi)
@@ -1404,7 +1417,12 @@ namespace ARaki.Stillhouse
                 var alet = Cekirdek.Yakalama.SeciliAlet;
                 CancelInvoke(nameof(YenidenHazirla));
                 Invoke(nameof(YenidenHazirla), 2f);
-                if (Aktor != null && Aktor.Gorunur && Yaratik.YakalamaAleti == alet) { _ilgi = 1f; }
+                if (Aktor != null && Aktor.Gorunur && Yaratik.YakalamaAleti == alet)
+                {
+                    _ilgi = 1f;
+                    // Doğru yakalama aletiyle temas edip kaçırdıysa uyanık olay devreye girer (teşhisi asla bozmaz!)
+                    if (UyanikTur && !_uyanikOldu) _uyanikZamani = Mathf.Min(_uyanikZamani > 0f ? _uyanikZamani : 999f, TurSuresi + 1.8f);
+                }
             }
         }
 
@@ -1477,10 +1495,11 @@ namespace ARaki.Stillhouse
                 Parazit01 = 1f;
                 Sarsinti = 1f;
                 Olay("Kuleler aşırı yüklendi");
-                Bildir("Kuleler çıldırmış gibi uğulduyor...", 6f);
-                _ilgi = 0.9f;
-                _bekleme = 4f;
-                _uyanikZamani = TurSuresi + 40f;
+                Bildir("Sinyal kuleleri aşırı yüklendi! Mühürler çatlıyor — içerideki varlık uyandı!", 6.5f);
+                // Bir anda tam öfkeye fırlayıp ucuz darbe vurmaz; gerilimi belirgin yükseltir
+                _ilgi = Mathf.Max(_ilgi, 0.56f);
+                _bekleme = 6f;
+                // Yaratığa özel uyanık olay yalnız doğru yakalama aletiyle kilide girince/kurtulunca başlar (teşhisi ele vermez!)
             }
             if (_tasmaOldu) foreach (var k in Kuleler) if (k.Gorsel != null) k.Gorsel.Parlama = Mathf.MoveTowards(k.Gorsel.Parlama, Ayar.SonIs && !_sonIsKalibre ? 0.35f : 0f, dt * 0.15f);
             if (Ayar.SonIs && !_sonIsKalibre) foreach (var k in Kuleler) if (k.Gorsel != null) k.Gorsel.Parlama = Mathf.Max(k.Gorsel.Parlama, 0.3f);
@@ -1676,18 +1695,19 @@ namespace ARaki.Stillhouse
             var teshis = Cekirdek.Defter.SeciliTeshis;
             bool dogru = teshis.HasValue && teshis.Value == Yaratik.Id;
             int kazanc = 0, tp = 0;
-            if (dogru) { kazanc += Ayar.Egitim ? 75 : 90; tp += Ayar.Egitim ? 60 : 55; } else tp += Ayar.Egitim ? 25 : 20;
+            if (dogru) { kazanc += Ayar.Egitim ? 75 : 90; tp += Ayar.Egitim ? 60 : 35; }
+            else tp += Ayar.Egitim ? 15 : (Robot.Bozuldu ? 0 : 5);
             // Akıllı & temiz tespit ödülü: hasar almadan doğru teşhis (örtü açılana kadar beklemeden çözen kazanır!)
             if (dogru && !Ayar.Egitim && Robot.Hasar == 0 && !Robot.Bozuldu)
             {
                 kazanc += 30;
-                tp += 15;
-                Olay("Temiz tespit bonusu (hasarsız): +30 SK, +15 TP");
+                tp += 8;
+                Olay("Temiz tespit bonusu (hasarsız): +30 SK, +8 TP");
             }
-            if (_yakalandi) { kazanc += 120; tp += 55; v.HaftalikYakalama++; }
+            if (_yakalandi) { kazanc += 120; tp += 25; v.HaftalikYakalama++; }
             kazanc += _fotoGeliri;
-            tp += _fotoSayisi * 5;
-            if (Ayar.SonIs && _sonIsKalibre) { kazanc += 220; tp += 70; v.SonIsYapildi = true; }
+            tp += _fotoSayisi * 3;
+            if (Ayar.SonIs && _sonIsKalibre) { kazanc += 220; tp += 45; v.SonIsYapildi = true; }
             int gider = _portalGideri;
             int sigorta = Robot.Bozuldu ? Ilerleme.SigortaPrimi : 0;
             if (Robot.Bozuldu) v.Bozulma++;

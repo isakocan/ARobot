@@ -540,31 +540,50 @@ namespace ARaki.Stillhouse
              "İlk çağrı masana düştü bile. Ofisteki her şeye dokunabilirsin: görev için Bilgisayar'a, varlıkları öğrenmek için Saha Kitabı'na, robotunu güçlendirmek için soldaki Market standına bak. Hazır olduğunda ilk vardiyana başla."),
         };
 
+        // Taşma (Seviye 5) sonrası ilk kez el bitince gösterilen 3 bölümlük uyanış hikâye anlatımı
+        static readonly (string bolum, string baslik, string metin)[] TasmaHikayeSahneleri =
+        {
+            ("OLAY KAYDI  ·  KULE TAŞMASI",
+             "Kuleler yalnızca sinyal taşımıyor.",
+             "Az önceki görevde evdeki pirinç kuleler aniden aşırı yüklendi. Şirket ofisindeki floresanlar titremeye, duvarların arkasından derin bir uğultu gelmeye başladı. Operatör 7'nin uyarısı boşuna değildi: kuleler sınırı aştı ve evlerdeki mühürler çatladı."),
+
+            ("UYANIŞ  ·  YENİ TEHLİKE",
+             "İçerideki varlıklar artık uyanık.",
+             "Taşma dalgası evlerdeki varlıkları kışkırttı. Artık sadece gölgede bekleyip izlemiyorlar: sinyal kulelerine saldırıp bağlantını kırabilir, sıkıştıklarında ya da kaçış yolunda kendi gerçek güçlerini (alev, ayaz, yanılsama, karanlık...) üzerine salabilirler."),
+
+            ("YENİ PROTOKOL  ·  STILLHOUSE INC.",
+             "Şirket geri adım atmıyor.",
+             "Yönetim olayı 'planlanmamış çevresel dalgalanma' deyip geçiştirdi ve ikinci bir duyuruya kadar portal ücretlerini kaldırdı. Bundan sonraki görevlerde kırılan kuleleri onarman gerekecek — ta ki ana kuleyi dengeleyeceğin son çağrı masana düşene kadar."),
+        };
+
         void TanitimEkrani()
         {
-            _tanitimSahne = Mathf.Clamp(_tanitimSahne, 0, TanitimSahneleri.Length - 1);
-            var (bolum, baslik, metin) = TanitimSahneleri[_tanitimSahne];
+            var sahneler = _tasmaHikayeModu ? TasmaHikayeSahneleri : TanitimSahneleri;
+            _tanitimSahne = Mathf.Clamp(_tanitimSahne, 0, sahneler.Length - 1);
+            var (bolum, baslik, metin) = sahneler[_tanitimSahne];
             float gecen = Time.unscaledTime - _tanitimSahneZaman;
             float alfa = _otomatik ? 1f : Mathf.Clamp01(gecen / 0.45f);
-            float oran = (_tanitimSahne + 1f) / TanitimSahneleri.Length;
+            float oran = (_tanitimSahne + 1f) / sahneler.Length;
 
             // Üst sinema bandı + geç tuşu
             Kutu(new Rect(0, 0, W, 72), new Color(0.02f, 0.03f, 0.03f, 0.94f));
-            Yaz(new Rect(_solBosluk + 24, 16, 460, 40), $"STILLHOUSE INC.  ·  {_tanitimSahne + 1:00} / {TanitimSahneleri.Length:00}", 21, Pirinc, TextAnchor.MiddleLeft, _mono);
+            string ustEtiket = _tasmaHikayeModu ? "TAŞMA RAPORU" : "STILLHOUSE INC.";
+            Yaz(new Rect(_solBosluk + 24, 16, 460, 40), $"{ustEtiket}  ·  {_tanitimSahne + 1:00} / {sahneler.Length:00}", 21, _tasmaHikayeModu ? Bakir : Pirinc, TextAnchor.MiddleLeft, _mono);
             var gec = new Rect(W - _sagBosluk - 170, 14, 150, 44);
             Cerceve(gec, PirincSoluk, 22f, 1.5f);
-            Yaz(gec, "Tanıtımı Geç", 20, Soluk, TextAnchor.MiddleCenter, _govde);
+            Yaz(gec, _tasmaHikayeModu ? "Geç" : "Tanıtımı Geç", 20, Soluk, TextAnchor.MiddleCenter, _govde);
             if (Tik(gec)) { TanitimiBitir(); return; }
 
             // Alt hikâye okuma alanı (geniş, ferah, kendi hızında okunur — asla kaçıp gitmez!)
             float bandY = H - 360f;
             GUI.DrawTexture(new Rect(0, bandY - 90f, W, 90f), _gradyan, ScaleMode.StretchToFill, true, 0f, new Color(0.02f, 0.03f, 0.04f, 0.94f), 0f, 0f);
             Kutu(new Rect(0, bandY, W, 360f), new Color(0.02f, 0.03f, 0.04f, 0.95f));
-            Kutu(new Rect(0, bandY, W * oran, 3f), Kehribar);
+            Kutu(new Rect(0, bandY, W * oran, 3f), _tasmaHikayeModu ? Bakir : Kehribar);
 
             float mx = Mathf.Max(140f, _solBosluk + 90f);
             float mw = W - mx * 2f;
-            Yaz(new Rect(mx, bandY + 26f, mw, 30f), bolum, 20, new Color(Pirinc.r, Pirinc.g, Pirinc.b, alfa), TextAnchor.MiddleLeft, _mono);
+            Color bRenk = _tasmaHikayeModu ? Bakir : Pirinc;
+            Yaz(new Rect(mx, bandY + 26f, mw, 30f), bolum, 20, new Color(bRenk.r, bRenk.g, bRenk.b, alfa), TextAnchor.MiddleLeft, _mono);
             Yaz(new Rect(mx, bandY + 58f, mw, 50f), baslik, 42, new Color(Metin.r, Metin.g, Metin.b, alfa), TextAnchor.MiddleLeft, _baslik);
             Yaz(new Rect(mx, bandY + 116f, mw, 146f), metin, 27, new Color(0.84f, 0.85f, 0.82f, alfa), TextAnchor.UpperLeft, _govde, true);
 
@@ -579,16 +598,16 @@ namespace ARaki.Stillhouse
             }
 
             // İlerleme noktaları
-            for (int i = 0; i < TanitimSahneleri.Length; i++)
+            for (int i = 0; i < sahneler.Length; i++)
             {
-                float dx = W * 0.5f + (i - (TanitimSahneleri.Length - 1) * 0.5f) * 26f;
-                Daire(new Vector2(dx, btnY + 28f), i == _tanitimSahne ? 6.5f : 4f, i == _tanitimSahne ? Kehribar : new Color(1, 1, 1, 0.22f));
+                float dx = W * 0.5f + (i - (sahneler.Length - 1) * 0.5f) * 26f;
+                Daire(new Vector2(dx, btnY + 28f), i == _tanitimSahne ? 6.5f : 4f, i == _tanitimSahne ? (_tasmaHikayeModu ? Bakir : Kehribar) : new Color(1, 1, 1, 0.22f));
             }
 
-            bool son = _tanitimSahne >= TanitimSahneleri.Length - 1;
+            bool son = _tanitimSahne >= sahneler.Length - 1;
             var ileri = new Rect(W - mx - 250f, btnY, 250, 56);
             Kutu(ileri, Basili(ileri) ? new Color(0.80f, 0.58f, 0.20f) : Kehribar, 12f);
-            Yaz(ileri, son ? "OFİSE BAŞLA  ›" : "DEVAM  ›", 26, Celik, TextAnchor.MiddleCenter, _baslik);
+            Yaz(ileri, son ? (_tasmaHikayeModu ? "OFİSE DÖN  ›" : "OFİSE BAŞLA  ›") : "DEVAM  ›", 26, Celik, TextAnchor.MiddleCenter, _baslik);
             var kb = !Application.isMobilePlatform ? Keyboard.current : null;
             bool ileriTik = Tik(ileri) || (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame));
             if (ileriTik)

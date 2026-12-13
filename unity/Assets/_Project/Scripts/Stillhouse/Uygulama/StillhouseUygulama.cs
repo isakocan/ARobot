@@ -73,6 +73,7 @@ namespace ARaki.Stillhouse
         float _aramaBaslangic;
         int _tanitimSahne;
         float _tanitimSahneZaman;
+        bool _tasmaHikayeModu;
         bool _otoIzleme;
         float _otoSure;
         int _otoAdim;
@@ -305,6 +306,7 @@ namespace ARaki.Stillhouse
 
         void TanitimiBaslat()
         {
+            _tasmaHikayeModu = false;
             _ekran = Ekran.Tanitim;
             _katman = Katman.Yok;
             _acikOge = null;
@@ -317,9 +319,34 @@ namespace ARaki.Stillhouse
             ses?.OfisMuzigiAyarla(true, Ilerleme.V.TasmaOldu);
         }
 
+        void TasmaHikayesiBaslat()
+        {
+            _tasmaHikayeModu = true;
+            _ekran = Ekran.Tanitim;
+            _katman = Katman.Yok;
+            _acikOge = null;
+            _hazirlik = false;
+            _tanitimSahne = 0;
+            _tanitimSahneZaman = Time.unscaledTime;
+            SahneGizle(true);
+            _ofis?.ModAyarla(OfisSahnesi.KameraModu.Tanitim, "", 0f, true, true);
+            ses?.OrtamAyarla(false);
+            ses?.OfisMuzigiAyarla(true, true);
+            ses?.TasmaUyariCal();
+        }
+
         void TanitimiBitir()
         {
-            if (!Ilerleme.V.TanitimIzlendi)
+            if (_tasmaHikayeModu)
+            {
+                _tasmaHikayeModu = false;
+                if (!Ilerleme.V.TasmaHikayeGoruldu)
+                {
+                    Ilerleme.V.TasmaHikayeGoruldu = true;
+                    Ilerleme.Kaydet();
+                }
+            }
+            else if (!Ilerleme.V.TanitimIzlendi)
             {
                 Ilerleme.V.TanitimIzlendi = true;
                 Ilerleme.Kaydet();
@@ -329,6 +356,11 @@ namespace ARaki.Stillhouse
 
         void OfiseGec()
         {
+            if (Ilerleme.V.TasmaOldu && !Ilerleme.V.TasmaHikayeGoruldu && !_otomatik)
+            {
+                TasmaHikayesiBaslat();
+                return;
+            }
             _ekran = Ilerleme.SonSecimBekliyor ? Ekran.Son : Ekran.Ofis;
             _katman = Katman.Yok;
             _acikOge = null;
