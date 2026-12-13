@@ -1124,6 +1124,16 @@ namespace ARaki.Stillhouse
             var a = _isAyari;
             Yaz(new Rect(r.x, r.y, r.width - 420, 32), $"EKİPMAN YÜKLEME   ·   {IsTuru(a)}", 23, Kehribar, TextAnchor.MiddleLeft, _mono);
             Yaz(new Rect(r.x, r.y + 32, r.width - 440, 28), "Robot 3 eşya taşır. Detay için aletlerin köşesindeki (i) simgesine dokun.", 20, CrtSoluk, TextAnchor.MiddleLeft, _govde);
+            if (_mod == KaynakModu.Robot)
+            {
+                bool kapiOk = _aruco != null && _aruco.KapiGorunuyor;
+                var rozet = new Rect(r.xMax - 420, r.y + 6, 420, 48);
+                Color rc = kapiOk ? new Color(0.14f, 0.36f, 0.22f, 0.90f) : new Color(0.45f, 0.16f, 0.12f, 0.92f);
+                Color bc = kapiOk ? CrtFosfor : new Color(1f, 0.48f, 0.36f);
+                Kutu(rozet, rc, 6f);
+                Cerceve(rozet, bc, 6f, 1.5f);
+                Yaz(rozet, kapiOk ? "KAPI (ID 0) GÖRÜLDÜ · HAZIR" : "KAPI (ID 0) ARANIYOR · 0 NOLU İŞARETE BAK", 16, bc, TextAnchor.MiddleCenter, _mono);
+            }
 
             // Üst 3 slot şeridi
             float sw = 200f;

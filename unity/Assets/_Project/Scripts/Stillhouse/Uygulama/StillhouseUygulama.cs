@@ -106,11 +106,24 @@ namespace ARaki.Stillhouse
             _simAruco.HaritaDegisti += isr => KuleHaritadanGuncelle(KaynakModu.Simulasyon, isr);
             _simAruco.IsaretKilitlendi += id => KuleSinyalAnimasyonu(KaynakModu.Simulasyon, id);
             KuleGorseli.PozGuvenKaynagi = () => _mod == KaynakModu.Robot && _aruco != null ? _aruco.PozGuveni01 : 1f;
+            if (video != null) video.OnYFrame += VideoKaresiGeldi;
             if (tur != null) tur.HaptikGuclu += Titret;
+        }
+
+        void VideoKaresiGeldi(byte[] yData, int w, int h, int stride)
+        {
+            if (_mod != KaynakModu.Robot || _aruco == null) return;
+            bool duruyor = link?.Status?.motor == null || (link.Status.motor.sol == 0 && link.Status.motor.sag == 0);
+            if (_aruco.YerelKareIsle(yData, w, h, stride, duruyor) && _ekran == Ekran.Tur && _canli != null)
+            {
+                // Aynı video karesiyle 1:1 kilitli kamera pozu (0 ağ gecikmesi!)
+                _canli.KonumAyarla(_aruco.Konum, _aruco.YawDerece);
+            }
         }
 
         void OnDestroy()
         {
+            if (video != null) video.OnYFrame -= VideoKaresiGeldi;
             if (_klavyeAbone && UnityEngine.InputSystem.Keyboard.current != null) UnityEngine.InputSystem.Keyboard.current.onTextInput -= KlavyeYazi;
             _klavyeAbone = false;
         }
@@ -196,7 +209,8 @@ namespace ARaki.Stillhouse
                 var n = new Vector2(Mathf.Sin(aci), Mathf.Cos(aci));
                 var k = new Kule { Ad = ad, Konum = new Vector2(x, z), Normal = n, Kapi = kapi };
                 k.Gorsel = KuleGorseli.Yap(_kuleKok, ad, kapi);
-                k.Gorsel.transform.SetPositionAndRotation(new Vector3(x, 0.11f, z), Quaternion.LookRotation(new Vector3(n.x, 0f, n.y)));
+                k.Gorsel.transform.SetPositionAndRotation(new Vector3(x, 0f, z), Quaternion.LookRotation(new Vector3(n.x, 0f, n.y)));
+                k.Gorsel.YukseklikAyarla(0.28f);
                 tur.Kuleler.Add(k);
             }
         }
@@ -229,8 +243,9 @@ namespace ARaki.Stillhouse
                 mevcut.Konum = new Vector2(isr.x, isr.z);
                 mevcut.Normal = n;
             }
-            float kuleY = isr.y > 0.01f ? isr.y : 0.11f;
-            mevcut.Gorsel.transform.SetPositionAndRotation(new Vector3(isr.x, kuleY, isr.z), Quaternion.LookRotation(new Vector3(n.x, 0f, n.y)));
+            float arucoY = isr.y > 0.02f ? isr.y : 0.24f;
+            mevcut.Gorsel.transform.SetPositionAndRotation(new Vector3(isr.x, 0f, isr.z), Quaternion.LookRotation(new Vector3(n.x, 0f, n.y)));
+            mevcut.Gorsel.YukseklikAyarla(arucoY);
         }
 
         /// <summary>Tur dışında saha kamerası kapanır, 3B ofis sahnesi açılır (pil ve net görüntü).</summary>
@@ -562,6 +577,12 @@ namespace ARaki.Stillhouse
         void TuruBaslat(TurAyari ozelAyar = null)
         {
             if (_mod == KaynakModu.Robot && !RobotBagli) { Toast("Robot bağlı değil. Bağlantı ekranından kontrol et."); return; }
+            if (_mod == KaynakModu.Robot && !_otomatik && (_aruco == null || !_aruco.KapiGorunuyor))
+            {
+                ses?.DonanimUyariCal();
+                Onayla("Kapı (0 nolu ArUco) görünmüyor", "Görevi başlatmak için robotun 0 numaralı Kapı işaretini görmesi gerekir. Robotu 0 nolu işaretin önüne koyup tekrar dene.", "TAMAM", () => { });
+                return;
+            }
             _otoIzleme = false;
             _seciliSlot = 0;
             var ayar = ozelAyar ?? _isAyari ?? SiradakiIs();

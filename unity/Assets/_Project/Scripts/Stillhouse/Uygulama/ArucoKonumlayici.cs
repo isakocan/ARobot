@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.InteropServices;
 using ARaki.Net;
 using UnityEngine;
 
@@ -48,6 +49,42 @@ namespace ARaki.Stillhouse
         int _sonArucoKare = -1;
         bool _ilkKilit;
         bool _sonDurgun = true;
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct ArakiPozSonuc
+        {
+            public float x, z, yaw_deg;
+            public int inited, kapi_gorunuyor, goren_bilinen, goren_toplam, gap_frames, harita_sayisi;
+            public float min_mesafe, islem_ms;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct ArakiIsaret
+        {
+            public int id;
+            public float x, y, z, aci;
+            public int gozlem;
+        }
+
+        [DllImport("araki_konum", CallingConvention = CallingConvention.Cdecl)]
+        static extern void araki_sifirla();
+
+        [DllImport("araki_konum", CallingConvention = CallingConvention.Cdecl)]
+        static extern int araki_harita_oku([Out] ArakiIsaret[] outList, int maxN);
+
+        [DllImport("araki_konum", CallingConvention = CallingConvention.Cdecl)]
+        static extern int araki_adim(byte[] yData, int w, int h, int stride, int stationary, out ArakiPozSonuc sonuc);
+
+        static bool _yerelDllBozuk;
+        readonly ArakiIsaret[] _yerelTampon = new ArakiIsaret[16];
+        float _sonKapiZaman = -999f;
+        int _yerelKareSayac;
+
+        /// <summary>15 fps yerel C++ OpenCV aynı-kare konum hattı aktif mi?</summary>
+        public bool YerelAktif { get; private set; }
+        /// <summary>Son 1,8 sn içinde Kapı (ID 0) ArUco işareti net olarak görüldü mü?</summary>
+        public bool KapiGorunuyor => (Time.unscaledTime - _sonKapiZaman) <= 1.8f;
+        public float SonIslemMs { get; private set; }
 
         public Vector2 Konum => _konum;
         public float YawDerece => _yawRad * Mathf.Rad2Deg;
@@ -126,13 +163,99 @@ namespace ARaki.Stillhouse
         public void TurHaritasiniSifirla()
         {
             _harita.Clear();
-            _harita[0] = new IsaretKaydi { id = 0, x = 0f, z = 0f, aci = 0f, gozlem = 100 };
+            _harita[0] = new IsaretKaydi { id = 0, x = 0f, y = 0.12f, z = 0f, aci = 0f, gozlem = 100 };
             _kilitAnimasyonuGosterildi.Clear();
             _sonArucoKare = -1;
             KonumKilitli = false;
             _ilkKilit = false;
             GorenBilinen = GorenToplam = 0;
             SonGorulenOzet = "";
+            if (!_yerelDllBozuk)
+            {
+                try { araki_sifirla(); }
+                catch (Exception) { _yerelDllBozuk = true; }
+            }
+        }
+
+        /// <summary>
+        /// Çözülen 1280x720 ham Y (gri) karesi üzerinde 15 fps aynı-kare ArUco (zamansal IPPE) + 360° odometri çalıştırır.
+        /// Video karesiyle 1:1 senkron olduğu için ağ gecikmesi ve sürüklenme sıfırlanır.
+        /// </summary>
+        public bool YerelKareIsle(byte[] yData, int w, int h, int stride, bool duruyor)
+        {
+            if (_yerelDllBozuk || yData == null || w != 1280 || h != 720) return false;
+            try
+            {
+                if (araki_adim(yData, w, h, stride, duruyor ? 1 : 0, out var s) == 0) return false;
+                YerelAktif = true;
+                SonIslemMs = s.islem_ms;
+                GorenBilinen = s.goren_bilinen;
+                GorenToplam = s.goren_toplam;
+                float simdi = Time.unscaledTime;
+                if (s.kapi_gorunuyor != 0) _sonKapiZaman = simdi;
+                if (s.inited != 0)
+                {
+                    var yeniKonum = new Vector2(s.x, s.z);
+                    float yeniYawRad = s.yaw_deg * Mathf.Deg2Rad;
+                    if (KonumKilitli && _oncekiZaman > 0f)
+                    {
+                        float dtPoz = simdi - _oncekiZaman;
+                        if (dtPoz > 0.03f && dtPoz < 1.0f)
+                        {
+                            var fark = yeniKonum - _oncekiKonum;
+                            var ileri = new Vector2(Mathf.Sin(yeniYawRad), Mathf.Cos(yeniYawRad));
+                            float anlikHiz = Mathf.Clamp(Vector2.Dot(fark, ileri) / dtPoz, -0.6f, 0.6f);
+                            Hiz = Mathf.Lerp(Hiz, duruyor ? 0f : anlikHiz, 0.45f);
+                        }
+                    }
+                    _oncekiKonum = yeniKonum;
+                    _oncekiZaman = simdi;
+                    _konum = _hedefKonum = yeniKonum;
+                    _yawRad = _hedefYawRad = yeniYawRad;
+                    KonumKilitli = true;
+                    _ilkKilit = true;
+                    if (s.goren_bilinen > 0) _sonKilitZaman = simdi;
+                }
+                else if (duruyor)
+                {
+                    Hiz = 0f;
+                }
+
+                _yerelKareSayac++;
+                if (s.harita_sayisi != _harita.Count || (s.goren_toplam > 0 && (_yerelKareSayac % 6) == 0))
+                {
+                    int n = araki_harita_oku(_yerelTampon, _yerelTampon.Length);
+                    for (int i = 0; i < n; i++)
+                    {
+                        var r = _yerelTampon[i];
+                        bool yeni = !_harita.TryGetValue(r.id, out var mevcut);
+                        if (yeni)
+                        {
+                            mevcut = new IsaretKaydi { id = r.id, x = r.x, y = r.y, z = r.z, aci = r.aci, gozlem = r.gozlem };
+                            _harita[r.id] = mevcut;
+                            HaritaDegisti?.Invoke(mevcut);
+                            if (_kilitAnimasyonuGosterildi.Add(r.id)) IsaretKilitlendi?.Invoke(r.id);
+                        }
+                        else if (r.gozlem != mevcut.gozlem)
+                        {
+                            mevcut.x = r.x; mevcut.y = r.y; mevcut.z = r.z; mevcut.aci = r.aci; mevcut.gozlem = r.gozlem;
+                            if (r.gozlem % 5 == 0 || r.gozlem == 25) HaritaDegisti?.Invoke(mevcut);
+                        }
+                    }
+                }
+                return true;
+            }
+            catch (DllNotFoundException)
+            {
+                _yerelDllBozuk = true;
+                YerelAktif = false;
+                return false;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[ArucoKonum] yerel konum hatası: " + e.Message);
+                return false;
+            }
         }
 
         public void HaritayiSifirla()
@@ -156,6 +279,7 @@ namespace ARaki.Stillhouse
         /// </summary>
         public void GorselOdometriEkle(float deltaIleriM, float deltaYawDeg, bool durgun, float dt)
         {
+            if (YerelAktif) return;
             _sonDurgun = durgun;
             if (!KonumKilitli) return;
             // Taze ArUco görünüyorsa görsel odometriye gerek yok (0 kayma)
@@ -176,6 +300,7 @@ namespace ARaki.Stillhouse
 
         public void Guncelle(RobotStatus st, float dt)
         {
+            if (YerelAktif) return;
             var alg = st?.algilama;
             var liste = alg?.aruco;
             bool duruyor = st?.motor == null || (st.motor.sol == 0 && st.motor.sag == 0);
@@ -234,6 +359,7 @@ namespace ARaki.Stillhouse
 
             foreach (var g in liste)
             {
+                if (g.id == 0) _sonKapiZaman = Time.unscaledTime;
                 if (g.id < 0 || g.id > EnBuyukKuleId || g.kenar_px < 16f) continue;
                 if (ozet.Length > 0) ozet += ", ";
                 ozet += $"ID {g.id} ({g.mesafe:0.0}m)";

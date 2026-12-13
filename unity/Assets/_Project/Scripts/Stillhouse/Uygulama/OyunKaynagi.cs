@@ -319,9 +319,9 @@ namespace ARaki.Stillhouse
         {
             float ileri = _ileri;
             if (_derinlik != null && _derinlik.CarpismaFreniAktif && ileri > 0f) ileri = 0f;
-            // Yavaş ~%54, Normal ~%77, Hızlı tam güç (%100 = 255 PWM)
+            // %100'e orantılı 3 vites: Yavaş %33 (0,15), Normal %67 (0,30), Hızlı %100 (0,45)
             float hizOran = Mathf.Clamp01(_maks / EnYuksekHiz);
-            float oran = hizOran <= 0.01f ? 0f : Mathf.Lerp(0.32f, 1f, hizOran);
+            float oran = hizOran <= 0.01f ? 0f : hizOran;
             float l = Mathf.Clamp(ileri + _donus * 0.95f, -1f, 1f) * oran;
             float r = Mathf.Clamp(ileri - _donus * 0.95f, -1f, 1f) * oran;
             bool baglanti = _link != null && _link.IsConnected && !_link.IsWeak;

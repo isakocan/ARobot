@@ -45,6 +45,8 @@ namespace ARaki.Video
         public string ActivePath { get; private set; } = "";
         public int FramesDecoded { get; private set; }
         public float Fps { get; private set; }
+        /// <summary>Yeni çözülen 1280x720 ham Y (gri) karesi ekrana basılmadan hemen önce tetiklenir (15 fps senkron ArUco/odometri için).</summary>
+        public event Action<byte[], int, int, int> OnYFrame;
         /// <summary>Son karenin çözünürlüğü (0: kare yok).</summary>
         public int Width => ActivePath == "H.264" ? main.W : ActivePath == ViewportPath ? win.W : jpegTexture != null && HasFrame ? jpegTexture.width : 0;
         public int Height => ActivePath == "H.264" ? main.H : ActivePath == ViewportPath ? win.H : jpegTexture != null && HasFrame ? jpegTexture.height : 0;
@@ -242,6 +244,7 @@ namespace ARaki.Video
                 Upload(ref sl.TexY, sy, h, sl.Y);
                 Upload(ref sl.TexU, suv, h / 2, sl.U);
                 Upload(ref sl.TexV, suv, h / 2, sl.V);
+                if (sl == main && OnYFrame != null) OnYFrame.Invoke(sl.Y, w, h, sy);
             }
             if (sl.Rgb == null || sl.Rgb.width != w || sl.Rgb.height != h)
             {

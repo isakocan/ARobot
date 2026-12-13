@@ -278,10 +278,11 @@ namespace ARaki.Stillhouse
         public static System.Func<float> PozGuvenKaynagi;
 
         Material _lamba, _portal, _kivilcim;
-        Transform _parilti, _portalYuz, _kivilcimT;
+        Transform _modelKok, _parilti, _portalYuz, _kivilcimT;
         Renderer _pariltiR, _portalR, _kivilcimR;
         DerinlikliARObjesi _ob;
         Camera _kam;
+        float _tabanBoy = 0.36f;
         float _gorunurluk = 1f;
         public bool Kapi { get; private set; }
         public bool Kirik { get; set; }
@@ -306,18 +307,12 @@ namespace ARaki.Stillhouse
             var model = Kapi ? V?.kapiModel : V?.kuleModel;
             if (model != null)
             {
-                // Sinyal Kulesi 18x18 cm ArUco kağıdı kadar (~21 cm), Kapı orantılı (~28 cm)
-                float boy = Kapi ? 0.28f : 0.21f;
-                var kok = StillhouseGorsel.ModelKoku(Kapi ? "KapiModel" : "KuleModel", model, boy, 0f, null, 1f, null, t);
-                kok.transform.localPosition = new Vector3(0f, -boy * 0.48f, 0.022f);
-                // Yalnızca gövde üzerindeki iç DerinlikliARObjesi'ni kaldır; tüm kuleyi (model + arka plaka) kök yönetir
+                // Yerden (y = 0) ArUco kağıdının tepesine kadar yükselen temiz 3B kule (havada siyah plaka yok!)
+                _tabanBoy = Kapi ? 0.42f : 0.34f;
+                var kok = StillhouseGorsel.ModelKoku(Kapi ? "KapiModel" : "KuleModel", model, _tabanBoy, 0f, null, 1f, null, t);
+                kok.transform.localPosition = new Vector3(0f, 0f, 0.030f);
+                _modelKok = kok.transform;
                 if (kok.TryGetComponent<DerinlikliARObjesi>(out var icOb)) Destroy(icOb);
-                // 18x18 cm ArUco karesini tam örten ince montaj plakası
-                var plakaMat = StillhouseGorsel.Hayalet(new Color(0.11f, 0.12f, 0.13f), new Color(0.55f, 0.44f, 0.24f), 0.35f, 1f);
-                plakaMat.SetFloat("_RimStrength", 0.35f);
-                float plakaBoy = Kapi ? 0.22f : 0.20f;
-                StillhouseGorsel.Parca(PrimitiveType.Cube, t, "ArucoOrtuPlaka", new Vector3(0f, 0f, 0.010f), new Vector3(plakaBoy, plakaBoy, 0.014f), plakaMat);
-                // Gövde + plaka birlikte mesafe/stabilite silikleşmesine bağlanır
                 _ob = gameObject.AddComponent<DerinlikliARObjesi>();
                 _ob.DuvarSabiti = true;
                 _ob.EsyayaGirinceErisin = false;
@@ -325,13 +320,13 @@ namespace ARaki.Stillhouse
                 {
                     _portal = StillhouseGorsel.Efekt(new Color(0.26f, 0.62f, 0.88f, 0.42f), true, StillhouseGorsel.Yuvarlak, 0.25f);
                     var p = Ilkel.Yap(PrimitiveType.Quad, "portal", t);
-                    p.transform.localPosition = new Vector3(0f, 0f, 0.036f);
-                    p.transform.localScale = new Vector3(boy * 0.42f, boy * 0.42f, 1f);
+                    p.transform.localPosition = new Vector3(0f, _tabanBoy * 0.46f, 0.048f);
+                    p.transform.localScale = new Vector3(_tabanBoy * 0.40f, _tabanBoy * 0.40f, 1f);
                     _portalR = p.GetComponent<Renderer>();
                     _portalR.sharedMaterial = _portal;
                     _portalYuz = p.transform;
                 }
-                _parilti = StillhouseGorsel.Parilti(t, "lamba", new Vector3(0, boy * 0.54f, 0.030f), Kapi ? 0.06f : 0.05f, _lamba);
+                _parilti = StillhouseGorsel.Parilti(t, "lamba", new Vector3(0, _tabanBoy + 0.02f, 0.036f), Kapi ? 0.07f : 0.06f, _lamba);
                 _pariltiR = _parilti != null ? _parilti.GetComponent<Renderer>() : null;
             }
             else
@@ -364,8 +359,23 @@ namespace ARaki.Stillhouse
                 }
             }
             _kivilcim = StillhouseGorsel.Efekt(new Color(1f, 0.55f, 0.25f, 1f), true, StillhouseGorsel.Kivilcim, 1f);
-            _kivilcimT = StillhouseGorsel.Parilti(t, "kivilcim", new Vector3(0.02f, 0.02f, 0.02f), 0f, _kivilcim);
+            _kivilcimT = StillhouseGorsel.Parilti(t, "kivilcim", new Vector3(0.02f, 0.18f, 0.02f), 0f, _kivilcim);
             _kivilcimR = _kivilcimT != null ? _kivilcimT.GetComponent<Renderer>() : null;
+        }
+
+        /// <summary>Kuleyi yerden (y=0) duvardaki ArUco kağıdının üst kenarına kadar uzanacak şekilde ölçekler.</summary>
+        public void YukseklikAyarla(float arucoMerkezY)
+        {
+            if (_modelKok == null || _tabanBoy <= 0.01f) return;
+            float hedefBoy = Mathf.Clamp(arucoMerkezY + 0.11f, Kapi ? 0.30f : 0.24f, 0.72f);
+            float olcek = hedefBoy / _tabanBoy;
+            _modelKok.localScale = new Vector3(Mathf.Clamp(olcek, 0.75f, 1.35f), olcek, Mathf.Clamp(olcek, 0.75f, 1.35f));
+            if (_parilti != null) _parilti.localPosition = new Vector3(0f, hedefBoy + 0.02f, 0.036f);
+            if (_portalYuz != null)
+            {
+                _portalYuz.localPosition = new Vector3(0f, hedefBoy * 0.48f, 0.048f);
+                _portalYuz.localScale = new Vector3(hedefBoy * 0.38f, hedefBoy * 0.38f, 1f);
+            }
         }
 
         void Update()
