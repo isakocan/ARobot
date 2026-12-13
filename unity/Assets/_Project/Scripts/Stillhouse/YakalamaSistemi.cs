@@ -73,12 +73,28 @@ namespace ARaki.Stillhouse
 
         void KurtulmaPlanla()
         {
-            // Normal turda 1 dramatik kurtulma + kovalamaca; uyanık/yüksek zorlukta Yalıtımlı Kapak yoksa %45 olasılıkla 2. kurtulma
-            bool ikinci = !yalitimliKapak && (uyanik || zorlukSeviye >= 4) && _rng.NextDouble() < 0.45;
-            _kalanKurtulma = ikinci ? 2 : 1;
-            _kurtulmaEsigi = ikinci
-                ? 0.38f + (float)_rng.NextDouble() * 0.08f
-                : 0.48f + (float)_rng.NextDouble() * 0.10f;
+            // Sabit ezber yok: bazen tek seferde tutulur, çoğu zaman %28-%78 arası rastgele bir anda kurtulur,
+            // zor/uyanık turlarda bazen 2 kez direnebilir (Yalıtımlı Kapak bunu belirgin azaltır).
+            double r = _rng.NextDouble();
+            double tekSefer = (uyanik || zorlukSeviye >= 4) ? 0.15 : zorlukSeviye == 3 ? 0.25 : 0.35;
+            double ikiKez = (uyanik || zorlukSeviye >= 4) ? 0.30 : zorlukSeviye == 3 ? 0.15 : 0.07;
+            if (yalitimliKapak) { tekSefer += 0.15; ikiKez *= 0.30; }
+
+            if (r < tekSefer)
+            {
+                _kalanKurtulma = 0;
+                _kurtulmaEsigi = 2f;
+            }
+            else if (r > 1.0 - ikiKez)
+            {
+                _kalanKurtulma = 2;
+                _kurtulmaEsigi = 0.24f + (float)_rng.NextDouble() * 0.20f; // %24..%44
+            }
+            else
+            {
+                _kalanKurtulma = 1;
+                _kurtulmaEsigi = 0.28f + (float)_rng.NextDouble() * 0.50f; // %28..%78 arası öngörülemez
+            }
         }
 
         /// <summary>Taşma anında mevcut ilerlemeyi ve kancayı bozmadan uyanık kurallara geçirir.</summary>
@@ -128,8 +144,8 @@ namespace ARaki.Stillhouse
             {
                 if (!g.KullanBasili) return etki;
 
-                // Yakında yakalanacak görünür bir varlık yoksa boş odaya basıldığında haksız hasar verme
-                if (g.YaratikMesafesi > 3.2f)
+                // Yakında yakalanacak görünür bir varlık yoksa boş odaya basıldığında haksız hasar verme (1.6-2.0 m derinlik bandına uyumlu)
+                if (g.YaratikMesafesi > 1.95f)
                 {
                     SonMesaj = "Yakinda varlik yok";
                     return etki;
@@ -157,12 +173,12 @@ namespace ARaki.Stillhouse
             else
                 Dolum = Mathf.Clamp(Dolum - 0.12f * dt, _tabanDolum, 1f);
 
-            // 1b. Yaratığın direnip kilitten kurtulması: yarı yolda fırlayıp kovalamaca başlatır, ilerleme tabanda korunur!
+            // 1b. Yaratığın direnip kilitten kurtulması: rastgele bir anda fırlayıp kovalamaca başlatır, ilerleme tabanda korunur!
             if (Doluyor && _kalanKurtulma > 0 && Dolum >= _kurtulmaEsigi)
             {
                 _kalanKurtulma--;
-                _tabanDolum = Mathf.Clamp(Dolum - 0.08f, 0.34f, 0.72f);
-                if (_kalanKurtulma > 0) _kurtulmaEsigi = 0.74f + (float)_rng.NextDouble() * 0.06f;
+                _tabanDolum = Mathf.Clamp(Dolum - 0.08f, 0.18f, 0.72f);
+                if (_kalanKurtulma > 0) _kurtulmaEsigi = 0.62f + (float)_rng.NextDouble() * 0.17f;
                 Dolum = _tabanDolum;
                 Tehlike = 0f;
                 Doluyor = false;
@@ -229,34 +245,34 @@ namespace ARaki.Stillhouse
             switch (SeciliAlet)
             {
                 case YakalamaAleti.CamFanus:
-                    // Yaklaşmak gerekir (< 1.65 m; aktif çekimde yaratık kilitlenir, ucuz darbe vuramaz)
+                    // Yaklaşmak gerekir (< 1.25 m; 1.6-2.0 m AR derinlik bandı içinde net ve gergin)
                     hiz = 0.44f;
-                    return g.YaratikMesafesi <= 1.65f;
+                    return g.YaratikMesafesi <= 1.25f;
 
                 case YakalamaAleti.Gramofon:
                     // Kayıtta robot kıpırdamaz; Kikimora far açıkken susar
                     if (g.RobotHareketEdiyor) return false;
                     if (hedef.Id == YaratikId.Kikimora && g.FarAcik) return false;
                     hiz = 0.30f;
-                    return g.YaratikMesafesi <= 2.80f;
+                    return g.YaratikMesafesi <= 1.85f;
 
                 case YakalamaAleti.Termos:
                     // Ifrit far yakılınca daha hızlı dolar; Karakoncolos'ta yüksek gerilim
                     hiz = (hedef.Id == YaratikId.Ifrit && g.FarAcik) ? 0.42f : 0.30f;
-                    return g.YaratikMesafesi <= 2.50f;
+                    return g.YaratikMesafesi <= 1.65f;
 
                 case YakalamaAleti.Ayna:
                     // Lampad'ın kendi meşalesi yeter, Changeling için far açık olmalı
                     if (hedef.Id == YaratikId.Changeling && !g.FarAcik) return false;
                     hiz = 0.34f;
-                    return g.YaratikMesafesi <= 2.65f;
+                    return g.YaratikMesafesi <= 1.75f;
 
                 case YakalamaAleti.LeydenSisesi:
                     // Wisp'te far kapalı olmalı, Gremlin'de hızlı dolar (hareket ederken daha hızlı)
                     if (hedef.Id == YaratikId.Wisp && g.FarAcik) return false;
                     if (hedef.Id == YaratikId.Gremlin && !g.RobotHareketEdiyor) return false;
                     hiz = hedef.Id == YaratikId.Gremlin ? 0.44f : 0.32f;
-                    return g.YaratikMesafesi <= 2.65f;
+                    return g.YaratikMesafesi <= 1.75f;
 
                 default:
                     return false;

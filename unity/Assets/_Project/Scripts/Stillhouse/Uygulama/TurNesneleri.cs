@@ -431,7 +431,8 @@ namespace ARaki.Stillhouse
             for (int i = 0; i < 24; i++)
             {
                 float aci = robotYaw + ((float)_t.Rng.NextDouble() - 0.5f) * 90f;
-                float d = (saldir ? 1.45f : 1.15f) + (float)_t.Rng.NextDouble() * 0.75f;
+                // 1.6-2.0 m AR derinlik bandı içinde net belirmesi için 1.10-1.75 m arası
+                float d = (saldir ? 1.35f : 1.10f) + (float)_t.Rng.NextDouble() * 0.42f;
                 float yr = aci * Mathf.Deg2Rad;
                 var c = robot + new Vector2(Mathf.Sin(yr), Mathf.Cos(yr)) * d;
                 if (_t.Ev != null && !_t.Ev.AcikZeminMi(c)) continue;

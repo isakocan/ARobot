@@ -1074,22 +1074,6 @@ namespace ARaki.Stillhouse
 
             Yaz(new Rect(r.x, r.y + 196, r.width, 150), IsAciklama(a), 27, new Color(0.84f, 0.92f, 0.85f), TextAnchor.UpperLeft, _govde, true);
 
-            // Kule kurulumu her görevde kalabalık yapmaz: yalnız ilk kez boş/yeni bir eve giriliyorsa nazikçe önerilir,
-            // normal görevlerde Ayarlar > Sinyal Kuleleri altında sessizce durur!
-            if (!v.OdaKuruldu)
-            {
-                var notKutu = new Rect(r.x, r.y + 356f, r.width, 86f);
-                Kutu(notKutu, new Color(0.05f, 0.12f, 0.08f, 0.65f), 6f);
-                Cerceve(notKutu, CrtCizgi, 6f, 1.2f);
-                Yaz(new Rect(notKutu.x + 20, notKutu.y + 12, notKutu.width - 280, 62),
-                    "Bu evin sinyal kuleleri henüz haritaya işlenmedi. İstersen önce kısa bir kule bağlantı turu yapabilirsin.",
-                    21, CrtSoluk, TextAnchor.MiddleLeft, _govde, true);
-                var kurBtn = new Rect(notKutu.xMax - 246, notKutu.y + 19, 226, 48);
-                Cerceve(kurBtn, CrtFosfor, 5f, 1.4f);
-                Yaz(kurBtn, "KULELERİ BAĞLA ›", 19, CrtFosfor, TextAnchor.MiddleCenter, _mono);
-                if (Tik(kurBtn)) { Titret(); KuleKurulumuBaslat(); return; }
-            }
-
             if (Ilerleme.Asama == OyunAsamasi.Sonsuz)
             {
                 Yaz(new Rect(r.x, r.yMax - 140, 260, 44), "ZORLUK DÜZEYİ:", 20, CrtSoluk, TextAnchor.MiddleLeft, _mono);
@@ -1663,25 +1647,19 @@ namespace ARaki.Stillhouse
                 return;
             }
 
-            // 3) Ev Haritası ve Sinyal Kuleleri (hikâyeye uygun açıklayıcı bölüm)
+            // 3) Ev Haritası ve Sinyal Kuleleri (kuleler görev sırasında gezerken otomatik öğrenilir, burada yalnız harita sıfırlanır)
             y += 88f;
             Baslik(new Rect(x, y, 600, 26), "SİNYAL KULELERİ VE EV HARİTASI", 20);
             y += 30f;
-            Yaz(new Rect(x, y, w, 54), "Yeni bir eve taşındığında ya da odadaki sinyal kulelerinin yerini değiştirdiğinde haritayı sıfırlayıp robotla yeniden kule bağlantısı kurabilirsin.", 21, Soluk, TextAnchor.UpperLeft, _govde, true);
+            Yaz(new Rect(x, y, w, 54), "Yeni bir eve taşındığında ya da kulelerin yerini değiştirdiğinde haritayı sıfırla. Robot sonraki görevde odaları gezerken kuleleri kendiliğinden haritaya işler.", 21, Soluk, TextAnchor.UpperLeft, _govde, true);
             y += 62f;
-            if (Tus(new Rect(x, y, yari, 62), "KULE KURULUMUNA ÇIK", true, true, 23))
-            {
-                _katman = Katman.Yok;
-                KuleKurulumuBaslat();
-                return;
-            }
-            if (Tus(new Rect(x + yari + 20f, y, yari, 62), "KAYITLI EV HARİTASINI SIFIRLA", false, true, 22))
-                Onayla("Ev haritası sıfırlansın mı?", "Kayıtlı sinyal kulelerinin konumları silinir. Bir sonraki girişte robot kuleleri yeni yerlerinden tekrar öğrenir.", "SIFIRLA", () =>
+            if (Tus(new Rect(x, y, w, 62), "KAYITLI EV HARİTASINI SIFIRLA", false, true, 22))
+                Onayla("Ev haritası sıfırlansın mı?", "Kayıtlı sinyal kulelerinin konumları silinir. Sonraki görevde odaları gezerken robot yeni kuleleri kendiliğinden öğrenir.", "SIFIRLA", () =>
                 {
                     (_mod == KaynakModu.Simulasyon ? _simAruco : _aruco)?.HaritayiSifirla();
                     Ilerleme.V.OdaKuruldu = false;
                     Ilerleme.Kaydet();
-                    Toast("Ev haritası sıfırlandı. Bir sonraki girişte kuleler duvardaki işaretlerden yeniden öğrenilecek.");
+                    Toast("Ev haritası sıfırlandı. Sonraki görevde kuleler kendiliğinden öğrenilecek.");
                 });
 
             // 4) Robot ve Bağlantı
@@ -2038,7 +2016,7 @@ namespace ARaki.Stillhouse
             bool yakalamaOncelikli = yakalamaHazir && (
                 tur.YakalamaDurum == YakalamaDurumu.Aktif ||
                 tur.YakalamaDurum == YakalamaDurumu.KapatmaPenceresi ||
-                (tur.Aktor != null && tur.Aktor.Gorunur && !tur.Aktor.Kopya && tur.Aktor.Mesafe <= 3.4f));
+                (tur.Aktor != null && tur.Aktor.Gorunur && !tur.Aktor.Kopya && tur.Aktor.Mesafe <= 2.05f));
 
             var kr = new Rect(x0, H - 114f, topEn, 76f);
             string baglam = tur.BaglamTusu;

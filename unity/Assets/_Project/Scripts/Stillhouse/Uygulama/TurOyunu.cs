@@ -491,7 +491,7 @@ namespace ARaki.Stillhouse
             _foto = 1f;
             Robot.FotografCek();
             if (_fotoSayisi >= MaksFoto) { Bildir($"Film doldu ({MaksFoto}/{MaksFoto})."); return; }
-            if (Aktor != null && Aktor.Gorunur && Aktor.EkranIcinde && Aktor.Mesafe < 3.0f && !Aktor.Kopya)
+            if (Aktor != null && Aktor.Gorunur && Aktor.EkranIcinde && Aktor.Mesafe < 2.2f && !Aktor.Kopya)
             {
                 _fotoSayisi++;
                 bool tehlikeFoto = Aktor.Durum == YaratikAktor.Hal.Yaklasiyor;
@@ -921,7 +921,7 @@ namespace ARaki.Stillhouse
         {
             float yr = Kaynak.Yaw * Mathf.Deg2Rad;
             var robotIleri = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr));
-            float prizmaMenzil = Robot.GucluFar ? 4.4f : 3.2f;
+            float prizmaMenzil = Robot.GucluFar ? 2.4f : 1.95f;
 
             for (int i = Yerdekiler.Count - 1; i >= 0; i--)
             {
@@ -982,7 +982,7 @@ namespace ARaki.Stillhouse
                 }
                 y.YakinSure = 0f;
 
-                if (d > 3.6f) continue;
+                if (d > 2.25f) continue;
 
                 if (y.Tur == TurAleti.Prizma && !farPrizmada)
                 {
@@ -1270,12 +1270,12 @@ namespace ARaki.Stillhouse
             float mesafe = Aktor != null && Aktor.Gorunur && !Aktor.Kopya ? Aktor.Mesafe : 9f;
             if (Yaratik.Id == YaratikId.Changeling && _kopyalar.Count > 0 && Aktor.Durum == YaratikAktor.Hal.Gizli) mesafe = 9f;
             var once = y.Durum;
-            if (YakalamaBasili && once == YakalamaDurumu.Hazir && mesafe > 3.2f)
+            if (YakalamaBasili && once == YakalamaDurumu.Hazir && mesafe > 1.95f)
             {
                 if (!_bosYakalamaUyarildi)
                 {
                     _bosYakalamaUyarildi = true;
-                    Bildir("Yakında görünen bir varlık yok. Belirince BASILI TUT.");
+                    Bildir("Yakında görünen bir varlık yok. Biraz yaklaşıp BASILI TUT.");
                     Ses?.DonanimUyariCal();
                 }
                 return;
@@ -1443,19 +1443,19 @@ namespace ARaki.Stillhouse
                     // Yalnız genel fiziksel durum söylenir; yaratığa özel zayıflıklar Saha Kitabı'ndan öğrenilir (spoiler yok!)
                     float menzil = y.SeciliAlet switch
                     {
-                        YakalamaAleti.CamFanus => 1.65f,
-                        YakalamaAleti.Gramofon => 2.80f,
-                        YakalamaAleti.Termos => 2.50f,
-                        _ => 2.65f,
+                        YakalamaAleti.CamFanus => 1.25f,
+                        YakalamaAleti.Gramofon => 1.85f,
+                        YakalamaAleti.Termos => 1.65f,
+                        _ => 1.75f,
                     };
                     if (mesafe > menzil) return "MESAFE UZAK — BİRAZ YAKLAŞ";
                     if (y.SeciliAlet == YakalamaAleti.Gramofon && Hareket) return "KAYIT İÇİN ROBOTU DURDUR";
                     return "ÇEKİM TUTMUYOR — VARLIK DİRENİYOR...";
                 }
                 if (y.Zayifladi)
-                    return mesafe <= 3.2f ? "ZAYIFLADI — BASILI TUT VE BİTİR!" : "VARLIK ZAYIFLADI — BELİRİNCE BİTİR";
-                if (mesafe <= 3.2f) return "VARLIK ÖNÜNDE — BASILI TUT";
-                return "VARLIK BELİRİNCE BASILI TUT";
+                    return mesafe <= 1.95f ? "ZAYIFLADI — BASILI TUT VE BİTİR!" : "VARLIK ZAYIFLADI — YAKLAŞIP BİTİR";
+                if (mesafe <= 1.95f) return "VARLIK ÖNÜNDE — BASILI TUT";
+                return "VARLIK BELİRİNCE YAKLAŞ VE BASILI TUT";
             }
         }
 

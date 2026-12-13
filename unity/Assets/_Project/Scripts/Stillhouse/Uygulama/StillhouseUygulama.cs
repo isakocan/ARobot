@@ -218,6 +218,7 @@ namespace ARaki.Stillhouse
                 mevcut.Gorsel = KuleGorseli.Yap(_kuleKok, ad, kapi);
                 if (!kapi && tur.Aktif && tur.Ayar != null && tur.Ayar.KuleKurulum) mevcut.Gorsel.Parlama = 0.45f;
                 tur.Kuleler.Add(mevcut);
+                if (!kapi && !Ilerleme.V.OdaKuruldu) { Ilerleme.V.OdaKuruldu = true; Ilerleme.Kaydet(); }
                 if (bildir) Toast($"{ad} oda haritasına eklendi.");
             }
             else
