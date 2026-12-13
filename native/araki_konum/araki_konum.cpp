@@ -697,7 +697,7 @@ ARAKI_API int araki_adim(const uint8_t* y_data, int w, int h, int stride, int st
     if (ham_sonuc.size() >= 2) {
         std::vector<const HamGozlem*> hlist;
         for (const auto& kv : ham_sonuc)
-            if (kv.second.mesafe < 3.0) hlist.push_back(&kv.second);
+            if (kv.second.mesafe <= 2.5 && kv.second.kenar_px >= 18.0) hlist.push_back(&kv.second);
         for (size_t i = 0; i < hlist.size(); ++i) {
             for (size_t j = i + 1; j < hlist.size(); ++j) {
                 int a = std::min(hlist[i]->id, hlist[j]->id);
@@ -715,9 +715,9 @@ ARAKI_API int araki_adim(const uint8_t* y_data, int w, int h, int stride, int st
 
     // 3) 2B Procrustes (2+ işaret: sıfır rvec hatası!) + Tek İşaret Yön/Mesafe Kilidi + Yumuşak Sıçrama Eritme
     std::vector<BilinenAday> good;
-    double max_d = m.inited ? 3.0 : 3.2;
+    double max_d = m.inited ? 2.35 : 2.8;
     for (const auto& kv : bilinen_sonuc)
-        if (kv.second.dist <= max_d) good.push_back(kv.second);
+        if (kv.second.dist <= max_d && kv.second.kenar_px >= 18.0) good.push_back(kv.second);
 
     double min_d = -1.0;
     for (const auto& a : good)
@@ -866,7 +866,8 @@ ARAKI_API int araki_adim(const uint8_t* y_data, int w, int h, int stride, int st
         double ct = std::cos(yr), st = std::sin(yr);
         for (const auto& kv : ham_sonuc) {
             const auto& g = kv.second;
-            if (g.id <= 0 || g.id > 7 || g.mesafe > 2.9 || g.kenar_px < 16.0) continue;
+            // Uzak/bulanık (>2.25 m veya <20 px) işaretleri haritaya alma; yaklaşınca net kilitlensin
+            if (g.id <= 0 || g.id > 7 || g.mesafe > 2.25 || g.kenar_px < 20.0) continue;
             double mx = m.x + (g.x * ct + g.z * st);
             double my = std::max(0.08, std::min(0.90, H_KAM + g.y));
             double mz = m.z + (-g.x * st + g.z * ct);

@@ -419,10 +419,10 @@ namespace ARaki.Stillhouse
             {
                 Vector3 d = transform.position - _kam.transform.position;
                 float uzak = Mathf.Sqrt(d.x * d.x + d.z * d.z);
-                // 2.6 m içinde tam net, 2.6-3.8 m arası yumuşakça silikleşir, 3.8 m ötesinde gizlenir
-                float mesafeAlfa = uzak <= 2.6f ? 1f
-                    : uzak >= 3.8f ? 0f
-                    : Mathf.Lerp(1f, 0.16f, (uzak - 2.6f) / 1.2f);
+                // 2.1 m içinde tam net, 2.1-2.7 m arası yumuşakça silikleşir, 2.7 m ötesinde gizlenir
+                float mesafeAlfa = uzak <= 2.1f ? 1f
+                    : uzak >= 2.7f ? 0f
+                    : Mathf.Lerp(1f, 0.14f, (uzak - 2.1f) / 0.6f);
                 float guven = PozGuvenKaynagi != null ? Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(PozGuvenKaynagi())) : 1f;
                 hedefAlfa = mesafeAlfa * guven;
                 if (hedefAlfa < 0.08f) hedefAlfa = 0f;
