@@ -774,15 +774,23 @@ ARAKI_API int araki_adim(const uint8_t* y_data, int w, int h, int stride, int st
             double dyaw_err = std::abs(aci_fark_deg(ryaw, m.yaw));
 
             if (rms < 0.22 && (m.gap_frames > 10 || (jump_cm < 45.0 && dyaw_err < 28.0))) {
-                double k = (stationary && jump_cm < 5.0) ? 0.08 : (rms < 0.08 ? 0.35 : 0.18);
-                double dx_step = k * (rx - m.x);
-                double dz_step = k * (rz - m.z);
-                double dy_step = k * aci_fark_deg(ryaw, m.yaw);
+                // Dururken tam kilit (ZUPT, 0 titreme); hareketliyken küçük gürültüyü süzen yumuşak kazanç
+                double kp = 0.0, ky = 0.0;
+                if (stationary) {
+                    if (jump_cm >= 4.5) kp = 0.08;
+                    if (dyaw_err >= 2.2) ky = 0.08;
+                } else {
+                    kp = (jump_cm < 2.0) ? 0.08 : (jump_cm < 6.0 ? 0.16 : (rms < 0.08 ? 0.26 : 0.16));
+                    ky = (dyaw_err < 0.5) ? 0.06 : (dyaw_err < 3.0 ? 0.14 : (rms < 0.08 ? 0.24 : 0.15));
+                }
+                double dx_step = kp * (rx - m.x);
+                double dz_step = kp * (rz - m.z);
+                double dy_step = ky * aci_fark_deg(ryaw, m.yaw);
                 // ~0,2 sn yumuşak sıçrama eritme (tek karede sert ışınlanma yok)
-                double max_step = (m.gap_frames > 20) ? 0.10 : 0.06;
+                double max_step = (m.gap_frames > 20) ? 0.09 : 0.05;
                 double sn = std::hypot(dx_step, dz_step);
                 if (sn > max_step) { dx_step *= max_step / sn; dz_step *= max_step / sn; }
-                dy_step = std::max(-5.0, std::min(5.0, dy_step));
+                dy_step = std::max(-3.5, std::min(3.5, dy_step));
                 m.x += dx_step;
                 m.z += dz_step;
                 m.yaw = wrap_deg(m.yaw + dy_step);
@@ -792,12 +800,11 @@ ARAKI_API int araki_adim(const uint8_t* y_data, int w, int h, int stride, int st
             // Uzak tek işaretin titrek yüzey açısının konumu 40 cm savurmasını tamamen engeller.
             const auto& a = good[0];
             const auto& mk = m.harita[a.id];
-            if (a.dist <= 1.55 && a.kenar_px >= 24.0 && !a.belirsiz && a.ippe_var) {
+            if (!stationary && a.dist <= 1.55 && a.kenar_px >= 24.0 && !a.belirsiz && a.ippe_var) {
                 double df = std::abs(aci_fark_deg(a.yaw_ippe, m.yaw));
-                if (df < 12.0) {
-                    double ky = (a.id == 0) ? 0.08 : 0.03;
-                    if (stationary) ky *= 0.5;
-                    double dy_step = std::max(-3.0, std::min(3.0, ky * aci_fark_deg(a.yaw_ippe, m.yaw)));
+                if (df > 0.6 && df < 12.0) {
+                    double ky = (a.id == 0) ? 0.06 : 0.025;
+                    double dy_step = std::max(-2.5, std::min(2.5, ky * aci_fark_deg(a.yaw_ippe, m.yaw)));
                     m.yaw = wrap_deg(m.yaw + dy_step);
                 }
             }
@@ -808,13 +815,14 @@ ARAKI_API int araki_adim(const uint8_t* y_data, int w, int h, int stride, int st
             double jump_cm = std::hypot(rx_bear - m.x, rz_bear - m.z) * 100.0;
             if (m.gap_frames > 10 || jump_cm < 35.0) {
                 double kp = 0.0;
-                if (stationary) kp = (jump_cm < 6.0) ? 0.05 : 0.16;
-                else if (a.dist <= 1.60) kp = 0.30;
-                else if (a.dist <= 2.20) kp = 0.18;
-                else kp = 0.08;
+                if (stationary) kp = (jump_cm < 5.0) ? 0.0 : 0.08;
+                else if (jump_cm < 2.0) kp = 0.07;
+                else if (a.dist <= 1.60) kp = 0.18;
+                else if (a.dist <= 2.20) kp = 0.12;
+                else kp = 0.06;
                 double dx_step = kp * (rx_bear - m.x);
                 double dz_step = kp * (rz_bear - m.z);
-                double max_step = (m.gap_frames > 20) ? 0.10 : 0.055;
+                double max_step = (m.gap_frames > 20) ? 0.09 : 0.045;
                 double sn = std::hypot(dx_step, dz_step);
                 if (sn > max_step) { dx_step *= max_step / sn; dz_step *= max_step / sn; }
                 m.x += dx_step;

@@ -13,7 +13,8 @@ namespace ARaki.Stillhouse
     /// </summary>
     public sealed class RobotOnu : MonoBehaviour
     {
-        const float RobotEnM = 0.23f, KesM = 0.086f;
+        // Gerçek sumo şasi + yan kablolar (~30 cm en, ~34 cm boy, kameranın ~2 cm gerisinde ortalı) tam örtülür
+        const float RobotEnM = 0.31f, KesM = 0.105f;
 
         Camera _kam;
         Transform _seviye, _robot, _kanca, _aletYeri;
@@ -471,13 +472,13 @@ namespace ARaki.Stillhouse
             if (mx.x - mn.x < 1e-4f) return;
             robot.transform.localScale *= RobotEnM / (mx.x - mn.x);
             Sinirlar(_seviye, rendler, out mn, out mx);
-            // V1 gövde (V4 koyu antrasit) + tam ortada K4 3 pençeli kanca: kaput en altta alçak, kanca ortada net!
-            robot.transform.localPosition += new Vector3(-(mn.x + mx.x) * 0.5f, -kamH - mn.y - 0.012f, -(mn.z + mx.z) * 0.5f + 0.062f);
+            // Gerçek şasinin (~10 cm üst plaka, yan kablolar ve arka güverte) tamamını her 360° açıdan örtecek hiza
+            robot.transform.localPosition += new Vector3(-(mn.x + mx.x) * 0.5f, -kamH - mn.y + 0.008f, -(mn.z + mx.z) * 0.5f - 0.018f);
 
             float kes = Mathf.Min(KesM, kamH - 0.024f);
-            var tabanMat = PirincMalzeme(V, new Color(0.09f, 0.10f, 0.11f));
-            var taban = StillhouseGorsel.Parca(PrimitiveType.Cylinder, tut, "AltOrtu",
-                new Vector3(0f, -kamH + 0.004f, 0f), new Vector3(0.24f, 0.005f, 0.24f), tabanMat);
+            var tabanMat = PirincMalzeme(V, new Color(0.08f, 0.09f, 0.10f));
+            var taban = StillhouseGorsel.Parca(PrimitiveType.Cube, tut, "AltOrtu",
+                new Vector3(0f, -kamH + 0.048f, -0.018f), new Vector3(0.32f, 0.085f, 0.35f), tabanMat);
             taban.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             Renderer kancaPenceR = null, govdeR = null;
