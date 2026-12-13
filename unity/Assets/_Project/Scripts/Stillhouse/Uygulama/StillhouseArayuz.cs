@@ -1990,10 +1990,10 @@ namespace ARaki.Stillhouse
                 {
                     var s = tur.Slotlar[i];
                     var sr = new Rect(x0 + i * (sb + ara), sy, sb, sb);
-                    bool sec = _seciliSlot == i && s.Dolu;
-                    Kutu(sr, sec ? new Color(0.11f, 0.13f, 0.15f, 0.88f) : new Color(0.03f, 0.04f, 0.05f, s.Dolu ? 0.68f : 0.36f), 10f);
-                    Cerceve(sr, sec ? (s.Yakalama ? Bakir : Pirinc) : new Color(1, 1, 1, s.Dolu ? 0.14f : 0.06f), 10f, sec ? 1.8f : 1f);
-                    if (sec) Kutu(new Rect(sr.x + 14f, sr.yMax - 3.5f, sr.width - 28f, 3f), s.Yakalama ? Bakir : Kehribar, 1.5f);
+                    bool sec = _seciliSlot == i;
+                    Kutu(sr, sec ? new Color(0.11f, 0.13f, 0.15f, s.Dolu ? 0.88f : 0.68f) : new Color(0.03f, 0.04f, 0.05f, s.Dolu ? 0.68f : 0.36f), 10f);
+                    Cerceve(sr, sec ? (s.Dolu && s.Yakalama ? Bakir : s.Dolu ? Pirinc : PirincSoluk) : new Color(1, 1, 1, s.Dolu ? 0.14f : 0.06f), 10f, sec ? 1.8f : 1f);
+                    if (sec) Kutu(new Rect(sr.x + 14f, sr.yMax - 3.5f, sr.width - 28f, 3f), s.Dolu && s.Yakalama ? Bakir : s.Dolu ? Kehribar : PirincSoluk, 1.5f);
                     Yaz(new Rect(sr.x + 6, sr.y + 4, 20, 16), (i + 1).ToString(), 12, sec ? Kehribar : Soluk, TextAnchor.UpperLeft, _mono);
 
                     if (s.Dolu)
@@ -2008,39 +2008,42 @@ namespace ARaki.Stillhouse
                     }
                     else
                     {
-                        Yaz(sr, "·", 22, new Color(1, 1, 1, 0.14f), TextAnchor.MiddleCenter, _mono);
+                        Yaz(sr, sec ? "BOŞ" : "·", sec ? 13 : 22, sec ? Soluk : new Color(1, 1, 1, 0.14f), TextAnchor.MiddleCenter, _mono);
                     }
 
                     bool secTik = Tik(sr) || (kb != null && ((i == 0 && kb.digit1Key.wasPressedThisFrame) || (i == 1 && kb.digit2Key.wasPressedThisFrame) || (i == 2 && kb.digit3Key.wasPressedThisFrame)));
-                    if (secTik && s.Dolu)
+                    if (secTik)
                     {
                         _seciliSlot = i;
-                        if (s.Yakalama && tur.SeciliYakalama != i) tur.SlotKullan(i);
-                        else if (!s.Yakalama && tur.SeciliYakalama >= 0) tur.SlotKullan(tur.SeciliYakalama);
+                        if (s.Dolu && s.Yakalama)
+                        {
+                            if (tur.SeciliYakalama != i) tur.SlotKullan(i);
+                        }
+                        else if (tur.SeciliYakalama >= 0)
+                        {
+                            tur.YakalamaSifirla();
+                        }
                         ses?.CemberSecildi();
                         Titret();
                     }
                 }
             }
 
-            // 2) TEK BİRLEŞİK AKILLI EYLEM TUŞU: Yakalama aleti seçiliyken SAKLAN/AL ana KULLAN tuşunu ele geçirmez (üstte ayrı küçük tuş olur!)
+            // 2) TEK BİRLEŞİK AKILLI EYLEM TUŞU: Yakalama aleti kancadayken ve varlık öndeyse (alet de hazırsa) yakalama öncelikli;
+            //    soğumada, varlık uzaktayken ya da boş/başka slota geçilince aynı tuş SAKLAN / AL olur!
             bool dolu = !kurulum && _seciliSlot >= 0 && _seciliSlot < 3 && tur.Slotlar[_seciliSlot].Dolu;
             var secSlot = dolu ? tur.Slotlar[_seciliSlot] : default;
             bool yakalama = dolu && secSlot.Yakalama;
+            bool yakalamaHazir = yakalama && tur.YakalamaSoguma <= 0f;
+            bool yakalamaOncelikli = yakalamaHazir && (
+                tur.YakalamaDurum == YakalamaDurumu.Aktif ||
+                tur.YakalamaDurum == YakalamaDurumu.KapatmaPenceresi ||
+                (tur.Aktor != null && tur.Aktor.Gorunur && !tur.Aktor.Kopya && tur.Aktor.Mesafe <= 3.4f));
 
             var kr = new Rect(x0, H - 114f, topEn, 76f);
             string baglam = tur.BaglamTusu;
-            bool baglamUstte = yakalama && (baglam == "SAKLAN" || baglam == "AL");
-            if (baglamUstte)
-            {
-                var ur = new Rect(x0, sy - 54f, topEn, 44f);
-                bool ub = Basili(ur);
-                Kutu(ur, ub ? new Color(0.76f, 0.54f, 0.20f, 0.95f) : new Color(0.14f, 0.12f, 0.08f, 0.88f), 10f);
-                Cerceve(ur, Kehribar, 10f, 1.6f);
-                Yaz(ur, baglam, 21, ub ? Celik : Kehribar, TextAnchor.MiddleCenter, _baslik);
-                if (Tik(ur)) { Titret(); tur.BaglamTusunaBas(); }
-            }
-            if (!string.IsNullOrEmpty(baglam) && !baglamUstte)
+            bool baglamGoster = !string.IsNullOrEmpty(baglam) && !(yakalamaOncelikli && (baglam == "SAKLAN" || baglam == "AL"));
+            if (baglamGoster)
             {
                 tur.YakalamaBasili = false;
                 bool tamir = baglam == "TAMİR" || baglam == "KALİBRE";
@@ -2075,15 +2078,25 @@ namespace ARaki.Stillhouse
             if (yakalama)
             {
                 if (tur.SeciliYakalama != _seciliSlot) tur.SlotKullan(_seciliSlot);
-                var kp = _girdi ? (Sahibi("kullan") ?? Yakala(kr, "kullan")) : null;
-                bool basili = _girdi && ((kp != null && !kp.Bitti) || (kb != null && kb.spaceKey.isPressed));
+                bool soguyor = tur.YakalamaSoguma > 0f;
+                var kp = _girdi && !soguyor ? (Sahibi("kullan") ?? Yakala(kr, "kullan")) : null;
+                bool basili = _girdi && !soguyor && ((kp != null && !kp.Bitti) || (kb != null && kb.spaceKey.isPressed));
                 tur.YakalamaBasili = basili;
                 bool pencere = tur.YakalamaDurum == YakalamaDurumu.KapatmaPenceresi;
                 bool kilitli = tur.YakalamaDoluyor;
-                Kutu(kr, pencere ? new Color(0.92f, 0.68f, 0.22f, 0.96f) : kilitli ? new Color(0.80f, 0.30f, 0.14f, 0.96f) : basili ? new Color(0.62f, 0.20f, 0.14f, 0.92f) : new Color(0.24f, 0.09f, 0.07f, 0.88f), 12f);
-                Cerceve(kr, pencere ? Kehribar : kilitli ? Kehribar : Bakir, 12f, pencere || kilitli ? 2.4f : 1.8f);
-                string etiket = pencere ? "ŞİMDİ BIRAK!" : kilitli ? "YAKALIYOR..." : basili ? "TUTULUYOR..." : "BASILI TUT";
-                Yaz(kr, etiket, 25, pencere ? Celik : Metin, TextAnchor.MiddleCenter, _baslik);
+                Color bg = soguyor ? new Color(0.10f, 0.08f, 0.08f, 0.72f)
+                         : pencere ? new Color(0.92f, 0.68f, 0.22f, 0.96f)
+                         : kilitli ? new Color(0.80f, 0.30f, 0.14f, 0.96f)
+                         : basili ? new Color(0.62f, 0.20f, 0.14f, 0.92f)
+                         : new Color(0.24f, 0.09f, 0.07f, 0.88f);
+                Kutu(kr, bg, 12f);
+                Cerceve(kr, soguyor ? Soluk : pencere || kilitli ? Kehribar : Bakir, 12f, pencere || kilitli ? 2.4f : 1.8f);
+                string etiket = soguyor ? $"SOĞUYOR ({Mathf.CeilToInt(tur.YakalamaSoguma)}s)"
+                              : pencere ? "ŞİMDİ BIRAK!"
+                              : kilitli ? "YAKALIYOR..."
+                              : basili ? "TUTULUYOR..."
+                              : "BASILI TUT";
+                Yaz(kr, etiket, soguyor ? 21 : 25, soguyor ? Soluk : pencere ? Celik : Metin, TextAnchor.MiddleCenter, _baslik);
             }
             else
             {

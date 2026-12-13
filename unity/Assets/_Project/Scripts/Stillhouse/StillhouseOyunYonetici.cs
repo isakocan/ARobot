@@ -78,12 +78,13 @@ namespace ARaki.Stillhouse
             UyanikTur = uyanik;
         }
 
-        /// <summary>Taşma anında yakalama aletleri uyanık kurallarla yeniden kurulur.</summary>
+        /// <summary>Taşma anında yakalama sistemi mevcut ilerlemeyi ve kancayı bozmadan uyanık kurallara geçer.</summary>
         public void Uyandir()
         {
             asama = OyunAsamasi.Tasma;
             UyanikTur = true;
-            Yakalama = new YakalamaSistemi(AktifYaratik.Id, true, _yalitimliKapak, zorluk);
+            if (Yakalama != null) Yakalama.Uyandir();
+            else Yakalama = new YakalamaSistemi(AktifYaratik.Id, true, _yalitimliKapak, zorluk);
         }
 
         public void YeniTurBaslat(Vector2 bolgeMerkezi, int? tohum = null, YaratikId? haricTut = null)

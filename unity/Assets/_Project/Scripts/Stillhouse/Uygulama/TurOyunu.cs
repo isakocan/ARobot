@@ -99,6 +99,7 @@ namespace ARaki.Stillhouse
         public float TurSuresi { get; private set; }
         public int SeciliYakalama { get; private set; } = -1;   // hazırlanan yakalama aleti slotu
         public bool YakalamaBasili { get; set; }
+        public float YakalamaSoguma { get; private set; }
         public float KapiYonu { get; private set; }              // ekrana göre Kapı'nın açısı (bozukken ok)
 
         public readonly List<YerAleti> Yerdekiler = new List<YerAleti>();
@@ -242,6 +243,7 @@ namespace ARaki.Stillhouse
             _yakalamaItme = 0f;
             _gicirtiSayaci = 18f + (float)_rng.NextDouble() * 14f;
             _saklanmaGoruldu = _pilUyari20 = _pilUyari10 = _changelingDondu = _bosYakalamaUyarildi = _bozulduIslendi = _cagriBekliyor = false;
+            YakalamaSoguma = 0f;
             _sonAlevHasar = _sonSinyalUyari = _sonFrenSes = -10f;
             _hareketsiz = _cagriLutfu = _kesikBasSure = 0f;
             _sonJoy = _sonHamJoy = Vector2.zero;
@@ -276,6 +278,7 @@ namespace ARaki.Stillhouse
             SeciliYakalama = -1;
             YakalamaBasili = _yakalamaBasiliOnceki = false;
             _saklanmaGoruldu = _cagriBekliyor = _bozulduIslendi = false;
+            YakalamaSoguma = 0f;
             _yakalamaItme = _hareketsiz = _cagriLutfu = _kesikBasSure = 0f;
             _sonAlevHasar = _sonSinyalUyari = _sonFrenSes = -10f;
             _sonJoy = _sonHamJoy = Vector2.zero;
@@ -537,8 +540,11 @@ namespace ARaki.Stillhouse
                         if (Aktor != null && Aktor.Durum == YaratikAktor.Hal.Yaklasiyor)
                         {
                             Aktor.Kac(10f);
-                            _ilgi = 0.16f;
+                            _ilgi = 0.24f;
                             _nefesArasi = Mathf.Max(_nefesArasi, NefesSuresi());
+                            // Yaratık daha önce zayıfladıysa kovalamaca sonrası tekrar görünmesi çok uzamasın
+                            if (Cekirdek?.Yakalama != null && Cekirdek.Yakalama.Zayifladi)
+                                _gorunmeSayaci = Mathf.Min(_gorunmeSayaci, 7f);
                         }
                     }
                     break;
@@ -1246,6 +1252,17 @@ namespace ARaki.Stillhouse
             var y = Cekirdek.Yakalama;
             _yakalamaGecikme = 0f;
             _yakalamaItme = 0f;
+            if (YakalamaSoguma > 0f)
+            {
+                YakalamaSoguma = Mathf.Max(0f, YakalamaSoguma - dt);
+                if (YakalamaSoguma <= 0f)
+                {
+                    YenidenHazirla();
+                    if (SeciliYakalama >= 0 && y.Zayifladi) Bildir("Yakalama aleti hazır. Zayıflayan varlığı bitir!", 3.5f);
+                }
+                _yakalamaBasiliOnceki = YakalamaBasili;
+                return;
+            }
             if (!YakalamaBasili) _bosYakalamaUyarildi = false;
             if (SeciliYakalama < 0 || _yakalandi) { _yakalamaBasiliOnceki = YakalamaBasili; return; }
             bool birakti = _yakalamaBasiliOnceki && !YakalamaBasili;
@@ -1278,6 +1295,25 @@ namespace ARaki.Stillhouse
                 KullanBasili = YakalamaBasili,
                 KapatTetiklendi = birakti,
             });
+            if (etki.Kurtuldu)
+            {
+                _cagriBekliyor = false;
+                CancelInvoke(nameof(YenidenHazirla));
+                YakalamaSoguma = 8.5f;
+                Sarsinti = 0.85f;
+                Parazit01 = Mathf.Max(Parazit01, 0.78f);
+                HaptikGuclu?.Invoke();
+                Ses?.YakalamaBasarisizCal();
+                Ses?.YaratikSesiCal(Yaratik.Id, 1f);
+                Buzzer("EF_ALARM");
+                Olay("Yaratık kilitten kurtuldu ve kovalamaca başladı");
+                Bildir("Kilitten kurtuldu! Kaç ve kulede saklan!", 4.5f);
+                _ilgi = 1.15f;
+                _nefesArasi = 0f;
+                _bekleme = 0f;
+                Aktor?.OfkeyleKovala();
+                return;
+            }
             if (etki.FariZorlaAc) { Robot.FarAcik = true; if (Link != null) Link.State.Led = true; Bildir("Far kendi kendine yandı! Hemen kapat."); }
             Parazit01 = Mathf.Max(Parazit01, etki.KameraParazit * (y.Durum == YakalamaDurumu.Aktif ? 0.6f : 0f));
             _yakalamaGecikme = etki.KontrolGecikmesi;
@@ -1391,43 +1427,34 @@ namespace ARaki.Stillhouse
             {
                 if (SeciliYakalama < 0 || Cekirdek == null) return "";
                 var y = Cekirdek.Yakalama;
+                if (YakalamaSoguma > 0f)
+                    return $"KİLİTTEN KURTULDU ({Mathf.CeilToInt(YakalamaSoguma)} sn) — KAÇ VE SAKLAN!";
                 float mesafe = Aktor != null && Aktor.Gorunur && !Aktor.Kopya ? Aktor.Mesafe : 9f;
                 if (y.Durum == YakalamaDurumu.KapatmaPenceresi)
-                    return "ŞİMDİ TUŞU BIRAK VE KAPAT!";
+                    return "ŞİMDİ BIRAK VE KAPAT!";
                 if (y.Durum == YakalamaDurumu.Yakalandi)
                     return "YAKALANDI — KAPI'YA DÖN";
                 if (y.Durum == YakalamaDurumu.Basarisiz)
                     return "KAÇTI — YENİDEN HAZIRLANIYOR...";
                 if (y.Durum == YakalamaDurumu.Aktif)
                 {
-                    if (y.Doluyor) return "BASILI TUT — VARLIK KİLİTLENDİ!";
-                    if (!YakalamaBasili) return "BASILI TUTMAYA DEVAM ET!";
-                    switch (y.SeciliAlet)
+                    if (y.Doluyor) return "KİLİTLENDİ — BASILI TUT!";
+                    if (!YakalamaBasili) return "BASILI TUTMAYA DEVAM ET";
+                    // Yalnız genel fiziksel durum söylenir; yaratığa özel zayıflıklar Saha Kitabı'ndan öğrenilir (spoiler yok!)
+                    float menzil = y.SeciliAlet switch
                     {
-                        case YakalamaAleti.CamFanus:
-                            if (mesafe > 1.65f) return "ÇOK UZAK — DAHA YAKLAŞ!";
-                            break;
-                        case YakalamaAleti.Gramofon:
-                            if (Hareket) return "ROBOTU DURDUR — KIPIRDAMA!";
-                            if (Yaratik != null && Yaratik.Id == YaratikId.Kikimora && Robot.FarAcik) return "FARI KAPAT!";
-                            if (mesafe > 2.80f) return "VARLIĞA BİRAZ YAKLAŞ!";
-                            break;
-                        case YakalamaAleti.Ayna:
-                            if (Yaratik != null && Yaratik.Id == YaratikId.Changeling && !Robot.FarAcik) return "FARI AÇIP YANSIT!";
-                            if (mesafe > 2.65f) return "VARLIĞA BİRAZ YAKLAŞ!";
-                            break;
-                        case YakalamaAleti.LeydenSisesi:
-                            if (Yaratik != null && Yaratik.Id == YaratikId.Wisp && Robot.FarAcik) return "FARI KAPAT!";
-                            if (Yaratik != null && Yaratik.Id == YaratikId.Gremlin && !Hareket) return "HAREKET EDEREK YÜKLE!";
-                            if (mesafe > 2.65f) return "VARLIĞA BİRAZ YAKLAŞ!";
-                            break;
-                        default:
-                            if (mesafe > 2.50f) return "VARLIĞA BİRAZ YAKLAŞ!";
-                            break;
-                    }
-                    return "VARLIĞI ÖNÜNDE TUT!";
+                        YakalamaAleti.CamFanus => 1.65f,
+                        YakalamaAleti.Gramofon => 2.80f,
+                        YakalamaAleti.Termos => 2.50f,
+                        _ => 2.65f,
+                    };
+                    if (mesafe > menzil) return "MESAFE UZAK — BİRAZ YAKLAŞ";
+                    if (y.SeciliAlet == YakalamaAleti.Gramofon && Hareket) return "KAYIT İÇİN ROBOTU DURDUR";
+                    return "ÇEKİM TUTMUYOR — VARLIK DİRENİYOR...";
                 }
-                if (mesafe <= 3.2f) return "VARLIK ÖNÜNDE — BASILI TUT!";
+                if (y.Zayifladi)
+                    return mesafe <= 3.2f ? "ZAYIFLADI — BASILI TUT VE BİTİR!" : "VARLIK ZAYIFLADI — BELİRİNCE BİTİR";
+                if (mesafe <= 3.2f) return "VARLIK ÖNÜNDE — BASILI TUT";
                 return "VARLIK BELİRİNCE BASILI TUT";
             }
         }

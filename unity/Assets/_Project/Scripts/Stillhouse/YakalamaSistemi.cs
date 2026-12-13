@@ -24,6 +24,8 @@ namespace ARaki.Stillhouse
         public float KontrolGecikmesi;
         /// <summary>Kikimora kayıtta farı kendi kendine yakar.</summary>
         public bool FariZorlaAc;
+        /// <summary>Yaratık yarı yolda kilitten kurtulup kovalamaca başlattı.</summary>
+        public bool Kurtuldu;
     }
 
     /// <summary>
@@ -33,10 +35,16 @@ namespace ARaki.Stillhouse
     public sealed class YakalamaSistemi
     {
         readonly YaratikVerisi hedef;
-        readonly bool uyanik;
+        bool uyanik;
+        readonly bool yalitimliKapak;
+        readonly int zorlukSeviye;
         readonly float yalitimCarpani;
         readonly float zorlukCarpani;
+        readonly System.Random _rng = new System.Random();
         bool _kikimoraFarTetiklendi;
+        int _kalanKurtulma;
+        float _kurtulmaEsigi;
+        float _tabanDolum;
 
         public YakalamaAleti SeciliAlet { get; private set; }
         public YakalamaDurumu Durum { get; private set; } = YakalamaDurumu.HazirDegil;
@@ -46,6 +54,8 @@ namespace ARaki.Stillhouse
         public float Tehlike { get; private set; }
         /// <summary>Alet o an aktif olarak yaratığı çekiyor/kaydediyor mu?</summary>
         public bool Doluyor { get; private set; }
+        /// <summary>Yaratık en az bir kez kilitten kurtulup zayıfladı mı?</summary>
+        public bool Zayifladi => _tabanDolum > 0.05f;
         public string SonMesaj { get; private set; } = "";
 
         public event Action<YakalamaDurumu, string> DurumDegisti;
@@ -54,32 +64,52 @@ namespace ARaki.Stillhouse
         {
             hedef = StillhouseKatalog.Getir(tur);
             uyanik = uyanikHal;
+            this.yalitimliKapak = yalitimliKapak;
+            zorlukSeviye = Mathf.Clamp(zorluk, 1, 5);
             yalitimCarpani = yalitimliKapak ? 0.65f : 1.0f;
-            zorlukCarpani = Mathf.Clamp(0.84f + 0.11f * (Mathf.Clamp(zorluk, 1, 5) - 1), 0.80f, 1.32f);
+            zorlukCarpani = Mathf.Clamp(0.84f + 0.11f * (zorlukSeviye - 1), 0.80f, 1.32f);
+            KurtulmaPlanla();
+        }
+
+        void KurtulmaPlanla()
+        {
+            // Normal turda 1 dramatik kurtulma + kovalamaca; uyanık/yüksek zorlukta Yalıtımlı Kapak yoksa %45 olasılıkla 2. kurtulma
+            bool ikinci = !yalitimliKapak && (uyanik || zorlukSeviye >= 4) && _rng.NextDouble() < 0.45;
+            _kalanKurtulma = ikinci ? 2 : 1;
+            _kurtulmaEsigi = ikinci
+                ? 0.38f + (float)_rng.NextDouble() * 0.08f
+                : 0.48f + (float)_rng.NextDouble() * 0.10f;
+        }
+
+        /// <summary>Taşma anında mevcut ilerlemeyi ve kancayı bozmadan uyanık kurallara geçirir.</summary>
+        public void Uyandir()
+        {
+            uyanik = true;
         }
 
         public void AletHazirla(YakalamaAleti alet)
         {
             SeciliAlet = alet;
-            Dolum = 0f;
+            // Doğru aletle yaratık daha önce zayıfladıysa kazanılan ilerleme korunur (emeği çöpe atmaz!)
+            Dolum = alet == hedef.YakalamaAleti ? _tabanDolum : 0f;
             Tehlike = 0f;
             Doluyor = false;
-            _kikimoraFarTetiklendi = false;
+            _kikimoraFarTetiklendi = Dolum >= 0.44f;
             DurumAyarla(YakalamaDurumu.Hazir, $"{alet} on kancada hazir");
         }
 
         public void Sifirla()
         {
-            Dolum = 0f;
+            Dolum = _tabanDolum;
             Tehlike = 0f;
             Doluyor = false;
-            _kikimoraFarTetiklendi = false;
+            _kikimoraFarTetiklendi = Dolum >= 0.44f;
             DurumAyarla(YakalamaDurumu.HazirDegil, "");
         }
 
         public void BasarisizYap(string mesaj)
         {
-            Dolum = 0f;
+            Dolum = _tabanDolum;
             Tehlike = 0f;
             Doluyor = false;
             DurumAyarla(YakalamaDurumu.Basarisiz, mesaj ?? "Yakalama basarisiz");
@@ -125,7 +155,21 @@ namespace ARaki.Stillhouse
             if (Doluyor)
                 Dolum = Mathf.Clamp01(Dolum + dolumHizi * dt);
             else
-                Dolum = Mathf.Clamp01(Dolum - 0.12f * dt);
+                Dolum = Mathf.Clamp(Dolum - 0.12f * dt, _tabanDolum, 1f);
+
+            // 1b. Yaratığın direnip kilitten kurtulması: yarı yolda fırlayıp kovalamaca başlatır, ilerleme tabanda korunur!
+            if (Doluyor && _kalanKurtulma > 0 && Dolum >= _kurtulmaEsigi)
+            {
+                _kalanKurtulma--;
+                _tabanDolum = Mathf.Clamp(Dolum - 0.08f, 0.34f, 0.72f);
+                if (_kalanKurtulma > 0) _kurtulmaEsigi = 0.74f + (float)_rng.NextDouble() * 0.06f;
+                Dolum = _tabanDolum;
+                Tehlike = 0f;
+                Doluyor = false;
+                etki.Kurtuldu = true;
+                DurumAyarla(YakalamaDurumu.Basarisiz, "Kilitten kurtuldu");
+                return etki;
+            }
 
             // 2. İkincil enerji etkileri (docs/oyun-wiki.md bölüm 8)
             if (hedef.IkincilEnerjiVarMi(Enerji.Madde) && Doluyor)

@@ -259,6 +259,17 @@ namespace ARaki.Stillhouse
         public void Don(float sure) => _donmaSure = Mathf.Max(_donmaSure, sure);
         public void Meraklan(float sure) => _merakSure = Mathf.Max(_merakSure, sure);
 
+        /// <summary>Yakalama kilidinden kurtulan yaratık kısa bir sarsıntı/nefes payından sonra öfkeyle kovalar!</summary>
+        public void OfkeyleKovala()
+        {
+            if (_yakalandi) return;
+            Durum = Hal.Yaklasiyor;
+            _hedefAlfa = 1f;
+            _takili = 0f;
+            // 0.85 sn başlangıç nefes payı: oyuncunun dönüp kuleye doğru kaçabilmesi için adil süre
+            _donmaSure = Mathf.Max(_donmaSure, 0.85f);
+        }
+
         public float GercekMesafe => Durum == Hal.Gizli ? Vector2.Distance(_t.BolgeMerkezi, KameraKonum) : Mesafe;
         public bool Gorunur => _alfa > 0.3f && (_ob == null || _ob.MevcutGorunurluk > 0.15f);
         Vector2 KameraKonum => _t.Kaynak != null ? _t.Kaynak.Konum : Vector2.zero;
