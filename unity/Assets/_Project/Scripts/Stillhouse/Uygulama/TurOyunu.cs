@@ -910,7 +910,7 @@ namespace ARaki.Stillhouse
                         Ses?.YaratikSesiCal(_rng.NextDouble() < 0.5 ? YaratikId.Dullahan : YaratikId.Barghest, 0.38f + tehlike * 0.32f, pan, arkada);
                     else
                         Ses?.YaratikSesiCal(Yaratik.Id, 0.34f + tehlike * 0.44f, pan, arkada);
-                    Buzzer(Yaratik.Id == YaratikId.Dullahan ? "EF_NAL" : Yaratik.Id == YaratikId.Kikimora ? "EF_TIK" : "EF_TELSIZ");
+                    Buzzer("EF_TELSIZ");
                 }
                 else _sonCizirti = 1.6f;
             }
@@ -1091,8 +1091,7 @@ namespace ARaki.Stillhouse
                     if (id == YaratikId.Barghest) Ses?.YaratikSesiCal(YaratikId.Barghest, 0.48f, pan, arkada);
                     break;
             }
-            // Metinle ipucu verilmez: oyuncu mumu, tuz izini, çınlamayı ya da ampulü kendisi görüp duyar (gerilim ve belirsizlik!)
-            Buzzer("EF_ZIL");
+            // Metin ya da buzzer ipucu verilmez: oyuncu mumu, tuz izini, çınlamayı ya da ampulü kendisi görüp duyar (kaçırırsa kaçırır!)
         }
 
         // ------------------------------------------------------------ yaratık
