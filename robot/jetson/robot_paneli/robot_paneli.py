@@ -20,6 +20,9 @@ Akış:
     oturum düşerse yeniden girer (ag_girisi.py).
   - Güç: uygulamadan kapat / yeniden başlat (gücü kesmeden önce SD kart güvenle kapanır).
 
+Bant (karar, kullanıcı, 14 Ara 2026): robot hiçbir ağda 5 GHz kullanmaz, uzaklaşınca çekmiyor. Bütün profiller 2,4 GHz'e
+kilitlenir, 5 GHz yayınları listede gösterilmez.
+
 Python 3.6 uyumlu (Ubuntu 18.04), yalnızca standart kütüphane + nmcli.
 """
 
@@ -158,11 +161,11 @@ def bant_tercihi(ad):
 def ag_tara():
     nmcli("dev", "wifi", "rescan", "ifname", ARAYUZ, sure=15)
     time.sleep(3)
-    _, cikti = nmcli("-t", "-f", "SSID,SIGNAL,SECURITY", "dev", "wifi", "list", "ifname", ARAYUZ)
+    _, cikti = nmcli("-t", "-f", "SSID,SIGNAL,SECURITY,FREQ", "dev", "wifi", "list", "ifname", ARAYUZ)
     aglar = {}
     for satir in cikti.splitlines():
         alan = terse_bol(satir)
-        if len(alan) < 3 or not alan[0]:
+        if len(alan) < 4 or not alan[0] or not alan[3].strip().startswith("24"):
             continue
         ssid, sinyal, guvenlik = alan[0], int(alan[1] or 0), alan[2]
         if ssid not in aglar or aglar[ssid]["sinyal"] < sinyal:
@@ -339,32 +342,10 @@ def gecisi_geri_al():
             kurulum_modunu_ac("geri dönüş başarısız")
 
 
-def bant_degistir(bant):
-    """Bağlı ağın bandını değiştirip yeniden bağlanır; olmazsa eski ayara döner.
-    Aynı ağ adı iki bantta da yayınlanıyorsa 2,4 GHz duvardan daha iyi geçer, 5 GHz daha hızlıdır."""
-    with D.kilit:
-        ad = aktif_baglanti()
-        if not ad or ad == AP_PROFIL:
-            return
-        onceki = bant_tercihi(ad)
-        log("bant:", ad, repr(onceki), "→", repr(bant))
-        time.sleep(1.5)           # uygulamaya verilen yanıt ulaşsın
-        nmcli("con", "modify", ad, "802-11-wireless.band", bant)
-        kod, cikti = nmcli("--wait", str(BAGLANMA_SURESI), "con", "up", ad, sure=BAGLANMA_SURESI + 10)
-        if kod != 0:
-            log("bu bantta bağlanılamadı:", cikti)
-            nmcli("con", "modify", ad, "802-11-wireless.band", onceki)
-            nmcli("--wait", str(BAGLANMA_SURESI), "con", "up", ad, sure=BAGLANMA_SURESI + 10)
-            D.son_hata = "“{}” bu bantta bulunamadı; önceki ayara dönüldü.".format(ad)
-        else:
-            D.son_hata = ""
-        D.son_bagli = time.monotonic()
-
-
 def gorunen_kayitli_aglar():
     """Şu an havada görünen kayıtlı ağların profil adları, en öncelikli başta."""
-    _, cikti = nmcli("-t", "-f", "SSID", "dev", "wifi", "list", "ifname", ARAYUZ, sure=15)
-    gorunen = {terse_bol(s)[0] for s in cikti.splitlines()}
+    _, cikti = nmcli("-t", "-f", "SSID,FREQ", "dev", "wifi", "list", "ifname", ARAYUZ, sure=15)
+    gorunen = {a[0] for a in map(terse_bol, cikti.splitlines()) if len(a) > 1 and a[1].strip().startswith("24")}
     return [ad for ssid, (ad, _) in sorted(kayitli_wifi_profilleri().items(), key=lambda k: -k[1][1]) if ssid in gorunen]
 
 
@@ -409,14 +390,15 @@ def ag_kaydet(ssid, sifre):
         if sifre:
             kod, cikti = nmcli("con", "modify", ad, "wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk", sifre,
                                "connection.autoconnect", "yes", "connection.autoconnect-retries", "0",
-                               "connection.permissions", "")
+                               "802-11-wireless.band", "bg", "connection.permissions", "")
         else:
             kod, cikti = nmcli("con", "modify", ad, "connection.autoconnect", "yes",
-                               "connection.autoconnect-retries", "0", "connection.permissions", "")
+                               "connection.autoconnect-retries", "0", "802-11-wireless.band", "bg",
+                               "connection.permissions", "")
     else:
         arg = ["con", "add", "type", "wifi", "ifname", ARAYUZ, "con-name", ssid, "ssid", ssid,
                "connection.autoconnect", "yes", "connection.autoconnect-retries", "0",
-               "connection.permissions", ""]
+               "802-11-wireless.band", "bg", "connection.permissions", ""]
         if sifre:
             arg += ["wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk", sifre]
         kod, cikti = nmcli(*arg)
@@ -448,12 +430,13 @@ def baglan(ssid, sifre):
                 nmcli("con", "modify", ad, "wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk", sifre)
             kod, cikti = nmcli("--wait", str(BAGLANMA_SURESI), "con", "up", ad, sure=BAGLANMA_SURESI + 10)
         else:
+            # Profil önce kaydedilir ki ilk bağlanma da 2,4 GHz'de olsun ("dev wifi connect" bandı kendisi seçer)
             nmcli("dev", "wifi", "rescan", "ifname", ARAYUZ, sure=15)
             time.sleep(4)
-            arg = ["--wait", str(BAGLANMA_SURESI), "dev", "wifi", "connect", ssid]
-            if sifre:
-                arg += ["password", sifre]
-            kod, cikti = nmcli(*(arg + ["ifname", ARAYUZ]), sure=BAGLANMA_SURESI + 10)
+            tamam, cikti = ag_kaydet(ssid, sifre)
+            kod = 1
+            if tamam:
+                kod, cikti = nmcli("--wait", str(BAGLANMA_SURESI), "con", "up", ssid, sure=BAGLANMA_SURESI + 10)
 
         if kod == 0 and aktif_baglanti():
             ad = kayitli_wifi_profilleri().get(ssid, (ssid, 0))[0]
@@ -462,8 +445,6 @@ def baglan(ssid, sifre):
             D.mod = "istemci"
             D.son_bagli = time.monotonic()
             nmcli("con", "modify", ad, "connection.autoconnect-retries", "0")
-            if yeni_profil:
-                iki_dort_tercih_et(ad, ssid)
             if onceki and onceki != ad:
                 # Önceliği ancak biri robota bu ağdan ulaşınca ver; ulaşılamazsa önceki ağa dön.
                 # (Ör. giriş sayfası isteyen okul ağı: bağlanılır ama kimse robotu göremez.)
@@ -683,15 +664,7 @@ class Istek(BaseHTTPRequestHandler):
             self._json({"tamam": True})
             return
         if yol == "/api/bant":
-            bant = self._govde().get("bant")
-            if bant not in ("", "bg", "a") or D.mod != "istemci":
-                self._json({"hata": "Geçersiz bant."}, 400)
-                return
-            if D.kilit.locked():
-                self._json({"hata": "Robot şu an ağ değiştiriyor."}, 409)
-                return
-            threading.Thread(target=bant_degistir, args=(bant,), daemon=True).start()
-            self._json({"tamam": True})
+            self._json({"hata": "Robot yalnızca 2,4 GHz kullanır."}, 400)
             return
         if yol == "/api/tara" and D.mod == "istemci":
             D.aglar = ag_tara()
@@ -700,26 +673,16 @@ class Istek(BaseHTTPRequestHandler):
         self.send_error(404)
 
 
-def sinirsiz_yeniden_dene():
+def profilleri_hazirla():
     """NetworkManager bir ağa birkaç kez bağlanamayınca onu bir süre hiç denemez (autoconnect-retries, varsayılan 4).
-    Kayıtlı ağlar sınırsız denensin: sinyal dönünce robot kendisi geri bağlansın."""
+    Kayıtlı ağlar sınırsız denensin: sinyal dönünce robot kendisi geri bağlansın. Hepsi 2,4 GHz'e kilitlenir."""
     for ssid, (ad, _) in kayitli_wifi_profilleri().items():
-        nmcli("con", "modify", ad, "connection.autoconnect-retries", "0")
-
-
-def iki_dort_tercih_et(ad, ssid):
-    """Yeni kaydedilen ağ 2,4 GHz'te de yayın yapıyorsa o bant seçilir (duvardan daha iyi geçer, menzil uzun).
-    Yalnızca 5 GHz'teyse dokunulmaz."""
-    _, cikti = nmcli("-t", "-f", "SSID,FREQ", "dev", "wifi", "list", "ifname", ARAYUZ)
-    frekanslar = [terse_bol(s)[1] for s in cikti.splitlines() if terse_bol(s)[0] == ssid and len(terse_bol(s)) > 1]
-    if any(f.strip().startswith("24") for f in frekanslar) and bant_tercihi(ad) == "":
-        log("2,4 GHz tercih ediliyor:", ssid)
-        threading.Thread(target=bant_degistir, args=("bg",), daemon=True).start()
+        nmcli("con", "modify", ad, "connection.autoconnect-retries", "0", "802-11-wireless.band", "bg")
 
 
 def main():
     ap_profilini_hazirla()
-    sinirsiz_yeniden_dene()
+    profilleri_hazirla()
     # Servis yeniden başlarsa kurulum ağı açık kalmış olabilir
     if aktif_baglanti() == AP_PROFIL:
         D.mod = "kurulum"
