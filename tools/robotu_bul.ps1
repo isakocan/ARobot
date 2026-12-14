@@ -26,20 +26,48 @@ function Ada-Gore-Bul {
     return $null
 }
 
+function Kayitli-Adresi-Dene {
+    if (-not (Test-Path $sshConfig)) { return $null }
+    $icinde = $false
+    foreach ($s in Get-Content $sshConfig) {
+        if ($s -match "^\s*Host\s+") { $icinde = ($s -match "^\s*Host\s+jetson\s*$") }
+        elseif ($icinde -and $s -match "^\s*HostName\s+(\d+\.\d+\.\d+\.\d+)\s*$") {
+            if (Robot-mu $Matches[1]) { return $Matches[1] }
+            return $null
+        }
+    }
+    return $null
+}
+
+function Blok-Tara($onek, $kendiIp) {
+    $denemeler = 1..254 | Where-Object { "$onek.$_" -ne $kendiIp } | ForEach-Object {
+        $c = New-Object System.Net.Sockets.TcpClient
+        [pscustomobject]@{ Ip = "$onek.$_"; Istemci = $c; Is = $c.ConnectAsync("$onek.$_", 80) }
+    }
+    Start-Sleep -Milliseconds 650
+    $acik = $denemeler | Where-Object { $_.Is.Status -eq "RanToCompletion" -and $_.Istemci.Connected } | ForEach-Object Ip
+    $denemeler | ForEach-Object { $_.Istemci.Dispose() }
+    foreach ($ip in $acik) { if (Robot-mu $ip) { return $ip } }
+    return $null
+}
+
 function Agi-Tara {
     $yerel = Get-NetIPAddress -AddressFamily IPv4 |
         Where-Object { $_.PrefixOrigin -in "Dhcp", "Manual" -and $_.IPAddress -notlike "169.254.*" -and $_.InterfaceAlias -notlike "*vEthernet*" }
     foreach ($a in $yerel) {
-        $onek = ($a.IPAddress -split "\.")[0..2] -join "."
-        # 80. portu açık olanları aynı anda dene (yarım saniye bekleme)
-        $denemeler = 1..254 | Where-Object { "$onek.$_" -ne $a.IPAddress } | ForEach-Object {
-            $c = New-Object System.Net.Sockets.TcpClient
-            [pscustomobject]@{ Ip = "$onek.$_"; Istemci = $c; Is = $c.ConnectAsync("$onek.$_", 80) }
+        $p = ($a.IPAddress -split "\.") | ForEach-Object { [int]$_ }
+        $kendiBlok = $p[2]
+        # Ev agi (/24) icin tek blok, okul agi (/22, /21 vb.) icin tum /24 bloklari (en cok /20 = 16 blok)
+        $prefix = [Math]::Max(20, [Math]::Min(24, [int]$a.PrefixLength))
+        $blokSayisi = [Math]::Pow(2, 24 - $prefix)
+        $basBlok = [int]([Math]::Floor($kendiBlok / $blokSayisi) * $blokSayisi)
+        $sonBlok = $basBlok + $blokSayisi - 1
+        # Once kendi /24 bloguna bak (ev aginda aninda biter), sonra komsu bloklara gec
+        $bloklar = @($kendiBlok) + ($basBlok..$sonBlok | Where-Object { $_ -ne $kendiBlok })
+        foreach ($b in $bloklar) {
+            $bulunan = Blok-Tara "$($p[0]).$($p[1]).$b" $a.IPAddress
+            if ($bulunan) { return $bulunan }
         }
-        Start-Sleep -Milliseconds 700
-        $acik = $denemeler | Where-Object { $_.Is.Status -eq "RanToCompletion" -and $_.Istemci.Connected } | ForEach-Object Ip
-        $denemeler | ForEach-Object { $_.Istemci.Dispose() }
-        foreach ($ip in $acik) { if (Robot-mu $ip) { return $ip } }
     }
     return $null
 }
@@ -55,7 +83,8 @@ function Ssh-Ayarini-Guncelle($ip) {
     Set-Content -Path $sshConfig -Value $yeni -Encoding ASCII
 }
 
-$ip = Ada-Gore-Bul
+$ip = Kayitli-Adresi-Dene
+if (-not $ip) { $ip = Ada-Gore-Bul }
 if (-not $ip) { $ip = Agi-Tara }
 if (-not $ip) {
     Write-Output "Robot bulunamadi."
