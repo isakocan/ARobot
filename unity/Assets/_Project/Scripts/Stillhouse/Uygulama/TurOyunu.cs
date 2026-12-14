@@ -400,6 +400,12 @@ namespace ARaki.Stillhouse
         void Olay(string s) => _olaylar.Add(s);
 
         // ------------------------------------------------------------ oyuncu eylemleri
+        /// <summary>
+        /// Bu kare sürüş kumandadan mı geliyor (arayüz her kare yazar). Kumandada vites yok:
+        /// tetik tam basılınca robotun en yüksek hızı, vites (ses ve pil) tetiğe göre kendiliğinden seçilir.
+        /// </summary>
+        public bool KumandaSurus { get; set; }
+
         public void Sur(Vector2 joy)
         {
             _sonHamJoy = joy;
@@ -412,6 +418,11 @@ namespace ARaki.Stillhouse
             while (_gecikme.Count > 0 && Time.time - _gecikme.Peek().t >= gec) _sonJoy = _gecikme.Dequeue().j;
             var j = _sonJoy;
             float maks = Robot.HedefHizMsn(true);
+            if (KumandaSurus)
+            {
+                maks = Robot.EnYuksekHizMsn();
+                if (joy.sqrMagnitude > 0.0001f) Robot.VitesiHizaGoreAyarla(Mathf.Max(Mathf.Abs(joy.y), Mathf.Abs(joy.x)));
+            }
             if (Saklaniyor || TamirIlerleme > 0f || (Cekirdek.Yakalama.SeciliAlet == YakalamaAleti.Gramofon && YakalamaBasili)) j = Vector2.zero;
             else if (Mathf.Abs(_yakalamaItme) > 0.01f && !_cagriBekliyor)
             {

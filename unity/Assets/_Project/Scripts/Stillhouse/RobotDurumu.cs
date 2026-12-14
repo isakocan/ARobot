@@ -57,11 +57,27 @@ namespace ARaki.Stillhouse
             DurumDegisti?.Invoke();
         }
 
-        public float HedefHizMsn(bool hareketEdiyor)
+        public float HedefHizMsn(bool hareketEdiyor) => VitesHizi(AktifVites, hareketEdiyor);
+
+        /// <summary>Kumandada vites yok: tetik tam basılınca robotun en yüksek hızı (hızlı vitesle aynı, yükseltme ve hasar dahil).</summary>
+        public float EnYuksekHizMsn() => VitesHizi(Vites.Hizli, true);
+
+        /// <summary>
+        /// Kumandayla sürerken vites tetiğe göre kendiliğinden seçilir (ses yarıçapı ve pil tüketimi vitese bağlı):
+        /// hızın %35'ine kadar yavaş, %70'ine kadar normal, üstü hızlı. Değişmediyse olay tetiklenmez.
+        /// </summary>
+        public void VitesiHizaGoreAyarla(float oran01)
+        {
+            float o = Mathf.Abs(oran01);
+            var v = o < 0.35f ? Vites.Yavas : o < 0.70f ? Vites.Normal : Vites.Hizli;
+            if (v != AktifVites) VitesAyarla(v);
+        }
+
+        float VitesHizi(Vites vites, bool hareketEdiyor)
         {
             if (Bozuldu) return hareketEdiyor ? 0.10f : 0f; // Bozuk robot yavaşça Kapı'ya döner
             if (!hareketEdiyor) return 0f;
-            float hiz = AktifVites switch
+            float hiz = vites switch
             {
                 Vites.Yavas => 0.15f,
                 Vites.Normal => 0.30f,

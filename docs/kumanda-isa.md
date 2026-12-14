@@ -52,7 +52,7 @@ Tanıtım ekranında A = "Devam".
 - **Ölü bölge** (bunun altındaki hareket sıfır sayılır): tetikler %5, dönüş %10, bakış %12. Dönüşte ortaya yakın yerde biraz daha ince ayar var (eğri 1,3).
 - **Kumanda koparsa ya da kapanırsa** sürüş sıfırlanır, robot durur. Menü ya da defter açıkken de robot durur.
 - Kumandayla sürmeye başlanınca oto-tur kapanır, tıpkı ekrana dokununca olduğu gibi.
-- **Titreşim:** telefon titrediği anlarda kumanda da titrer (PC'de Xbox kumandada çalışır, Android'de çoğu Bluetooth kumandada çalışmaz).
+- **Titreşim:** kol bağlıyken yalnız kol titrer, telefon sessiz kalır. PC'de Xbox kumandada çalışır. Android'de çoğu Bluetooth kumandada kol titreşimi çalışmaz; o zaman telefonda kol bağlıyken hiç titreşim olmaz.
 
 ## `oyun-kararlar.md` ile farklar
 
@@ -66,12 +66,10 @@ Senin 14 Ara'da yazdığın gamepad kararı ile Bilal'in seçtiği düzen birka�
 | Pencereyi kapat / geri | Yuvarlak | B |
 | Yuva | L1 / R1 döngü | LB / RB önceki / sonraki, ayrıca D-pad ← ↑ → doğrudan |
 
-Kararda olup bu dalda **henüz yapılmamış** iki şey:
+Kararın geri kalanı da kodda:
 
-| Konu | Karar | Şu anki kod |
-|---|---|---|
-| Vites | Kumandada vites yok, R2 tam basılınca robotun en yüksek hızı | R2 tam basılınca o anki vitesin en yüksek hızı |
-| Titreşim | Kol bağlıyken yalnız kol titrer, telefon sessiz | İkisi birden titrer |
+- **Vites yok:** kumandayla sürerken R2 tam basılınca robotun en yüksek hızı (hızlı vitesle aynı, yükseltme ve hasar dahil). Ses yarıçapı ve pil tüketimi vitese bağlı olduğu için vites tetiğe göre kendiliğinden seçilir: hızın %35'ine kadar yavaş, %70'ine kadar normal, üstü hızlı. Ekrandaki vites tuşu da bunu gösterir. Dokunarak ya da klavyeyle sürülünce eski vites düzeni geri gelir (kumandanın son seçtiği vitesten devam eder).
+- **Titreşim:** kol bağlıyken yalnız kol titrer, telefon sessiz. Kol çıkınca telefon kendi titreşimine döner.
 
 ## Neler eklendi / değişti
 
@@ -81,6 +79,8 @@ Kararda olup bu dalda **henüz yapılmamış** iki şey:
 | `.../Uygulama/StillhouseGezinme.cs` | **Yeni.** Menüde gezinme: seçilebilir tuş listesi, yön seçimi, çerçeve, liste kaydırma. |
 | `.../Uygulama/StillhouseArayuz.cs` | Sürüşe, bakışa, far/foto, yuva, KULLAN, Defter/Menü kısayollarına kumanda eklendi. `Tik()` ve `Basili()` gezinmeye bağlandı. Titreşim kumandaya da gidiyor. |
 | `.../Uygulama/StillhouseUygulama.cs` | Uygulama durunca ya da kapanınca kumanda titreşimi kesilir. |
+| `.../Uygulama/TurOyunu.cs` | `KumandaSurus`: kumandayla sürülürken en yüksek hız robotun en yükseği, vites tetiğe göre seçilir. |
+| `unity/Assets/_Project/Scripts/Stillhouse/RobotDurumu.cs` | `EnYuksekHizMsn()` ve `VitesiHizaGoreAyarla()` eklendi. Hız hesabı tek yerde kaldı, sayılar değişmedi. |
 | `unity/ProjectSettings/ProjectSettings.asset` | `androidGamepadSupportLevel: 0 → 1` ("gamepad destekler"). |
 
 Nasıl çalışıyor: oyundaki her tıklanabilir şey zaten `Tik(r)`'ten geçiyor. Her kare `Tik`'e gelen dikdörtgenler "seçilebilir" listesine yazılıyor. A basılınca `Tik` seçili dikdörtgen için `true` dönüyor. Yeni bir pencere eklenirse kendiliğinden kumandayla gezilebilir olur.
@@ -93,7 +93,8 @@ Yeni dosyaların `.meta` dosyaları Mac'te elle üretildi (rastgele GUID). Unity
 2. **Kumandayı bağla.** Windows Bluetooth ayarlarından eşleştir. Kumandada mod düğmesi varsa X-input'u seç.
    - `Window > Analysis > Input Debugger` aç. Kumanda listede görünmeli. Çift tıklayıp R2/L2'ye bas: `rightTrigger` / `leftTrigger` 0'dan 1'e çıkmalı.
 3. **Robotsuz sürüş:** Play → bağlantı ekranında **SİMÜLASYON EV**. Kontrol listesi:
-   - [ ] R2'ye yavaşça basınca robot yavaşça, tam basınca hızlı gidiyor.
+   - [ ] R2'ye yavaşça basınca robot yavaşça, tam basınca hızlı gidiyor. Ekrandaki vites tuşu tetiğe göre YAVAŞ → NORMAL → HIZLI değişiyor.
+   - [ ] Vites tuşu NORMAL'deyken bile R2 tam basılınca robot hızlı vites hızına çıkıyor.
    - [ ] L2 geri gidiyor. R2 + L2 birlikte robotu durduruyor.
    - [ ] Sol çubuk sağa-sola döndürüyor. Hafif itince hafif dönüyor. Çubuk bırakılınca dönüş tam duruyor (kendi kendine kayma yok).
    - [ ] Sağ çubuk etrafa bakıyor. Yukarı itince yukarı bakıyor. R3 ortaya döndürüyor.
@@ -102,6 +103,7 @@ Yeni dosyaların `.meta` dosyaları Mac'te elle üretildi (rastgele GUID). Unity
    - [ ] Back defteri, Start menüyü açıp kapatıyor. B açık pencereyi kapatıyor.
    - [ ] Sürerken kumandayı kapatınca (ya da Bluetooth'u kesince) robot hemen duruyor.
    - [ ] Titreşim: fotoğraf çekince ya da tılsım yaklaşınca kumanda kısa titriyor ve sonra duruyor (sürekli titremiyor).
+   - [ ] Kumanda bağlıyken telefon titremiyor. Kumanda kapatılınca telefon yine titriyor (telefon denemesinde).
 4. **Menüler:**
    - [ ] Start ile menü açılınca DEVAM ET seçili. D-pad ile aşağı inince ses çubuğuna, sonra İŞİ BIRAK'a geçiyor.
    - [ ] Ses çubuğunda sağ/sol ses değiştiriyor.
@@ -124,12 +126,12 @@ Yeni dosyaların `.meta` dosyaları Mac'te elle üretildi (rastgele GUID). Unity
 | Menüde çerçeve beklenmedik tuşa atlıyor | Yön seçimi o düzende yanlış komşuyu buluyor | Hangi ekran olduğunu yaz. Ayar `StillhouseGezinme.cs` → `OdakTasi` (`yan * 2.5f`) |
 | Bir tuş hiç seçilemiyor | O tuş `Tik()` kullanmıyor (ör. sürüklenen kontrol) | Hangi tuş olduğunu yaz |
 | A'ya bir kez basınca iki şey oluyor | Aynı karede iki yer A'yı okuyor | Hangi ekranda olduğunu yaz |
+| Vites çok erken ya da geç değişiyor | Eşikler | `RobotDurumu.VitesiHizaGoreAyarla` (0,35 / 0,70) |
 | Kumanda durmadan titriyor | Titreşim durdurulmadı | Oyunu kapatınca durur. Hangi olaydan sonra başladığını yaz. |
 
 ## Yapılmayanlar
 
 - Ekranda kumanda tuş ipuçları (ör. FAR'ın üstünde "X" simgesi).
-- Kumandada vites yok kuralı ve kol bağlıyken telefonun sessiz kalması (yukarıdaki ikinci tablo).
 - PC'de bir yazı alanına (Wi-Fi şifresi) A ile girilince kumandayla çıkılamıyor. Klavyede Enter/Esc gerekiyor. Telefonda dokunmatik klavye kapanınca çıkılıyor.
 - Otomatik test yok.
 

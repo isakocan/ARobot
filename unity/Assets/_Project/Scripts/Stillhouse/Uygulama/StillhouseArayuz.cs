@@ -2540,6 +2540,8 @@ namespace ARaki.Stillhouse
                 case HaptikTip.Yakalama: OyunGirdisi.Titret(0.15f, 0.35f, 0.06f); break;
                 default: OyunGirdisi.Titret(0f, 0.25f, 0.05f); break;
             }
+            // Karar (oyun-kararlar.md): kol bağlıyken yalnız kol titrer, telefon sessiz. Kol çıkınca telefon kendi titreşimine döner.
+            if (OyunGirdisi.Bagli) return;
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
@@ -2679,6 +2681,7 @@ namespace ARaki.Stillhouse
                     }
             }
             Vector2 cizimMerkez = _joyMerkez;
+            bool kumandaSurdu = false;
             if (p != null && !p.Bitti)
             {
                 if (_otoIzleme) _otoIzleme = false;
@@ -2711,6 +2714,7 @@ namespace ARaki.Stillhouse
                 // Kumanda: R2 gaz, L2 geri, sol çubuk dönüş (hepsi orantılı). Dokunuş gibi oto-turu da keser.
                 if (_otoIzleme) _otoIzleme = false;
                 _joy = OyunGirdisi.Surus();
+                kumandaSurdu = true;
             }
             else if (_otoIzleme && _mod == KaynakModu.Kayit && _katman == Katman.Yok)
             {
@@ -2727,6 +2731,9 @@ namespace ARaki.Stillhouse
                     _joy = Vector2.ClampMagnitude(new Vector2(kx, ky), 1f);
                 }
             }
+            // Kumanda bırakılınca son değer korunur (vites kumandanın son seçtiği yerde kalır); başka girdiyle sürülünce kapanır
+            if (kumandaSurdu) tur.KumandaSurus = true;
+            else if (_joy != Vector2.zero || !OyunGirdisi.Bagli) tur.KumandaSurus = false;
             tur.Sur(_katman == Katman.Yok ? _joy : Vector2.zero);
             bool aktif = _joy.sqrMagnitude > 0.01f;
             Daire(cizimMerkez, R, new Color(0.02f, 0.03f, 0.04f, mobil ? 0.62f : 0.52f));
