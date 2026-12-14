@@ -7,7 +7,7 @@ Akış:
   - Açılışta NetworkManager kayıtlı ağları kendisi dener.
   - Bağlanamazsa görünen kayıtlı ağı YENIDEN_DENE saniyede bir kendisi baştan dener (bant tercihine dokunmaz).
   - BEKLEME saniye boyunca hiçbir ağa bağlanamazsa robot kendi ağını açar (kurulum modu).
-    Kayıtlı bir ağ görünüyorsa (yalnızca dolu ya da nazlı) GORUNUR_BEKLEME kadar sabreder.
+    Kullanıcı boş bekletilmez (karar, kullanıcı, 14 Ara 2026): kayıtlı ağ görünse bile süre uzamaz.
   - Telefon o ağa girince DNS her adı 10.42.0.1'e çevirir; uygulama robotu bulup ağ listesini API'den alır.
     Cihazların "internet var mı" yoklamasına "var" denir ki tarayıcı kendiliğinden açılmasın.
   - Uygulamadan ağ seçilir, şifre yazılır; robot o ağa geçer ve onu en öncelikli ağ yapar.
@@ -43,10 +43,9 @@ AYAR_DOSYASI = "/etc/robot/kurulum_agi.json"
 PORTAL_IP = "10.42.0.1"
 PORT = 80
 
-BEKLEME = 20          # sn: bağlı ağ yoksa bu kadar sonra kurulum ağı açılır (kullanıcı hızlıca yeni ağ seçebilsin)
-YENIDEN_DENE = 8      # sn: okulun erişim noktaları açılışta "dolu" diye reddediyor (durum 17), baştan denenince alıyor
-GORUNUR_BEKLEME = 75  # sn: kayıtlı bir ağ görünüyorsa kurulum ağı en erken bu kadar sonra açılır
-BOS_AP_SURE = 60      # sn: kurulum ağında kimse yoksa kayıtlı ağları yeniden dene
+BEKLEME = 15          # sn: bağlı ağ yoksa bu kadar sonra kurulum ağı açılır, kullanıcı beklemeden ağ seçebilsin
+YENIDEN_DENE = 5      # sn: okulun erişim noktaları açılışta "dolu" diye reddediyor (durum 17), baştan denenince alıyor
+BOS_AP_SURE = 45      # sn: kurulum ağında kimse yoksa kayıtlı ağları yeniden dene
 BAGLANMA_SURESI = 40  # sn: seçilen ağa bağlanma için üst sınır
 ONAY_SURESI = 300     # sn: yeni ağda bu sürede kimse panele ulaşmazsa önceki ağa dönülür
 INTERNET_ARALIGI = 10   # sn: internet varken kontrol aralığı
@@ -353,11 +352,11 @@ def kayitli_agi_yeniden_dene():
     """Görünen kayıtlı ağa baştan bağlanmayı dener. NetworkManager'ın süren denemesi reddeden noktaları kara listeye
     alıp giderek seyrek dener, yeni deneme listeyi sıfırlar. Bant değiştirilmez: robot uzaklaşınca 5 GHz çekmiyor (kullanıcı)."""
     with D.kilit:
-        for ad in gorunen_kayitli_aglar():
+        for ad in gorunen_kayitli_aglar()[:1]:   # süre kısa: yalnız en öncelikli ağ
             if aktif_baglanti():
                 return
             log("bağlanamadı, baştan deneniyor:", ad)
-            kod, cikti = nmcli("--wait", "10", "con", "up", ad, sure=15)
+            kod, cikti = nmcli("--wait", "6", "con", "up", ad, sure=10)
             if kod == 0:
                 log("bağlandı:", ad, frekans() or "", "MHz", ip_adresi())
                 D.son_bagli = time.monotonic()
@@ -479,7 +478,7 @@ def ana_dongu():
                 D.son_yeniden = -1e9
                 continue
             gecen = time.monotonic() - D.son_bagli
-            if gecen > GORUNUR_BEKLEME or (gecen > BEKLEME and not gorunen_kayitli_aglar()):
+            if gecen > BEKLEME:
                 D.onceki_ag = None
                 kurulum_modunu_ac("{:.0f} sn boyunca bağlı ağ yok".format(gecen))
             elif gecen > YENIDEN_DENE and time.monotonic() - D.son_yeniden > YENIDEN_DENE:
