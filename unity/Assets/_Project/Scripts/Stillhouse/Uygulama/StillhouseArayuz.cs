@@ -123,6 +123,7 @@ namespace ARaki.Stillhouse
         bool Tik(Rect r)
         {
             if (!_girdi) return false;
+            if (OdakKaydet(r)) return true; // kumanda: seçili tuşa A
             foreach (var p in _isaretciler.Values)
                 if (p.Bitti && !p.Tuketildi && p.Sahip == null && r.Contains(p.Bas) && r.Contains(p.Simdi) && (p.Simdi - p.Bas).magnitude < 40f)
                 {
@@ -135,6 +136,7 @@ namespace ARaki.Stillhouse
         bool Basili(Rect r)
         {
             if (!_girdi) return false;
+            if (OdakBasili(r)) return true;
             foreach (var p in _isaretciler.Values)
                 if (!p.Bitti && p.Sahip == null && r.Contains(p.Bas)) return true;
             return false;
@@ -350,7 +352,9 @@ namespace ARaki.Stillhouse
             Kutu(r, zemin, 14f);
             if (!birincil) Cerceve(r, etkin ? PirincSoluk : CelikCizgi, 14f, 2f);
             Yaz(r, etiket, boy, !etkin ? Soluk : birincil ? Celik : Metin, TextAnchor.MiddleCenter, _baslik);
-            return etkin && Tik(r);
+            bool tik = etkin && Tik(r);
+            if (etkin && birincil) OdakOnceligi(r, 2); // pencere açılınca kumanda önce bunu seçer
+            return tik;
         }
 
         void Baslik(Rect r, string s, int boy = 26)
@@ -363,6 +367,7 @@ namespace ARaki.Stillhouse
         {
             if (Event.current.type != EventType.Repaint) return;
             OyunGirdisi.Guncelle();
+            GezinmeBasla();
             Hazirla();
             _s = Screen.height / H;
             var sars = Vector2.zero;
@@ -409,6 +414,8 @@ namespace ARaki.Stillhouse
                 Cerceve(r, PirincSoluk, th * 0.5f, 1.8f);
                 Yaz(r, _toast, mobilToast ? 28 : 26, Metin, TextAnchor.MiddleCenter, _govde);
             }
+
+            GezinmeBitir(); // kumanda: seçili tuş çerçevesi en üstte
         }
 
         void YumusakPerde(float koyuluk = 0.55f)
@@ -700,6 +707,7 @@ namespace ARaki.Stillhouse
             Yaz(new Rect(r.x + 36, r.y + 18, r.width - (mobil ? 240f : 200f), mobil ? 66f : 56f), baslik, 40, Metin, TextAnchor.MiddleLeft, _baslik);
             var kap = mobil ? new Rect(r.xMax - 190f, r.y + 18f, 158f, 62f) : new Rect(r.xMax - 134f, r.y + 24f, 104f, 50f);
             if (Tus(kap, "KAPAT", false, true, 22)) { _katman = Katman.Yok; _alanId = ""; _portalSlotHazir = false; }
+            OdakOnceligi(kap, -1); // kumanda: pencere açılınca KAPAT en son seçilir
             return r;
         }
 
@@ -1571,6 +1579,7 @@ namespace ARaki.Stillhouse
         void Kaydir(Rect r, ref float deger, float maks)
         {
             maks = Mathf.Max(0f, maks);
+            GezinmeKaydir(r, ref deger, maks);
             foreach (var p in _isaretciler.Values)
             {
                 if (p.Bitti || !r.Contains(p.Bas) || p.Sahip != null) continue;
@@ -1750,6 +1759,20 @@ namespace ARaki.Stillhouse
             {
                 AudioListener.volume = Mathf.Clamp01((p.Simdi.x - track.x) / Mathf.Max(1f, track.width));
                 if (p.Bitti) { PlayerPrefs.SetFloat("stillhouse_ses", AudioListener.volume); PlayerPrefs.Save(); }
+            }
+            // Kumanda: kaydırıcı seçiliyken sağ/sol sesi %5 değiştirir; en uçtayken sola basmak SESSİZ tuşuna geçer
+            if (_girdi)
+            {
+                OdakKaydet(hit, true);
+                int adim = OdakKaydiriciAdimi(hit);
+                float v0 = AudioListener.volume;
+                if (adim < 0 && v0 <= 0.001f) OdakTasi(new Vector2Int(-1, 0));
+                else if (adim != 0)
+                {
+                    AudioListener.volume = Mathf.Clamp01(Mathf.Round((v0 + adim * 0.05f) * 20f) / 20f);
+                    PlayerPrefs.SetFloat("stillhouse_ses", AudioListener.volume);
+                    PlayerPrefs.Save();
+                }
             }
             float val = Mathf.Clamp01(AudioListener.volume);
             Kutu(track, new Color(1, 1, 1, 0.14f), 7f);
@@ -2873,6 +2896,13 @@ namespace ARaki.Stillhouse
             Cerceve(kap, kapatVurgu ? new Color(Kehribar.r, Kehribar.g, Kehribar.b, defterNabiz) : Pirinc, 8f, kapatVurgu ? 3.2f : 1.5f);
             Yaz(kap, "KAPAT", mobil ? 24 : 21, Kagit, TextAnchor.MiddleCenter, _mono);
             if (Tik(kap)) { _katman = Katman.Yok; return; }
+            OdakOnceligi(kap, -1);
+            // Kumanda LB / RB: önceki / sonraki sekme
+            if (_alanId == "")
+            {
+                int sekAdim = OyunGirdisi.YuvaAdimi;
+                if (sekAdim != 0) { _defterSekme = (_defterSekme + sekAdim + 3) % 3; ses?.DefterAcildi(); }
+            }
 
             if (_defterSekme == 1)
             {

@@ -15,6 +15,9 @@ namespace ARaki.Stillhouse
     ///   X: Far. Y: Foto. LB / RB: önceki / sonraki eşya yuvası. D-pad ← ↑ →: 1. / 2. / 3. yuva.
     ///   Back (iki kare): Defter. Start (üç çizgi): Menü.
     ///
+    /// Menülerde (StillhouseGezinme.cs): D-pad ya da sol çubuk seçili tuşu gezdirir, A basar, B kapatır,
+    ///   sağ çubuk uzun yazıları kaydırır, Defter'de LB / RB sekme değiştirir, ses çubuğunda sağ/sol sesi ayarlar.
+    ///
     /// Güvenlik: kumanda yoksa ya da Bluetooth koparsa her şey sıfır / false döner, robot durur.
     /// Ölü bölgeler çubuğun ortaya tam dönmemesinden (kayma) gelen küçük hareketleri sıfır sayar.
     /// </summary>
@@ -109,6 +112,37 @@ namespace ARaki.Stillhouse
                 if (Bas(p.dpad.right)) return 2;
                 return -1;
             }
+        }
+
+        // ---- menüde gezinme (D-pad ya da sol çubuk, basılı tutunca tekrarlar)
+        const float GezinmeEsik = 0.5f;      // sol çubuk bu kadar itilince yön sayılır
+        const float GezinmeIlkBekleme = 0.35f;
+        const float GezinmeTekrar = 0.12f;
+        static Vector2Int _gezYon;
+        static float _gezSonraki;
+
+        /// <summary>
+        /// Menüde bu kare hangi yöne gidilecek: x sağ (+) / sol (-), y yukarı (+) / aşağı (-), yoksa (0,0).
+        /// Basılı tutunca kısa bir beklemeden sonra tekrarlar. Her kare yalnız bir kez çağrılmalı.
+        /// </summary>
+        public static Vector2Int GezinmeYonu()
+        {
+            var p = Pad;
+            if (p == null) { _gezYon = Vector2Int.zero; return Vector2Int.zero; }
+            var d = p.dpad.ReadValue();
+            var s = p.leftStick.ReadUnprocessedValue();
+            if (d.sqrMagnitude < 0.25f) d = s;
+            var yon = Vector2Int.zero;
+            if (Mathf.Abs(d.x) >= GezinmeEsik || Mathf.Abs(d.y) >= GezinmeEsik)
+            {
+                if (Mathf.Abs(d.x) > Mathf.Abs(d.y)) yon.x = d.x > 0f ? 1 : -1;
+                else yon.y = d.y > 0f ? 1 : -1;
+            }
+            if (yon == Vector2Int.zero) { _gezYon = yon; return yon; }
+            float t = Time.unscaledTime;
+            if (yon != _gezYon) { _gezYon = yon; _gezSonraki = t + GezinmeIlkBekleme; return yon; }
+            if (t >= _gezSonraki) { _gezSonraki = t + GezinmeTekrar; return yon; }
+            return Vector2Int.zero;
         }
 
         // ---- titreşim (PC'de Xbox kumandada çalışır; Android'de Bluetooth kumandada çoğu zaman desteklenmez, zararsız)
