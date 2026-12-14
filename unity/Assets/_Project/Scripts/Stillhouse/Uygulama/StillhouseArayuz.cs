@@ -362,6 +362,7 @@ namespace ARaki.Stillhouse
         void OnGUI()
         {
             if (Event.current.type != EventType.Repaint) return;
+            OyunGirdisi.Guncelle();
             Hazirla();
             _s = Screen.height / H;
             var sars = Vector2.zero;
@@ -389,6 +390,13 @@ namespace ARaki.Stillhouse
                 case Katman.Wifi: WifiKatmani(); break;
                 case Katman.Ayarlar: AyarlarKatmani(); break;
                 case Katman.Onay: OnayKatmani(); break;
+            }
+
+            // Kumanda B: açık pencereyi kapat (pencerenin KAPAT tuşuyla aynı iş)
+            if (_katman != Katman.Yok && _alanId == "" && OyunGirdisi.KapatBasti)
+            {
+                _katman = Katman.Yok;
+                _portalSlotHazir = false;
             }
 
             if (Time.unscaledTime < _toastZaman && _toast != "")
@@ -664,7 +672,8 @@ namespace ARaki.Stillhouse
             string sonEtiket = _tasmaHikayeModu ? "OFİSE DÖN  ›" : (!Ilerleme.V.AlistirmaBitti ? "ALIŞTIRMAYA BAŞLA  ›" : "OFİSE BAŞLA  ›");
             Yaz(ileri, son ? sonEtiket : "DEVAM  ›", 25, Celik, TextAnchor.MiddleCenter, _baslik);
             var kb = !Application.isMobilePlatform ? Keyboard.current : null;
-            bool ileriTik = Tik(ileri) || (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame));
+            bool ileriTik = Tik(ileri) || (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame))
+                            || (_katman == Katman.Yok && OyunGirdisi.KullanBasti);
             if (ileriTik)
             {
                 ses?.DefterAcildi();
@@ -2079,6 +2088,21 @@ namespace ARaki.Stillhouse
                 }
             }
 
+            // Kumanda kısayolları (telefonda da çalışır): Back = Defter, Start = Menü/Kapat
+            if (_alanId == "")
+            {
+                if (OyunGirdisi.DefterBasti && !(tur.Ayar != null && tur.Ayar.KuleKurulum))
+                {
+                    if (_katman == Katman.Yok) { if (alistirma) _defterSekme = 0; _katman = Katman.Defter; ses?.DefterAcildi(); }
+                    else if (_katman == Katman.Defter) _katman = Katman.Yok;
+                }
+                else if (OyunGirdisi.MenuBasti)
+                {
+                    if (_katman == Katman.Yok) _katman = Katman.Menu;
+                    else { _katman = Katman.Yok; _portalSlotHazir = false; }
+                }
+            }
+
             // --- 360° sürükleyerek etrafa bakma + Ortaya Dön tuşu
             bool bakisKaydi = false;
             if ((_mod == KaynakModu.Robot && _canli != null) || (_mod == KaynakModu.Simulasyon && _simKaynak != null))
@@ -2191,6 +2215,7 @@ namespace ARaki.Stillhouse
             var rb = tur.Robot;
             bool mobil = MobilGorunum;
             var kb = !Application.isMobilePlatform && _girdi && _alanId == "" ? Keyboard.current : null;
+            bool pad = _girdi && _alanId == ""; // kumanda telefonda da okunur
             float bw = mobil ? 128f : 68f;
             float bh = mobil ? 114f : 64f;
             float rx = sx - bw - 8f;
@@ -2204,21 +2229,31 @@ namespace ARaki.Stillhouse
             Cerceve(farR, farKilitli ? new Color(0.45f, 0.42f, 0.36f, 0.35f) : rb.FarAcik ? Kehribar : PirincSoluk, 16f, rb.FarAcik ? 2.0f : (mobil ? 1.6f : 1.1f));
             FarSimgesiCiz(new Vector2(farR.center.x, farR.y + bh * 0.36f), farKilitli ? new Color(0.55f, 0.55f, 0.55f, 0.42f) : rb.FarAcik ? Kehribar : Metin, !farKilitli && rb.FarAcik, sc);
             Yaz(new Rect(farR.x, farR.y + bh * 0.60f, farR.width, bh * 0.36f), "FAR", mobil ? 20 : 11, farKilitli ? new Color(0.55f, 0.55f, 0.55f, 0.45f) : rb.FarAcik ? Kehribar : Metin, TextAnchor.MiddleCenter, _mono);
-            if (Tik(farR) || (kb != null && kb.fKey.wasPressedThisFrame)) tur.FarDegistir();
+            if (Tik(farR) || (kb != null && kb.fKey.wasPressedThisFrame) || (pad && OyunGirdisi.FarBasti)) tur.FarDegistir();
 
             var fotoR = new Rect(rx, yBas + bh + 16f, bw, bh);
             Kutu(fotoR, new Color(0.03f, 0.04f, 0.05f, Basili(fotoR) ? 0.92f : (mobil ? 0.76f : 0.64f)), 16f);
             Cerceve(fotoR, PirincSoluk, 16f, mobil ? 1.6f : 1.1f);
             FotoSimgesiCiz(new Vector2(fotoR.center.x, fotoR.y + bh * 0.36f), Metin, sc);
             Yaz(new Rect(fotoR.x, fotoR.y + bh * 0.60f, fotoR.width, bh * 0.36f), "FOTO", mobil ? 20 : 11, Metin, TextAnchor.MiddleCenter, _mono);
-            if (Tik(fotoR) || (kb != null && kb.cKey.wasPressedThisFrame)) { tur.FotografCek(); Titret(HaptikTip.Hafif); }
+            if (Tik(fotoR) || (kb != null && kb.cKey.wasPressedThisFrame) || (pad && OyunGirdisi.FotoBasti)) { tur.FotografCek(); Titret(HaptikTip.Hafif); }
         }
 
         void SagAltKullanCiz(float sx)
         {
             bool mobil = MobilGorunum;
             var kb = !Application.isMobilePlatform && _girdi && _alanId == "" ? Keyboard.current : null;
+            bool pad = _girdi && _alanId == ""; // kumanda telefonda da okunur
             bool kurulum = tur.Ayar != null && tur.Ayar.KuleKurulum;
+
+            // Kumanda yuva seçimi: LB/RB önceki/sonraki (1→2→3→1), D-pad ← ↑ → doğrudan 1/2/3
+            int padYuva = -1;
+            if (pad && !kurulum)
+            {
+                int adim = OyunGirdisi.YuvaAdimi;
+                if (adim != 0) padYuva = _seciliSlot < 0 ? (adim > 0 ? 0 : 2) : (_seciliSlot + adim + 3) % 3;
+                else padYuva = OyunGirdisi.YuvaSecimi;
+            }
 
             float sb = mobil ? 122f : 76f;
             float ara = mobil ? 14f : 10f;
@@ -2259,7 +2294,7 @@ namespace ARaki.Stillhouse
                         Yaz(sr, sec ? "BOŞ" : "·", sec ? (mobil ? 19 : 13) : (mobil ? 28 : 22), sec ? Soluk : new Color(1, 1, 1, 0.18f), TextAnchor.MiddleCenter, _mono);
                     }
 
-                    bool secTik = Tik(sr) || (kb != null && ((i == 0 && kb.digit1Key.wasPressedThisFrame) || (i == 1 && kb.digit2Key.wasPressedThisFrame) || (i == 2 && kb.digit3Key.wasPressedThisFrame)));
+                    bool secTik = Tik(sr) || (kb != null && ((i == 0 && kb.digit1Key.wasPressedThisFrame) || (i == 1 && kb.digit2Key.wasPressedThisFrame) || (i == 2 && kb.digit3Key.wasPressedThisFrame))) || padYuva == i;
                     if (secTik)
                     {
                         // Seçili yuvaya tekrar dokunulursa boş kancaya geç (aleti kancadan indir)
@@ -2327,7 +2362,7 @@ namespace ARaki.Stillhouse
             {
                 tur.YakalamaBasili = false;
                 bool tamir = baglam == "TAMİR" || baglam == "KALİBRE";
-                bool b = _girdi && (Basili(kr) || (tamir && kb != null && kb.spaceKey.isPressed));
+                bool b = _girdi && (Basili(kr) || (tamir && kb != null && kb.spaceKey.isPressed) || (tamir && pad && OyunGirdisi.KullanBasili));
                 Kutu(kr, b ? new Color(0.76f, 0.54f, 0.20f, 0.95f) : new Color(0.16f, 0.13f, 0.08f, 0.92f), 14f);
                 Cerceve(kr, (alistirma && alAdim == 4 && baglam == "KAPI") ? new Color(Kehribar.r, Kehribar.g, Kehribar.b, alNabiz) : Kehribar, 14f, (alistirma && alAdim == 4 && baglam == "KAPI") ? 3.4f : 2.2f);
                 Yaz(kr, tamir ? baglam + (mobil ? "\n<size=16>BASILI TUT</size>" : "\n<size=13>BASILI TUT</size>") : baglam, tamir ? (mobil ? 26 : 22) : (mobil ? 32 : 26), b ? Celik : Kehribar, TextAnchor.MiddleCenter, _baslik);
@@ -2338,7 +2373,7 @@ namespace ARaki.Stillhouse
                     return;
                 }
                 tur.TamirEt(false, Time.deltaTime);
-                if (Tik(kr) || (kb != null && kb.spaceKey.wasPressedThisFrame))
+                if (Tik(kr) || (kb != null && kb.spaceKey.wasPressedThisFrame) || (pad && OyunGirdisi.KullanBasti))
                 {
                     Titret();
                     if (baglam == "EVİ KAYDET")
@@ -2364,7 +2399,7 @@ namespace ARaki.Stillhouse
                 if (tur.SeciliYakalama != _seciliSlot) tur.SlotKullan(_seciliSlot);
                 bool soguyor = tur.YakalamaSoguma > 0f;
                 var kp = _girdi && !soguyor ? (Sahibi("kullan") ?? Yakala(kr, "kullan")) : null;
-                bool basili = _girdi && !soguyor && ((kp != null && !kp.Bitti) || (kb != null && kb.spaceKey.isPressed));
+                bool basili = _girdi && !soguyor && ((kp != null && !kp.Bitti) || (kb != null && kb.spaceKey.isPressed) || (pad && OyunGirdisi.KullanBasili));
                 tur.YakalamaBasili = basili;
                 bool pencere = tur.YakalamaDurum == YakalamaDurumu.KapatmaPenceresi;
                 bool kilitli = tur.YakalamaDoluyor;
@@ -2390,7 +2425,7 @@ namespace ARaki.Stillhouse
                 Kutu(kr, dolu ? (bas ? new Color(0.80f, 0.58f, 0.22f, 0.94f) : new Color(0.08f, 0.09f, 0.10f, 0.88f)) : new Color(0.03f, 0.04f, 0.05f, 0.48f), 14f);
                 Cerceve(kr, kullanVurgu ? new Color(Kehribar.r, Kehribar.g, Kehribar.b, alNabiz) : (dolu ? Pirinc : new Color(1, 1, 1, 0.10f)), 14f, kullanVurgu ? 3.4f : (dolu ? 2.0f : 1.2f));
                 Yaz(kr, dolu ? "KULLAN" : "BOŞ", mobil ? 32 : 26, dolu ? (bas ? Celik : Metin) : Soluk, TextAnchor.MiddleCenter, _baslik);
-                if (dolu && (Tik(kr) || (kb != null && kb.spaceKey.wasPressedThisFrame))) { tur.SlotKullan(_seciliSlot); Titret(); }
+                if (dolu && (Tik(kr) || (kb != null && kb.spaceKey.wasPressedThisFrame) || (pad && OyunGirdisi.KullanBasti))) { tur.SlotKullan(_seciliSlot); Titret(); }
             }
         }
 
@@ -2469,6 +2504,15 @@ namespace ARaki.Stillhouse
 
         void Titret(HaptikTip tip = HaptikTip.Hafif)
         {
+            // Kumanda titreşimi (sol motor ağır, sağ motor ince). Kumanda yoksa hiçbir şey yapmaz.
+            switch (tip)
+            {
+                case HaptikTip.Guclu: OyunGirdisi.Titret(0.75f, 0.90f, 0.28f); break;
+                case HaptikTip.Orta: OyunGirdisi.Titret(0.30f, 0.50f, 0.10f); break;
+                case HaptikTip.Tilsim: OyunGirdisi.Titret(0.10f, 0.30f, 0.08f); break;
+                case HaptikTip.Yakalama: OyunGirdisi.Titret(0.15f, 0.35f, 0.06f); break;
+                default: OyunGirdisi.Titret(0f, 0.25f, 0.05f); break;
+            }
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
@@ -2548,6 +2592,19 @@ namespace ARaki.Stillhouse
                 if (kb.rKey.wasPressedThisFrame) _bakisMerkezle = true;
             }
 
+            // Kumanda: sağ çubuk ne kadar itilirse o kadar hızlı bakar, R3 ortaya döndürür
+            if (_girdi && _alanId == "")
+            {
+                var pb = OyunGirdisi.Bakis();
+                if (pb != Vector2.zero)
+                {
+                    yaw = Mathf.Repeat(yaw + pb.x * OyunGirdisi.BakisYawHizi * Time.unscaledDeltaTime + 180f, 360f) - 180f;
+                    pitch = Mathf.Clamp(pitch + pb.y * OyunGirdisi.BakisPitchHizi * Time.unscaledDeltaTime, -24f, 44f);
+                    _bakisMerkezle = false;
+                }
+                if (OyunGirdisi.OrtayaDonBasti) _bakisMerkezle = true;
+            }
+
             if (_bakisMerkezle)
             {
                 float k = 1f - Mathf.Exp(-10f * Time.unscaledDeltaTime);
@@ -2621,6 +2678,12 @@ namespace ARaki.Stillhouse
             else if (_demoJoy.HasValue)
             {
                 _joy = _demoJoy.Value;
+            }
+            else if (_girdi && _alanId == "" && OyunGirdisi.Surus() != Vector2.zero)
+            {
+                // Kumanda: R2 gaz, L2 geri, sol çubuk dönüş (hepsi orantılı). Dokunuş gibi oto-turu da keser.
+                if (_otoIzleme) _otoIzleme = false;
+                _joy = OyunGirdisi.Surus();
             }
             else if (_otoIzleme && _mod == KaynakModu.Kayit && _katman == Katman.Yok)
             {

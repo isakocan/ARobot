@@ -193,6 +193,7 @@ namespace ARaki.Stillhouse
 
         void OnDestroy()
         {
+            OyunGirdisi.TitresimiDurdur();
             DenemeLogKapat();
             if (video != null)
             {
@@ -1057,7 +1058,7 @@ namespace ARaki.Stillhouse
 
         void OnApplicationPause(bool durdu)
         {
-            if (durdu) { tur.Sur(Vector2.zero); _kaynak?.Durdur(); Ilerleme.Kaydet(); }
+            if (durdu) { tur.Sur(Vector2.zero); _kaynak?.Durdur(); OyunGirdisi.TitresimiDurdur(); Ilerleme.Kaydet(); }
         }
 
         void OnApplicationQuit()
