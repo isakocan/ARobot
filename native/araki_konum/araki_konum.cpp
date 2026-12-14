@@ -34,15 +34,17 @@ constexpr double PI = 3.14159265358979323846;
 constexpr double DEG2RAD = PI / 180.0;
 constexpr double RAD2DEG = 180.0 / PI;
 
-// Measured Ricoh Theta S lens & mount constants (teta_geometri.py)
+// Mercek: kose gozlemlerinin topluca cozumunden (tools/konum_olcum/altin.py, 14 Ara turu; 30 Kas ve 13 Ara kayitlarinda
+// dogrulandi). r = f * th * (1 + k (th^2 - 1)). Eski duz r = f * th esitligi ortada %5 yaniltiyordu.
 constexpr int HAM_GEN = 1280;
 constexpr int HAM_YUK = 720;
-constexpr double LENS1[3] = { 322.42, 319.04, 180.87 };
-constexpr double LENS2[3] = { 956.67, 320.15, 180.30 };
+constexpr double LENS1[4] = { 318.20, 316.51, 189.07, -0.0280 };
+constexpr double LENS2[4] = { 960.28, 317.94, 190.24, -0.0256 };
+constexpr double LENS2_DON[3] = { 0.949, -0.578, 0.639 };
 // Zemin dokusunun hareketinden olculdu (tools/konum_olcum/zemin_kalibre.py, 30 Kas ve 13 Ara kayitlari ayni sonucu verdi)
 constexpr double H_KAM = 0.1815;
-constexpr double EGIM_YAN = 2.05;
-constexpr double EGIM_ILERI = 0.30;
+constexpr double EGIM_YAN = 2.12;
+constexpr double EGIM_ILERI = -0.36;
 constexpr double KENAR = 0.18;
 
 // BEV & panoramic strip constants (hat.py)
@@ -157,8 +159,9 @@ struct SanalKamera {
                 const double* L = on ? LENS1 : LENS2;
                 double th = std::acos(std::max(-1.0, std::min(1.0, k[2])));
                 double n = std::max(std::hypot(k[0], k[1]), 1e-12);
-                px[u] = static_cast<float>(L[0] + k[0] / n * th * L[2]);
-                py[u] = static_cast<float>(L[1] - k[1] / n * th * L[2]);
+                double r = th * (1.0 + L[3] * (th * th - 1.0)) * L[2];
+                px[u] = static_cast<float>(L[0] + k[0] / n * r);
+                py[u] = static_cast<float>(L[1] - k[1] / n * r);
             }
         }
         cv::convertMaps(mx, my, m1, m2, CV_16SC2);
@@ -182,6 +185,7 @@ struct Ayarlar {
     double red = 40.0;                 // bundan buyuk normalize hata (chi2 / 8) islenmez
     double odo_olcek = 1.06;           // zemin eslemesi hareketi bu kadar kisa olcuyor (iki kayitta ayni)
     double satir_okuma = -0.35;        // kamera satirlari sirayla okur: donerken ust ve alt satir arasi gecikme (kare)
+    double ayni_bakis = 1.0;           // ayni yerden ust uste gorulen isaretin yeni bilgi sayilmama derecesi (0: hepsi yeni)
     double kor_sinir_kare = 1e9;       // isaretsizken zemin odometrisi surer (29 sn isaretsiz turda donuste ~12 cm hata)
 } A;
 
@@ -199,12 +203,21 @@ struct Tespit {
     bool belirsiz = false;
 };
 
+/// Henuz haritada olmayan bir isaretin, robot pozuyla birlikte saklanan gozlemi.
+struct Gorus {
+    double p[3];                       // robot pozu
+    Tespit t;
+    int n = 1;                         // ayni yerden kac kez
+};
+
 struct IsaretDurum {
     bool var = false;
     int gozlem = 0;
-    int aday = 0;                      // haritaya girmeden once ust uste gorulme
     int catisma = 0;                   // harita ile uyusmayan ust uste gozlem
-    int aci_catisma = 0;
+    // Ayni yerden kac kare ust uste goruldu: mercek ve baski hatasi her karede aynidir, tekrar yeni kanit degildir
+    double bakis_x = 0, bakis_z = 0, bakis_yaw = 0;
+    int bakis_n = 0;
+    std::vector<Gorus> aday;           // haritaya girmeden once farkli yerlerden toplanan gozlemler
 };
 
 struct KonumMotoru {
@@ -238,7 +251,7 @@ struct KonumMotoru {
     std::vector<Tespit> son_tespit;
 
     KonumMotoru()
-        : lens2_don(don_mat(-0.141, 0.984, 0.683)),
+        : lens2_don(don_mat(LENS2_DON[0], LENS2_DON[1], LENS2_DON[2])),
           egim_m(don_mat(0.0, 0.0, EGIM_YAN).mul(don_mat(-EGIM_ILERI, 0.0, 0.0))),
           detector(cv::aruco::getPredefinedDictionary(cv::aruco::DICT_4X4_50), make_params()) {
         double h = KENAR * 0.5;
@@ -390,7 +403,7 @@ struct KonumMotoru {
     }
 
     /// Bir isaret gozlemini suzgece isler. Doner: normalize hata karesi (serbestlik basina), uyumsuzsa islemez.
-    double guncelle(const Tespit& t, double red_siniri, bool& islendi) {
+    double guncelle(const Tespit& t, double red_siniri, bool& islendi, double carpan = 1.0) {
         islendi = false;
         const int b = mi(t.id);
         double r0[8], r1[8];
@@ -417,11 +430,11 @@ struct KonumMotoru {
             for (int j = 0; j < 8; ++j)
                 for (int k = 0; k < 9; ++k) HPH(i, j) += H(i, k) * PHt(idx[k], j);
         cv::Vec<double, 8> r(r0);
-        auto Si = (HPH + olcum_gurultusu(1.0)).inv(cv::DECOMP_CHOLESKY);
+        auto Si = (HPH + olcum_gurultusu(carpan)).inv(cv::DECOMP_CHOLESKY);
         double nis = r.dot(Si * r) / 8.0;
         if (!(nis < red_siniri)) return nis;
         // Beklenenden biraz buyuk hata: olcumun agirligi orantili azalir (bulanik kare, kismi ortulme)
-        if (nis > 2.0) Si = (HPH + olcum_gurultusu(nis / 2.0)).inv(cv::DECOMP_CHOLESKY);
+        if (nis > 2.0) Si = (HPH + olcum_gurultusu(carpan * nis / 2.0)).inv(cv::DECOMP_CHOLESKY);
         cv::Matx<double, ND, 8> K = PHt * Si;
         X += K * r;
         X[2] = wrap_rad(X[2]);
@@ -477,17 +490,13 @@ struct KonumMotoru {
         P(2, 2) = std::pow(8.0 * DEG2RAD, 2);
     }
 
-    /// Yeni isareti (ya da yeri degismis olani) o anki pozdan haritaya koyar, belirsizligiyle birlikte.
-    void isaret_ekle(const Tespit& t) {
-        const int b = mi(t.id);
-        double c = std::cos(X[2]), s = std::sin(X[2]);
-        double wx = t.tx * c + t.tz * s, wz = -t.tx * s + t.tz * c;
+    /// Yeni isareti, farkli yerlerden toplanan gozlemlerden cozulmus yeriyle (m: x z aci y, C: 4x4 belirsizlik) haritaya koyar.
+    void isaret_ekle(int id, const double* m, const cv::Matx44d& C) {
+        const int b = mi(id);
+        double wx = m[0] - X[0], wz = m[1] - X[1];
         for (int k = 0; k < 4; ++k)
             for (int j = 0; j < ND; ++j) P(b + k, j) = P(j, b + k) = 0.0;
-        X[b] = X[0] + wx;
-        X[b + 1] = X[1] + wz;
-        X[b + 2] = wrap_rad(X[2] + t.aci);
-        X[b + 3] = std::max(0.05, std::min(1.6, H_KAM + t.ty));
+        for (int k = 0; k < 4; ++k) X[b + k] = k == 2 ? wrap_rad(m[k]) : m[k];
         // Poz belirsizligi isarete aynen tasinir (capraz terimlerle)
         cv::Matx33d G(1, 0, wz, 0, 1, -wx, 0, 0, 1);
         for (int j = 0; j < ND; ++j) {
@@ -501,19 +510,108 @@ struct KonumMotoru {
         cv::Matx33d Pp;
         for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) Pp(i, j) = P(i, j);
         cv::Matx33d Pm = G * Pp * G.t();
-        double d = std::max(t.mesafe, 0.3);
-        double bx = wx / d, bz = wz / d;
-        double sr = 0.04 + 0.05 * d * d, sl = 0.02 * d;
-        for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) P(b + i, b + j) = Pm(i, j);
-        P(b, b) += sr * sr * bx * bx + sl * sl * bz * bz;
-        P(b + 1, b + 1) += sr * sr * bz * bz + sl * sl * bx * bx;
-        P(b, b + 1) += (sr * sr - sl * sl) * bx * bz;
-        P(b + 1, b) = P(b, b + 1);
-        P(b + 2, b + 2) += std::pow((t.belirsiz ? 35.0 : 20.0) * DEG2RAD, 2);
-        P(b + 3, b + 3) = 0.10 * 0.10;
-        isaret[t.id].var = true;
-        isaret[t.id].gozlem = 1;
-        isaret[t.id].catisma = isaret[t.id].aci_catisma = 0;
+        for (int i = 0; i < 4; ++i)
+            for (int j = 0; j < 4; ++j) P(b + i, b + j) = C(i, j) + (i < 3 && j < 3 ? Pm(i, j) : 0.0);
+        auto& d = isaret[id];
+        d.var = true;
+        d.gozlem = 5;
+        d.catisma = 0;
+        d.bakis_n = 0;
+        d.aday.clear();
+    }
+
+    /// Bir baslangictan isaretin yerini gozlemlere oturtur. Doner: agirlikli ortalama normalize hata.
+    double aday_coz(const std::vector<Gorus>& g, double* m, cv::Matx44d& C) const {
+        const double s2 = A.kose_sigma * A.kose_sigma + A.ortak_sigma * A.ortak_sigma;
+        double hata = 1e18, lam = 1e-4;
+        for (int it = 0; it < 25; ++it) {
+            cv::Matx44d N = cv::Matx44d::zeros();
+            cv::Vec4d v(0, 0, 0, 0);
+            double h = 0.0, w_top = 0.0, r[8], r1[8];
+            for (const auto& q : g) {
+                double w = 1.0 + std::log(static_cast<double>(q.n));
+                artik(q.p, m, &X[3], q.t, r);
+                double e = 0.0;
+                for (double z : r) e += z * z / s2 / 8.0;
+                h += w * 4.0 * std::log1p(e / 4.0);
+                w_top += w;
+                double kw = w / (1.0 + e / 4.0);
+                cv::Matx<double, 8, 4> J;
+                for (int k = 0; k < 4; ++k) {
+                    double m2[4] = { m[0], m[1], m[2], m[3] };
+                    m2[k] += 1e-5;
+                    artik(q.p, m2, &X[3], q.t, r1);
+                    for (int i = 0; i < 8; ++i) J(i, k) = -(r1[i] - r[i]) / 1e-5;
+                }
+                N += kw * (J.t() * J);
+                v += kw * (J.t() * cv::Vec<double, 8>(r));
+            }
+            hata = h / std::max(w_top, 1e-9);
+            cv::Matx44d N2 = N;
+            for (int k = 0; k < 4; ++k) N2(k, k) *= 1.0 + lam;
+            N2 += cv::Matx44d::eye() * 1e-9;
+            cv::Vec4d d = N2.inv(cv::DECOMP_CHOLESKY) * v;
+            double boy = std::hypot(d[0], d[1]), kis = std::min(1.0, std::min(0.4 / std::max(boy, 1e-9), 0.5 / std::max(std::abs(d[2]), 1e-9)));
+            for (int k = 0; k < 4; ++k) m[k] += kis * d[k];
+            if (boy < 1e-5 && std::abs(d[2]) < 1e-5) {
+                C = (N * (1.0 / s2) + cv::Matx44d::eye() * 1e-3).inv(cv::DECOMP_CHOLESKY);
+                break;
+            }
+            C = (N * (1.0 / s2) + cv::Matx44d::eye() * 1e-3).inv(cv::DECOMP_CHOLESKY);
+        }
+        m[2] = wrap_rad(m[2]);
+        return hata;
+    }
+
+    /// Isaretin gozlemini biriktirir. Iki ayna yorumdan biri acikca ustun olunca ve yer netlesince haritaya koyar.
+    /// Boylece kule bir kez, dogru yerde belirir. Belirsizken hic gosterilmez.
+    void aday_isle(const Tespit& t) {
+        auto& g = isaret[t.id].aday;
+        double dx = g.empty() ? 1e9 : X[0] - g.back().p[0], dz = g.empty() ? 0 : X[1] - g.back().p[1];
+        double da = g.empty() ? 0 : std::abs(wrap_rad(X[2] - g.back().p[2]));
+        if (!g.empty() && std::hypot(dx, dz) < 0.03 && da < 4.0 * DEG2RAD) {
+            if (++g.back().n > 400) g.back().n = 400;
+            if (t.err < g.back().t.err) g.back().t = t;
+        } else {
+            if (g.size() >= 60) g.erase(g.begin());
+            Gorus q;
+            for (int k = 0; k < 3; ++k) q.p[k] = X[k];
+            q.t = t;
+            g.push_back(q);
+        }
+        int kare = 0;
+        double en_yakin = 1e9;
+        const Gorus* y = nullptr;
+        for (const auto& q : g) {
+            kare += q.n;
+            if (q.t.mesafe < en_yakin) { en_yakin = q.t.mesafe; y = &q; }
+        }
+        if (kare < 4) return;
+        double c = std::cos(y->p[2]), s = std::sin(y->p[2]);
+        double wx = y->p[0] + y->t.tx * c + y->t.tz * s, wz = y->p[1] - y->t.tx * s + y->t.tz * c;
+        double yuk = std::max(0.05, std::min(1.6, H_KAM + y->t.ty));
+        // Baslangiclar: iki ayna cozum ve isaretin bakisa gore simetrigi
+        double bak = std::atan2(y->p[0] - wx, y->p[1] - wz);
+        double ilk[3] = { wrap_rad(y->p[2] + y->t.aci), wrap_rad(y->p[2] + y->t.aci2), 0.0 };
+        ilk[2] = wrap_rad(2.0 * bak - ilk[0]);
+        double en = 1e18, iki = 1e18, sec[4] = { 0, 0, 0, 0 };
+        cv::Matx44d Cs = cv::Matx44d::eye();
+        double ms[3][4], hs[3];
+        cv::Matx44d cs[3];
+        for (int k = 0; k < 3; ++k) {
+            ms[k][0] = wx; ms[k][1] = wz; ms[k][2] = ilk[k]; ms[k][3] = yuk;
+            hs[k] = aday_coz(g, ms[k], cs[k]);
+            if (hs[k] < en) { en = hs[k]; for (int q = 0; q < 4; ++q) sec[q] = ms[k][q]; Cs = cs[k]; }
+        }
+        for (int k = 0; k < 3; ++k)
+            if (std::abs(wrap_rad(ms[k][2] - sec[2])) > 8.0 * DEG2RAD) iki = std::min(iki, hs[k]);
+        double ys = std::sqrt(std::max(Cs(0, 0), Cs(1, 1))), as = std::sqrt(Cs(2, 2));
+        bool ayrik = iki > 1e17 || (iki > 1.8 * en + 0.4);
+        if (en < 4.0 && ayrik && ys < 0.06 && as < 7.0 * DEG2RAD) {
+            // Gozlemlerdeki ortak hata payi (mercek, baski): belirsizlik oldugundan az gorunmesin
+            Cs(0, 0) += 0.02 * 0.02; Cs(1, 1) += 0.02 * 0.02; Cs(2, 2) += std::pow(2.0 * DEG2RAD, 2); Cs(3, 3) += 0.01 * 0.01;
+            isaret_ekle(t.id, sec, Cs);
+        }
     }
 
     double yer_sigma(int id) const {
@@ -524,7 +622,16 @@ struct KonumMotoru {
     /// Disari verilecek kadar net mi? (kule buna gore belirir)
     bool isaret_net(int id) const {
         const int b = mi(id);
-        return isaret[id].var && (id == 0 || (isaret[id].gozlem >= 5 && yer_sigma(id) < 0.12 && P(b + 2, b + 2) < std::pow(14.0 * DEG2RAD, 2)));
+        return isaret[id].var && (id == 0 || (yer_sigma(id) < 0.25));
+    }
+
+    /// Ayni yerden kacinci bakis: olcumun gurultusu bununla carpilir, toplam kanit logaritmik artar.
+    double bakis_carpani(IsaretDurum& d) const {
+        if (d.bakis_n == 0 || std::hypot(X[0] - d.bakis_x, X[1] - d.bakis_z) > 0.05 || std::abs(wrap_rad(X[2] - d.bakis_yaw)) > 4.0 * DEG2RAD) {
+            d.bakis_x = X[0]; d.bakis_z = X[1]; d.bakis_yaw = X[2];
+            d.bakis_n = 0;
+        }
+        return 1.0 + A.ayni_bakis * d.bakis_n++;
     }
 
     // ------------------------------------------------------------ odometri
@@ -606,24 +713,12 @@ struct KonumMotoru {
             if (!d.var) { yeni.push_back(&t); continue; }
             bool ok;
             // Uzun kor bolumden sonra belirsizlik zaten buyur, sinir sabit kalabilir
-            guncelle(t, A.red, ok);
+            guncelle(t, A.red, ok, bakis_carpani(d));
             if (ok) {
                 bilinen++;
                 d.gozlem++;
                 d.catisma = 0;
                 if (min_d < 0.0 || t.mesafe < min_d) min_d = t.mesafe;
-                // Uzaktan ayna cozumle girmis yuzey acisi: yakindan acik bicimde farkliysa yeniden ogren
-                if (t.id != 0 && !t.belirsiz && t.mesafe < 1.8) {
-                    double f = std::abs(wrap_rad(X[2] + t.aci - X[mi(t.id) + 2]));
-                    d.aci_catisma = f > 30.0 * DEG2RAD ? d.aci_catisma + 1 : 0;
-                    if (d.aci_catisma >= 5) {
-                        const int b = mi(t.id);
-                        X[b + 2] = wrap_rad(X[2] + t.aci);
-                        for (int j = 0; j < ND; ++j) P(b + 2, j) = P(j, b + 2) = 0.0;
-                        P(b + 2, b + 2) = std::pow(20.0 * DEG2RAD, 2);
-                        d.aci_catisma = 0;
-                    }
-                }
             } else {
                 d.catisma++;
                 uyumsuz++;
@@ -634,7 +729,11 @@ struct KonumMotoru {
             kayip_kare = 0;
             // Digerleri uyusurken inatla uymayan isaret: kagidin yeri degismis, yeniden ogren
             for (const auto& t : gor)
-                if (t.id != 0 && isaret[t.id].var && isaret[t.id].catisma >= 15) isaret_ekle(t);
+                if (t.id != 0 && isaret[t.id].var && isaret[t.id].catisma >= 15) {
+                    isaret[t.id] = IsaretDurum{};
+                    const int b = mi(t.id);
+                    for (int k = 0; k < 4; ++k) for (int j = 0; j < ND; ++j) P(b + k, j) = P(j, b + k) = 0.0;
+                }
         } else if (uyumsuz > 0) {
             // Gorulen hicbir isaret uymuyor: robot elle tasinmis ya da odometri kaymis
             if (++kayip_kare >= 5 && isaret_net(yakin_uyumsuz->id)) {
@@ -648,15 +747,11 @@ struct KonumMotoru {
         }
         gap_frames = bilinen > 0 ? 0 : gap_frames + 1;
 
-        // Yeni isaret: poz taze bir isaretle biliniyorken ve iki kare ust uste gorulunce
+        // Yeni isaret: poz taze bir isaretle biliniyorken gozlemleri biriktirilir
         bool poz_net = gap_frames <= 8 && std::sqrt(std::max(P(0, 0), P(1, 1))) < 0.15 && std::sqrt(P(2, 2)) < 6.0 * DEG2RAD;
-        for (int i = 0; i < MAKS_ID; ++i) {
-            const Tespit* t = nullptr;
-            for (const auto* y : yeni) if (y->id == i) t = y;
-            if (t == nullptr) { if (!isaret[i].var) isaret[i].aday = std::max(0, isaret[i].aday - 1); continue; }
-            isaret[i].aday += 2;
-            if (poz_net && isaret[i].aday >= 4) isaret_ekle(*t);
-        }
+        // Robot hizli donerken goruntu ezilir, bu kareler yer ogrenmeye katilmaz
+        if (poz_net && std::abs(son_dyaw) < 2.0)
+            for (const auto* y : yeni) aday_isle(*y);
 
         // Gosterilen poz suzgece yumusakca yaklasir. Buyuk fark (yeniden kilit) daha hizli kapanir
         double ex = X[0] - gx, ez = X[1] - gz, ey = wrap_rad(X[2] - gyaw);
@@ -706,8 +801,9 @@ struct KonumMotoru {
         const double* L = on ? LENS1 : LENS2;
         double th = std::acos(std::max(-1.0, std::min(1.0, k[2])));
         double n = std::max(std::hypot(k[0], k[1]), 1e-12);
-        out_u = static_cast<float>(L[0] + k[0] / n * th * L[2]);
-        out_v = static_cast<float>(L[1] - k[1] / n * th * L[2]);
+        double r = th * (1.0 + L[3] * (th * th - 1.0)) * L[2];
+        out_u = static_cast<float>(L[0] + k[0] / n * r);
+        out_v = static_cast<float>(L[1] - k[1] / n * r);
     }
 
     void build_bev_lut() {
@@ -915,7 +1011,7 @@ ARAKI_API void araki_sifirla() {
 ARAKI_API void araki_ayar(int hangi, double deger) {
     std::lock_guard<std::mutex> k(g_kilit);
     double* d[] = { &A.kose_sigma, &A.ortak_sigma, &A.odo_yer_taban, &A.odo_yer_oran, &A.odo_yaw_taban, &A.odo_yaw_oran,
-                    &A.duran_yer, &A.duran_yaw, &A.goster_hareketli, &A.goster_duran, &A.min_kenar_px, &A.kor_sinir_kare, &A.red, &A.odo_olcek, &A.satir_okuma, &A.guven_bas, &A.guven_son };
+                    &A.duran_yer, &A.duran_yaw, &A.goster_hareketli, &A.goster_duran, &A.min_kenar_px, &A.kor_sinir_kare, &A.red, &A.odo_olcek, &A.satir_okuma, &A.guven_bas, &A.guven_son, &A.ayni_bakis };
     if (hangi >= 0 && hangi < static_cast<int>(sizeof(d) / sizeof(d[0]))) *d[hangi] = deger;
 }
 

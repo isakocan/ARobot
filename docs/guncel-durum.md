@@ -1,19 +1,51 @@
 # Güncel durum (dizin)
 
-Son güncelleme: 13 Aralık 2026.
+Son güncelleme: 14 Aralık 2026.
 
 Yeni bir oturum önce bunu okur. Neredeyiz, ne yaptık, ne araştırdık burada. Ayrıntı parça belgelerinde.
 
 Etiketler (bütün belgelerde aynı): **karar** = verildi · **çalışıyor/deneniyor** = kodda var, değişebilir · **öneri** = araştırmadan (çoğu Gemini) geldi, karar değil · **açık** = seçilmedi · **bırakıldı**
 
+## DEVİR: Claude'un kaldığı yer (14 Ara 2026)
+
+Kullanıcı "Claude'un kaldığı yerden devam et" derse **bu bölüm** uygulanır. Biten adım işaretlenir, hepsi bitince bölüm silinir.
+
+**Nerede çalışılır:** dal `claude/arobot-game-phase-3-4be124`, klasör `ARobot/.claude/worktrees/arobot-game-phase-3-4be124`. Her anlamlı adımda commit + push, `main`'e asla. `scratch_realsense/`, `veri_setleri/` ve şifreler commit edilmez.
+
+**Önce oku:** `CLAUDE.md`, bu belge, `revize-notlari.md` B4 (kullanıcının bütün istekleri ve bulunan nedenler), `1-konum-harita.md`, `2-ar-sabitlik.md` 2.6, `oyun-kararlar.md`.
+
+**Değişmez kurallar:** robot konumu motor komutundan tahmin edilmez. Robot yalnız kullanıcının o anki açık onayıyla hareket eder. Robot Wi-Fi'da hep 2,4 GHz. Bir şeye "oldu" demeden önce aynı kayıtta önce/sonra ölç. Kullanıcıyla Türkçe, kısa, jargonsuz konuş.
+
+**Test verisi:** `veri_setleri/turlar/2026-12-14_13-55-56` (13,5 dk gerçek tur). Robot gerekmez: `python tools/sahte_robot.py <kayıt klasörü>` kaydı canlı robot gibi yayınlar, oyun `ARAKI_ROBOT=127.0.0.1 ARAKI_PANEL_PORT=8090 ARAKI_OTOTUR=1 ARAKI_KAYIT_YERI=<klasör>` ile açılır. Bu tur h264'tür, sahte robotun h264 okuması eklenmeli (kayıt okuyucu hazır: `tools/konum_olcum/oku.py`).
+
+**Derleme:** konum motoru `native/araki_konum/derle_windows.bat`. Oyun: `Unity.exe -batchmode -quit -projectPath unity -executeMethod ARaki.EditorTools.StillhouseSahneKurucu.Windows -logFile <dosya>` (Unity 6000.3.26f1), çıktı `build/Stillhouse/Stillhouse.exe`. Derlerken oyun kapalı olmalı.
+
+**Konum ölçümü (önce/sonra):**
+1. `python tools/konum_olcum/ham.py <kayıt> ham.npz` (işaretlerin görüntüdeki yeri)
+2. `python tools/konum_olcum/calistir.py unity/Assets/Plugins/x86_64 <kayıt> sonuc.npz` (motoru çalıştırır)
+3. `python tools/konum_olcum/altin.py ham.npz sonuc.npz altin.npz` (kulelerin gerçek yeri)
+4. `python tools/konum_olcum/altin_puan.py altin.npz eski.npz yeni.npz` (yere konan nesne ve kule ekranda kaç piksel kayıyor)
+
+**Adımlar (sırayla):**
+- [x] Nedenler ölçüldü: mercek formülü ortada %5 yanlış, kule erken ve yanlış yönle haritaya giriyor, dururken motor kendinden fazla emin oluyor.
+- [ ] **1. Konum motoru** (`araki_konum.cpp`, yazıldı, ölçülüyor): yeni mercek, kule yalnız yönü ve yeri kesinleşince haritaya girer (`aday_isle`), aynı yerden bakış yeni kanıt sayılmaz (`ayni_bakis`). Kalan: kamera eğimini tur boyunca canlı tut (kamera elle oynayabiliyor), 2-3 derece yapay bozmayla dene.
+- [ ] **2. Yeni merceği her yere işle:** `ARakiDualFisheye.shader`, `Robot360.mat`, 2. mercek dönmesini veren C# kodu, `teta_geometri.py`, `surus.html`. Formül `r = f·θ·(1 + k(θ²−1))`, sayılar `araki_konum.cpp` başında. Motor ile görüntü aynı merceği kullanmazsa nesneler yine kayar.
+- [ ] **3. Kule ve Kapı çizimi** (`StillhouseGorsel.cs` `KuleGorseli`): yalnız yeri kesin ve işareti yakın zamanda görülmüşse çiz, önüne eşya girince gizle. İşaret kâğıdını silen/bulanıklaştıran `ARakiDuvarYama` kalksın.
+- [ ] **4. Yere oturma ve ortama uyum:** temas gölgesi, nesnelerin ışığı/rengi/bulanıklığı kamera görüntüsüne uysun, karanlıkta robot gövdesi de kararsın, tuz uzaktan havada durmasın, yapay far azalsın, yaratık alete basınca çıkan ışık sadeleşsin.
+- [ ] **5. Oynanış:** yere eşya konamama hatası, Kapı yanında saklanma, yaratığın rastgele kulede olması ve bölgenin hemen belli olmaması, önceki ev bilgisinin yalnız ipucu olması.
+- [ ] **6. Kare hızı:** turda görüntü 63, 85, 363, 395, 621, 624, 662 ve 784. saniyelerde 0,25-0,9 sn, 630. saniyede 7,5 sn durmuş. Ağ mı PC mi ayrılmalı, yaratık belirirken takılma ayrıca ölçülmeli.
+- [ ] **7.** Yeniden derle, aynı turu oynat, önce/sonra ölç ve kullanıcıya videoyla göster. Sonra robotla yeni tur.
+- [ ] **8.** Robot güçlü Wi-Fi noktasına kendisi geçsin (`robot_paneli.py`). Kurulumu sudo şifresi ister, komutu kullanıcı çalıştırır.
+- [ ] **9.** Geliştirici modu (ayrıntı B4'te). En son Android konum eklentisi ve APK.
+
 ## Şu an (13 Ara 2026)
 
-- **PC sürümü hazır, gerçek robotla tur henüz atılmadı.** Yeni konum motoru, yerden başlayan kapı/kule, silüet, net görüntü ve PC kaydı yalnız kayıtlarla denendi. Canlı robota bir kez bağlanıldı (robot dururken), çıkan siyah ekran hatası düzeltildi ve sahte robotla doğrulandı.
+- **PC sürümüyle gerçek robotta ilk tur atıldı (14 Ara).** Çalışıyor ama kayma, süzülme ve ortama uyum sorunları var (yukarıdaki devir bölümü). Yeni konum motoru, yerden başlayan kapı/kule, silüet, net görüntü ve PC kaydı yalnız kayıtlarla denendi. Canlı robota bir kez bağlanıldı (robot dururken), çıkan siyah ekran hatası düzeltildi ve sahte robotla doğrulandı.
 - **Gecikme (LED ile uçtan uca, robot dururken, aynı gün aynı ağ):** eski köprü 240 ms, yeni köprü 152-163 ms. Yeni köprü robotta yüklü. Daha önceki sayılar yalnız ağın gidip gelme süresiydi, uçtan uca ilk kez ölçüldü. Ölçüm aracı `tools/goruntu_gecikmesi_olc.py` (eski ağ ölçümü `tools/gecikme_olc.py`).
 - **Siyah ekran (çözüldü):** robot, oyun açılışı bitmeden bulunursa saha kamerası gizliyken maskesi saklanıyor, tur simsiyah kalıyordu. Yalnız panel (port 80) cevap verince oluyordu.
 - **Robotsuz deneme:** `tools/sahte_robot.py <kayıt klasörü>` kaydı canlı robot gibi yayınlar (`--dbm`, `--dalga`, `--bant`). Oyun `ARAKI_ROBOT=127.0.0.1 ARAKI_PANEL_PORT=8090 ARAKI_OTOTUR=1` ile açılır. Otomatik turda motor komutu hep sıfırdır.
 - **PC kaydı:** PC + robot + deneme modunda tur doğrudan `veri_setleri/turlar/<tarih>` içine yazılır (video, kareler, durum, olaylar, ekran). Telefonda kayıt birikmez.
-- **Eksik:** yeni konum eklentisinin Android sürümü yok, APK eski konum yolunu kullanır. `robot_paneli.py` robota yüklenmedi. Yeni Arduino yazılımı 13 Ara 18:31'de robotta derlenmiş, yüklendiği sesle doğrulanacak.
+- **Eksik:** yeni konum eklentisinin Android sürümü yok, APK eski konum yolunu kullanır. `robot_paneli.py` 14 Ara robota yüklendi (yalnız 2,4 GHz, tarayıcı kendiliğinden açılmaz, 15 sn'de kurulum ağı). Yeni Arduino yazılımı 13 Ara 18:31'de robotta derlenmiş, yüklendiği sesle doğrulanacak.
 
 ## İş üç parçaya bölündü
 
