@@ -1,21 +1,11 @@
 """araki_konum.dll'i kaydin ustunde kare kare calistirir. Kullanim: python calistir.py <dll_klasoru> <kayit> <cikti.npz>"""
-import sys, os, csv, ctypes as C, numpy as np, cv2, collections
-from concurrent.futures import ThreadPoolExecutor
+import sys, os, csv, ctypes as C, numpy as np
+from oku import kareler
 class Poz(C.Structure):
     _fields_=[(n,C.c_float) for n in('x','z','yaw')]+[(n,C.c_int) for n in('inited','kapi','gb','gt','gap','hs')]+[('min_d',C.c_float),('ms',C.c_float),('maske',C.c_int),('guven',C.c_float),('ey',C.c_float),('ei',C.c_float),('ek',C.c_int)]
 class Isaret(C.Structure): _fields_=[('id',C.c_int)]+[(n,C.c_float) for n in('x','y','z','aci')]+[('gozlem',C.c_int)]
 class Ham(C.Structure):
     _fields_=[('dx',C.c_float),('dz',C.c_float),('dyaw',C.c_float),('odo_n',C.c_int),('odo_yay',C.c_float),('n',C.c_int),('id',C.c_int*8),('tx',C.c_float*8),('ty',C.c_float*8),('tz',C.c_float*8),('aci',C.c_float*8),('aci2',C.c_float*8),('px',C.c_float*8),('err',C.c_float*8),('fx',C.c_float),('fz',C.c_float),('fyaw',C.c_float),('yon',C.c_float*96),('belirsiz',C.c_int*8)]
-def kareler(kl):
-    s=list(csv.DictReader(open(os.path.join(kl,'kareler.csv'))))
-    f=open(os.path.join(kl,'kareler.mjpg'),'rb')
-    def oku(b): return cv2.imdecode(np.frombuffer(b,np.uint8),0)
-    with ThreadPoolExecutor(8) as ex:
-        q=collections.deque()
-        for a in s:
-            f.seek(int(a['ofset'])); q.append((float(a['t_ms'])/1000,ex.submit(oku,f.read(int(a['bayt'])))))
-            if len(q)>32: t,g=q.popleft(); yield t,g.result()
-        while q: t,g=q.popleft(); yield t,g.result()
 def motor(kl):
     s=list(csv.DictReader(open(os.path.join(kl,'durum.csv')))); return np.array([float(a['t_ms'])/1000 for a in s]),np.array([abs(int(a['sol']))+abs(int(a['sag'])) for a in s])
 if __name__=='__main__':

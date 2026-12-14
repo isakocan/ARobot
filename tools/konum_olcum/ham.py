@@ -1,4 +1,4 @@
-"""Robot kaydindan (kareler.mjpg) bagimsiz ArUco tespiti cikarir: konum eklentisini olcmek icin "gercek goruntu yeri".
+"""Robot kaydindan (mjpg ya da h264) bagimsiz ArUco tespiti cikarir: konum eklentisini olcmek icin "gercek goruntu yeri".
 Kullanim: python ham.py <kayit_klasoru> <cikti.npz>
 Eklentiden bagimsizdir: 12 sanal yuz, 2 kat cozunurluk, alt piksel kose. Sonuc robot ekseninde yon vektorleridir.
 """
@@ -6,19 +6,19 @@ import sys, os, csv
 import numpy as np, cv2
 from multiprocessing import Pool
 
-L1=(322.42,319.04,180.87); L2=(956.67,320.15,180.30)
+L1=(318.20,316.51,189.07,-.0280); L2=(960.28,317.94,190.24,-.0256)
 def don(rx,ry,rz):
     rx,ry,rz=np.radians([rx,ry,rz]); c,s=np.cos,np.sin
     X=np.array([[1,0,0],[0,c(rx),-s(rx)],[0,s(rx),c(rx)]]);Y=np.array([[c(ry),0,s(ry)],[0,1,0],[-s(ry),0,c(ry)]]);Z=np.array([[c(rz),-s(rz),0],[s(rz),c(rz),0],[0,0,1]])
     return Z@Y@X
-L2D=don(-.141,.984,.683); EG=don(0,0,2.05)@don(-.30,0,0)
+L2D=don(.949,-.578,.639); EG=don(0,0,2.12)@don(.36,0,0)
 def piksel(d):
     d=d/np.linalg.norm(d,axis=-1,keepdims=True); d=d@EG.T
     c=np.stack([-d[...,1],d[...,0],d[...,2]],-1); on=c[...,2]>=0
     k2=np.stack([-c[...,0],c[...,1],-c[...,2]],-1)@L2D.T
     k=np.where(on[...,None],c,k2); L=np.where(on[...,None],np.array(L1),np.array(L2))
     th=np.arccos(np.clip(k[...,2],-1,1)); n=np.maximum(np.hypot(k[...,0],k[...,1]),1e-12)
-    return (L[...,0]+k[...,0]/n*th*L[...,2]).astype(np.float32),(L[...,1]-k[...,1]/n*th*L[...,2]).astype(np.float32)
+    r=th*(1+L[...,3]*(th*th-1))*L[...,2]; return (L[...,0]+k[...,0]/n*r).astype(np.float32),(L[...,1]-k[...,1]/n*r).astype(np.float32)
 W,H,FOV,PITCH=800,700,75,15
 F=W/2/np.tan(np.radians(FOV/2))
 def yuz(yaw):
@@ -29,13 +29,11 @@ def yuz(yaw):
 YUZ=None; DET=None
 def kare(a):
     global YUZ,DET
-    yol,of,n=a
+    g=a
     if YUZ is None:
         cv2.setNumThreads(1); YUZ=[yuz(y) for y in range(0,360,45)]
         p=cv2.aruco.DetectorParameters(); p.cornerRefinementMethod=cv2.aruco.CORNER_REFINE_SUBPIX; p.errorCorrectionRate=0.
         DET=cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50),p)
-    with open(yol,'rb') as f: f.seek(of); b=f.read(n)
-    g=cv2.imdecode(np.frombuffer(b,np.uint8),0)
     if g is None: return {}
     r={}
     for R,mx,my in YUZ:
@@ -48,11 +46,16 @@ def kare(a):
             d=np.stack([(k[:,0]+.5-W/2)/F,(k[:,1]+.5-H/2)/F,np.ones(4)],-1)@R.T
             r[int(id_)]=(mz,d/np.linalg.norm(d,axis=1,keepdims=True))
     return {k:v[1] for k,v in r.items()}
+def parca(a):
+    from oku import kareler
+    return [(t,kare(g)) for t,g in kareler(a[0],False,a[1],a[2])]
 if __name__=='__main__':
-    kl,cik=sys.argv[1:3]; s=list(csv.DictReader(open(os.path.join(kl,'kareler.csv')))); yol=os.path.join(kl,'kareler.mjpg')
-    with Pool(12) as p: r=p.map(kare,[(yol,int(a['ofset']),int(a['bayt'])) for a in s],chunksize=20)
+    from oku import parcalar
+    kl,cik=sys.argv[1:3]
+    with Pool(12) as p: q=p.map(parca,[(kl,*x) for x in parcalar(kl,48)],chunksize=1)
+    T=[t for x in q for t,_ in x]; r=[k for x in q for _,k in x]
     D=np.full((len(r),8,4,3),np.nan)
     for i,q in enumerate(r):
         for k,v in q.items(): D[i,k]=v
-    np.savez_compressed(cik,yon=D,t=np.array([float(a['t_ms'])/1000 for a in s]))
+    np.savez_compressed(cik,yon=D,t=np.array(T))
     print(len(r),'kare; isaret basina gorulme:',(~np.isnan(D[:,:,0,0])).sum(0))

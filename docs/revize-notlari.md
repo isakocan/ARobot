@@ -46,9 +46,29 @@ Son güncelleme: 2026-12-12
 - [x] Sıradan ev Wi-Fi'ı (-60..-70 dBm) artık "sinyal zayıflıyor" uyarısı çıkarmaz.
 - Far: gerçek LED ile yapay fener birlikte kalıyor (öneri, kullanıcı onayı bekliyor). Yalnız LED aydınlık odada görünmüyor.
 
-## B4) Robotlu testten sonra yapılacaklar (kullanıcı isteği, 14 Ara)
-- [ ] **Robot daha güçlü Wi-Fi noktasına kendisi geçsin** (mutlaka). Açılışta yakın nokta "dolu" deyince uzaktakine bağlanıp orada kalıyor (-75 dBm, yakını -52). Yalnız 2,4 GHz, sürüş sırasında kopma olmadan.
-- [ ] **Deneme modu yerine geliştirici modu:** açılıp kapanan katmanlarla derinlik modelinin gördüğü, açık zemin kararı ve nesne yerleşimi, duvar/eşya arkasına saklama, yapay karanlık ve fener, ArUco çerçeveleri ile anlık x y z, görüntü/konum/derinlik hızları (fps, ms) izlenebilsin.
+## B4) 14 Ara robotlu tur: bulgular ve yapılacaklar
+Kayıt: `veri_setleri/turlar/2026-12-14_13-55-56` (13,5 dk, robotun ham videosu + oyun ekranı + günlük). Robotsuz tekrar oynatılabilir (`tools/sahte_robot.py`).
+
+**Bulunan nedenler (ölçüldü):**
+- Mercek formülü ortada %5 yanlıştı. Yeni değerler üç ayrı kayıtta doğrulandı (`tools/konum_olcum/altin.py`).
+- Kule 5 karede haritaya giriyordu, kâğıdın yönü yanlış okunursa kule yanlış yere konup sonra kayıyordu (haritada toplam 2-3 m gezinme, tek karede 44 cm).
+- Robot dururken aynı görüntü "yeni kanıt" sayılıyordu, motor kendinden fazla emin oluyordu.
+
+**Kullanıcı istekleri:**
+- [ ] Kule yalnız işareti açıkça görünüp yeri kesinleşince çizilsin. Önünde eşya (kova) varken çizilmesin. Kapı da.
+- [ ] Yere konan nesneler (diyapozon, tuz, mum) kaymasın, havada süzülüyor gibi durmasın. Hızlı yaklaşırken titremesin.
+- [ ] Kamera eğimi elle oynayabilir, ayar sürekli kendini düzeltsin. Anten maskesi de kendiliğinden uyum sağlasın.
+- [ ] Yapay far çok aydınlatıyor, azalt.
+- [ ] İşaret kâğıdını bulanıklaştırma/silme kalksın.
+- [ ] Nesneler ortama uysun: karanlıkta robotun gövdesi de karanlık olsun, ışık ve renk kamera görüntüsüne benzesin.
+- [ ] Yaratık tuza/alete basınca ışık yanmış gibi olması saçma duruyor.
+- [ ] Yaratık görünürken kare hızı düşmesin, görüntü hep 15 fps.
+- [ ] Saklanma Kapı yanında da olsun.
+- [ ] Yere eşya konamıyor, düzelt.
+- [ ] Yaratık rastgele bir kulenin çevresinde olsun, hep ilk kulede değil. Bölgesi hemen belli olmasın, oyuncu kuleleri gezsin.
+- [ ] Önceki oyunun kule sayısı ve yerleri yalnız ipucu olarak kullanılsın, ev değişmişse uyum sağlasın.
+- [ ] **Robot daha güçlü Wi-Fi noktasına kendisi geçsin** (mutlaka). Açılışta yakın nokta "dolu" deyince uzaktakine bağlanıp orada kalıyor (-75 dBm, yakını -52). Yalnız 2,4 GHz, sürüş sırasında kopma olmadan. `robot/jetson/robot_paneli/robot_paneli.py`.
+- [ ] **Deneme modu yerine geliştirici modu (sonra, Antigravity yapabilir):** teknik olarak ne varsa açılıp kapanan katmanlarla görülsün. Amaç, sistemin gerçekten doğru çalıştığını gözle denetlemek. Derinlik modelinin gördüğü, açık zemin haritası ve nesne yerleşim kararı, eşya arkasına saklama, yapay karanlık ve fener, ArUco çerçeveleri ile anlık x y z, yol ölçümü ve anten maskesi, ölçülen kamera eğimi, görüntü/konum/derinlik hızları (fps, ms).
 
 ## C) Sıradaki Fiziksel Robot Testi (Robot Yanına Gelince)
 - [ ] Yeni `robot_paneli.py` dosyasını Jetson'a aktar (çoklu Wi-Fi kaydetme için).
