@@ -42,6 +42,7 @@ namespace ARaki.AR
         float[] _zeminTers;      // zemin pikselinin beklenen ters derinliği (1/m), zemin değilse 0
         int[] _zeminIndeks;      // zemin piksellerinin indeksleri
         float[] _artik;
+        float[] _sirali;
         bool _abVar;
         float _a, _b;
 
@@ -189,6 +190,7 @@ namespace ARaki.AR
             }
             _zeminIndeks = liste.ToArray();
             _artik = new float[_zeminIndeks.Length];
+            _sirali = new float[_zeminIndeks.Length];
         }
 
         /// <summary>Yeni ön kamera karesini işlemeye gönderir. Önceki kare bitmediyse false döner (kare atlanır).</summary>
@@ -364,9 +366,9 @@ namespace ARaki.AR
                 int i = _zeminIndeks[k];
                 _artik[k] = Mathf.Abs(a * _metre[i] + b - _zeminTers[i]);
             }
-            var sirali = (float[])_artik.Clone();
-            Array.Sort(sirali);
-            float esik = sirali[(int)(0.75f * (n - 1))];
+            Array.Copy(_artik, _sirali, n);
+            Array.Sort(_sirali, 0, n);
+            float esik = _sirali[(int)(0.75f * (n - 1))];
             int icerde = 0;
             for (int k = 0; k < n; k++) if (_artik[k] < esik) icerde++;
             if (icerde > n / 5) Oturt(esik, out a, out b);

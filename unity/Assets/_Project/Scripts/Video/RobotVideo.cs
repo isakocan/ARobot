@@ -168,7 +168,7 @@ namespace ARaki.Video
             // JPEG ~40 Mbit/s ister (H.264'ün 10 katı): Wi-Fi'ı boğduğu için yalnızca kısa bir yedek olmalı.
             // JPEG'e kendiliğinden geçilmez: ~40 Mbit/s ister, zayıf sinyalde Wi-Fi'ı tümden boğar, her kareyi ana
             // iş parçacığında çözdüğü için uygulama da kasar (gaz tepkisi gecikir). H.264 kesilirse yeniden bağlanılır.
-            if (Mode == VideoMode.Auto && ActivePath == "H.264" && Time.unscaledTime - Mathf.Max(pathStarted, lastFrame) > 6f)
+            if (Mode == VideoMode.Auto && ActivePath == "H.264" && Time.unscaledTime - Mathf.Max(pathStarted, lastFrame) > 8f)
             {
                 Debug.LogWarning("[Görüntü] H.264'ten kare gelmiyor, yeniden bağlanılıyor. " + LastError);
                 StopReader();
@@ -386,7 +386,7 @@ namespace ARaki.Video
                                 {
                                     if (len == buffer.Length) Array.Resize(ref buffer, buffer.Length * 2);
                                     var t = ws.ReceiveAsync(new ArraySegment<byte>(buffer, len, buffer.Length - len), CancellationToken.None);
-                                    if (!t.Wait(5000)) throw new IOException("görüntü akışı durdu");
+                                    if (!t.Wait(3000)) throw new IOException("görüntü akışı durdu");
                                     r = t.Result;
                                     len += r.Count;
                                 } while (!r.EndOfMessage);
@@ -428,7 +428,7 @@ namespace ARaki.Video
                 {
                     LastError = e.InnerException?.Message ?? e.Message;
                 }
-                if (gen == generation) Thread.Sleep(1000);
+                if (gen == generation) Thread.Sleep(300);
             }
         }
 
@@ -519,7 +519,7 @@ namespace ARaki.Video
                 {
                     LastError = e.Message;
                 }
-                if (gen == generation) Thread.Sleep(1000);
+                if (gen == generation) Thread.Sleep(300);
             }
         }
 

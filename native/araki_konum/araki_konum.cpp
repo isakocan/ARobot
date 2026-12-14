@@ -174,8 +174,9 @@ struct Ayarlar {
     double ortak_sigma = 0.0030;       // ayni isaretin dort kosesinde ortak hata: mercek kalibrasyonu, bulaniklik (rad)
     double odo_yer_taban = 0.0040;     // m / kare
     double odo_yer_oran = 0.15;        // hareketin orani
-    double odo_yaw_taban = 0.04;       // derece / kare
-    double odo_yaw_oran = 0.10;
+    double odo_yaw_taban = 0.12;       // derece / kare
+    double odo_yaw_oran = 0.12;
+    double odo_yaw_yol = 10.0;         // ilerlerken yandaki esya paralaksindan dogan yon belirsizligi (derece / m)
     double duran_yer = 0.0001;         // robot dururken (m / kare)
     double duran_yaw = 0.002;          // derece / kare
     double guven_bas = 0.07, guven_son = 0.28;   // m: belirsizlik bunun altindayken guven 1, ustundeyken 0
@@ -669,7 +670,7 @@ struct KonumMotoru {
             sy = A.duran_yaw * DEG2RAD;
         } else {
             sp = std::hypot(A.odo_yer_taban, A.odo_yer_oran * d);
-            sy = std::hypot(A.odo_yaw_taban, A.odo_yaw_oran * dy_deg) * DEG2RAD;
+            sy = std::sqrt(A.odo_yaw_taban * A.odo_yaw_taban + std::pow(A.odo_yaw_oran * dy_deg, 2) + std::pow(A.odo_yaw_yol * d, 2)) * DEG2RAD;
             if (guc < 0.25) sp = std::max(sp, 0.03);          // zemin dokusu okunamadi
         }
         if (gap_frames > A.kor_sinir_kare) dx = dz = 0.0;
@@ -1052,7 +1053,7 @@ ARAKI_API void araki_sifirla() {
 ARAKI_API void araki_ayar(int hangi, double deger) {
     std::lock_guard<std::mutex> k(g_kilit);
     double* d[] = { &A.kose_sigma, &A.ortak_sigma, &A.odo_yer_taban, &A.odo_yer_oran, &A.odo_yaw_taban, &A.odo_yaw_oran,
-                    &A.duran_yer, &A.duran_yaw, &A.goster_hareketli, &A.goster_duran, &A.min_kenar_px, &A.kor_sinir_kare, &A.red, &A.odo_olcek, &A.satir_okuma, &A.guven_bas, &A.guven_son, &A.ayni_bakis, &A.paralaks, &A.egim_gezinme };
+                    &A.duran_yer, &A.duran_yaw, &A.goster_hareketli, &A.goster_duran, &A.min_kenar_px, &A.kor_sinir_kare, &A.red, &A.odo_olcek, &A.satir_okuma, &A.guven_bas, &A.guven_son, &A.ayni_bakis, &A.paralaks, &A.egim_gezinme, &A.odo_yaw_yol };
     if (hangi >= 0 && hangi < static_cast<int>(sizeof(d) / sizeof(d[0]))) *d[hangi] = deger;
 }
 

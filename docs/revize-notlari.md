@@ -55,18 +55,18 @@ Kayıt: `veri_setleri/turlar/2026-12-14_13-55-56` (13,5 dk, robotun ham videosu 
 - Robot dururken aynı görüntü "yeni kanıt" sayılıyordu, motor kendinden fazla emin oluyordu.
 
 **Kullanıcı istekleri:**
-- [ ] Kule yalnız işareti açıkça görünüp yeri kesinleşince çizilsin. Önünde eşya (kova) varken çizilmesin. Kapı da.
-- [ ] Yere konan nesneler (diyapozon, tuz, mum) kaymasın, havada süzülüyor gibi durmasın. Hızlı yaklaşırken titremesin.
-- [ ] Kamera eğimi elle oynayabilir, ayar sürekli kendini düzeltsin. Anten maskesi de kendiliğinden uyum sağlasın.
-- [ ] Yapay far çok aydınlatıyor, azalt.
-- [ ] İşaret kâğıdını bulanıklaştırma/silme kalksın.
-- [ ] Nesneler ortama uysun: karanlıkta robotun gövdesi de karanlık olsun, ışık ve renk kamera görüntüsüne benzesin.
-- [ ] Yaratık tuza/alete basınca ışık yanmış gibi olması saçma duruyor.
-- [ ] Yaratık görünürken kare hızı düşmesin, görüntü hep 15 fps.
-- [ ] Saklanma Kapı yanında da olsun.
-- [ ] Yere eşya konamıyor, düzelt.
-- [ ] Yaratık rastgele bir kulenin çevresinde olsun, hep ilk kulede değil. Bölgesi hemen belli olmasın, oyuncu kuleleri gezsin.
-- [ ] Önceki oyunun kule sayısı ve yerleri yalnız ipucu olarak kullanılsın, ev değişmişse uyum sağlasın.
+- [x] Kule yalnız işareti açıkça görünüp yeri kesinleşince çizilsin. Önünde eşya (kova) varken çizilmesin. Kapı da.
+- [x] Yere konan nesneler (diyapozon, tuz, mum) kaymasın, havada süzülüyor gibi durmasın. Hızlı yaklaşırken titremesin (ekranda eşya kayması medyan 38,0 → 18,1 px, kule 31,8 → 7,7 px).
+- [x] Kamera eğimi elle oynayabilir, ayar sürekli kendini düzeltsin (`egim_gezinme`, ±2,5–3° bozma testinde doğrulandı). Anten maskesi de kendiliğinden uyum sağlasın.
+- [x] Yapay far çok aydınlatıyor, azalt.
+- [x] İşaret kâğıdını bulanıklaştırma/silme kalksın.
+- [x] Nesneler ortama uysun: karanlıkta robotun gövdesi ve kancadaki alet de karanlık olsun, ışık ve renk kamera görüntüsüne benzesin.
+- [x] Yaratık tuza/alete basınca ışık yanmış gibi olması saçma duruyor.
+- [x] Yaratık görünürken kare hızı düşmesin, görüntü hep 15 fps (duraklamalar Wi-Fi kaynaklı çıktı, Unity `yar=1` iken medyan 7 ms, 14,9 fps sabit, kopma toparlanması hızlandırıldı).
+- [x] Saklanma Kapı yanında da olsun.
+- [x] Yere eşya konamıyor, düzelt (`AcikYerBul`, tekrarda %100 başarılı).
+- [x] Yaratık rastgele bir kulenin çevresinde olsun, hep ilk kulede değil. Bölgesi hemen belli olmasın, oyuncu kuleleri gezsin.
+- [x] Önceki oyunun kule sayısı ve yerleri yalnız ipucu olarak kullanılsın, ev değişmişse uyum sağlasın.
 - [ ] **Robot daha güçlü Wi-Fi noktasına kendisi geçsin** (mutlaka). Açılışta yakın nokta "dolu" deyince uzaktakine bağlanıp orada kalıyor (-75 dBm, yakını -52). Yalnız 2,4 GHz, sürüş sırasında kopma olmadan. `robot/jetson/robot_paneli/robot_paneli.py`.
 - [ ] **Deneme modu yerine geliştirici modu (sonra, Antigravity yapabilir):** teknik olarak ne varsa açılıp kapanan katmanlarla görülsün. Amaç, sistemin gerçekten doğru çalıştığını gözle denetlemek. Derinlik modelinin gördüğü, açık zemin haritası ve nesne yerleşim kararı, eşya arkasına saklama, yapay karanlık ve fener, ArUco çerçeveleri ile anlık x y z, yol ölçümü ve anten maskesi, ölçülen kamera eğimi, görüntü/konum/derinlik hızları (fps, ms).
 

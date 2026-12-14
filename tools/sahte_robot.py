@@ -12,16 +12,21 @@ Seçenekler: --bas/--son kare aralığı, --bant kbit/s (yavaş ağ), --dalga ms
 import argparse, csv, json, os, random, socket, struct, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "robot", "jetson", "surus_koprusu"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "konum_olcum"))
 import websoket
+from oku import satirlar
 
 p = argparse.ArgumentParser()
 p.add_argument("kayit")
-p.add_argument("--bas", type=int, default=1)
+p.add_argument("--bas", type=int, default=0)
 p.add_argument("--son", type=int, default=10**9)
 p.add_argument("--bit", type=int, default=4_000_000)
 p.add_argument("--bant", type=float, default=0, help="kbit/s, 0 = sınırsız")
 p.add_argument("--dalga", type=float, default=0, help="rastgele ek gecikme (ms)")
 p.add_argument("--dbm", type=int, default=-52, help="bildirilen Wi-Fi gücü")
+p.add_argument("--hiz", type=float, default=1.0, help="oynatma hızı çarpanı (1.0 = gerçek zaman)")
+p.add_argument("--duz", action="store_true", help="ağ takılmalarını atla, sabit 15 fps ver")
+p.add_argument("--cik", action="store_true", help="kayıt bitince çık")
 a = p.parse_args()
 
 
@@ -34,7 +39,7 @@ def motorlar(yol):
 
 
 def hazirla():
-    k = list(csv.DictReader(open(os.path.join(a.kayit, "kareler.csv"))))
+    k = satirlar(a.kayit)
     h264 = os.path.join(a.kayit, "video.h264")
     if os.path.exists(h264):
         veri = open(h264, "rb").read()
@@ -90,7 +95,7 @@ class Istek(BaseHTTPRequestHandler):
         hat = 0.0
         try:
             for i, (au, t, anahtar) in enumerate(KARELER):
-                hedef = (t - k0) / 1000 + random.random() * a.dalga / 1000
+                hedef = (i / 15.0 if a.duz else (t - k0) / 1000.0) / max(a.hiz, 0.1) + random.random() * a.dalga / 1000
                 if a.bant: hat = max(hat, hedef) + len(au) * 8 / (a.bant * 1000); hedef = hat
                 bekle = hedef - (time.perf_counter() - t0)
                 if bekle > 0: time.sleep(bekle)
@@ -98,6 +103,7 @@ class Istek(BaseHTTPRequestHandler):
                 bas = 1 if anahtar else 0
                 ws.ikili((bytes([bas | 0x80]) + struct.pack("<I", i) if sayac else bytes([bas])) + au)
             print("kayıt bitti", flush=True)
+            if a.cik: os._exit(0)
             while ws.acik: time.sleep(1)
         except (websoket.Kapandi, OSError):
             print("izleyici gitti, kare", simdiki["i"], flush=True)
@@ -122,7 +128,7 @@ class Panel(BaseHTTPRequestHandler):
     """Robot panelinin (Jetson, port 80) yalnız durum cevabı (oyunda ARAKI_PANEL_PORT=8090): oyun açılışta bunu görünce kendiliğinden oyuna girer."""
     def log_message(self, *x): pass
     def do_GET(self):
-        g = json.dumps({"mod": "istemci", "ag": "SAHTE", "internet": "var", "ip": "127.0.0.1", "bant": "5", "frekans": 5180}).encode()
+        g = json.dumps({"mod": "istemci", "ag": "SAHTE", "internet": "var", "ip": "127.0.0.1", "bant": "2.4", "frekans": 2437}).encode()
         self.send_response(200); self.send_header("Content-Length", str(len(g))); self.end_headers(); self.wfile.write(g)
 
 
