@@ -280,6 +280,61 @@ namespace ARaki.EditorTools
             v.FindPropertyRelative("kutu").objectReferenceValue = ShaderBul("ARaki/KutuCizgi");
             v.FindPropertyRelative("lit").objectReferenceValue = ShaderBul("Universal Render Pipeline/Lit");
             v.FindPropertyRelative("sahaKitabi").objectReferenceValue = wiki;
+            // Tılsım HUD madalyonu
+            v.FindPropertyRelative("tilsimHudModel").objectReferenceValue = Model("Esyalar/tilsim_madalyon");
+            v.FindPropertyRelative("tilsimMalzeme").objectReferenceValue = TilsimMalzemesi();
+            v.FindPropertyRelative("tilsimHale").objectReferenceValue = TilsimDoku(TilsimYolu + "_hale.png", TextureImporterType.Default, false);
+            v.FindPropertyRelative("tilsimIsi").objectReferenceValue = TilsimDoku(TilsimYolu + "_isi.png", TextureImporterType.Default, false);
+            v.FindPropertyRelative("tilsimKenar").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>(TilsimYolu + "_kenar.json");
+            v.FindPropertyRelative("tilsimEfekt").objectReferenceValue = ShaderBul("ARaki/TilsimEfekt");
+        }
+
+        const string TilsimYolu = Modeller + "Esyalar/tilsim_madalyon";
+
+        /// <summary>Tılsım madalyonunun URP Lit malzemesi: albedo + normal + ışıma haritası, alfa kesimli.
+        /// Anahtar kelimeler burada (editörde) açılır ki derlemede shader varyantları atılmasın.</summary>
+        static Material TilsimMalzemesi()
+        {
+            string yol = TilsimYolu + ".mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(yol);
+            if (m == null)
+            {
+                m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "tilsim_madalyon" };
+                AssetDatabase.CreateAsset(m, yol);
+            }
+            m.SetTexture("_BaseMap", TilsimDoku(TilsimYolu + "_albedo.png", TextureImporterType.Default, true));
+            m.SetColor("_BaseColor", Color.white);
+            m.SetFloat("_AlphaClip", 1f);
+            m.SetFloat("_Cutoff", 0.5f);
+            m.EnableKeyword("_ALPHATEST_ON");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+            m.SetTexture("_BumpMap", TilsimDoku(TilsimYolu + "_normal.png", TextureImporterType.NormalMap, false));
+            m.SetFloat("_BumpScale", 1f);
+            m.EnableKeyword("_NORMALMAP");
+            m.SetTexture("_EmissionMap", TilsimDoku(TilsimYolu + "_isima.png", TextureImporterType.Default, true));
+            m.SetColor("_EmissionColor", new Color(0.02f, 0.04f, 0.06f));
+            m.EnableKeyword("_EMISSION");
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            m.SetFloat("_Metallic", 0.6f);      // HUD'da yansıyacak ortam az: tam metal kararır
+            m.SetFloat("_Smoothness", 0.55f);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>Tılsım dokusunu doğru içe aktarma ayarıyla yükler (normal haritası, sRGB, kenar kıskacı).</summary>
+        static Texture2D TilsimDoku(string yol, TextureImporterType tur, bool srgb)
+        {
+            var imp = AssetImporter.GetAtPath(yol) as TextureImporter;
+            if (imp != null)
+            {
+                bool degisti = false;
+                if (imp.textureType != tur) { imp.textureType = tur; degisti = true; }
+                if (tur == TextureImporterType.Default && imp.sRGBTexture != srgb) { imp.sRGBTexture = srgb; degisti = true; }
+                if (imp.wrapMode != TextureWrapMode.Clamp) { imp.wrapMode = TextureWrapMode.Clamp; degisti = true; }
+                if (srgb && !imp.alphaIsTransparency) { imp.alphaIsTransparency = true; degisti = true; }
+                if (degisti) imp.SaveAndReimport();
+            }
+            return Doku(yol);
         }
 
         static void SesleriDoldur(StillhouseSesKontrol ses, StillhouseOyunYonetici yonetici)

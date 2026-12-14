@@ -23,6 +23,12 @@ namespace ARaki.Stillhouse
         public Font baslikFont, govdeFont, monoFont;
         public Shader hayalet, golge, efekt, kutu, lit, yama;
         public TextAsset sahaKitabi;
+        // Sol üst HUD Tılsım madalyonu (tools/gorsel_pilot/tilsim üretir; bağlı değilse eski kristal tılsım çizilir)
+        public GameObject tilsimHudModel;
+        public Material tilsimMalzeme;
+        public Texture2D tilsimHale, tilsimIsi;
+        public TextAsset tilsimKenar;
+        public Shader tilsimEfekt;
     }
 
     /// <summary>Kodla üretilen AR görselleri: malzemeler, dokular, kuleler, alet efektleri.</summary>
