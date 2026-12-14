@@ -1884,17 +1884,20 @@ namespace ARaki.Stillhouse
 
             // --- sağ üst: ince, zarif koyu cam DEFTER & MENÜ
             float sx = W - _sagBosluk;
+            bool mobil = Application.isMobilePlatform;
+            float ustH = mobil ? 56f : 46f;
+            float ustW = mobil ? 174f : 154f;
             if (otoGoster)
             {
-                var otoR = new Rect(sx - 492, 22, 152, 46);
+                var otoR = new Rect(sx - (ustW * 3f + 30f), 22, ustW, ustH);
                 Kutu(otoR, _otoIzleme ? Kehribar : new Color(0.03f, 0.04f, 0.05f, 0.62f), 10f);
                 Cerceve(otoR, Kehribar, 10f, 1.4f);
                 Yaz(otoR, _otoIzleme ? "⏹ DURDUR" : "▶ OTO-TUR", 18, _otoIzleme ? Celik : Kehribar, TextAnchor.MiddleCenter, _baslik);
                 if (Tik(otoR)) { OtoIzlemeBaslat(!_otoIzleme); Titret(); }
             }
             if (!(tur.Ayar != null && tur.Ayar.KuleKurulum))
-                if (KucukTus(new Rect(sx - 328, 22, 154, 46), "DEFTER")) { _katman = Katman.Defter; ses?.DefterAcildi(); Titret(); }
-            if (KucukTus(new Rect(sx - 162, 22, 154, 46), "MENÜ")) { _katman = Katman.Menu; Titret(); }
+                if (KucukTus(new Rect(sx - (ustW * 2f + 20f), 22, ustW, ustH), "DEFTER")) { _katman = Katman.Defter; ses?.DefterAcildi(); Titret(); }
+            if (KucukTus(new Rect(sx - ustW - 8f, 22, ustW, ustH), "MENÜ")) { _katman = Katman.Menu; Titret(); }
 
             // PC klavye kısayolları: Tab = Defter, Esc = Menü/Kapat
             if (!Application.isMobilePlatform && _alanId == "" && Keyboard.current != null)
@@ -1942,14 +1945,20 @@ namespace ARaki.Stillhouse
                 Yaz(er, $"▲  ÖN ENGEL ({derinlik.OnEngelMesafesiM * 100f:0} cm)  ·  DÖN VEYA GERİ ÇEKİL", 19, Kehribar, TextAnchor.MiddleCenter, _baslik);
             }
 
-            // --- sol alt: şık joystick + kompakt hız seçici (joystick dokunma alanının üstünde, asla çakışmaz!)
+            // --- sol alt: şık joystick + kompakt hız seçici (mobilde daha büyük ve rahat başparmak alanı)
             JoystickCiz();
-            var vr = new Rect(_joyMerkez.x - 94f, _joyMerkez.y - 192f, 188f, 38f);
-            Kutu(vr, new Color(0.03f, 0.04f, 0.05f, 0.66f), 19f);
-            Cerceve(vr, PirincSoluk, 19f, 1.2f);
+            float vh = mobil ? 48f : 38f;
+            float vw = mobil ? 212f : 188f;
+            float vUst = mobil ? 226f : 192f;
+            var vr = new Rect(_joyMerkez.x - vw * 0.5f, _joyMerkez.y - vUst, vw, vh);
+            Kutu(vr, new Color(0.03f, 0.04f, 0.05f, 0.66f), vh * 0.5f);
+            Cerceve(vr, PirincSoluk, vh * 0.5f, 1.2f);
             string vites = rb.AktifVites switch { Vites.Yavas => "›  YAVAŞ", Vites.Hizli => "›››  HIZLI", Vites.Duruyor => "·  DUR", _ => "››  NORMAL" };
-            Yaz(vr, vites, 17, Metin, TextAnchor.MiddleCenter, _mono);
-            if (Tik(vr)) { tur.VitesDegistir(); Titret(); }
+            Yaz(vr, vites, mobil ? 20 : 17, Metin, TextAnchor.MiddleCenter, _mono);
+            if (Tik(vr)) { tur.VitesDegistir(); Titret(HaptikTip.Hafif); }
+
+            // Mobil canlı dokunsal geri bildirim (Tılsım kalp atışı + yakalama gerilim nabzı)
+            if (mobil && tur.Aktif && _katman == Katman.Yok) MobilCanliHaptik();
 
             // --- sağ kenar: ince koyu cam FAR & FOTO
             SagKenarYardimcilarCiz(sx);
@@ -2007,35 +2016,44 @@ namespace ARaki.Stillhouse
         void SagKenarYardimcilarCiz(float sx)
         {
             var rb = tur.Robot;
-            var kb = !Application.isMobilePlatform && _girdi && _alanId == "" ? Keyboard.current : null;
-            float rx = sx - 76f;
+            bool mobil = Application.isMobilePlatform;
+            var kb = !mobil && _girdi && _alanId == "" ? Keyboard.current : null;
+            float bw = mobil ? 92f : 68f;
+            float bh = mobil ? 84f : 64f;
+            float rx = sx - bw - 8f;
+            float yBas = mobil ? 98f : 86f;
+            float sc = mobil ? 0.80f : 0.64f;
 
             // Koyu cam taktik anahtarlar (kulede saklanırken far kilitli görünür ve açılmaz)
             bool farKilitli = tur.Saklaniyor || rb.Bozuldu;
-            var farR = new Rect(rx, 86f, 68f, 64f);
-            Kutu(farR, farKilitli ? new Color(0.03f, 0.04f, 0.05f, 0.34f) : rb.FarAcik ? new Color(0.20f, 0.15f, 0.08f, 0.86f) : new Color(0.03f, 0.04f, 0.05f, 0.64f), 12f);
-            Cerceve(farR, farKilitli ? new Color(0.45f, 0.42f, 0.36f, 0.32f) : rb.FarAcik ? Kehribar : PirincSoluk, 12f, rb.FarAcik ? 1.8f : 1.1f);
-            FarSimgesiCiz(new Vector2(farR.center.x, farR.y + 23f), farKilitli ? new Color(0.55f, 0.55f, 0.55f, 0.42f) : rb.FarAcik ? Kehribar : Metin, !farKilitli && rb.FarAcik, 0.64f);
-            Yaz(new Rect(farR.x, farR.y + 40f, farR.width, 20f), "FAR", 11, farKilitli ? new Color(0.55f, 0.55f, 0.55f, 0.45f) : rb.FarAcik ? Kehribar : Soluk, TextAnchor.MiddleCenter, _mono);
-            if (Tik(farR) || (kb != null && kb.fKey.wasPressedThisFrame)) { tur.FarDegistir(); Titret(); }
+            var farR = new Rect(rx, yBas, bw, bh);
+            Kutu(farR, farKilitli ? new Color(0.03f, 0.04f, 0.05f, 0.34f) : rb.FarAcik ? new Color(0.20f, 0.15f, 0.08f, 0.86f) : new Color(0.03f, 0.04f, 0.05f, 0.64f), 14f);
+            Cerceve(farR, farKilitli ? new Color(0.45f, 0.42f, 0.36f, 0.32f) : rb.FarAcik ? Kehribar : PirincSoluk, 14f, rb.FarAcik ? 1.8f : 1.1f);
+            FarSimgesiCiz(new Vector2(farR.center.x, farR.y + bh * 0.36f), farKilitli ? new Color(0.55f, 0.55f, 0.55f, 0.42f) : rb.FarAcik ? Kehribar : Metin, !farKilitli && rb.FarAcik, sc);
+            Yaz(new Rect(farR.x, farR.y + bh * 0.62f, farR.width, bh * 0.34f), "FAR", mobil ? 14 : 11, farKilitli ? new Color(0.55f, 0.55f, 0.55f, 0.45f) : rb.FarAcik ? Kehribar : Soluk, TextAnchor.MiddleCenter, _mono);
+            if (Tik(farR) || (kb != null && kb.fKey.wasPressedThisFrame)) { tur.FarDegistir(); Titret(HaptikTip.Hafif); }
 
-            var fotoR = new Rect(rx, 162f, 68f, 64f);
-            Kutu(fotoR, new Color(0.03f, 0.04f, 0.05f, Basili(fotoR) ? 0.90f : 0.64f), 12f);
-            Cerceve(fotoR, PirincSoluk, 12f, 1.1f);
-            FotoSimgesiCiz(new Vector2(fotoR.center.x, fotoR.y + 23f), Metin, 0.64f);
-            Yaz(new Rect(fotoR.x, fotoR.y + 40f, fotoR.width, 20f), "FOTO", 11, Soluk, TextAnchor.MiddleCenter, _mono);
-            if (Tik(fotoR) || (kb != null && kb.cKey.wasPressedThisFrame)) { tur.FotografCek(); Titret(); }
+            var fotoR = new Rect(rx, yBas + bh + 14f, bw, bh);
+            Kutu(fotoR, new Color(0.03f, 0.04f, 0.05f, Basili(fotoR) ? 0.90f : 0.64f), 14f);
+            Cerceve(fotoR, PirincSoluk, 14f, 1.1f);
+            FotoSimgesiCiz(new Vector2(fotoR.center.x, fotoR.y + bh * 0.36f), Metin, sc);
+            Yaz(new Rect(fotoR.x, fotoR.y + bh * 0.62f, fotoR.width, bh * 0.34f), "FOTO", mobil ? 14 : 11, Soluk, TextAnchor.MiddleCenter, _mono);
+            if (Tik(fotoR) || (kb != null && kb.cKey.wasPressedThisFrame)) { tur.FotografCek(); Titret(HaptikTip.Orta); }
         }
 
         void SagAltKullanCiz(float sx)
         {
-            var kb = !Application.isMobilePlatform && _girdi && _alanId == "" ? Keyboard.current : null;
+            bool mobil = Application.isMobilePlatform;
+            var kb = !mobil && _girdi && _alanId == "" ? Keyboard.current : null;
             bool kurulum = tur.Ayar != null && tur.Ayar.KuleKurulum;
 
-            const float sb = 76f, ara = 10f;
-            float topEn = sb * 3f + ara * 2f; // 248 px
+            float sb = mobil ? 94f : 76f;
+            float ara = mobil ? 12f : 10f;
+            float kh = mobil ? 92f : 76f;
+            float topEn = sb * 3f + ara * 2f;
             float x0 = sx - topEn - 12f;
-            float sy = H - 208f;
+            float krY = H - kh - (mobil ? 34f : 38f);
+            float sy = krY - sb - 18f;
 
             // 1) 3 ince koyu cam slot (kule kurulumu dışında görünür)
             if (!kurulum)
@@ -2068,17 +2086,27 @@ namespace ARaki.Stillhouse
                     bool secTik = Tik(sr) || (kb != null && ((i == 0 && kb.digit1Key.wasPressedThisFrame) || (i == 1 && kb.digit2Key.wasPressedThisFrame) || (i == 2 && kb.digit3Key.wasPressedThisFrame)));
                     if (secTik)
                     {
-                        _seciliSlot = i;
-                        if (s.Dolu && s.Yakalama)
+                        // Seçili yuvaya tekrar dokunulursa boş kancaya geç (aleti kancadan indir)
+                        if (_seciliSlot == i)
                         {
-                            if (tur.SeciliYakalama != i) tur.SlotKullan(i);
+                            _seciliSlot = -1;
+                            if (tur.SeciliYakalama >= 0) tur.YakalamaSifirla();
+                            tur.Bildir("Kanca boşaltıldı.", 1.5f);
                         }
-                        else if (tur.SeciliYakalama >= 0)
+                        else
                         {
-                            tur.YakalamaSifirla();
+                            _seciliSlot = i;
+                            if (s.Dolu && s.Yakalama)
+                            {
+                                if (tur.SeciliYakalama != i) tur.SlotKullan(i);
+                            }
+                            else if (tur.SeciliYakalama >= 0)
+                            {
+                                tur.YakalamaSifirla();
+                            }
                         }
                         ses?.CemberSecildi();
-                        Titret();
+                        Titret(HaptikTip.Hafif);
                     }
                 }
             }
@@ -2094,7 +2122,7 @@ namespace ARaki.Stillhouse
                 tur.YakalamaDurum == YakalamaDurumu.KapatmaPenceresi ||
                 (tur.Aktor != null && tur.Aktor.Gorunur && !tur.Aktor.Kopya && tur.Aktor.Mesafe <= 2.05f));
 
-            var kr = new Rect(x0, H - 114f, topEn, 76f);
+            var kr = new Rect(x0, krY, topEn, kh);
             string baglam = tur.BaglamTusu;
             bool baglamGoster = !string.IsNullOrEmpty(baglam) && !(yakalamaOncelikli && (baglam == "SAKLAN" || baglam == "AL"));
             if (baglamGoster)
@@ -2202,10 +2230,68 @@ namespace ARaki.Stillhouse
             return Tik(r);
         }
 
-        void Titret()
+        public enum HaptikTip { Hafif, Orta, Guclu, Tilsim, Yakalama }
+
+        float _sonTilsimHaptik = -10f;
+        float _sonYakalamaHaptik = -10f;
+
+        void MobilCanliHaptik()
+        {
+            float simdi = Time.unscaledTime;
+            if (tur.YakalamaDoluyor)
+            {
+                float aralik = Mathf.Lerp(0.42f, 0.14f, tur.YakalamaDolum);
+                if (simdi - _sonYakalamaHaptik >= aralik)
+                {
+                    _sonYakalamaHaptik = simdi;
+                    Titret(HaptikTip.Yakalama);
+                }
+            }
+            else if (tur.Tilsim01 > 0.32f)
+            {
+                float aralik = Mathf.Lerp(1.85f, 0.58f, Mathf.InverseLerp(0.32f, 0.95f, tur.Tilsim01));
+                if (simdi - _sonTilsimHaptik >= aralik)
+                {
+                    _sonTilsimHaptik = simdi;
+                    Titret(HaptikTip.Tilsim);
+                }
+            }
+        }
+
+        void Titret(HaptikTip tip = HaptikTip.Hafif)
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
-            Handheld.Vibrate();
+            try
+            {
+                using var up = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var act = up.GetStatic<AndroidJavaObject>("currentActivity");
+                using var vib = act.Call<AndroidJavaObject>("getSystemService", "vibrator");
+                if (vib == null) return;
+                using var ver = new AndroidJavaClass("android.os.Build$VERSION");
+                int sdk = ver.GetStatic<int>("SDK_INT");
+                if (sdk >= 26)
+                {
+                    using var ve = new AndroidJavaClass("android.os.VibrationEffect");
+                    AndroidJavaObject efekt;
+                    if (tip == HaptikTip.Tilsim)
+                        efekt = ve.CallStatic<AndroidJavaObject>("createWaveform", new long[] { 0, 18, 80, 24 }, new int[] { 0, 75, 0, 115 }, -1);
+                    else if (tip == HaptikTip.Guclu)
+                        efekt = ve.CallStatic<AndroidJavaObject>("createWaveform", new long[] { 0, 60, 45, 90 }, new int[] { 0, 215, 0, 255 }, -1);
+                    else
+                    {
+                        long ms = tip == HaptikTip.Orta ? 26 : tip == HaptikTip.Yakalama ? 16 : 14;
+                        int amp = tip == HaptikTip.Orta ? 125 : tip == HaptikTip.Yakalama ? 90 : 55;
+                        efekt = ve.CallStatic<AndroidJavaObject>("createOneShot", ms, amp);
+                    }
+                    vib.Call("vibrate", efekt);
+                    efekt?.Dispose();
+                }
+                else
+                {
+                    vib.Call("vibrate", tip == HaptikTip.Guclu ? 110L : tip == HaptikTip.Orta ? 30L : 16L);
+                }
+            }
+            catch (Exception) { Handheld.Vibrate(); }
 #endif
         }
 
@@ -2279,9 +2365,10 @@ namespace ARaki.Stillhouse
 
         void JoystickCiz()
         {
-            const float R = 112f;
-            _joyMerkez = new Vector2(_solBosluk + 152f, H - 154f);
-            var alan = new Rect(_joyMerkez.x - R - 32f, _joyMerkez.y - R - 32f, (R + 32f) * 2f, (R + 32f) * 2f);
+            bool mobil = Application.isMobilePlatform;
+            float R = mobil ? 132f : 112f;
+            _joyMerkez = new Vector2(_solBosluk + (mobil ? 174f : 152f), H - (mobil ? 168f : 154f));
+            var alan = new Rect(_joyMerkez.x - R - 38f, _joyMerkez.y - R - 38f, (R + 38f) * 2f, (R + 38f) * 2f);
             var p = Sahibi("joy");
             if (p == null && _girdi)
             {
@@ -2469,13 +2556,16 @@ namespace ARaki.Stillhouse
             else
                 Kutu(new Rect(0, 0, W, H), new Color32(44, 32, 22, 255));
 
-            // Üst deri kenarında gerçek kitap ayraç sekmeleri (DEFTER / KİTAP / KAPAT)
+            // Üst deri kenarında gerçek kitap ayraç sekmeleri (DEFTER / KİTAP / FOTOĞRAFLAR / KAPAT)
             float sx = W - _sagBosluk - 36f;
-            var sek1 = new Rect(sx - 500, 18, 174, 48);
-            var sek2 = new Rect(sx - 314, 18, 174, 48);
+            string fotoSekAd = tur.Fotograflar.Count > 0 ? $"FOTO ({tur.Fotograflar.Count}/{TurOyunu.MaksFoto})" : "FOTOĞRAFLAR";
+            var sek1 = new Rect(sx - 710, 18, 166, 48);
+            var sek2 = new Rect(sx - 532, 18, 166, 48);
+            var sek3 = new Rect(sx - 354, 18, 218, 48);
             var kap = new Rect(sx - 124, 18, 124, 48);
             if (AyraSekme(sek1, "DEFTER", _defterSekme == 0)) _defterSekme = 0;
             if (AyraSekme(sek2, "KİTAP", _defterSekme == 1)) _defterSekme = 1;
+            if (AyraSekme(sek3, fotoSekAd, _defterSekme == 2)) _defterSekme = 2;
             Kutu(kap, new Color(0.08f, 0.06f, 0.04f, 0.88f), 8f);
             Cerceve(kap, Pirinc, 8f, 1.5f);
             Yaz(kap, "KAPAT", 21, Kagit, TextAnchor.MiddleCenter, _mono);
@@ -2484,6 +2574,11 @@ namespace ARaki.Stillhouse
             if (_defterSekme == 1)
             {
                 KitapIkiSayfaCiz(ref _defterKitapKaydir);
+                return;
+            }
+            if (_defterSekme == 2)
+            {
+                FotoIkiSayfaCiz();
                 return;
             }
 
@@ -2609,6 +2704,59 @@ namespace ARaki.Stillhouse
             {
                 Yaz(new Rect(sagSayfa.x, ay + 6, sagSayfa.width, 50), "Sol sayfadan bulduğun kanıtları işaretle — uymayan türler elenir, kalanlardan teşhisini seç.", 20, MurekkepSoluk, TextAnchor.MiddleLeft, _govde, true);
             }
+        }
+
+        /// <summary>Seçenek 3-B: İki sayfada tek bakışta 3 büyük fotoğraf çerçevesi + sağ altta film özeti.</summary>
+        void FotoIkiSayfaCiz()
+        {
+            var solSayfa = new Rect(W * 0.088f, H * 0.125f, W * 0.392f, H * 0.755f);
+            var sagSayfa = new Rect(W * 0.522f, H * 0.125f, W * 0.392f, H * 0.755f);
+
+            Yaz(new Rect(solSayfa.x, solSayfa.y, solSayfa.width, 40), "SAHA FOTOĞRAFLARI", 32, Murekkep, TextAnchor.MiddleLeft, _kitapBaslikFont);
+            Kutu(new Rect(solSayfa.x, solSayfa.y + 44, solSayfa.width, 1.5f), MurekkepCizgi);
+
+            float basY = solSayfa.y + 58f;
+            float kartH = (solSayfa.height - 76f) * 0.5f;
+            var r0 = new Rect(solSayfa.x, basY, solSayfa.width, kartH - 10f);
+            var r1 = new Rect(solSayfa.x, basY + kartH + 8f, solSayfa.width, kartH - 10f);
+            var r2 = new Rect(sagSayfa.x, basY, sagSayfa.width, kartH - 10f);
+            var ozetR = new Rect(sagSayfa.x, basY + kartH + 8f, sagSayfa.width, kartH - 10f);
+
+            Yaz(new Rect(sagSayfa.x, sagSayfa.y, sagSayfa.width, 40), $"FİLM KAYDI  ({tur.FotoSayisi}/{TurOyunu.MaksFoto})", 32, Murekkep, TextAnchor.MiddleLeft, _kitapBaslikFont);
+            Kutu(new Rect(sagSayfa.x, sagSayfa.y + 44, sagSayfa.width, 1.5f), MurekkepCizgi);
+
+            var kutular = new[] { r0, r1, r2 };
+            for (int i = 0; i < 3; i++)
+            {
+                var r = kutular[i];
+                bool varMi = i < tur.Fotograflar.Count;
+                Kutu(r, varMi ? new Color(0.95f, 0.93f, 0.88f, 0.96f) : new Color(0.84f, 0.80f, 0.72f, 0.55f), 6f);
+                Cerceve(r, varMi ? new Color(0.45f, 0.38f, 0.30f, 0.55f) : new Color(0.45f, 0.38f, 0.30f, 0.28f), 6f, 1.5f);
+                if (varMi)
+                {
+                    var fk = tur.Fotograflar[i];
+                    var imgR = new Rect(r.x + 12f, r.y + 12f, r.width - 24f, r.height - 70f);
+                    Kutu(imgR, new Color(0.06f, 0.06f, 0.07f, 1f), 3f);
+                    if (fk.Doku != null) GUI.DrawTexture(imgR, fk.Doku, ScaleMode.ScaleAndCrop, false);
+                    Color bRenk = fk.Tehlike ? MurekkepKirmizi : fk.Gecerli ? new Color(0.14f, 0.42f, 0.24f) : MurekkepSoluk;
+                    Yaz(new Rect(r.x + 14f, imgR.yMax + 8f, r.width - 28f, 26f), fk.Baslik, 20, bRenk, TextAnchor.MiddleLeft, _baslik);
+                    Yaz(new Rect(r.x + 14f, imgR.yMax + 34f, r.width - 28f, 22f), fk.Detay, 16, MurekkepSoluk, TextAnchor.MiddleLeft, _mono);
+                }
+                else
+                {
+                    Yaz(r, $"BOŞ FİLM KARESİ  #{i + 1}", 20, new Color(0.45f, 0.39f, 0.32f, 0.52f), TextAnchor.MiddleCenter, _mono);
+                }
+            }
+
+            // Sağ alt: Film özeti
+            Kutu(ozetR, new Color(0.84f, 0.80f, 0.72f, 0.52f), 8f);
+            Cerceve(ozetR, MurekkepCizgi, 8f, 1.4f);
+            float oy = ozetR.y + 24f;
+            Yaz(new Rect(ozetR.x + 24f, oy, ozetR.width - 48f, 34f), "FİLM ÖZETİ", 26, Murekkep, TextAnchor.MiddleLeft, _kitapBaslikFont);
+            Kutu(new Rect(ozetR.x + 24f, oy + 40f, ozetR.width - 48f, 1.2f), MurekkepCizgi);
+            Yaz(new Rect(ozetR.x + 24f, oy + 58f, ozetR.width - 48f, 30f), $"Geçerli kanıt karesi:  {tur.FotoSayisi} / {TurOyunu.MaksFoto}", 21, Murekkep, TextAnchor.MiddleLeft, _kitapFont);
+            Yaz(new Rect(ozetR.x + 24f, oy + 96f, ozetR.width - 48f, 30f), $"Fotoğraf kazancı:  +{tur.FotoGeliri} SK", 21, new Color(0.55f, 0.34f, 0.10f), TextAnchor.MiddleLeft, _baslik);
+            Yaz(new Rect(ozetR.x + 24f, oy + 142f, ozetR.width - 48f, 88f), "Varlık görünürken çekilen kareler tur sonu ödemesine eklenir. Saldırı anında çekilen kareler daha yüksek prim verir.", 19, MurekkepSoluk, TextAnchor.UpperLeft, _kitapFont, true);
         }
 
         bool AyraSekme(Rect r, string s, bool sec)

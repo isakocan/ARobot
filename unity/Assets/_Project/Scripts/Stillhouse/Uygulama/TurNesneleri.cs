@@ -58,7 +58,7 @@ namespace ARaki.Stillhouse
                     y._model.gameObject.SetActive(false);
                     y._izMat = StillhouseGorsel.Efekt(Color.white, false, StillhouseGorsel.TuzIzi(null), 0.55f);
                     y._izMat.SetFloat("_OrtamIsigi", 1f);
-                    y._iz = StillhouseGorsel.YerDortgeni(k, "tuz", 0.40f, y._izMat, 0.002f);
+                    y._iz = StillhouseGorsel.YerDortgeni(k, "tuz", 0.32f, y._izMat, 0.002f);
                     break;
                 case TurAleti.Prizma:
                     y._bantMat = StillhouseGorsel.Efekt(new Color(1, 1, 1, 0), true, StillhouseGorsel.Kivilcim);
@@ -107,7 +107,7 @@ namespace ARaki.Stillhouse
             if (_izMat == null) return;
             _izMat.SetTexture("_BaseMap", StillhouseGorsel.TuzIzi(kim));
             _izAlfa = Mathf.Lerp(0.84f, 1f, guc);
-            if (_iz != null) _iz.transform.localScale = Vector3.one * (kim.HasValue ? 0.56f : 0.50f);
+            if (_iz != null) _iz.transform.localScale = Vector3.one * (kim.HasValue ? 0.38f : 0.34f);
         }
 
         public void Tasi(Vector3 fark)

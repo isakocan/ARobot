@@ -28,15 +28,15 @@ Kullanıcı "Claude'un kaldığı yerden devam et" derse **bu bölüm** uygulan�
 
 **Adımlar (sırayla):**
 - [x] Nedenler ölçüldü: mercek formülü ortada %5 yanlış, kule erken ve yanlış yönle haritaya giriyor, dururken motor kendinden fazla emin oluyor.
-- [x] **1. Konum motoru** (`araki_konum.cpp`, `araki_konum.dll` derlendi ve ölçüldü). 14 Ara turunda eski (`223399d^`) → v2+: kule ekranda medyan 31,8 → 7,7 px (p95 116,8 → 104,1 px), yere konan eşya 38,0 → 18,1 px (p90 132,7 → 83,6 px), robot yer hatası 15,3 → 6,3 cm (p95 42,2 → 12,5 cm), yön hatası 2,51° → 1,04° (p95 5,73° → 2,98°), kule ID1 ortalama hata 60,7 → 14,4 cm. İlerlerken yandaki eşya paralaksına bağlı yön belirsizliği (`odo_yaw_yol = 10°/m`) eklendi. Yapay ±2,5–3° eğim bozma testinde (başlangıçta ve t=300 sn ani darbede) `egim_gezinme` 30–60 sn içinde ±0,03° doğruluğa dönüyor.
+- [x] **1. Konum motoru** (`araki_konum.cpp`, `araki_konum.dll` + Android `libaraki_konum.so` derlendi ve ölçüldü). 14 Ara turunda eski (`223399d^`) → v6: kule ekranda medyan 31,8 → 8,2 px (p95 116,8 → 102,7 px), yere konan eşya 38,0 → 17,8 px (p90 132,7 → 82,1 px), robot yer hatası 15,3 → 6,3 cm, yön hatası 2,51° → 1,04°. 16:39 halı turunda ileri-geri baş sallama titremesi ufuk eğim takibi (`egim_bul`) + yüksek geçiren sarsıntı dengelemesiyle giderildi: yer eşyası dikey titremesi medyan -%50 (1,05 → 0,53 px), maks -%63 (7,36 → 2,73 px), düz sürüş dikey hata p95 -%58 (18,9 → 7,9 px). ZUPT eşiği 6→2,2 mm, `RobotVideo.cs` tek paketlik kare atlaması kaldırıldı. Yapay ±2,5–3° eğim bozma testinde ±0,01° doğruluğa dönüyor.
 - [x] **2. Yeni merceği her yere işle:** `ARakiDualFisheye.shader`, `Robot360.mat`, `RobotCameraMount.cs`, `teta_geometri.py`, `surus.html` (`a802d8b`).
 - [x] **3. Kule ve Kapı çizimi:** `KuleGorseli` yalnız işareti yakın zamanda görülüp yeri kesinleşince çizer, `ARakiDuvarYama` kaldırıldı (`a802d8b`).
-- [x] **4. Yere oturma ve ortama uyum:** yapay far azaltıldı, ışık/renk uyumu ve robot/kanca kararması eklendi, tuz/diyapazon parlaması kalktı (`19384be`, `9045897`).
-- [x] **5. Oynanış:** yere eşya koyma açık yer arar (`AcikYerBul`), Kapı yanında saklanma, gerçek rastgele yaratık kulesi ve önceki kule sayısının yalnız ipucu olması eklendi (`19384be`).
+- [x] **4. Yere oturma ve ortama uyum:** yapay far azaltıldı, ışık/renk uyumu ve robot/kanca kararması eklendi, tuz sıkı tepecik (1-A) oldu, AR gerçekçilik dengeli netlik (2-C) ve sıkı taban gölgesine ayarlandı.
+- [x] **5. Oynanış:** yere eşya koyma açık yer arar (`AcikYerBul`), Kapı yanında saklanma, gerçek rastgele yaratık kulesi, seçili yuvaya tekrar dokununca boş kanca, 2 m / görüş tabanlı sinyal gücü, Defterde Fotoğraflar sekmesi (3-B, temiz kameradan çekim), telefon ergonomisi ve 5 ayrı Android titreşim deseni eklendi.
 - [x] **6. Kare hızı:** 14 Ara kaydı incelendi. Tüm 0,25–0,9 sn duraklamalar ve t=630 sn'deki 7,56 sn kopma ağ/Wi-Fi kaynaklı (paket gelişi `kareler.csv`'de durmuş, `kare_id` 112 kare atlamış, `dbm` -73 ve `rtt` 281 ms görmüş). Unity ana döngüsü (`durum.csv`) tüm 13,5 dk boyunca hiç takılmamış (en uzun aralık 104,8 ms). `RobotVideo.cs` kopma algılama (5→3 sn) ve yeniden bağlanma beklemesi (1→0,3 sn) kısaltıldı, `MidasDerinlik.cs` kare başı dizi ayırması kaldırıldı. Tekrar oynatmada yaratık görünürken (`yar=1`, 230 örnek) `kareMs` medyan 7 ms, p95 14 ms, maks 28 ms (sıfır düşüş, 14,9 fps sabit).
 - [x] **7.** `sahte_robot.py` H.264 + sabit 15 fps (`--duz`, `--hiz`, `--cik`) eklendi, Windows `Stillhouse.exe` derlendi, 14 Ara turunun ilk 5 dk'sı 15 fps canlı tekrar oynatıldı (5 kule kilitlendi, `poz_sicrama` 1 → 0, `koy` %100, `yar=1` takılmasız, önce/sonra yan yana video üretildi). Sıradaki: robotla yeni tur.
 - [x] **8.** Robot güçlü 2,4 GHz Wi-Fi noktasına kendisi geçsin (`robot_paneli.py`, 15/15 birim testi geçti, Python 3.6 uyumlu, yalnız 2,4 GHz, motor çalışırken geçmez, başarısızda eskiye döner). Robota kurulum sudo şifresi ister, tek satır komut kullanıcıya verildi.
-- [ ] **9.** Geliştirici modu (ayrıntı B4'te). En son Android konum eklentisi ve APK.
+- [ ] **9.** Geliştirici modu (ayrıntı B4'te) ve Gamepad desteği (`oyun-kararlar.md`). Android konum eklentisi (`libaraki_konum.so`) ve `Stillhouse.apk` tamamlandı (14 Ara).
 
 ## Şu an (13 Ara 2026)
 
@@ -45,7 +45,7 @@ Kullanıcı "Claude'un kaldığı yerden devam et" derse **bu bölüm** uygulan�
 - **Siyah ekran (çözüldü):** robot, oyun açılışı bitmeden bulunursa saha kamerası gizliyken maskesi saklanıyor, tur simsiyah kalıyordu. Yalnız panel (port 80) cevap verince oluyordu.
 - **Robotsuz deneme:** `tools/sahte_robot.py <kayıt klasörü>` kaydı canlı robot gibi yayınlar (`--dbm`, `--dalga`, `--bant`). Oyun `ARAKI_ROBOT=127.0.0.1 ARAKI_PANEL_PORT=8090 ARAKI_OTOTUR=1` ile açılır. Otomatik turda motor komutu hep sıfırdır.
 - **PC kaydı:** PC + robot + deneme modunda tur doğrudan `veri_setleri/turlar/<tarih>` içine yazılır (video, kareler, durum, olaylar, ekran). Telefonda kayıt birikmez.
-- **Eksik:** yeni konum eklentisinin Android sürümü yok, APK eski konum yolunu kullanır. `robot_paneli.py` 14 Ara robota yüklendi (yalnız 2,4 GHz, tarayıcı kendiliğinden açılmaz, 15 sn'de kurulum ağı). Yeni Arduino yazılımı 13 Ara 18:31'de robotta derlenmiş, yüklendiği sesle doğrulanacak.
+- **Android sürümü (14 Ara):** `native/araki_konum/derle_android.bat` ile OpenCV 4.11 statik `arm64-v8a` (`libaraki_konum.so`, 5 MB, 16 KB hizalı) derlendi ve `build/Stillhouse.apk` Samsung S21+'a yüklendi. `robot_paneli.py` (yalnız 2,4 GHz + güçlü erişim noktasına güvenli geçiş) robota yüklendi. Yeni Arduino yazılımı 13 Ara 18:31'de robotta derlenmiş, yüklendiği sesle doğrulanacak.
 
 ## İş üç parçaya bölündü
 

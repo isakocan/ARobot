@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.VIBRATE" />
     <application>
         <!-- Android 12+: GPU vekilinin OpenCL arka ucu için (yoksa daha yavaş OpenGL'e düşer) -->
         <uses-native-library android:name="libOpenCL.so" android:required="false" />

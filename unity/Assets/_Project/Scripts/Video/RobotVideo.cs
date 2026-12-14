@@ -448,7 +448,9 @@ namespace ARaki.Video
                         Paket pk;
                         if (!kuyruk.TryTake(out pk, 500)) { if (kuyruk.IsCompleted) return; continue; }
                         if (!decoder.Decode(pk.Veri, pk.Bas, pk.Uzunluk, ref y, ref u, ref v)) continue;
-                        if (kuyruk.Count > 0) { if (slot == main) _atlanan++; continue; }
+                        // Tek paketlik Wi-Fi / anahtar kare dalgasinda kare atlama (cift adim sicramasi yapar);
+                        // yalniz gercek birikmede (>= 2 paket) en yeni kareye atla.
+                        if (kuyruk.Count > 1) { if (slot == main) _atlanan++; continue; }
                         object sonuc = null;
                         if (slot == main)
                         {

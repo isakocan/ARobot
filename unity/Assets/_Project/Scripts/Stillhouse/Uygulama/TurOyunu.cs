@@ -102,7 +102,22 @@ namespace ARaki.Stillhouse
         public float YakalamaSoguma { get; private set; }
         public float KapiYonu { get; private set; }              // ekrana göre Kapı'nın açısı (bozukken ok)
 
+        public sealed class FotoKaydi
+        {
+            public Texture2D Doku;
+            public string Baslik;
+            public string Detay;
+            public int Odul;
+            public bool Tehlike;
+            public bool Gecerli;
+            public float Zaman;
+        }
+
         public readonly List<YerAleti> Yerdekiler = new List<YerAleti>();
+        public readonly List<FotoKaydi> Fotograflar = new List<FotoKaydi>();
+        public event Action<FotoKaydi> FotoCekildi;
+        public int FotoSayisi => _fotoSayisi;
+        public int FotoGeliri => _fotoGeliri;
         public YaratikAktor Aktor { get; private set; }
         readonly List<YaratikAktor> _kopyalar = new List<YaratikAktor>();
 
@@ -283,6 +298,8 @@ namespace ARaki.Stillhouse
             _kopyalar.Clear();
             Aktor = null;
             if (_efektKok != null) Destroy(_efektKok.gameObject);
+            foreach (var f in Fotograflar) if (f.Doku != null) Destroy(f.Doku);
+            Fotograflar.Clear();
             _olaylar.Clear();
             _portalSayisi = _portalGideri = _portalAvans = _fotoSayisi = _fotoGeliri = 0;
             _yakalandi = _yakalamaDenendi = _tasmaOldu = _uyanikOldu = _kuleKirildi = _sonIsKalibre = false;
@@ -528,6 +545,9 @@ namespace ARaki.Stillhouse
             _foto = 1f;
             Robot.FotografCek();
             if (_fotoSayisi >= MaksFoto) { Bildir($"Film doldu ({MaksFoto}/{MaksFoto})."); return; }
+            string konumNot = YakinKule != null ? YakinKule.Ad + " yakını" : "Saha içi";
+            int dk = Mathf.FloorToInt(TurSuresi / 60f);
+            int sn = Mathf.FloorToInt(TurSuresi % 60f);
             if (Aktor != null && Aktor.Gorunur && Aktor.EkranIcinde && Aktor.Mesafe < 2.2f && !Aktor.Kopya)
             {
                 _fotoSayisi++;
@@ -535,12 +555,49 @@ namespace ARaki.Stillhouse
                 bool lens = Ilerleme.Var("lens");
                 int odul = tehlikeFoto ? (lens ? 75 : 45) : (lens ? 45 : 25);
                 _fotoGeliri += odul;
+                var fk = new FotoKaydi
+                {
+                    Baslik = tehlikeFoto ? $"TEHLİKE ANI · +{odul} SK" : $"KANIT KARE #{_fotoSayisi} · +{odul} SK",
+                    Detay = $"{dk:00}:{sn:00} · {konumNot}",
+                    Odul = odul,
+                    Tehlike = tehlikeFoto,
+                    Gecerli = true,
+                    Zaman = TurSuresi,
+                };
+                if (Fotograflar.Count >= MaksFoto)
+                {
+                    int bosIdx = Fotograflar.FindIndex(x => !x.Gecerli);
+                    if (bosIdx >= 0) { if (Fotograflar[bosIdx].Doku != null) Destroy(Fotograflar[bosIdx].Doku); Fotograflar.RemoveAt(bosIdx); }
+                }
+                if (Fotograflar.Count < MaksFoto) Fotograflar.Add(fk);
+                FotoCekildi?.Invoke(fk);
                 Bildir(tehlikeFoto
                     ? $"Tehlike anı fotoğrafı ({_fotoSayisi}/{MaksFoto}) · +{odul} SK!"
                     : $"Fotoğraf kaydedildi ({_fotoSayisi}/{MaksFoto}) · +{odul} SK.");
                 Olay($"Fotoğraf: {Yaratik.Ad}{(tehlikeFoto ? " (tehlike anı)" : "")} (+{odul} SK)");
             }
-            else Bildir("Kadrajda bir şey yok.");
+            else
+            {
+                var fk = new FotoKaydi
+                {
+                    Baslik = "KADRAJDA VARLIK YOK",
+                    Detay = $"{dk:00}:{sn:00} · {konumNot}",
+                    Odul = 0,
+                    Gecerli = false,
+                    Zaman = TurSuresi,
+                };
+                if (Fotograflar.Count >= MaksFoto)
+                {
+                    int bosIdx = Fotograflar.FindIndex(x => !x.Gecerli);
+                    if (bosIdx >= 0) { if (Fotograflar[bosIdx].Doku != null) Destroy(Fotograflar[bosIdx].Doku); Fotograflar.RemoveAt(bosIdx); }
+                }
+                if (Fotograflar.Count < MaksFoto)
+                {
+                    Fotograflar.Add(fk);
+                    FotoCekildi?.Invoke(fk);
+                }
+                Bildir("Kadrajda bir şey yok.");
+            }
         }
 
         public void BaglamTusunaBas()
@@ -875,9 +932,10 @@ namespace ARaki.Stillhouse
             float yakinSinir = enYakin == null ? 0f : enYakin.Kapi ? 0.85f : (enYakin.Kirik || (Ayar != null && Ayar.SonIs && !_sonIsKalibre)) ? 0.75f : 0.45f;
             if (enYakin != null && YakinKule == enYakin) yakinSinir += Saklaniyor ? 0.60f : 0.15f;
             YakinKule = enKisa < yakinSinir ? enYakin : null;
-            float sinyalMenzil = Ilerleme.Var("anten") ? 4.2f : 3.2f;
-            float kuleSinyal = Mathf.Clamp01(1.25f - saglamKisa / sinyalMenzil);
-            Sinyal01 = Mathf.Min(Kaynak.Sinyal, Mathf.Max(0.12f, kuleSinyal));
+            // 2 m içine kadar kule sinyali tam (1.0), 2 m'den uzaklaştıkça doğrusal düşer
+            float dususMesafe = Ilerleme.Var("anten") ? 2.6f : 1.8f;
+            float kuleSinyal = Mathf.Clamp01(1f - Mathf.Max(0f, saglamKisa - 2.0f) / dususMesafe);
+            Sinyal01 = Mathf.Min(Kaynak.Sinyal, Mathf.Max(0.10f, kuleSinyal));
 
             YakinAlet = null;
             float aKisa = 0.5f;

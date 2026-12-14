@@ -218,7 +218,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 ## Arayüz (7 Ara, ilk adım)
 - **Sürüş:** tek joystick (ileri-geri ve dönüş tek parmakla). Sağ el aletlere kalır.
 - **3 vites (7 Ara):** yavaş, normal, hızlı. Vites en yüksek hızı belirler. Hızlı vites oyundaki pili daha çok yer. **Hız ses demektir (genel mekanik):** robot ne kadar hızlı giderse motoru o kadar çok ses çıkarır, sese gelen yaratıklar (Gremlin, Dullahan gibi) bunu duyar. Hıza göre motor sesi telefondan da duyulur (ses perdesi hızla yükselir).
-  - **Gamepad ile:** vites yok, analog tetik hızı doğrudan belirler. Ses ve pil hıza göre aynı kuralla işler.
+  - **Gamepad ile (14 Ara kesinleşti):** vites yok, **R2 / L2** (analog tetik) ileri ve geri gaz (hız, ses ve pil buna göre), **Sol çubuk** sağa-sola direksiyon, **Sağ çubuk** 360° bakış ve **R3** (sağ çubuğa basma) öne dön, **L1 / R1** 3 yuva arası döngü (`1 → 2 → 3`, ayrı boş kanca adımı yok, boş yuva varsa o seçilir), **Çarpı (×)** ana eylem (bırak / yakalamada basılı tut / Saklan · Tamir · Kapı · Al), **Üçgen (△)** far, **Kare (□)** fotoğraf, **Yuvarlak (○)** Defter aç/kapat (içindeyken L1/R1 ile sekmeler arası geçiş, diğer pencerelerde geri/kapat), **Options** duraklatma menüsü. Kol bağlıyken titreşim yalnızca kolda (çift motorlu), telefon sessiz kalır. Kol çıkınca telefon kendi titreşimine döner.
   - **Vites tuşu (dokunmatik):** joystick halkasının sağ üst kenarında küçük bir düğme, dokununca sıradaki vitese geçer (yavaş → normal → hızlı → yavaş). Seçili vites hem joystick halkasındaki çentik sayısıyla (1, 2, 3) hem renk tonuyla gösterilir, her geçişte kısa titreşim. Joystick tam itilince o vitesin en yüksek hızına çıkılır.
   - **Başlangıç sayıları (prototipte ayarlanır):**
 

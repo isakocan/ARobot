@@ -239,9 +239,9 @@ namespace ARaki.Stillhouse
             GorenBilinen = s.goren_bilinen;
             GorenToplam = s.goren_toplam;
             _yerelPozGuven = Mathf.Clamp01(s.poz_guven);
-            // Kamera eğimi sürekli ölçülür; ölçüm oturunca ve sonra yalnız gözle görülür değişince küreye uygulanır
+            // Kamera eğimi (anlık ileri/yan sarsıntı dahil) her karede küreye uygulanır
             if (s.egim_kalibre != 0 && (!_egimKalibreBildirildi
-                || Mathf.Abs(s.egim_yan_deg - _sonEgimYan) > 0.03f || Mathf.Abs(s.egim_ileri_deg - _sonEgimIleri) > 0.03f))
+                || Mathf.Abs(s.egim_yan_deg - _sonEgimYan) > 0.004f || Mathf.Abs(s.egim_ileri_deg - _sonEgimIleri) > 0.004f))
             {
                 _egimKalibreBildirildi = true;
                 _sonEgimYan = s.egim_yan_deg;

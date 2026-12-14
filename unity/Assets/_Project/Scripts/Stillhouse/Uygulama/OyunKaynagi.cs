@@ -304,7 +304,11 @@ namespace ARaki.Stillhouse
                 // Ev Wi-Fi'ında -60..-70 dBm sıradandır ve görüntü akar: uyarı ve karlanma ancak gerçekten zayıfken (-78 altı) çıksın
                 float s = dbm == 0 ? 0.8f : Mathf.InverseLerp(-88f, -68f, dbm);
                 float wifi = Mathf.Clamp01(s * (1f - _link.Loss));
-                return _aruco != null && _aruco.KonumKilitli ? Mathf.Min(wifi, _aruco.PozGuveni01) : wifi;
+                if (_aruco == null || !_aruco.KonumKilitli) return wifi;
+                // Kule işareti net görünmüyorsa sinyal hızla düşsün (1,2 sn sonra inmeye başlar, ~9 sn'de zayıf olur)
+                float yas = _aruco.SonGozlemYasi;
+                float gorusSinyal = yas <= 1.2f ? 1f : Mathf.Lerp(1f, 0.12f, Mathf.InverseLerp(1.2f, 9.5f, yas));
+                return Mathf.Min(wifi, Mathf.Min(_aruco.PozGuveni01, gorusSinyal));
             }
         }
 

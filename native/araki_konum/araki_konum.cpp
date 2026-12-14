@@ -53,6 +53,10 @@ constexpr int BEV_N = 256;
 constexpr double PX_M = BEV_N / (2.0 * BEV_R);
 constexpr int PAN_GEN = 1024;
 constexpr int PAN_YUK = 96;
+constexpr int HOR_YUK = 44;            // ufuk egim seridi: -6..+10 deg (~0.364 deg/px, ufuk merkezli)
+constexpr double HOR_LAT_MIN = -6.0 * DEG2RAD;
+constexpr double HOR_LAT_MAX = 10.0 * DEG2RAD;
+constexpr double HOR_DEG_PX = (10.0 - (-6.0)) / HOR_YUK;
 
 struct Mat3 {
     double m[3][3];
@@ -242,8 +246,9 @@ struct KonumMotoru {
 
     cv::Mat bev_m1, bev_m2, halka;
     cv::Mat pan_m1, pan_m2;
+    cv::Mat hor_m1, hor_m2;
 
-    cv::Mat prev_bev, prev_pan;
+    cv::Mat prev_bev, prev_pan, prev_hor;
     cv::Mat bev_arka;                  // robotla birlikte giden goruntu (govde, anten, yansima)
 
     // Suzgec
@@ -256,9 +261,13 @@ struct KonumMotoru {
     double poz_guven = 0.0;
     // Gosterilen poz: suzgecle ayni odometriyle gider, aradaki farki yumusakca eritir
     double gx = 0.0, gz = 0.0, gyaw = 0.0;
+    // Anlik sasi/hali egim sarsintisi (yuksek geciren tamamlayici suzgec): fren/kalkis/dalga sarsintisini
+    // aninda yakalar, ~1.3 sn icinde sifira soner (kor bolgede hic kaymaz, EKF X[3..4]'u bozmaz).
+    double sarsinti_yan = 0.0, sarsinti_ileri = 0.0;
 
     // Son karenin ham bilgisi (olcum duzenegi icin)
     double son_dx = 0, son_dz = 0, son_dyaw = 0, son_yay = 0;
+    double son_droll = 0, son_dpitch = 0;
     std::vector<Tespit> son_tespit;
 
     KonumMotoru()
@@ -292,8 +301,11 @@ struct KonumMotoru {
         kayip_kare = 0;
         poz_guven = 0.0;
         gx = gz = gyaw = 0.0;
+        sarsinti_yan = sarsinti_ileri = 0.0;
+        son_droll = son_dpitch = 0.0;
         prev_bev.release();
         prev_pan.release();
+        prev_hor.release();
         bev_arka = cv::Mat::zeros(BEV_N, BEV_N, CV_32FC1);
         son_tespit.clear();
     }
@@ -657,21 +669,27 @@ struct KonumMotoru {
     }
 
     // ------------------------------------------------------------ odometri
-    void ongor(double dx, double dz, double dy_deg, double guc, bool duruyor) {
+    void ongor(double dx, double dz, double dy_deg, double droll_deg, double dpitch_deg, double guc, bool duruyor) {
         dx *= A.odo_olcek;
         dz *= A.odo_olcek;
         double d = std::hypot(dx, dz);
-        bool sabit = duruyor && d < 0.006 && std::abs(dy_deg) < 0.35;
+        bool sabit = duruyor && d < 0.0022 && std::abs(dy_deg) < 0.35
+                     && std::abs(droll_deg) < 0.12 && std::abs(dpitch_deg) < 0.12;
         double dy = dy_deg * DEG2RAD;
         double sp, sy;
         if (sabit) {
             dx = dz = dy = 0.0;
             sp = A.duran_yer;
             sy = A.duran_yaw * DEG2RAD;
+            sarsinti_yan *= 0.90;
+            sarsinti_ileri *= 0.90;
         } else {
             sp = std::hypot(A.odo_yer_taban, A.odo_yer_oran * d);
             sy = std::sqrt(A.odo_yaw_taban * A.odo_yaw_taban + std::pow(A.odo_yaw_oran * dy_deg, 2) + std::pow(A.odo_yaw_yol * d, 2)) * DEG2RAD;
             if (guc < 0.25) sp = std::max(sp, 0.03);          // zemin dokusu okunamadi
+            constexpr double MAKS_SARS = 2.0 * DEG2RAD;
+            sarsinti_yan = std::max(-MAKS_SARS, std::min(MAKS_SARS, 0.88 * (sarsinti_yan + droll_deg * DEG2RAD)));
+            sarsinti_ileri = std::max(-MAKS_SARS, std::min(MAKS_SARS, 0.88 * (sarsinti_ileri + dpitch_deg * DEG2RAD)));
         }
         if (gap_frames > A.kor_sinir_kare) dx = dz = 0.0;
         double ym = X[2] + 0.5 * dy, c = std::cos(ym), s = std::sin(ym);
@@ -725,6 +743,7 @@ struct KonumMotoru {
                 bool ok;
                 guncelle(t, 1e9, ok);
                 gx = X[0]; gz = X[1]; gyaw = X[2];
+                sarsinti_yan = sarsinti_ileri = 0.0;
                 poz_guven = 1.0;
             }
             if (!inited) return 0;
@@ -806,8 +825,10 @@ struct KonumMotoru {
             yuzler.emplace_back(yaw_deg, 80.0, 400, 300, 15.0, egim_m, lens2_don);
         build_bev_lut();
         build_pan_lut();
+        build_hor_lut();
         prev_bev.release();
         prev_pan.release();
+        prev_hor.release();
     }
 
     static cv::aruco::DetectorParameters make_params() {
@@ -861,6 +882,20 @@ struct KonumMotoru {
             }
         }
         cv::convertMaps(mx, my, pan_m1, pan_m2, CV_16SC2);
+    }
+
+    void build_hor_lut() {
+        cv::Mat mx(HOR_YUK, PAN_GEN, CV_32FC1), my(HOR_YUK, PAN_GEN, CV_32FC1);
+        for (int v = 0; v < HOR_YUK; ++v) {
+            double lat = HOR_LAT_MAX - (v + 0.5) / HOR_YUK * (HOR_LAT_MAX - HOR_LAT_MIN);
+            double cl = std::cos(lat), sl = std::sin(lat);
+            for (int u = 0; u < PAN_GEN; ++u) {
+                double lon = ((u + 0.5) / PAN_GEN - 0.5) * 2.0 * PI;
+                cv::Vec3d pt(cl * std::sin(lon), sl, cl * std::cos(lon));
+                yon_piksel(pt, mx.at<float>(v, u), my.at<float>(v, u));
+            }
+        }
+        cv::convertMaps(mx, my, hor_m1, hor_m2, CV_16SC2);
     }
 
     /// Yerel ortalamasi ve kontrasti esitlenmis goruntu: isik degisimi ve parlama etkisizlesir, doku kalir.
@@ -923,6 +958,79 @@ struct KonumMotoru {
             ++n;
         }
         return donus_oturt(d, 0.0, 0.0);
+    }
+
+    /// Anlik kamera egimi (ileri/yan sarsinti): ufuk cevresindeki bagimsiz seritte (-4..+16.25 deg) 16 dilimin dikey
+    /// kaymasindan ilk harmonik olarak olculur. Ufukta ileri hareketin dikey etkisi sifira yakindir; halida fren/kalkis/dalga
+    /// sarsintisi ayni karede yakalanir. Cikti EKF isaretindedir: +dpitch = burun asagi, +droll = sag asagi.
+    void egim_bul(const cv::Mat& a, const cv::Mat& b, double dyaw_deg, double& droll_deg, double& dpitch_deg) const {
+        droll_deg = dpitch_deg = 0.0;
+        constexpr int NS = Dilimler::NS, SW = PAN_GEN / NS, W = SW * 2;
+        constexpr int KH = 8, KV = 6;
+        const int kaba = static_cast<int>(std::lround(dyaw_deg * PAN_GEN / 360.0));
+
+        double dv[NS]{}, w[NS]{}, ph[NS]{};
+        bool ok[NS]{};
+        cv::parallel_for_(cv::Range(0, NS), [&](const cv::Range& ar) {
+            for (int q = ar.start; q < ar.end; ++q) {
+                cv::Mat pa(HOR_YUK - 2 * KV, W, CV_32F), pb(HOR_YUK, 2 * KH + W, CV_32F);
+                const int col_a0 = q * SW - W / 2;
+                const int col_b0 = q * SW - W / 2 - kaba - KH;
+                for (int y = 0; y < HOR_YUK - 2 * KV; ++y) {
+                    const float* ra = a.ptr<float>(y + KV);
+                    float* da = pa.ptr<float>(y);
+                    for (int i = 0; i < W; ++i) da[i] = ra[(col_a0 + i + 2 * PAN_GEN) % PAN_GEN];
+                }
+                for (int y = 0; y < HOR_YUK; ++y) {
+                    const float* rb = b.ptr<float>(y);
+                    float* db = pb.ptr<float>(y);
+                    for (int i = 0; i < 2 * KH + W; ++i) db[i] = rb[(col_b0 + i + 2 * PAN_GEN) % PAN_GEN];
+                }
+                cv::Mat r;
+                cv::matchTemplate(pb, pa, r, cv::TM_CCORR_NORMED);
+                double maxv = 0.0;
+                cv::Point maxl;
+                cv::minMaxLoc(r, nullptr, &maxv, nullptr, &maxl);
+                if (maxv < 0.30 || maxl.y <= 0 || maxl.y >= 2 * KV || maxl.x <= 0 || maxl.x >= 2 * KH) continue;
+                double l = r.at<float>(maxl.y - 1, maxl.x);
+                double c0 = r.at<float>(maxl.y, maxl.x);
+                double rr = r.at<float>(maxl.y + 1, maxl.x);
+                double pay = l - 2.0 * c0 + rr;
+                double sy = (maxl.y - KV) + (std::abs(pay) > 1e-9 ? std::max(-0.5, std::min(0.5, 0.5 * (l - rr) / pay)) : 0.0);
+                dv[q] = sy * HOR_DEG_PX;
+                w[q] = maxv * maxv;
+                ph[q] = 2.0 * PI * q / NS - PI;
+                ok[q] = true;
+            }
+        });
+
+        int idx[NS], n = 0;
+        for (int q = 0; q < NS; ++q) if (ok[q]) idx[n++] = q;
+        if (n < 6) return;
+        double ww[NS];
+        for (int i = 0; i < n; ++i) ww[i] = w[idx[i]];
+        cv::Vec3d x(0, 0, 0);
+        for (int it = 0; it < 8; ++it) {
+            cv::Matx33d N = cv::Matx33d::zeros();
+            cv::Vec3d g(0, 0, 0);
+            N(0, 0) = 1e-6; N(1, 1) = N(2, 2) = 1e-4;
+            for (int i = 0; i < n; ++i) {
+                int q = idx[i];
+                cv::Vec3d m(1.0, std::cos(ph[q]), std::sin(ph[q]));
+                N += ww[i] * (m * m.t());
+                g += ww[i] * dv[q] * m;
+            }
+            x = N.inv() * g;
+            for (int i = 0; i < n; ++i) {
+                int q = idx[i];
+                double e = dv[q] - x[0] - x[1] * std::cos(ph[q]) - x[2] * std::sin(ph[q]);
+                double u = 1.0 + (e / 0.15) * (e / 0.15);
+                ww[i] = w[q] / (u * u);
+            }
+        }
+        // sy > 0: goruntu asagi kaydi (burun/sag yukari). EKF: +egim_ileri = burun asagi, +egim_yan = sag asagi.
+        dpitch_deg = std::max(-2.5, std::min(2.5, -x[1]));
+        droll_deg = std::max(-2.5, std::min(2.5, -x[2]));
     }
 
     /// Dilimlerden ortak donusu bulur. Robot ilerlerken yandaki yakin esyalar seridi kaydirir, gidis yonunde ve tam
@@ -1116,10 +1224,10 @@ static void suzgec_ve_sonuc(KonumMotoru& m, ArakiPozSonuc* out) {
     out->min_mesafe = static_cast<float>(min_d);
     out->gorunen_maske = maske;
     out->poz_guven = static_cast<float>(m.inited ? m.poz_guven : 0.0);
-    // Olculen gercek kamera egimi: montaj degeri + suzgecin buldugu artik
-    out->egim_yan_deg = static_cast<float>(m.egim_yan_deg + m.X[3] * RAD2DEG);
-    out->egim_ileri_deg = static_cast<float>(m.egim_ileri_deg + m.X[4] * RAD2DEG);
-    out->egim_kalibre = std::sqrt(std::max(m.P(3, 3), m.P(4, 4))) < 0.25 * DEG2RAD ? 1 : 0;
+    // Olculen gercek kamera egimi: montaj + yavas EKF artigi + anlik yuksek-geciren sasi sarsintisi
+    out->egim_yan_deg = static_cast<float>(m.egim_yan_deg + (m.X[3] + m.sarsinti_yan) * RAD2DEG);
+    out->egim_ileri_deg = static_cast<float>(m.egim_ileri_deg + (m.X[4] + m.sarsinti_ileri) * RAD2DEG);
+    out->egim_kalibre = (m.inited || std::sqrt(std::max(m.P(3, 3), m.P(4, 4))) < 0.25 * DEG2RAD) ? 1 : 0;
 }
 
 /// Olcum duzenegi: onceden cikarilmis odometri ve tespitlerle yalniz suzgeci calistirir (oyun kullanmaz).
@@ -1127,7 +1235,8 @@ ARAKI_API void araki_tekrar(const ArakiHam* h, int stationary, ArakiPozSonuc* ou
     std::lock_guard<std::mutex> kl(g_kilit);
     auto& m = motor();
     m.son_dx = h->dx; m.son_dz = h->dz; m.son_dyaw = h->dyaw; m.son_yay = h->odo_yay;
-    if (m.inited) m.ongor(h->dx, h->dz, h->dyaw, h->odo_yay, stationary != 0);
+    m.son_droll = 0.0; m.son_dpitch = 0.0;
+    if (m.inited) m.ongor(h->dx, h->dz, h->dyaw, 0.0, 0.0, h->odo_yay, stationary != 0);
     m.son_tespit.clear();
     for (int i = 0; i < h->n; ++i) {
         Tespit t;
@@ -1146,25 +1255,30 @@ ARAKI_API int araki_adim(const uint8_t* y_data, int w, int h, int stride, int st
     auto& m = motor();
     cv::Mat gri(h, w, CV_8UC1, const_cast<uint8_t*>(y_data), static_cast<size_t>(stride));
 
-    // 1) Goruntu odometrisi: 360 derece seritten donus, kusbakisi zeminden ilerleme
-    cv::Mat cur_bev, cur_pan, ham;
+    // 1) Goruntu odometrisi: 360 derece seritten donus, kusbakisi zeminden ilerleme, ufuktan anlik egim
+    cv::Mat cur_bev, cur_pan, cur_hor, ham;
     cv::remap(gri, ham, m.bev_m1, m.bev_m2, cv::INTER_LINEAR);
     KonumMotoru::dokula(ham, 5.0, cur_bev);
     cv::remap(gri, ham, m.pan_m1, m.pan_m2, cv::INTER_LINEAR);
     KonumMotoru::dokula(ham, 8.0, cur_pan);
-    double dy = 0.0, dx_l = 0.0, dz_l = 0.0, guc = 0.0;
+    cv::remap(gri, ham, m.hor_m1, m.hor_m2, cv::INTER_LINEAR);
+    KonumMotoru::dokula(ham, 6.0, cur_hor);
+    double dy = 0.0, dx_l = 0.0, dz_l = 0.0, guc = 0.0, dr_deg = 0.0, dp_deg = 0.0;
     if (!m.prev_bev.empty()) {
         Dilimler d;
         dy = m.donus_bul(m.prev_pan, cur_pan, d);
         m.ilerleme_bul(m.prev_bev, cur_bev, dy, dx_l, dz_l, guc);
         if (guc >= 0.25 && std::hypot(dx_l, dz_l) > 0.004) dy = m.donus_oturt(d, dx_l, dz_l);
         if (guc < 0.25) dx_l = dz_l = 0.0;
+        if (std::abs(dy) < 3.5 && !m.prev_hor.empty()) m.egim_bul(m.prev_hor, cur_hor, dy, dr_deg, dp_deg);
         if (std::hypot(dx_l, dz_l) > 0.008 || std::abs(dy) > 1.0) m.bev_arka += 0.04 * (cur_bev - m.bev_arka);
     }
     m.prev_bev = cur_bev;
     m.prev_pan = cur_pan;
+    m.prev_hor = cur_hor;
     m.son_dx = dx_l; m.son_dz = dz_l; m.son_dyaw = dy; m.son_yay = guc;
-    if (m.inited) m.ongor(dx_l, dz_l, dy, guc, stationary != 0);
+    m.son_droll = dr_deg; m.son_dpitch = dp_deg;
+    if (m.inited) m.ongor(dx_l, dz_l, dy, dr_deg, dp_deg, guc, stationary != 0);
 
     // 2) Isaretler + suzgec
     m.tespit_et(gri, m.son_tespit);

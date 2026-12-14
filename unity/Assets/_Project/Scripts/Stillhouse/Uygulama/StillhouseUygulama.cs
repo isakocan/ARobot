@@ -52,6 +52,8 @@ namespace ARaki.Stillhouse
         OfisSahnesi _ofis;
         ArucoKonumlayici _aruco;
         ArucoKonumlayici _simAruco;
+        RobotCameraMount _kameraMontaj;
+        float _logEgimYan = 999f, _logEgimIleri = 999f;
         Transform _kuleKok;
         readonly RobotPanelClient _panel = new RobotPanelClient();
         string _panelMesaj = "";
@@ -110,11 +112,15 @@ namespace ARaki.Stillhouse
             _aruco.IsaretKilitlendi += id => KuleSinyalAnimasyonu(KaynakModu.Robot, id);
             _aruco.EgimKalibreEdildi += (yan, ileri) =>
             {
-                var mount = FindFirstObjectByType<ARaki.Video.RobotCameraMount>();
-                if (mount != null) mount.DinamikEgimAyarla(yan, ileri);
-                if (Ilerleme.DenemeModu)
+                if (_kameraMontaj == null) _kameraMontaj = FindFirstObjectByType<ARaki.Video.RobotCameraMount>();
+                if (_kameraMontaj != null) _kameraMontaj.DinamikEgimAyarla(yan, ileri);
+                if (Ilerleme.DenemeModu && (Mathf.Abs(yan - _logEgimYan) > 0.15f || Mathf.Abs(ileri - _logEgimIleri) > 0.15f))
+                {
+                    _logEgimYan = yan;
+                    _logEgimIleri = ileri;
                     DenemeLogOlay("egim", string.Format(System.Globalization.CultureInfo.InvariantCulture,
                         "\"yan\":{0:0.00},\"ileri\":{1:0.00}", yan, ileri));
+                }
             };
             _simAruco = new ArucoKonumlayici("stillhouse_sim_ev6.json");
             _simAruco.HaritaDegisti += isr => KuleHaritadanGuncelle(KaynakModu.Simulasyon, isr);
@@ -126,7 +132,38 @@ namespace ARaki.Stillhouse
                 video.ArkaKareIsleyici = _aruco.ArkaKareIsle;
                 video.KareSunuldu += VideoKaresiSunuldu;
             }
-            if (tur != null) tur.HaptikGuclu += Titret;
+            if (tur != null)
+            {
+                tur.HaptikGuclu += () => Titret(HaptikTip.Guclu);
+                tur.FotoCekildi += FotoKareYakala;
+            }
+        }
+
+        /// <summary>Fotoğraf çekildiği anda kameranın temiz (arayüzsüz, flaşsız) görüntüsünü defter albümüne kaydeder.</summary>
+        void FotoKareYakala(TurOyunu.FotoKaydi kayit)
+        {
+            if (kayit == null || kamera == null) return;
+            const int fw = 480, fh = 270;
+            var eskiHedef = kamera.targetTexture;
+            var eskiAktif = RenderTexture.active;
+            var rt = RenderTexture.GetTemporary(fw, fh, 16, RenderTextureFormat.ARGB32);
+            try
+            {
+                kamera.targetTexture = rt;
+                kamera.Render();
+                RenderTexture.active = rt;
+                var tex = new Texture2D(fw, fh, TextureFormat.RGB24, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                tex.ReadPixels(new Rect(0, 0, fw, fh), 0, 0);
+                tex.Apply(false, false);
+                kayit.Doku = tex;
+            }
+            catch (Exception e) { Debug.LogWarning("[Foto] kare yakalanamadı: " + e.Message); }
+            finally
+            {
+                kamera.targetTexture = eskiHedef;
+                RenderTexture.active = eskiAktif;
+                RenderTexture.ReleaseTemporary(rt);
+            }
         }
 
         /// <summary>Yeni kare ekrana kondu: aynı karenin pozu da aynı anda kameraya verilir (görüntü ile AR hiç ayrışmaz).</summary>

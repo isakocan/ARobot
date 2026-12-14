@@ -103,7 +103,7 @@ namespace ARaki.Stillhouse
             return t;
         }
 
-        /// <summary>Yere dökülen saçılmış beyaz tuz yığını + yaratık geçince üstüne basılan belirgin izler.</summary>
+        /// <summary>Yere dökülen sıkı beyaz-krem tuz tepeciği (1-A) + yaratık geçince üstüne basılan belirgin izler.</summary>
         public static Texture2D TuzIzi(YaratikId? kim)
         {
             int k = kim.HasValue ? (int)kim.Value : 99;
@@ -111,8 +111,28 @@ namespace ARaki.Stillhouse
             const int n = 256;
             var px = new Color[n * n];
 
-            // 1) Önce her zaman zengin, organik biçimde yere saçılmış beyaz-krem tuz taneleri ve yığını
+            // 1) Ortada yoğun, organik kenarlı küçük tuz tepeciği (toz gibi dağılmaz, halıda net okunur)
             var tuzRng = new System.Random(777);
+            for (int y = 0; y < n; y++)
+            {
+                float dy = (y + 0.5f) / n * 2f - 1f;
+                for (int x = 0; x < n; x++)
+                {
+                    float dx = (x + 0.5f) / n * 2f - 1f;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float ang = Mathf.Atan2(dy, dx);
+                    float wob = 0.08f * Mathf.Sin(ang * 3f + 0.5f) + 0.05f * Mathf.Cos(ang * 5f - 1f);
+                    float re = r / (0.48f + wob);
+                    if (re >= 1.05f) continue;
+                    float tepe = Mathf.Pow(Mathf.Clamp01(1f - Mathf.Clamp01((re - 0.52f) / 0.48f)), 1.35f);
+                    float kristal = ((float)tuzRng.NextDouble() - 0.5f) * 0.14f;
+                    float a = Mathf.Clamp01(tepe * 0.96f + (tepe > 0.15f ? kristal : 0f));
+                    // Hafif 3B kabartı gölgelemesi: orta tepe parlak krem-beyaz, kenar hafif koyu
+                    float ton = Mathf.Clamp01(0.78f + 0.20f * Mathf.Clamp01(1f - re * 0.9f) - 0.10f * dy);
+                    px[y * n + x] = new Color(ton * 0.96f, ton * 0.95f, ton * 0.91f, a);
+                }
+            }
+            // Tepeciğin hemen çevresinde sadece az sayıda (~45) küçük tuz kristali
             void TuzNokta(float cx, float cy, float r, float a)
             {
                 int x0 = Mathf.Max(0, Mathf.FloorToInt((cx - r) * n));
@@ -127,25 +147,17 @@ namespace ARaki.Stillhouse
                         {
                             float w = a * Mathf.SmoothStep(1f, 0f, d / r);
                             int idx = y * n + x;
-                            float yeniA = Mathf.Clamp01(px[idx].a + w * (1f - px[idx].a * 0.55f));
-                            px[idx] = new Color(0.95f, 0.94f, 0.90f, yeniA);
+                            float yeniA = Mathf.Clamp01(px[idx].a + w * (1f - px[idx].a * 0.5f));
+                            px[idx] = new Color(0.92f, 0.91f, 0.87f, yeniA);
                         }
                     }
             }
-            // Merkezde hafif düzensiz döküm yığını
-            for (int i = 0; i < 18; i++)
+            for (int i = 0; i < 45; i++)
             {
                 float ang = (float)tuzRng.NextDouble() * Mathf.PI * 2f;
-                float dist = (float)tuzRng.NextDouble() * 0.17f;
-                TuzNokta(0.5f + Mathf.Cos(ang) * dist, 0.5f + Mathf.Sin(ang) * dist, 0.05f + (float)tuzRng.NextDouble() * 0.06f, 0.34f);
-            }
-            // Çevreye saçılan belirgin tuz tanecikleri ve kümeler
-            for (int i = 0; i < 620; i++)
-            {
-                float ang = (float)tuzRng.NextDouble() * Mathf.PI * 2f;
-                float dist = Mathf.Pow((float)tuzRng.NextDouble(), 0.65f) * 0.45f;
-                float r = 0.004f + (float)tuzRng.NextDouble() * 0.009f;
-                TuzNokta(0.5f + Mathf.Cos(ang) * dist, 0.5f + Mathf.Sin(ang) * dist, r, 0.85f);
+                float dist = 0.24f + (float)tuzRng.NextDouble() * 0.12f;
+                float r = 0.005f + (float)tuzRng.NextDouble() * 0.008f;
+                TuzNokta(0.5f + Mathf.Cos(ang) * dist, 0.5f + Mathf.Sin(ang) * dist, r, 0.72f);
             }
 
             // 2) Yaratık izi varsa beyaz tuz yığınının ÜSTÜNE işlenir (iz net ve doğal görünür!)

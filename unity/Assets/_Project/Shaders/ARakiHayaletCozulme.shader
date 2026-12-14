@@ -169,8 +169,8 @@ Shader "ARaki/HayaletCozulme"
                 float a = saturate(_CozulmeAlfa);
                 if (a <= 0.005 || i.positionWS.y > _KesYukseklik) discard;
 
-                // Kamera bulanıksa doku ayrıntısı da o kadar yumuşar
-                float3 texCol = SAMPLE_TEXTURE2D_BIAS(_BaseMap, sampler_BaseMap, i.uv, _ARakiKamUyum.w).rgb;
+                // Seçenek 2-C (dengeli netlik): aşırı bulanıklaştırma yok, nesne uzaktan da net okunur
+                float3 texCol = SAMPLE_TEXTURE2D_BIAS(_BaseMap, sampler_BaseMap, i.uv, min(_ARakiKamUyum.w, 0.35)).rgb;
                 float3 baseCol = texCol * _BaseColor.rgb * i.color.rgb;
 
                 // Işık robotun üstündeki fenerden geliyor: kameraya bakan yüzler aydınlık, yan yüzler gölgede
@@ -178,11 +178,11 @@ Shader "ARaki/HayaletCozulme"
                 float3 v = normalize(GetWorldSpaceViewDir(i.positionWS));
                 float ndv = saturate(dot(n, v));
                 float ust = saturate(n.y * 0.5 + 0.5);
-                float band = smoothstep(0.05, 0.45, ndv) * 0.75 + ust * 0.25;
-                float3 col = lerp(_ShadeColor.rgb * baseCol * 1.2, baseCol, band);
-                // Zemine değen kısım odadan daha az ışık alır: nesne yere basıyor görünür
-                col *= lerp(0.55, 1.0, smoothstep(0.0, 0.045, i.positionWS.y));
-                col += _RimColor.rgb * pow(1.0 - ndv, _RimPower) * _RimStrength * _GovdeAlfa;
+                float band = smoothstep(0.05, 0.45, ndv) * 0.72 + ust * 0.28;
+                float3 col = lerp(_ShadeColor.rgb * baseCol * 1.15, baseCol, band);
+                // Zemine değen alt 5,5 cm daha koyu temas gölgesi alır: nesne havada değil yere oturmuş görünür
+                col *= lerp(0.40, 1.0, smoothstep(0.0, 0.055, i.positionWS.y));
+                col += _RimColor.rgb * pow(1.0 - ndv, _RimPower) * (_RimStrength * 0.55) * _GovdeAlfa;
 
                 // Kameranın rengine uydur, sonra arka planla aynı fener ışığını ve sisi uygula
                 col = ARakiKameraRengi(col);

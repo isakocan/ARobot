@@ -396,6 +396,11 @@ namespace ARaki.EditorTools
                 imp.SetCompatibleWithPlatform(BuildTarget.Android, true);
                 imp.SetPlatformData(BuildTarget.Android, "CPU", "ARM64");
             });
+            Ayarla("Assets/Plugins/Android/arm64-v8a/libaraki_konum.so", imp =>
+            {
+                imp.SetCompatibleWithPlatform(BuildTarget.Android, true);
+                imp.SetPlatformData(BuildTarget.Android, "CPU", "ARM64");
+            });
         }
 
         static void DiziDoldur(SerializedProperty dizi, Object[] ogeler)

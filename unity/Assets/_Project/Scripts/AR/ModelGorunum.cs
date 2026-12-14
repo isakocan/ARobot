@@ -392,9 +392,9 @@ namespace ARaki.AR
             if (sh == null || havadaM > 0.3f) return;
             var g = Ilkel.Yap(PrimitiveType.Quad, "TemasGolgesi");
             g.transform.SetParent(transform, false);
-            g.transform.localPosition = new Vector3(0f, 0.004f, 0f);
+            g.transform.localPosition = new Vector3(0f, 0.002f, 0f);
             g.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            float cap = boyM * 1.1f;
+            float cap = boyM * 0.92f;
             g.transform.localScale = new Vector3(cap, cap, 1f);
             g.GetComponent<Renderer>().sharedMaterial = new Material(sh);
         }
