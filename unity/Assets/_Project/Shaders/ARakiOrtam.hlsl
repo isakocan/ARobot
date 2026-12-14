@@ -23,7 +23,8 @@ float _ARakiUfuk;
 #define ORTAM_RENK float3(0.86, 0.96, 1.08)
 // Proje doğrusal renk uzayında: 0,05 ekranda %25 gri görünüyordu (uzak bölgelerde gri perde). Bu değer ekranda ~%6.
 #define SIS_RENK float3(0.004, 0.0045, 0.006)
-#define FENER_GUCU 0.96
+// 14 Ara turu: gerçek LED far zaten aydınlatıyor, yapay hüzme onun üstüne az eklenir
+#define FENER_GUCU 0.58
 #define SIS_GUCU 0.80
 
 // Ekrandaki konum (0-1) ve kameraya uzaklık (m) -> ışık çarpanı (rgb). Karanlık ortam + fener hüzmesi + vinyet.

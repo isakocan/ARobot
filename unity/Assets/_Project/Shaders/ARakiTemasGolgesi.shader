@@ -55,8 +55,10 @@ Shader "ARaki/TemasGolgesi"
             {
                 float2 p = (i.uv - 0.5) * 2.0;
                 float r = length(p);
-                float alfa = 1.0 - smoothstep(1.0 - _Yumusaklik, 1.0, r);
-                alfa *= _GolgeRenk.a * saturate(_CozulmeAlfa);
+                // Geniş yumuşak gölge + tam altta koyu temas lekesi: nesne havada değil yerde görünür
+                float genis = 1.0 - smoothstep(1.0 - _Yumusaklik, 1.0, r);
+                float temas = 1.0 - smoothstep(0.10, 0.62, r);
+                float alfa = saturate(genis * _GolgeRenk.a * 0.75 + temas * 0.55) * saturate(_CozulmeAlfa);
                 if (alfa <= 0.005) discard;
                 return half4(_GolgeRenk.rgb, alfa);
             }

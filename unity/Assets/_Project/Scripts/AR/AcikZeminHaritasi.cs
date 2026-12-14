@@ -412,6 +412,22 @@ namespace ARaki.AR
             return toplam > 0 && ((float)acik / toplam) > 0.55f;
         }
 
+        /// <summary>Çevredeki hücrelerin ne kadarı açık zemin (0-1). Dolu hücreler açığı ayrıca düşürür.</summary>
+        public float AcikOran(float x, float z, float yaricap)
+        {
+            int n = Mathf.CeilToInt(yaricap / HucreBoyutu), toplam = 0;
+            float puan = 0f;
+            for (int i = -n; i <= n; i++)
+                for (int j = -n; j <= n; j++)
+                {
+                    if (i * i + j * j > n * n) continue;
+                    int d = HucreDurumu(x + i * HucreBoyutu, z + j * HucreBoyutu);
+                    puan += d > 0 ? 1f : d < 0 ? -1f : 0f;
+                    toplam++;
+                }
+            return toplam > 0 ? Mathf.Max(0f, puan / toplam) : 0f;
+        }
+
         /// <summary>0 = bilinmiyor, 1 = açık zemin görüldü, -1 = dolu (engel). Yaratıklar yalnız açık hücrede yürür.</summary>
         public int HucreDurumu(float x, float z)
         {

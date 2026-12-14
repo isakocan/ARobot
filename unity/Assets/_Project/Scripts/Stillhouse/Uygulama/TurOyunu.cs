@@ -113,6 +113,8 @@ namespace ARaki.Stillhouse
         bool _dinamikBolge;
         int _kesfedilenKuleSayisi;
         int _hedefKuleSirasi;
+        float _sonKesif;
+        static readonly Vector2 BolgeYok = new Vector2(999f, 999f);
         float _ilgi, _bekleme, _hareketsiz, _sonCizirti, _sonGorunme, _foto, _tasmaZamani = -1f, _uyanikZamani = -1f;
         float _nefesArasi, _gorunmeSayaci, _hasarKorumasi, _farAcikSure, _sonFarAcmaZamani = -10f, _sonFotoZamani = -10f, _yakalamaItme;
         bool _tasmaOldu, _uyanikOldu, _kuleKirildi, _sonIsKalibre, _kopyaYakin, _yakalamaBasiliOnceki, _cagriBekliyor;
@@ -203,10 +205,11 @@ namespace ARaki.Stillhouse
                     // Anlık SLAM turu: bilinen kule sayısına göre 1..N arasında rastgele sıra seçer, hep 1./2. kuleye düşmez
                     _dinamikBolge = true;
                     _kesfedilenKuleSayisi = 0;
-                    int beklenen = Mathf.Clamp(PlayerPrefs.GetInt("stillhouse_kule_sayisi", 3), 2, 7);
+                    _sonKesif = 0f;
+                    int beklenen = Mathf.Clamp(PlayerPrefs.GetInt("stillhouse_kule_sayisi", 3), 1, 7);
                     _hedefKuleSirasi = 1 + _rng.Next(beklenen);
-                    _bolgeKulesi = Kuleler.Count > 0 ? Kuleler[0] : new Kule { Ad = "Salon", Konum = new Vector2(0f, 2f), Normal = Vector2.up };
-                    _bolge = _bolgeKulesi.Konum + _bolgeKulesi.Normal * 1.85f;
+                    _bolgeKulesi = new Kule { Ad = "henüz belli değil", Konum = BolgeYok, Normal = Vector2.up };
+                    _bolge = BolgeYok;
                 }
             }
             UyanikTur = ayar.Asama >= OyunAsamasi.Tasma && Ilerleme.V.TasmaOldu;
@@ -479,14 +482,22 @@ namespace ARaki.Stillhouse
             foreach (var y in Yerdekiler) if (y.BagliKule == k.Ad) y.HaritaylaTasi(fark);
         }
 
+        /// <summary>Eşyanın konacağı yer: robotun önündeki açık zemin.</summary>
+        public bool KoymaYeri(out Vector3 p3)
+        {
+            float yr = Kaynak.Yaw * Mathf.Deg2Rad;
+            var ileri = new Vector3(Mathf.Sin(yr), 0f, Mathf.Cos(yr));
+            var robot = new Vector3(Kaynak.Konum.x, 0f, Kaynak.Konum.y);
+            p3 = robot + ileri * 0.72f;
+            if (Ev != null) return Ev.AcikZeminMi(new Vector2(p3.x, p3.z));
+            return Derinlik == null || Derinlik.AcikYerBul(robot, ileri, out p3);
+        }
+
         void AletBirak(int i)
         {
             var tur = (TurAleti)Slotlar[i].Alet;
-            float yr = Kaynak.Yaw * Mathf.Deg2Rad;
-            var ileri = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr));
-            Vector2 hedef = Kaynak.Konum + ileri * 0.72f;
-            var p3 = new Vector3(hedef.x, 0f, hedef.y);
-            bool uygun = (Ev == null || Ev.AcikZeminMi(hedef)) && (Derinlik == null || Derinlik.EsyaBirakilabilirMi(p3));
+            bool uygun = KoymaYeri(out var p3);
+            var hedef = new Vector2(p3.x, p3.z);
             if (!uygun)
             {
                 Bildir("Buraya koymak iyi olmaz. Önündeki açık zemine bırak.");
@@ -735,6 +746,7 @@ namespace ARaki.Stillhouse
             {
                 Sensorler(p, dt);
                 AletleriGuncelle(p, dt);
+                BolgeYedek(p);
                 YaratikGuncelle(p, dt);
                 YakalamaGuncelle(dt);
                 OlaylariGuncelle(p, dt);
@@ -881,6 +893,8 @@ namespace ARaki.Stillhouse
                 if (YakinKule != null && YakinKule.Kapi && TumKulelerKalibre) tus = "EVİ KAYDET";
             }
             else if (Saklaniyor) tus = "ÇIK";
+            // Kapı da sığınaktır: varlık ortadayken tuş saklanmaya döner, ortalık sakinken evden çıkış içindir
+            else if (YakinKule != null && YakinKule.Kapi && !Robot.Bozuldu && Aktor != null && Aktor.Gorunur && Aktor.Mesafe < 3f) tus = "SAKLAN";
             else if (YakinKule != null && YakinKule.Kapi) tus = "KAPI";
             else if (YakinKule != null && YakinKule.Kirik) tus = "TAMİR";
             else if (YakinKule != null && Ayar.SonIs && !_sonIsKalibre) tus = "KALİBRE";
@@ -1159,7 +1173,7 @@ namespace ARaki.Stillhouse
         void YaratikGuncelle(Vector2 p, float dt)
         {
             if (Aktor == null) return;
-            if (!_ilkKuleBulundu)
+            if (!_ilkKuleBulundu || _dinamikBolge)
             {
                 _ilgi = 0f;
                 Aktor.Guncelle(dt, p, Kaynak.Yaw, Hareket, Robot.FarAcik, true, _farAcikSure);
@@ -1747,6 +1761,7 @@ namespace ARaki.Stillhouse
         {
             if (!Aktif) return Rapor;
             Aktif = false;
+            KuleSayisiniSakla();
             Bitti = true;
             Kaynak?.Durdur();
             if (Link != null) Link.State.Led = false;
@@ -1833,31 +1848,48 @@ namespace ARaki.Stillhouse
             Temizle();
         }
 
-        /// <summary>Anlık SLAM turunda robot yeni kule keşfettikçe tüm kulelere eşit şans verir (hep 1./2. kuleye düşmez, üst üste aynı kule gelmez).</summary>
+        /// <summary>
+        /// Canlı turda kuleler gezildikçe bulunur. Yaratığın kulesi baştan sırayla seçilmiştir (1..beklenen sayı, eşit
+        /// şans), o kule bulunana kadar bölge yoktur ve hiçbir alet ya da sensör ipucu vermez.
+        /// </summary>
         public void YeniKuleKesfedildi(Kule k)
         {
-            if (!Aktif || !_dinamikBolge || k == null || k.Kapi) return;
+            if (!Aktif || k == null || k.Kapi) return;
             _kesfedilenKuleSayisi++;
-            int eskiEnCok = PlayerPrefs.GetInt("stillhouse_kule_sayisi", 2);
-            if (_kesfedilenKuleSayisi > eskiEnCok) PlayerPrefs.SetInt("stillhouse_kule_sayisi", Mathf.Min(7, _kesfedilenKuleSayisi));
+            _sonKesif = TurSuresi;
+            if (_dinamikBolge && _kesfedilenKuleSayisi >= _hedefKuleSirasi) BolgeSec(k);
+        }
 
-            // Oyuncu henüz alet bırakmadıysa ve yaratık görünmediyse seçimi adil biçimde güncelle
-            if (Yerdekiler.Count > 0 || _sonGorunme > 0f) { _dinamikBolge = false; return; }
-            bool ayniOnceki = !string.IsNullOrEmpty(_sonKuleBolgeAd) && k.Ad == _sonKuleBolgeAd;
-            bool sec = _kesfedilenKuleSayisi == 1
-                || (_kesfedilenKuleSayisi == _hedefKuleSirasi && !ayniOnceki)
-                || (_kesfedilenKuleSayisi > _hedefKuleSirasi && !ayniOnceki && _rng.Next(_kesfedilenKuleSayisi) == 0);
-            if (sec)
-            {
-                _bolgeKulesi = k;
-                _bolge = k.Konum + k.Normal * 0.95f;
-                Cekirdek?.BolgeGuncelle(_bolge);
-                if (_kesfedilenKuleSayisi >= _hedefKuleSirasi && !ayniOnceki)
-                {
-                    _sonKuleBolgeAd = k.Ad;
-                    _dinamikBolge = false;
-                }
-            }
+        void BolgeSec(Kule k)
+        {
+            _dinamikBolge = false;
+            _bolgeKulesi = k;
+            _sonKuleBolgeAd = k.Ad;
+            _bolge = k.Konum + k.Normal * 0.95f;
+            Cekirdek?.BolgeGuncelle(_bolge);
+            Debug.Log("[Tur] bölge kesinleşti: " + k.Ad);
+        }
+
+        /// <summary>Önceki evin kule sayısı yalnız ipucudur: bu evde daha az kule varsa bulunanlardan biri seçilir.</summary>
+        void BolgeYedek(Vector2 p)
+        {
+            if (!_dinamikBolge || _kesfedilenKuleSayisi == 0 || TurSuresi - _sonKesif < 75f) return;
+            var aday = Kuleler.FindAll(k => !k.Kapi);
+            if (aday.Count == 0) return;
+            // Robotun yanında durduğu kule ve geçen turun kulesi, başka seçenek varken seçilmez
+            var uzak = aday.FindAll(k => Vector2.Distance(p, k.Konum) > 1.9f && k.Ad != _sonKuleBolgeAd);
+            if (uzak.Count == 0) uzak = aday.FindAll(k => Vector2.Distance(p, k.Konum) > 1.9f);
+            if (uzak.Count > 0) aday = uzak;
+            BolgeSec(aday[_rng.Next(aday.Count)]);
+        }
+
+        /// <summary>Bu evde kaç kule bulunduğu sonraki tura ipucu olarak saklanır (artar da azalır da).</summary>
+        void KuleSayisiniSakla()
+        {
+            int n = Kuleler.FindAll(k => !k.Kapi).Count;
+            if (n == 0 || TurSuresi < 60f) return;
+            int eski = PlayerPrefs.GetInt("stillhouse_kule_sayisi", n);
+            PlayerPrefs.SetInt("stillhouse_kule_sayisi", Mathf.Clamp(n >= eski ? n : eski - 1, 1, 7));
         }
 
         public Transform EfektKok => _efektKok;

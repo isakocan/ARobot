@@ -22,8 +22,8 @@ namespace ARaki.Stillhouse
         Material _zeminIsikMat;
         Material _alevMat, _bantMat, _isikMat, _izMat, _dumanMat, _halkaMat;
         Renderer _iz;
-        float _izAlfa = 0.80f, _izIsik = 0.3f;
-        float _harla, _titre, _cinla, _bantGuc, _ampul, _dumanSure, _tuzParla;
+        float _izAlfa = 0.80f;
+        float _harla, _titre, _cinla, _bantGuc, _ampul, _dumanSure;
         bool _buz, _patladi, _erimeKapali, _sogukDuman, _cinlaGercek;
         Color _bantRenk;
         float _boy;
@@ -57,7 +57,8 @@ namespace ARaki.Stillhouse
                     // Tuz şişesi yere bırakılmaz, içindeki tuz yere genişçe saçılır (halının üstünde net görünür!)
                     y._model.gameObject.SetActive(false);
                     y._izMat = StillhouseGorsel.Efekt(Color.white, false, StillhouseGorsel.TuzIzi(null), 0.55f);
-                    y._iz = StillhouseGorsel.YerDortgeni(k, "tuz", 0.40f, y._izMat, 0.015f);
+                    y._izMat.SetFloat("_OrtamIsigi", 1f);
+                    y._iz = StillhouseGorsel.YerDortgeni(k, "tuz", 0.40f, y._izMat, 0.002f);
                     break;
                 case TurAleti.Prizma:
                     y._bantMat = StillhouseGorsel.Efekt(new Color(1, 1, 1, 0), true, StillhouseGorsel.Kivilcim);
@@ -65,7 +66,7 @@ namespace ARaki.Stillhouse
                     break;
                 case TurAleti.Diyapazon:
                     y._halkaMat = StillhouseGorsel.Efekt(new Color(0.88f, 0.92f, 1f, 0f), true, StillhouseGorsel.Halka);
-                    y._halka = StillhouseGorsel.YerDortgeni(k, "sesHalka", 0.01f, y._halkaMat, 0.032f).transform;
+                    y._halka = StillhouseGorsel.YerDortgeni(k, "sesHalka", 0.01f, y._halkaMat, 0.005f).transform;
                     break;
                 case TurAleti.Ampul:
                     break;
@@ -107,7 +108,6 @@ namespace ARaki.Stillhouse
             _izMat.SetTexture("_BaseMap", StillhouseGorsel.TuzIzi(kim));
             _izAlfa = Mathf.Lerp(0.84f, 1f, guc);
             if (_iz != null) _iz.transform.localScale = Vector3.one * (kim.HasValue ? 0.56f : 0.50f);
-            _tuzParla = kim.HasValue ? 1.5f : 0.7f;
         }
 
         public void Tasi(Vector3 fark)
@@ -179,12 +179,8 @@ namespace ARaki.Stillhouse
             }
             else if (Tur == TurAleti.Tuz)
             {
-                _tuzParla = Mathf.MoveTowards(_tuzParla, 0f, dt);
-                // Tuz kendi ışık vermez: fener yanınca aydınlanır, sönünce zeminle birlikte kararır
-                _izIsik = Mathf.MoveTowards(_izIsik, farIsigi ? 0.66f : 0.26f, dt * 2f);
-                if (_izMat != null) _izMat.SetColor("_BaseColor", new Color(_izIsik, _izIsik * 0.99f, _izIsik * 0.95f, _izAlfa));
-                _isik.localScale = Vector3.one * (_tuzParla > 0f ? 0.20f * Mathf.Clamp01(_tuzParla) : 0f);
-                _isikMat.SetColor("_BaseColor", new Color(0.95f, 0.96f, 1f, 0.34f * Mathf.Clamp01(_tuzParla)));
+                // Tuz ışık vermez, basılınca da parlamaz (14 Ara isteği): yalnız izi değişir. Odanın ışığını shader uygular
+                if (_izMat != null) _izMat.SetColor("_BaseColor", new Color(0.86f, 0.85f, 0.82f, _izAlfa));
             }
             else if (Tur == TurAleti.Diyapazon)
             {
@@ -192,8 +188,7 @@ namespace ARaki.Stillhouse
                 float aktif = Mathf.Clamp01(_cinla);
                 float t = _cinla > 0f ? Mathf.Sin(z * (_buz ? 16f : 52f)) * 0.012f * aktif : 0f;
                 Kok.transform.position = Konum + new Vector3(t, 0f, 0f);
-                _isik.localScale = Vector3.one * (_cinla > 0f ? (_cinlaGercek ? 0.18f : 0.10f) * aktif : 0f);
-                _isikMat.SetColor("_BaseColor", _buz ? new Color(0.55f, 0.88f, 1f, 0.75f) : new Color(0.96f, 0.88f, 0.68f, _cinlaGercek ? 0.55f : 0.28f));
+                // Çınlama ses ve titremedir, ışık çıkmaz: yalnız yerde çok hafif bir ses halkası
                 if (_halka != null && _halkaMat != null)
                 {
                     if (_cinla > 0f)
@@ -201,8 +196,8 @@ namespace ARaki.Stillhouse
                         float dalga = Mathf.Repeat(z * (_buz ? 0.9f : 1.85f), 1f);
                         float maksCap = _cinlaGercek ? 0.54f : 0.24f;
                         _halka.localScale = Vector3.one * Mathf.Lerp(0.08f, maksCap, dalga);
-                        Color hr = _buz ? new Color(0.52f, 0.88f, 1f, (1f - dalga) * 0.75f * aktif)
-                                        : new Color(0.98f, 0.84f, 0.52f, (1f - dalga) * (_cinlaGercek ? 0.70f : 0.32f) * aktif);
+                        Color hr = _buz ? new Color(0.52f, 0.88f, 1f, (1f - dalga) * 0.22f * aktif)
+                                        : new Color(0.98f, 0.84f, 0.52f, (1f - dalga) * (_cinlaGercek ? 0.20f : 0.10f) * aktif);
                         _halkaMat.SetColor("_BaseColor", hr);
                     }
                     else

@@ -339,7 +339,7 @@ namespace ARaki.Stillhouse
                     m.SetFloat("_RimPower", pirinc ? 2.1f : 3.2f);
                     m.SetFloat("_RimStrength", pirinc ? 0.85f : parlak ? 0.70f : 0.42f);
                     m.SetFloat("_KesYukseklik", kesYukseklik);
-                    m.SetFloat("_FenerEtkisi", parlak ? 0.04f : 0.24f);
+                    m.SetFloat("_FenerEtkisi", parlak ? 0.04f : 0.92f);
                 }
                 else
                 {
@@ -513,7 +513,7 @@ namespace ARaki.Stillhouse
                     m.SetFloat("_RimPower", pirinc ? 2.0f : 3.0f);
                     m.SetFloat("_RimStrength", pirinc ? 0.88f : parlak ? 0.65f : 0.45f);
                     m.SetFloat("_KesYukseklik", 10f);
-                    m.SetFloat("_FenerEtkisi", parlak ? 0.05f : 0.24f);
+                    m.SetFloat("_FenerEtkisi", parlak ? 0.05f : 0.92f);
                     yeni[i] = m;
                 }
                 r.sharedMaterials = yeni;

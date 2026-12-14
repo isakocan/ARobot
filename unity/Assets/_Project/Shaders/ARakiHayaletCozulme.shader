@@ -188,7 +188,7 @@ Shader "ARaki/HayaletCozulme"
                 col = ARakiKameraRengi(col);
                 float2 suv = i.ekran.xy / max(i.ekran.w, 1e-5);
                 float z = LinearEyeDepth(i.positionCS.z, _ZBufferParams);
-                col *= lerp(float3(0.55, 0.55, 0.55), ARakiFenerIsik(suv, z), _FenerEtkisi);
+                col *= lerp((0.55 * lerp(0.30, 1.0, _ARakiFenerAcik)).xxx, ARakiFenerIsik(suv, z), _FenerEtkisi);
                 col = lerp(col, SIS_RENK, ARakiSis(z));
                 // Silüetin kenarında ince, soğuk bir duman hattı: koyu odada bile "orada bir şey var" dedirtir
                 col += float3(0.075, 0.092, 0.105) * _YumusakKenar * smoothstep(0.02, 0.28, ndv) * (1.0 - smoothstep(0.30, 0.62, ndv));

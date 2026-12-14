@@ -742,6 +742,7 @@ namespace ARaki.Stillhouse
             catch (Exception) { }
         }
 
+        float _enUzunKare;
         void DenemeLogAdim()
         {
             if (!Ilerleme.DenemeModu) { if (_denemeLog != null) DenemeLogKapat(); return; }
@@ -773,6 +774,7 @@ namespace ARaki.Stillhouse
                     video != null ? video.BirikmeMs : -1f, link != null ? link.RoundTripMs : -1, link?.Status?.sinyal ?? 0, video != null ? video.Fps : 0f);
             }
 
+            _enUzunKare = Mathf.Max(_enUzunKare, Time.unscaledDeltaTime);
             if (Time.unscaledTime - _denemeLogZaman < 0.25f) return;
             _denemeLogZaman = Time.unscaledTime;
             try
@@ -781,7 +783,7 @@ namespace ARaki.Stillhouse
                 var ar = _mod == KaynakModu.Simulasyon ? _simAruco : _aruco;
                 var mot = link?.Status?.motor;
                 DenemeSatir(string.Format(inv,
-                    "{{\"olay\":\"kare\",\"t\":{0:0.00},\"x\":{1:0.000},\"z\":{2:0.000},\"yaw\":{3:0.0},\"yerel\":{4},\"ms\":{5:0.0},\"kapi\":{6},\"gb\":{7},\"gt\":{8},\"yas\":{9:0.00},\"fps\":{10:0.0},\"rtt\":{11:0},\"dbm\":{12},\"ml\":{13},\"mr\":{14},\"kule\":{15},\"fren\":{16}}}",
+                    "{{\"olay\":\"kare\",\"t\":{0:0.00},\"x\":{1:0.000},\"z\":{2:0.000},\"yaw\":{3:0.0},\"yerel\":{4},\"ms\":{5:0.0},\"kapi\":{6},\"gb\":{7},\"gt\":{8},\"yas\":{9:0.00},\"fps\":{10:0.0},\"rtt\":{11:0},\"dbm\":{12},\"ml\":{13},\"mr\":{14},\"kule\":{15},\"fren\":{16},\"koy\":{17},\"koyEski\":{18},\"yar\":{19},\"kareMs\":{20:0}}}",
                     tur.TurSuresi, p.x, p.y, yaw,
                     (ar != null && ar.YerelAktif) ? 1 : 0,
                     ar != null ? ar.SonIslemMs : 0f,
@@ -795,7 +797,11 @@ namespace ARaki.Stillhouse
                     mot != null ? mot.sol : 0,
                     mot != null ? mot.sag : 0,
                     tur.Kuleler.Count,
-                    (derinlik != null && derinlik.CarpismaFreniAktif) ? 1 : 0));
+                    (derinlik != null && derinlik.CarpismaFreniAktif) ? 1 : 0,
+                    tur.Aktif && tur.KoymaYeri(out _) ? 1 : 0,
+                    derinlik != null && derinlik.EsyaBirakilabilirMi(new Vector3(p.x + Mathf.Sin(yaw * Mathf.Deg2Rad) * 0.72f, 0f, p.y + Mathf.Cos(yaw * Mathf.Deg2Rad) * 0.72f)) ? 1 : 0,
+                    tur.Aktor != null && tur.Aktor.Gorunur ? 1 : 0, _enUzunKare * 1000f));
+                _enUzunKare = 0f;
             }
             catch (Exception) { }
         }

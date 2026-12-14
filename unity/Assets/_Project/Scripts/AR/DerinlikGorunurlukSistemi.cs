@@ -209,6 +209,36 @@ namespace ARaki.AR
         /// <summary>
         /// Yere alet bırakmadan önce önünün açık zemin olduğunu doğrular (derinlik henüz gelmediyse ya da anlık ön temizse izin verir).
         /// </summary>
+        /// <summary>
+        /// Robotun önünde eşyanın konabileceği en uygun açık zemini bulur. Tek noktaya bakmak 14 Ara turunda çok sık
+        /// reddediyordu: haritadaki tek yanlış hücre yetiyordu. Önce tam öne, olmazsa yakınına bakılır.
+        /// </summary>
+        public bool AcikYerBul(Vector3 robot, Vector3 ileri, out Vector3 yer)
+        {
+            ileri.y = 0f;
+            ileri.Normalize();
+            var yan = new Vector3(ileri.z, 0f, -ileri.x);
+            yer = robot + ileri * 0.72f;
+            yer.y = 0f;
+            if (!_derinlikGeldi || Harita == null) return true;
+            float enIyi = 0.5f;
+            bool bulundu = false;
+            foreach (float u in KoymaUzak)
+                foreach (float s in KoymaYan)
+                {
+                    var aday = robot + ileri * u + yan * s;
+                    float puan = Harita.AcikOran(aday.x, aday.z, 0.09f) - Mathf.Abs(u - 0.72f) * 0.5f - Mathf.Abs(s) * 0.6f;
+                    if (puan <= enIyi) continue;
+                    enIyi = puan;
+                    yer = new Vector3(aday.x, 0f, aday.z);
+                    bulundu = true;
+                }
+            return bulundu;
+        }
+
+        static readonly float[] KoymaUzak = { 0.72f, 0.62f, 0.82f, 0.52f, 0.95f };
+        static readonly float[] KoymaYan = { 0f, 0.10f, -0.10f, 0.20f, -0.20f };
+
         public bool EsyaBirakilabilirMi(Vector3 hedefKonum)
         {
             if (!_derinlikGeldi) return true;
