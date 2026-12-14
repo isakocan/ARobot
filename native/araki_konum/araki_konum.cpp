@@ -641,9 +641,12 @@ struct KonumMotoru {
             if (std::abs(wrap_rad(ms[k][2] - sec[2])) > 8.0 * DEG2RAD) iki = std::min(iki, hs[k]);
         double ys = std::sqrt(std::max(Cs(0, 0), Cs(1, 1))), as = std::sqrt(Cs(2, 2));
         bool ayrik = iki > 1e17 || (iki > 1.8 * en + 0.4);
-        if (en < 4.0 && ayrik && ys < 0.06 && as < 7.0 * DEG2RAD) {
+        bool uzak_tamam = (en < 4.0 && ayrik && ys < 0.06 && as < 7.0 * DEG2RAD);
+        bool yakin_net = (en_yakin < 1.65 && kare >= 6 && en < 2.2 && ys < 0.10 && as < 14.0 * DEG2RAD && (iki > 1e17 || iki > 1.35 * en + 0.15));
+        if (uzak_tamam || yakin_net) {
             // Gozlemlerdeki ortak hata payi (mercek, baski): belirsizlik oldugundan az gorunmesin
-            Cs(0, 0) += 0.02 * 0.02; Cs(1, 1) += 0.02 * 0.02; Cs(2, 2) += std::pow(2.0 * DEG2RAD, 2); Cs(3, 3) += 0.01 * 0.01;
+            double aciEk = uzak_tamam ? 2.0 * DEG2RAD : 4.0 * DEG2RAD;
+            Cs(0, 0) += 0.02 * 0.02; Cs(1, 1) += 0.02 * 0.02; Cs(2, 2) += std::pow(aciEk, 2); Cs(3, 3) += 0.01 * 0.01;
             isaret_ekle(t.id, sec, Cs);
         }
     }

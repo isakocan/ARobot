@@ -27,18 +27,24 @@ float _ARakiUfuk;
 #define FENER_GUCU 0.34
 #define SIS_GUCU 0.80
 
-// Ekrandaki konum (0-1) ve kameraya uzaklık (m) -> ışık çarpanı (rgb). Karanlık ortam + fener hüzmesi + vinyet.
+// Ekrandaki konum (0-1) ve kameraya uzaklık (m) -> ışık çarpanı (rgb).
+// Ortam parlaklığına (_ARakiKamUyum.x) göre dinamik ayarlanır: gündüz karartır, karanlıkta gerçek farı boğmaz.
 float3 ARakiFenerIsik(float2 suv, float z)
 {
+    float poz = (_ARakiKamUyum.x > 0.01) ? _ARakiKamUyum.x : 0.85;
+    float gunduz = saturate((poz - 0.50) / 0.70);
+
     float2 d = (suv - FENER_MERKEZ) / FENER_YARICAP;
     float r = length(d);
-    float koni = exp(-1.35 * r * r);
-    float vinyet = 1.0 - 0.50 * smoothstep(0.60, 1.45, r);
+    float koni = exp(-1.25 * r * r);
+    float vinyet = 1.0 - lerp(0.38, 0.56, gunduz) * smoothstep(0.62, 1.50, r);
     float mesafeIsik = pow(saturate((2.65 - z) / 2.15), 1.20);
-    // Fenerin aydınlatmadığı yer: yumuşak karanlık, fener hüzmesi ise gürültüsüz ve pürüzsüz
-    float3 ortam = (0.06 + 0.06 * saturate((1.80 - z) / 1.50)) * ORTAM_RENK;
-    float3 huzme = (FENER_GUCU * _ARakiFenerAcik * koni * (0.48 + 0.52 * mesafeIsik)) * FENER_RENK;
-    return min(ortam + huzme, 0.72) * vinyet;
+    // Karanlık odada gerçek LED far ışığı yeterli; yalnız aydınlık/gündüz odada ortamı karartıp yumuşak far konisi verir
+    float ortamTaban = lerp(0.24, 0.07, gunduz);
+    float fenerGuc = lerp(0.10, 0.28, gunduz);
+    float3 ortam = (ortamTaban + 0.06 * saturate((1.80 - z) / 1.50)) * ORTAM_RENK;
+    float3 huzme = (fenerGuc * _ARakiFenerAcik * koni * (0.48 + 0.52 * mesafeIsik)) * FENER_RENK;
+    return min(ortam + huzme, lerp(0.88, 0.54, gunduz)) * vinyet;
 }
 
 float ARakiSis(float z)
@@ -54,11 +60,11 @@ float ARakiSis(float z)
 float ARakiArkaPlanZ(float2 suv, float z)
 {
     float ufuk = (_ARakiUfuk > 0.01) ? _ARakiUfuk : 0.55;
-    // Zemin için analitik düz-zemin mesafesiyle harmanla: MiDaS lekeleri feneri asla dalgalandırmaz
-    float zZemin = clamp(0.28 / max(ufuk - suv.y, 0.08), 0.35, 3.2);
-    float zKarisim = lerp(zZemin, z, 0.38);
-    float w = smoothstep(ufuk - 0.06, ufuk + 0.12, suv.y);
-    return lerp(zKarisim, max(zKarisim, 2.25), w);
+    // Zemin için analitik düz-zemin mesafesiyle yumuşakça harmanla: yukarı-aşağı bakışta düz ufuk çizgisi oluşmaz
+    float zZemin = clamp(0.28 / max(ufuk - suv.y, 0.14), 0.35, 2.8);
+    float zKarisim = lerp(zZemin, z, 0.50);
+    float w = smoothstep(ufuk - 0.35, ufuk + 0.35, suv.y);
+    return lerp(zKarisim, max(zKarisim, 2.05), w * 0.65);
 }
 
 // Kamera görüntüsünün son rengi. Gerçek LED far yanınca görüntüde parlak, patlamış bir leke oluşuyor: parlak uç
@@ -66,8 +72,8 @@ float ARakiArkaPlanZ(float2 suv, float z)
 float3 ARakiKameraIsigi(float3 col, float2 suv, float z)
 {
     float l = dot(col, float3(0.299, 0.587, 0.114));
-    const float diz = 0.36;
-    float lk = l > diz ? diz + (1.0 - diz) * 0.50 * (1.0 - exp(-(l - diz) / ((1.0 - diz) * 0.50))) : l;
+    const float diz = 0.38;
+    float lk = l > diz ? diz + (1.0 - diz) * 0.52 * (1.0 - exp(-(l - diz) / ((1.0 - diz) * 0.52))) : l;
     col *= lerp(1.0, lk / max(l, 1e-3), _ARakiFenerAcik);
     col *= ARakiFenerIsik(suv, z);
     return lerp(col, SIS_RENK, ARakiSis(z));

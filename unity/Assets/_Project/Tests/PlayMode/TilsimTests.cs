@@ -8,9 +8,10 @@ namespace ARaki.Tests
     public class TilsimTests
     {
         [Test]
-        public void Sakinken_ates_yok_yalniz_mavi_parilti_var()
+        public void Sakinken_mavi_alev_ve_parilti_var()
         {
-            Assert.AreEqual(0f, TilsimGorunum.AtesGorunur(0f));
+            Assert.GreaterOrEqual(TilsimGorunum.AtesGorunur(0f), 0.6f);
+            Assert.Greater(TilsimGorunum.AtesGucu(0f), 0.2f);
             Assert.AreEqual(0f, TilsimGorunum.KivilcimOrani(0f));
             Assert.AreEqual(1f, TilsimGorunum.Sakinlik(0f));
             Assert.Greater(TilsimGorunum.HaleSiddeti(0f), 0.3f);
@@ -20,14 +21,22 @@ namespace ARaki.Tests
         }
 
         [Test]
-        public void Renk_maviden_mora_oradan_kizila_gider()
+        public void Renk_maviden_turuncuya_oradan_kizila_ve_durumlara_gider()
         {
-            var mavi = TilsimGorunum.IsimaRengi(0.3f);
-            var mor = TilsimGorunum.IsimaRengi(0.6f);
+            var mavi = TilsimGorunum.IsimaRengi(0.15f);
+            var turuncu = TilsimGorunum.IsimaRengi(0.58f);
             var kizil = TilsimGorunum.IsimaRengi(1f);
-            Assert.Greater(mavi.g, mor.g);          // mor, soluk maviden daha az yeşil
+            Assert.Greater(mavi.b, mavi.r);
+            Assert.Greater(turuncu.r, turuncu.b);
+            Assert.Greater(turuncu.g, kizil.g);
             Assert.Greater(kizil.r, kizil.b);
-            Assert.Greater(mor.b, mor.r);
+
+            var saklan = TilsimGorunum.IsimaRengi(0f, TilsimDurum.Saklan);
+            Assert.Greater(saklan.g, saklan.r);
+            var parazit = TilsimGorunum.IsimaRengi(0f, TilsimDurum.Parazit);
+            Assert.Greater(parazit.b, parazit.g);
+            var tehlike = TilsimGorunum.IsimaRengi(0f, TilsimDurum.Tehlike);
+            Assert.Greater(tehlike.r, tehlike.b);
         }
 
         [Test]

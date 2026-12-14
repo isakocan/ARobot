@@ -922,7 +922,7 @@ namespace ARaki.Stillhouse
             KrediSimge(new Vector2(bolX + (mobil ? 30f : 28f), mobil ? 46f : 44f), mobil ? 13f : 11f, Kehribar);
             Yaz(new Rect(bolX + (mobil ? 54f : 48f), mobil ? 18f : 20f, mobil ? 220f : 170f, mobil ? 54f : 48f), $"{v.Para} SK", mobil ? 34 : 32, Kehribar, TextAnchor.MiddleLeft, _mono);
 
-            // Sağ üst: 1 Dk Alıştırma + Ayarlar (büyük ve rahat dokunulur)
+            // Sağ üst: '?' (hikâye + 1 dk alıştırma + eğitim) + Ayarlar
             if (!_acikOge.HasValue || _acikOge.Value == Sekme.Tedarik)
             {
                 float ayW = mobil ? 210f : 144f;
@@ -930,12 +930,21 @@ namespace ARaki.Stillhouse
                 float ayY = mobil ? 18f : 22f;
                 if (!_acikOge.HasValue)
                 {
-                    float alW = mobil ? 268f : 204f;
-                    var alR = new Rect(sx - ayW - alW - 14f, ayY, alW, ayH);
-                    Kutu(alR, new Color(0.14f, 0.12f, 0.07f, 0.88f), 14f);
-                    Cerceve(alR, Pirinc, 14f, 1.8f);
-                    Yaz(alR, "1 DK ALIŞTIRMA", mobil ? 21 : 18, Kehribar, TextAnchor.MiddleCenter, _baslik);
-                    if (Tik(alR)) { HizliAlistirmaBaslat(Ekran.Ofis); return; }
+                    float qW = ayH;
+                    var qR = new Rect(sx - ayW - qW - 14f, ayY, qW, ayH);
+                    Kutu(qR, new Color(0.14f, 0.12f, 0.07f, 0.88f), 14f);
+                    Cerceve(qR, Pirinc, 14f, 1.8f);
+                    Yaz(qR, "?", mobil ? 30 : 24, Kehribar, TextAnchor.MiddleCenter, _baslik);
+                    if (Tik(qR))
+                    {
+                        Ilerleme.V.EgitimBitti = false;
+                        Ilerleme.V.AlistirmaBitti = false;
+                        Ilerleme.Kaydet();
+                        _ofisEgitimAdim = 0;
+                        _ofisIpucuGizle = false;
+                        TanitimiBaslat();
+                        return;
+                    }
                 }
                 var ayarR = new Rect(sx - ayW, ayY, ayW, ayH);
                 Kutu(ayarR, new Color(0.06f, 0.08f, 0.10f, 0.82f), 14f);
@@ -2151,7 +2160,7 @@ namespace ARaki.Stillhouse
                 float nabiz = 0.72f + 0.28f * Mathf.Sin(Time.unscaledTime * 6f);
                 float sw = mobil ? 600f : 520f;
                 float sh = mobil ? 54f : 42f;
-                var sr = new Rect((W - sw) * 0.5f, tur.Saklaniyor ? (mobil ? 142f : 132f) : (mobil ? 86f : 84f), sw, sh);
+                var sr = new Rect((W - sw) * 0.5f, tur.Guvende ? (mobil ? 142f : 132f) : (mobil ? 86f : 84f), sw, sh);
                 Kutu(sr, new Color(0.58f, 0.16f, 0.10f, 0.86f * nabiz), sh * 0.5f);
                 Yaz(sr, "▲  KULE SİNYALİ ZAYIFLIYOR  ·  KULEYE YAKLAŞ", mobil ? 22 : 19, Metin, TextAnchor.MiddleCenter, _baslik);
             }
@@ -2163,7 +2172,7 @@ namespace ARaki.Stillhouse
                 var er = new Rect((W - ew) * 0.5f, ey, ew, eh);
                 Kutu(er, new Color(0.10f, 0.08f, 0.05f, 0.90f), eh * 0.5f);
                 Cerceve(er, PirincSoluk, eh * 0.5f, 1.6f);
-                Yaz(er, $"▲  ÖN ENGEL ({derinlik.OnEngelMesafesiM * 100f:0} cm)  ·  DÖN VEYA GERİ ÇEKİL", mobil ? 22 : 19, Kehribar, TextAnchor.MiddleCenter, _baslik);
+                Yaz(er, "▲  ÖNÜNDE ENGEL VAR  ·  DÖN VEYA GERİ ÇEKİL", mobil ? 22 : 19, Kehribar, TextAnchor.MiddleCenter, _baslik);
             }
 
             // --- sol alt: sabit merkezli şık joystick + kompakt hız seçici ---
@@ -2863,6 +2872,16 @@ namespace ARaki.Stillhouse
                 Kutu(sb, new Color(0.03f, 0.08f, 0.10f, 0.84f), sbh * 0.5f);
                 Cerceve(sb, new Color(0.32f, 0.88f, 0.96f, 0.66f * nabiz), sbh * 0.5f, 1.6f);
                 Yaz(sb, "●  KULE SİNYALİNDE SAKLANIYORSUN", mobilSaklan ? 20 : 16, new Color(0.74f, 0.96f, 1f, 0.96f), TextAnchor.MiddleCenter, _mono);
+            }
+            else if (tur.KapiGuvenli && !(tur.Ayar != null && tur.Ayar.HizliAlistirma))
+            {
+                bool mobilSaklan = MobilGorunum;
+                float sbw = mobilSaklan ? 420f : 340f;
+                float sbh = mobilSaklan ? 46f : 36f;
+                var sb = new Rect((W - sbw) * 0.5f, mobilSaklan ? 88f : 78f, sbw, sbh);
+                Kutu(sb, new Color(0.03f, 0.08f, 0.10f, 0.76f), sbh * 0.5f);
+                Cerceve(sb, new Color(0.32f, 0.88f, 0.96f, 0.52f), sbh * 0.5f, 1.4f);
+                Yaz(sb, "●  KAPI GÜVENLİ ALANI", mobilSaklan ? 19 : 15, new Color(0.74f, 0.96f, 1f, 0.92f), TextAnchor.MiddleCenter, _mono);
             }
             GUI.DrawTexture(tam, _vinyet, ScaleMode.StretchToFill, true, 0f, new Color(0, 0, 0, 0.35f), 0f, 0f);
         }

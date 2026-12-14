@@ -86,6 +86,8 @@ namespace ARaki.Stillhouse
         public float Hiz01 { get; private set; }
         public bool Hareket { get; private set; }
         public bool Saklaniyor { get; private set; }
+        public bool KapiGuvenli => YakinKule != null && YakinKule.Kapi && !Robot.Bozuldu;
+        public bool Guvende => Saklaniyor || KapiGuvenli;
         public bool KapiAcik { get; set; }
         public event Action HaptikGuclu;
         public float TamirIlerleme { get; private set; }
@@ -524,6 +526,16 @@ namespace ARaki.Stillhouse
             foreach (var y in Yerdekiler) if (y.BagliKule == k.Ad) y.HaritaylaTasi(fark);
         }
 
+        bool KuleyeCokYakin(Vector3 p3)
+        {
+            var q = new Vector2(p3.x, p3.z);
+            foreach (var k in Kuleler)
+            {
+                if (Vector2.Distance(q, k.Konum) < 0.45f) return true;
+            }
+            return false;
+        }
+
         /// <summary>Eşyanın konacağı yer: robotun önündeki açık zemin.</summary>
         public bool KoymaYeri(out Vector3 p3)
         {
@@ -531,8 +543,13 @@ namespace ARaki.Stillhouse
             var ileri = new Vector3(Mathf.Sin(yr), 0f, Mathf.Cos(yr));
             var robot = new Vector3(Kaynak.Konum.x, 0f, Kaynak.Konum.y);
             p3 = robot + ileri * 0.72f;
-            if (Ev != null) return Ev.AcikZeminMi(new Vector2(p3.x, p3.z));
-            return Derinlik == null || Derinlik.AcikYerBul(robot, ileri, out p3);
+            if (Ev != null)
+            {
+                if (!Ev.AcikZeminMi(new Vector2(p3.x, p3.z))) return false;
+                return !KuleyeCokYakin(p3);
+            }
+            if (Derinlik != null && !Derinlik.AcikYerBul(robot, ileri, out p3)) return false;
+            return !KuleyeCokYakin(p3);
         }
 
         void AletBirak(int i)
@@ -542,7 +559,9 @@ namespace ARaki.Stillhouse
             var hedef = new Vector2(p3.x, p3.z);
             if (!uygun)
             {
-                Bildir("Buraya koymak iyi olmaz. Önündeki açık zemine bırak.");
+                Bildir(KuleyeCokYakin(p3)
+                    ? "Kulenin dibine eşya konamaz, biraz açıl."
+                    : "Buraya koymak iyi olmaz. Önündeki açık zemine bırak.");
                 Ses?.DonanimUyariCal();
                 return;
             }
@@ -867,7 +886,7 @@ namespace ARaki.Stillhouse
                 ? Mathf.InverseLerp(2.8f, 0.75f, Aktor.Mesafe) : 0f;
             float tekCan = (!Robot.Bozuldu && Robot.Hasar >= Robot.EfektifMaksHasar - 1) ? 0.48f : 0f;
             float tehlikeSes = Mathf.Clamp01(Mathf.Max(TelsizSeviye, Mathf.Max(saldiriTehlike, tekCan)));
-            Ses?.CevreSiddetiGuncelle(Tilsim01, Parazit01, Hiz01, false, 0f, ortamBastir, tehlikeSes);
+            Ses?.CevreSiddetiGuncelle(Tilsim01, Parazit01, Kaynak.Robotlu ? 0f : Hiz01, false, 0f, ortamBastir, tehlikeSes);
 
             // Sessiz keşifte uzaktan arada bir eski ev ahşap gıcırtısı (gerilimi diri tutar)
             if (!Ayar.KuleKurulum && !KapiAcik && !Robot.Bozuldu && ortamBastir < 0.35f)
@@ -954,17 +973,24 @@ namespace ARaki.Stillhouse
             }
 
             // SAKLAN yalnız kulenin dibinde çıkar ki yanına eşya bırakmayı engellemesin. Kapı ve tamir biraz daha uzaktan.
-            // Tuş bir kez çıkınca sınırda yanıp sönmesin diye 15 cm pay vardır, saklanırken pay daha geniştir.
-            float yakinSinir = enYakin == null ? 0f : enYakin.Kapi ? 0.85f : (enYakin.Kirik || (Ayar != null && Ayar.SonIs && !_sonIsKalibre)) ? 0.75f : 0.45f;
-            if (enYakin != null && YakinKule == enYakin) yakinSinir += Saklaniyor ? 0.60f : 0.15f;
+            // Tuş bir kez çıkınca sınırda yanıp sönmesin diye 8 cm pay vardır, saklanırken pay daha geniştir.
+            float yakinSinir = enYakin == null ? 0f : enYakin.Kapi ? 0.85f : (enYakin.Kirik || (Ayar != null && Ayar.SonIs && !_sonIsKalibre)) ? 0.75f : 0.30f;
+            if (enYakin != null && YakinKule == enYakin) yakinSinir += Saklaniyor ? 0.60f : 0.08f;
             YakinKule = enKisa < yakinSinir ? enYakin : null;
+            if (KapiGuvenli && Aktor != null && Aktor.Durum == YaratikAktor.Hal.Yaklasiyor)
+            {
+                // Kapı'dayken otomatik saklanılır: yaklaşan varlık geri püskürtülür
+                Aktor.Kac(10f);
+                _ilgi = 0.20f;
+                _nefesArasi = Mathf.Max(_nefesArasi, NefesSuresi());
+            }
             // 2 m içine kadar kule sinyali tam (1.0), 2 m'den uzaklaştıkça doğrusal düşer
             float dususMesafe = Ilerleme.Var("anten") ? 2.6f : 1.8f;
             float kuleSinyal = Mathf.Clamp01(1f - Mathf.Max(0f, saglamKisa - 2.0f) / dususMesafe);
             Sinyal01 = Mathf.Min(Kaynak.Sinyal, Mathf.Max(0.10f, kuleSinyal));
 
             YakinAlet = null;
-            float aKisa = 0.5f;
+            float aKisa = 0.32f;
             foreach (var y in Yerdekiler)
             {
                 float d = Vector2.Distance(p, new Vector2(y.Konum.x, y.Konum.z));
@@ -978,8 +1004,7 @@ namespace ARaki.Stillhouse
                 if (YakinKule != null && YakinKule.Kapi && TumKulelerKalibre) tus = "EVİ KAYDET";
             }
             else if (Saklaniyor) tus = "ÇIK";
-            // Kapı da sığınaktır: varlık ortadayken tuş saklanmaya döner, ortalık sakinken evden çıkış içindir
-            else if (YakinKule != null && YakinKule.Kapi && !Robot.Bozuldu && Aktor != null && Aktor.Gorunur && Aktor.Mesafe < 3f) tus = "SAKLAN";
+            // Kapı'dayken otomatik olarak sığınak koruması çalışır, tuş her zaman KAPI olarak kalır
             else if (YakinKule != null && YakinKule.Kapi) tus = "KAPI";
             else if (YakinKule != null && YakinKule.Kirik) tus = "TAMİR";
             else if (YakinKule != null && Ayar.SonIs && !_sonIsKalibre) tus = "KALİBRE";
@@ -1285,7 +1310,7 @@ namespace ARaki.Stillhouse
             if (id == YaratikId.Kobold && Robot.FarAcik && _farAcikSure > 1.4f) kazanc -= 0.025f;
             if (id == YaratikId.Lampad && !Robot.FarAcik && !Hareket && bolgede) kazanc += 0.016f;
             if (!bolgede) kazanc -= 0.022f;
-            if (Saklaniyor && !_saklanmaGoruldu) kazanc -= 0.12f;
+            if (Guvende && !_saklanmaGoruldu) kazanc -= 0.12f;
             if (KapiAcik || Robot.Bozuldu || _sonIsKalibre) kazanc = -1f;
             // İlk sakin gözlem evresinde yaratık gözüküp ürkütür ama öfke tavanına fırlamaz
             float ilgiTavan = _nefesArasi > 12f ? 0.68f : 1.3f;
@@ -1318,13 +1343,13 @@ namespace ARaki.Stillhouse
             }
             bool yakalamaAktif = (Cekirdek.Yakalama.Durum == YakalamaDurumu.Aktif || Cekirdek.Yakalama.Durum == YakalamaDurumu.KapatmaPenceresi) && Cekirdek.Yakalama.Doluyor;
             Aktor.YakalamaDirenci = yakalamaAktif;
-            Aktor.Guncelle(dt, p, Kaynak.Yaw, Hareket, Robot.FarAcik, Saklaniyor && !_saklanmaGoruldu, _farAcikSure);
+            Aktor.Guncelle(dt, p, Kaynak.Yaw, Hareket, Robot.FarAcik, Guvende && !_saklanmaGoruldu, _farAcikSure);
             if (_kopyalar.Count > 0)
             {
                 _kopyaOmur -= dt;
                 if (_kopyaOmur <= 0f) foreach (var k in _kopyalar) k.Kac(4f);
             }
-            foreach (var k in _kopyalar) k.Guncelle(dt, p, Kaynak.Yaw, Hareket, Robot.FarAcik, Saklaniyor && !_saklanmaGoruldu, _farAcikSure);
+            foreach (var k in _kopyalar) k.Guncelle(dt, p, Kaynak.Yaw, Hareket, Robot.FarAcik, Guvende && !_saklanmaGoruldu, _farAcikSure);
 
             // Changeling: kopyaya yaklaşan robota gerçeği arkadan saldırır
             for (int i = _kopyalar.Count - 1; i >= 0; i--)
@@ -1342,7 +1367,7 @@ namespace ARaki.Stillhouse
             // Saldırı: aktif yakalama kilidi altındayken yaratık alete kilitlidir, ucuz darbe vuramaz
             if (!yakalamaAktif && Aktor.Durum == YaratikAktor.Hal.Yaklasiyor && Aktor.Mesafe < 0.34f && _hasarKorumasi <= 0f)
             {
-                if (Saklaniyor && !_saklanmaGoruldu)
+                if (Guvende && !_saklanmaGoruldu)
                 {
                     Aktor.Kac(10f);
                     _ilgi = 0.16f;

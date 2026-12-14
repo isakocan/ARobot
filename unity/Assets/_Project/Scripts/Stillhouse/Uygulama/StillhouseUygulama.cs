@@ -270,7 +270,7 @@ namespace ARaki.Stillhouse
         {
             if (!Application.isMobilePlatform) return;
             if (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset urp)
-                urp.renderScale = Mathf.Clamp(380f * 1.7f / Mathf.Max(1, Screen.height), 0.65f, 1f);
+                urp.renderScale = 1f;
         }
 
         void KuleleriKur(KaynakModu mod)
@@ -1022,7 +1022,11 @@ namespace ARaki.Stillhouse
                 _robotOnu?.BakisGuncelle(bYaw, bPitch);
                 _robotOnu?.GovdeTitreGuncelle(tur.Hiz01, tur.Sarsinti);
                 _robotOnu?.RafVeKancaGuncelle(tur.Slotlar, kancaSlot, tur.YakalamaDolum, tur.YakalamaTehlike);
-                _robotOnu?.TilsimGuncelle(tur.Tilsim01, tur.Hiz01, _katman == Katman.Yok);
+                var tilsimDurum = tur.Guvende ? TilsimDurum.Saklan
+                    : (tur.Parazit01 > 0.45f || tur.Kuleler.Exists(k => k.Kirik)) ? TilsimDurum.Parazit
+                    : (tur.Aktor != null && tur.Aktor.Durum == YaratikAktor.Hal.Yaklasiyor) ? TilsimDurum.Tehlike
+                    : TilsimDurum.Normal;
+                _robotOnu?.TilsimGuncelle(tur.Tilsim01, tur.Hiz01, _katman == Katman.Yok, tilsimDurum);
                 tur.KapiAcik = _katman == Katman.Kapi;
                 if (_simKaynak != null) _simKaynak.Sarsinti01 = tur.Sarsinti;
                 if (_mod == KaynakModu.Simulasyon && _simEv != null)

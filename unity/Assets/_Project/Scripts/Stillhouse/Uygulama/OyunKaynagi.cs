@@ -408,8 +408,8 @@ namespace ARaki.Stillhouse
 
             // Ekran en-boy oranına göre tam ekran 360° pencere üret (siyah kenar boşluğu kalmaz)
             float ekran = (float)Screen.width / Mathf.Max(1, Screen.height);
-            // Ekranın kendi satır sayısında çizilir: 384 satıra küçültüp büyütmek görüntüyü bulandırıyordu
-            _rtBoy = Application.isMobilePlatform ? Mathf.Clamp(Screen.height, 480, 720) : Mathf.Clamp(Screen.height, 720, 1440);
+            // Ekranın kendi satır sayısında çizilir: yüksek kalite
+            _rtBoy = Mathf.Clamp(Screen.height, 480, 1080);
             _rtEn = Mathf.Clamp(Mathf.RoundToInt(_rtBoy * ekran / 4f) * 4, 640, 2560);
 
             // Unity 6 URP Render Graph için derinlik tamponu (16 bit) şarttır; 0 olursa her kare hata verir
@@ -468,6 +468,9 @@ namespace ARaki.Stillhouse
             _anaKamera.transform.SetPositionAndRotation(
                 new Vector3(konum.x, KameraYukseklik, konum.y),
                 Quaternion.Euler(Egim + BakisPitch, yaw + BakisYaw, 0f));
+            float dikey = _anaKamera.fieldOfView * Mathf.Deg2Rad;
+            float ufuk = 0.5f + 0.5f * Mathf.Tan((Egim + BakisPitch) * Mathf.Deg2Rad) / Mathf.Max(0.05f, Mathf.Tan(dikey * 0.5f));
+            Shader.SetGlobalFloat("_ARakiUfuk", ufuk);
         }
 
         float _sonVoPitch;
@@ -502,13 +505,14 @@ namespace ARaki.Stillhouse
             _sonGelen = Time.unscaledTime;
             if (!_rt.IsCreated()) return;
 
-            // 1) Derinlik modeli (docs/1-konum-harita.md): hareketliyken canlı, dururken ~1 Hz (gereksiz GPU/CPU gecikmesi yok)
+            // 1) Derinlik modeli (docs/1-konum-harita.md): hareketliyken ~3 Hz, dururken ~1 Hz (GPU/CPU rahatlar)
             if (_midas != null && Mathf.Abs(BakisPitch) < 10f && _anaKamera != null)
             {
                 var kp = new Vector2(_cizilenPoz.position.x, _cizilenPoz.position.z);
                 float ky = _cizilenPoz.rotation.eulerAngles.y;
                 bool hareketli = !_midasPozHazir || Vector2.Distance(kp, _sonMidasKonum) > 0.015f || Mathf.Abs(Mathf.DeltaAngle(ky, _sonMidasYaw)) > 1.2f;
-                if (hareketli || Time.unscaledTime - _sonMidasZaman >= 0.9f)
+                float aralik = hareketli ? 0.33f : 1.0f;
+                if (!_midasPozHazir || Time.unscaledTime - _sonMidasZaman >= aralik)
                 {
                     _midasPozHazir = true;
                     _sonMidasKonum = kp;

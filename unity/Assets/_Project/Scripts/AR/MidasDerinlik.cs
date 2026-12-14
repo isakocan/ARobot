@@ -87,7 +87,7 @@ namespace ARaki.AR
         }
 
         float _enBoy = (float)Gen / Yuk;
-        Pose _gonderimPozu = Pose.identity, _bekleyenPoz = Pose.identity;
+        Pose _gonderimPozu = Pose.identity;
         float _gonderimEnBoy = (float)Gen / Yuk;
         /// <summary>Son derinlik sonucunun ait olduğu karenin kamera pozu ve en-boy oranı.</summary>
         public Pose SonPoz { get; private set; } = Pose.identity;
@@ -101,8 +101,7 @@ namespace ARaki.AR
                 float eb = (float)kaynak.width / Mathf.Max(1, kaynak.height);
                 if (Mathf.Abs(eb - _enBoy) > 0.01f) { _enBoy = eb; ZeminTablosu(); _abVar = false; }
             }
-            _bekleyenPoz = poz;
-            if (_bekliyor) { Isle(kaynak); return false; }
+            if (_bekliyor) return false;
             _gonderimPozu = poz;
             _gonderimEnBoy = _enBoy;
             return Isle(kaynak);
@@ -223,12 +222,8 @@ namespace ARaki.AR
 
         bool LiteIsle(Texture kaynak)
         {
-            // Model meşgulken gelen kare atılmaz, "bekleyen" olarak işaretlenir: sonuç gelir gelmez en son kare
-            // hemen gönderilir. Önceden sonraki kamera karesini (66 ms) beklediği için model 25-60 ms sürse de
-            // saniyede ancak 7-8 derinlik çıkıyordu.
-            if (_bekliyor && kaynak != null) { _bekleyen = kaynak; return false; }
+            // Model meşgulken yeni kare gönderilmez: üst katmanın 3 Hz temposu korunur, GPU tıkanmaz
             if (_liteYukleniyor || _bekliyor || kaynak == null) return false;
-            _bekleyen = null;
             _bekliyor = true;
             _baslangic = Time.realtimeSinceStartup;
             // Kayıt karesi işlemcide okunabilir: doğrudan burada küçült (GPU'dan geri okuma 1-3 kare gecikme ekler)
@@ -322,7 +317,6 @@ namespace ARaki.AR
             _sonucZamanlari.Enqueue(Time.realtimeSinceStartup);
             Olcekle(_ham);
             SonucuBildir();
-            if (_bekleyen != null) { _gonderimPozu = _bekleyenPoz; _gonderimEnBoy = _enBoy; LiteIsle(_bekleyen); }
         }
 
         /// <summary>Yalnız modelin kendi süresi (LiteRT'de normalize + çıkarım), kopya ve bekleme hariç.</summary>
@@ -456,8 +450,8 @@ namespace ARaki.AR
                 if (d > dMax) dMax = d;
             }
             _logSayac++;
-            if (_logSayac == 1 || _logSayac == 30)
-                Debug.Log($"[MidasDerinlik] kare #{_logSayac}: motor={Motor} sure={SonSureMs:0.0}ms a={_a:0.0000} b={_b:0.00} min={dMin:0.00}m max={dMax:0.00}m gecerli={gecerli}");
+            if (_logSayac == 1 || _logSayac == 30 || _logSayac == 90)
+                Debug.Log($"[MidasDerinlik] kare #{_logSayac}: motor={Motor} model={ModelSureMs:0.0}ms toplam={SonSureMs:0.0}ms hz={SaniyedeSonuc:0.0} a={_a:0.0000} b={_b:0.00} min={dMin:0.00}m max={dMax:0.00}m gecerli={gecerli}");
         }
 
         void Oturt(float? esik, out float a, out float b)

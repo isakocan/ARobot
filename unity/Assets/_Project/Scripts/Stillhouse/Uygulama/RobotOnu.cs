@@ -113,25 +113,26 @@ namespace ARaki.Stillhouse
                 EskiTilsimGeometrisi(V);
             }
 
-            // Sıcak pirinç ışığı + soğuk spektral kenar ışığı
+            // Sıcak ana ışık + soğuk kenar ışığı (kabartma madalyonda gölgeler net kalsın diye ölçülü)
+            bool yeniT = _tilsim != null;
             var isikGo = new GameObject("HudAnaIsik");
             isikGo.transform.SetParent(_hudKok, false);
-            isikGo.transform.localPosition = new Vector3(-0.14f, 0.14f, -0.26f);
+            isikGo.transform.localPosition = yeniT ? new Vector3(-0.18f, 0.22f, -0.36f) : new Vector3(-0.14f, 0.14f, -0.26f);
             _hudIsik = isikGo.AddComponent<Light>();
             _hudIsik.type = LightType.Point;
-            _hudIsik.color = new Color(0.95f, 0.84f, 0.62f);
-            _hudIsik.intensity = 1.6f;
+            _hudIsik.color = new Color(0.95f, 0.88f, 0.78f);
+            _hudIsik.intensity = yeniT ? 0.32f : 1.6f;
             _hudIsik.range = 1.6f;
             _hudIsik.cullingMask = 1 << TilsimHudKatman;
             _hudIsik.shadows = LightShadows.None;
 
             var kenarGo = new GameObject("HudKenarIsik");
             kenarGo.transform.SetParent(_hudKok, false);
-            kenarGo.transform.localPosition = new Vector3(0.18f, -0.10f, -0.16f);
+            kenarGo.transform.localPosition = yeniT ? new Vector3(0.20f, -0.14f, -0.24f) : new Vector3(0.18f, -0.10f, -0.16f);
             var kl = kenarGo.AddComponent<Light>();
             kl.type = LightType.Point;
             kl.color = new Color(0.45f, 0.82f, 0.88f);
-            kl.intensity = 1.4f;
+            kl.intensity = yeniT ? 0.20f : 1.4f;
             kl.range = 1.4f;
             kl.cullingMask = 1 << TilsimHudKatman;
             kl.shadows = LightShadows.None;
@@ -215,12 +216,12 @@ namespace ARaki.Stillhouse
             camR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
-        public void TilsimGuncelle(float tilsim01, float hiz01, bool aktif)
+        public void TilsimGuncelle(float tilsim01, float hiz01, bool aktif, TilsimDurum durum = TilsimDurum.Normal)
         {
             if (_hudKam != null && _hudKam.enabled != aktif) _hudKam.enabled = aktif;
             if (_tilsim != null)
             {
-                _tilsim.Guncelle(tilsim01, aktif);   // madalyon sabit; ışık, ateş ve parçacıklar yakınlıkla değişir
+                _tilsim.Guncelle(tilsim01, aktif, durum);   // madalyon sabit; ışık, ateş ve parçacıklar durum ve yakınlıkla değişir
                 return;
             }
             if (!aktif || _hudMadalyon == null) return;
@@ -237,16 +238,17 @@ namespace ARaki.Stillhouse
             float titX = tilsim01 > 0.10f ? Mathf.Sin(_tilsimSalinim) * (tilsim01 * 0.008f) : 0f;
             float titY = tilsim01 > 0.10f ? Mathf.Cos(_tilsimSalinim * 1.37f) * (tilsim01 * 0.006f) : Mathf.Sin(t * 2.1f) * 0.003f;
             _hudMadalyon.localPosition = new Vector3(titX, titY, 0f);
+            Color durumRenk = TilsimGorunum.IsimaRengi(tilsim01, durum);
             if (_hudCekirdek != null && _hudCekirdekMat != null)
             {
                 float nabiz = 1f + Mathf.Sin(t * (3.2f + tilsim01 * 12f)) * (0.06f + tilsim01 * 0.18f);
                 _hudCekirdek.localScale = Vector3.one * (0.040f * nabiz);
-                _hudCekirdekMat.SetColor("_BaseColor", Color.Lerp(new Color(0.74f, 0.92f, 0.94f), new Color(1f, 0.72f, 0.24f), tilsim01));
+                _hudCekirdekMat.SetColor("_BaseColor", durumRenk);
             }
             if (_hudIsik != null)
             {
                 _hudIsik.intensity = 1.5f + tilsim01 * 2.6f;
-                _hudIsik.color = Color.Lerp(new Color(0.88f, 0.84f, 0.72f), new Color(1f, 0.62f, 0.18f), tilsim01);
+                _hudIsik.color = durumRenk;
             }
         }
 

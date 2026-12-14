@@ -2,6 +2,9 @@ using UnityEngine;
 
 namespace ARaki.Stillhouse
 {
+    /// <summary>Tılsım madalyonunun durum renkleri (Sakin/Yaklaşım/Saklan/Tehlike/Parazit).</summary>
+    public enum TilsimDurum { Normal, Saklan, Tehlike, Parazit }
+
     /// <summary>
     /// Tılsım görünümünün saf hesapları. t = yaratığa yakınlık (TurOyunu.Tilsim01): 0 yaratık yok, 1 çok yakın.
     /// Değerler tarayıcı önizlemesiyle aynıdır: tools/gorsel_pilot/tilsim/onizleme.html
@@ -11,32 +14,47 @@ namespace ARaki.Stillhouse
         // tools/gorsel_pilot/tilsim/cikti/renkler.json — konsept panellerinden ölçüldü (doğrusal renk)
         public static readonly Color SolukMavi = new Color(0.353f, 0.706f, 1.0f);
         public static readonly Color MaviMor = new Color(0.299f, 0.401f, 1.0f);
+        public static readonly Color Turuncu = new Color(1.0f, 0.56f, 0.12f);
         public static readonly Color Kizil = new Color(1.0f, 0.171f, 0.066f);
+        public static readonly Color Turkuaz = new Color(0.16f, 0.88f, 0.84f);
+        public static readonly Color MorParazit = new Color(0.68f, 0.34f, 1.0f);
         static readonly Color SicakMavi = new Color(0.85f, 0.95f, 1.0f);    // mavi ateşin çekirdeği
         static readonly Color SicakKizil = new Color(1.0f, 0.82f, 0.42f);   // kızıl ateşin çekirdeği
+        static readonly Color SicakTurkuaz = new Color(0.76f, 1.0f, 0.98f);
+        static readonly Color SicakMor = new Color(0.96f, 0.92f, 1.0f);
 
         static float Ara(float a, float b, float x) => Mathf.Clamp01((x - a) / (b - a));
 
-        /// <summary>Ateşin, halenin ve metale vuran ışığın rengi: soluk mavi → mavi/mor → kızıl.</summary>
-        public static Color IsimaRengi(float t)
+        /// <summary>Ateşin, halenin ve metale vuran ışığın rengi: duruma göre ya da sakin mavi → turuncu → kızıl.</summary>
+        public static Color IsimaRengi(float t, TilsimDurum durum = TilsimDurum.Normal)
         {
+            if (durum == TilsimDurum.Saklan) return Turkuaz;
+            if (durum == TilsimDurum.Parazit) return MorParazit;
+            if (durum == TilsimDurum.Tehlike) return Kizil;
             t = Mathf.Clamp01(t);
-            if (t <= 0.35f) return SolukMavi;
-            if (t <= 0.60f) return Color.Lerp(SolukMavi, MaviMor, Ara(0.35f, 0.60f, t));
-            if (t <= 0.85f) return Color.Lerp(MaviMor, Kizil, Ara(0.60f, 0.85f, t));
+            if (t <= 0.25f) return SolukMavi;
+            if (t <= 0.58f) return Color.Lerp(SolukMavi, Turuncu, Ara(0.25f, 0.58f, t));
+            if (t <= 0.85f) return Color.Lerp(Turuncu, Kizil, Ara(0.58f, 0.85f, t));
             return Kizil;
         }
 
-        public static Color SicakRenk(float t) => Color.Lerp(SicakMavi, SicakKizil, Ara(0.62f, 0.85f, t));
-        /// <summary>1: yaratık yok, yalnız mavi parıltı. 0: ateş tam.</summary>
+        public static Color SicakRenk(float t, TilsimDurum durum = TilsimDurum.Normal)
+        {
+            if (durum == TilsimDurum.Saklan) return SicakTurkuaz;
+            if (durum == TilsimDurum.Parazit) return SicakMor;
+            if (durum == TilsimDurum.Tehlike) return SicakKizil;
+            return Color.Lerp(SicakMavi, SicakKizil, Ara(0.35f, 0.78f, Mathf.Clamp01(t)));
+        }
+
+        /// <summary>1: yaratık yok, sakin mavi alev. 0: güçlü tehlike/yaklaşım alevi.</summary>
         public static float Sakinlik(float t) => 1f - Ara(0.20f, 0.40f, t);
-        public static float HaleSiddeti(float t) => 0.38f + 0.3f * Ara(0.18f, 1f, t);
-        public static float YuzeyIsima(float t) => 0.06f + 0.12f * Ara(0.55f, 1f, t);
-        public static float AtesGucu(float t) => Ara(0.22f, 1f, t);
-        public static float AtesGorunur(float t) => Ara(0.20f, 0.38f, t);
-        public static float IsikGucu(float t) => Ara(0.20f, 1f, t);
-        public static float KivilcimOrani(float t) => Ara(0.55f, 1f, t);
-        public static float KorOrani(float t) => Ara(0.85f, 1f, t);
+        public static float HaleSiddeti(float t) => 0.42f + 0.3f * Ara(0.18f, 1f, t);
+        public static float YuzeyIsima(float t) => 0.08f + 0.14f * Ara(0.35f, 1f, t);
+        public static float AtesGucu(float t) => Mathf.Lerp(0.28f, 1f, Mathf.Clamp01(t));
+        public static float AtesGorunur(float t) => Mathf.Lerp(0.65f, 1f, Ara(0.15f, 0.45f, t));
+        public static float IsikGucu(float t) => Mathf.Lerp(0.28f, 1f, Mathf.Clamp01(t));
+        public static float KivilcimOrani(float t) => Ara(0.50f, 1f, t);
+        public static float KorOrani(float t) => Ara(0.82f, 1f, t);
         public static float ParlitiOrani(float t) => 0.35f + 0.65f * Sakinlik(t);
 
         /// <summary>Işığın canlılığı: sakinken yavaş nefes, ateşte hızlı kıpırtı.</summary>
@@ -65,8 +83,8 @@ namespace ARaki.Stillhouse
         }
 
         // Ayar sayıları (İsa Unity'de beğenmezse buradan değiştirir)
-        const float HaleZ = 0.012f, AtesZ = 0.008f, ParcacikZ = 0.004f;   // madalyonun arkası/önü (m)
-        const float RenkliIsikGucu = 1.2f, RenkliIsikMenzil = 0.16f;
+        const float HaleZ = 0.014f, AtesZ = 0.010f, ParcacikZ = 0.004f;   // madalyonun arkası/önü (m)
+        const float RenkliIsikGucu = 0.24f, RenkliIsikMenzil = 0.30f;
         static readonly Color KorRengi = new Color(1.0f, 0.45f, 0.10f);
         static readonly Color ParlitiRengi = new Color(0.75f, 0.9f, 1.0f);
 
@@ -160,13 +178,13 @@ namespace ARaki.Stillhouse
             Dortgen("Hale", k, xIsaret, -_onZ * HaleZ, _haleMat);
             Dortgen("Ates", k, xIsaret, -_onZ * AtesZ, _atesMat);
 
-            // 4) Ateşin metale vuran renkli ışığı (iki yanda, ön yüzün hemen önünde)
+            // 4) Ateşin metale vuran yumuşak kenar ışığı (kabartmayı patlatmayacak mesafede)
             _renkliIsiklar = new Light[2];
             for (int i = 0; i < 2; i++)
             {
                 var lg = new GameObject("RenkliIsik_" + i);
                 lg.transform.SetParent(transform, false);
-                lg.transform.localPosition = new Vector3(i == 0 ? -0.10f : 0.10f, 0.07f, _onZ * 0.012f);
+                lg.transform.localPosition = new Vector3(i == 0 ? -0.14f : 0.14f, 0.10f, _onZ * 0.12f);
                 var l = lg.AddComponent<Light>();
                 l.type = LightType.Point;
                 l.range = RenkliIsikMenzil;
@@ -186,33 +204,36 @@ namespace ARaki.Stillhouse
             transform.localRotation = _onZ > 0f ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
         }
 
-        /// <summary>Her kare: t yakınlık (0–1), aktif false ise efektler temizlenir.</summary>
-        public void Guncelle(float t, bool aktif)
+        /// <summary>Her kare: t yakınlık (0–1), durum renk/enerji modu, aktif false ise efektler temizlenir.</summary>
+        public void Guncelle(float t, bool aktif, TilsimDurum durum = TilsimDurum.Normal)
         {
             if (!aktif) { Temizle(); return; }
             t = Mathf.Clamp01(t);
+            float tEf = durum == TilsimDurum.Tehlike ? Mathf.Max(t, 0.92f)
+                      : durum == TilsimDurum.Saklan ? 0.25f
+                      : durum == TilsimDurum.Parazit ? Mathf.Max(t, 0.65f)
+                      : t;
             float zaman = Time.unscaledTime;
             float dt = Time.unscaledDeltaTime;
-            var renk = TilsimGorunum.IsimaRengi(t);
-            float nabiz = TilsimGorunum.Nabiz(t, zaman);
+            var renk = TilsimGorunum.IsimaRengi(tEf, durum);
+            float nabiz = TilsimGorunum.Nabiz(tEf, zaman);
 
-            _madalyonMat.SetColor(EmisyonId, Dogrusal(renk * (TilsimGorunum.YuzeyIsima(t) * nabiz)));
-            _haleMat.SetVector(RenkId, renk * (TilsimGorunum.HaleSiddeti(t) * nabiz));
-            _atesMat.SetVector(RenkId, renk);
-            _atesMat.SetVector(SicakId, TilsimGorunum.SicakRenk(t));
-            _atesMat.SetFloat(GucId, TilsimGorunum.AtesGucu(t));
-            _atesMat.SetFloat(GorunurId, TilsimGorunum.AtesGorunur(t));
+            _madalyonMat.SetColor(EmisyonId, renk * (TilsimGorunum.YuzeyIsima(tEf) * nabiz * 0.45f));
+            _haleMat.SetVector(RenkId, Dogrusal(renk) * (TilsimGorunum.HaleSiddeti(tEf) * nabiz * 0.72f));
+            _atesMat.SetVector(RenkId, Dogrusal(renk));
+            _atesMat.SetVector(SicakId, Dogrusal(TilsimGorunum.SicakRenk(tEf, durum)));
+            _atesMat.SetFloat(GucId, TilsimGorunum.AtesGucu(tEf));
+            _atesMat.SetFloat(GorunurId, TilsimGorunum.AtesGorunur(tEf));
             _atesMat.SetFloat(ZamanId, zaman);
             for (int i = 0; i < _renkliIsiklar.Length; i++)
             {
-                _renkliIsiklar[i].color = Dogrusal(renk);
-                _renkliIsiklar[i].intensity = RenkliIsikGucu * TilsimGorunum.IsikGucu(t) * (nabiz + 0.1f * Mathf.Sin(zaman * 13f + i));
+                _renkliIsiklar[i].color = renk;
+                _renkliIsiklar[i].intensity = RenkliIsikGucu * TilsimGorunum.IsikGucu(tEf) * (nabiz + 0.1f * Mathf.Sin(zaman * 13f + i));
             }
 
-            if (t <= 0f) { _kivilcim.Clear(); _kor.Clear(); _birikimKivilcim = _birikimKor = 0f; }
-            Yay(_kivilcim, ref _birikimKivilcim, TilsimGorunum.KivilcimOrani(t) * 18f * dt, 0.10f, Color.Lerp(renk, Color.white, 0.3f));
-            Yay(_kor, ref _birikimKor, TilsimGorunum.KorOrani(t) * 14f * dt, 0.05f, KorRengi);
-            Yay(_parilti, ref _birikimParilti, TilsimGorunum.ParlitiOrani(t) * 7f * dt, 0.002f, ParlitiRengi);
+            Yay(_kivilcim, ref _birikimKivilcim, TilsimGorunum.KivilcimOrani(tEf) * 18f * dt, 0.10f, Color.Lerp(renk, Color.white, 0.35f));
+            Yay(_kor, ref _birikimKor, TilsimGorunum.KorOrani(tEf) * 14f * dt, 0.05f, durum == TilsimDurum.Parazit ? Color.white : KorRengi);
+            Yay(_parilti, ref _birikimParilti, TilsimGorunum.ParlitiOrani(tEf) * 7f * dt, 0.002f, durum == TilsimDurum.Normal ? ParlitiRengi : Color.Lerp(renk, Color.white, 0.45f));
         }
 
         void Temizle()
