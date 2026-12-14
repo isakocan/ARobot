@@ -127,7 +127,7 @@ namespace ARaki.Stillhouse
         Vector2 _bolge;
         bool _dinamikBolge;
         int _kesfedilenKuleSayisi;
-        int _hedefKuleSirasi;
+        int _beklenenKuleSayisi;
         float _sonKesif;
         static readonly Vector2 BolgeYok = new Vector2(999f, 999f);
         float _ilgi, _bekleme, _hareketsiz, _sonCizirti, _sonGorunme, _foto, _tasmaZamani = -1f, _uyanikZamani = -1f;
@@ -217,12 +217,11 @@ namespace ARaki.Stillhouse
                 }
                 else
                 {
-                    // Anlık SLAM turu: bilinen kule sayısına göre 1..N arasında rastgele sıra seçer, hep 1./2. kuleye düşmez
+                    // Anlık SLAM turu: önce evdeki kuleler gezilir, tarama bitince tüm keşfedilen kuleler arasından rastgele biri seçilir
                     _dinamikBolge = true;
                     _kesfedilenKuleSayisi = 0;
                     _sonKesif = 0f;
-                    int beklenen = Mathf.Clamp(PlayerPrefs.GetInt("stillhouse_kule_sayisi", 3), 1, 7);
-                    _hedefKuleSirasi = 1 + _rng.Next(beklenen);
+                    _beklenenKuleSayisi = Mathf.Clamp(PlayerPrefs.GetInt("stillhouse_kule_sayisi", 4), 4, 7);
                     _bolgeKulesi = new Kule { Ad = "henüz belli değil", Konum = BolgeYok, Normal = Vector2.up };
                     _bolge = BolgeYok;
                 }
@@ -282,6 +281,7 @@ namespace ARaki.Stillhouse
             CancelInvoke(nameof(YenidenHazirla));
             if (Derinlik != null && !_frenAbone) { Derinlik.CarpismaFreniDegisti += FrenDegisti; _frenAbone = true; }
             GorevAyarla(ayar.KuleKurulum ? "Evdeki pirinç sinyal kulelerini bulup haritaya bağla." :
+                    _dinamikBolge && !ayar.Egitim ? "Odayı gezerek sinyal kulelerini tara. Tüm kuleler görülünce tarama tamamlanır." :
                     ayar.Egitim ? "Ev sessiz görünüyor. Sol çubukla yavaşça içeri doğru ilerle." :
                     ayar.SonIs ? "Ana kuleye ulaşıp sinyali yeniden dengele." :
                     ayar.YakalamaIsi ? "İçerideki varlığı izle, türünü doğrula ve muhafaza altına al." : "İçeride bir şey var. İzlerini topla, türünü deftere işle.");
@@ -990,7 +990,7 @@ namespace ARaki.Stillhouse
             // Yanlış alarm kısa süreli dalga şeklinde gelir: oyuncu durup 2-3 sn izlerse gerçeğiyle ayırt eder
             float yalanciDalga = Mathf.PerlinNoise(Time.time * 0.36f + 9.7f, p.x * 0.45f + p.y * 0.45f);
             float hataPayi = (1f - kalibrasyon * 0.85f) * turHata * Mathf.Clamp01((yalanciDalga - 0.56f) * 2.4f);
-            if (!_ilkKuleBulundu && _dinamikBolge) yakin = 0f;   // bölge daha belli değil
+            if (_dinamikBolge) { yakin = 0f; hataPayi = 0f; }   // kule taraması bitene kadar tılsım sakin kalır
             float gercekEtki = yakin * (Yaratik.Tip == VarlikTipi.Ruhsal ? 1f : 0.84f);
             float hedef = Mathf.Clamp01(Mathf.Max(gercekEtki, hataPayi));
             if (Aktor != null && Aktor.Gorunur) hedef = Mathf.Max(hedef, Mathf.Clamp01(1.15f - Aktor.Mesafe / 2.3f));
@@ -1907,15 +1907,20 @@ namespace ARaki.Stillhouse
         }
 
         /// <summary>
-        /// Canlı turda kuleler gezildikçe bulunur. Yaratığın kulesi baştan sırayla seçilmiştir (1..beklenen sayı, eşit
-        /// şans), o kule bulunana kadar bölge yoktur ve hiçbir alet ya da sensör ipucu vermez.
+        /// Canlı turda önce odadaki kuleler gezilir. Beklenen kule sayısı tamamlanıp kısa bir ek tarama penceresi
+        /// geçince ya da yeni kule bulunmayalı 28 sn olunca keşfedilen tüm kulelerden rastgele biri seçilir.
         /// </summary>
         public void YeniKuleKesfedildi(Kule k)
         {
             if (!Aktif || k == null || k.Kapi) return;
             _kesfedilenKuleSayisi++;
             _sonKesif = TurSuresi;
-            if (_dinamikBolge && _kesfedilenKuleSayisi >= _hedefKuleSirasi) BolgeSec(k);
+            if (_dinamikBolge)
+            {
+                Bildir($"{k.Ad} tarandı ({_kesfedilenKuleSayisi} kule). Diğer kuleleri de gez.", 2.6f);
+                if (_kesfedilenKuleSayisi >= 7)
+                    BolgeRastgeleSec(Kaynak != null ? Kaynak.Konum : Vector2.zero);
+            }
         }
 
         void BolgeSec(Kule k)
@@ -1924,30 +1929,48 @@ namespace ARaki.Stillhouse
             _bolgeKulesi = k;
             _sonKuleBolgeAd = k.Ad;
             _bolge = k.Konum + k.Normal * 0.95f;
+            _ilgi = 0f;
+            _bekleme = Mathf.Max(_bekleme, 8f);
+            _gorunmeSayaci = 10f + (float)_rng.NextDouble() * 5f;
+            _nefesArasi = Mathf.Max(_nefesArasi, 35f);
             Cekirdek?.BolgeGuncelle(_bolge);
             Debug.Log("[Tur] bölge kesinleşti: " + k.Ad);
         }
 
-        /// <summary>Önceki evin kule sayısı yalnız ipucudur: bu evde daha az kule varsa bulunanlardan biri seçilir.</summary>
+        /// <summary>Tüm kuleler gezildikten (veya yeni keşif durduktan) sonra keşfedilen tüm kulelerden rastgele biri seçilir.</summary>
         void BolgeYedek(Vector2 p)
         {
-            if (!_dinamikBolge || _kesfedilenKuleSayisi == 0 || TurSuresi - _sonKesif < 75f) return;
+            if (!_dinamikBolge || _kesfedilenKuleSayisi == 0) return;
+            float sessizSure = TurSuresi - _sonKesif;
+            bool tumuGezildi = _kesfedilenKuleSayisi >= _beklenenKuleSayisi && sessizSure >= 10f;
+            bool yeniYok = sessizSure >= 28f;
+            if (!tumuGezildi && !yeniYok) return;
+            BolgeRastgeleSec(p);
+        }
+
+        void BolgeRastgeleSec(Vector2 p)
+        {
             var aday = Kuleler.FindAll(k => !k.Kapi);
             if (aday.Count == 0) return;
-            // Robotun yanında durduğu kule ve geçen turun kulesi, başka seçenek varken seçilmez
-            var uzak = aday.FindAll(k => Vector2.Distance(p, k.Konum) > 1.9f && k.Ad != _sonKuleBolgeAd);
-            if (uzak.Count == 0) uzak = aday.FindAll(k => Vector2.Distance(p, k.Konum) > 1.9f);
-            if (uzak.Count > 0) aday = uzak;
+            if (aday.Count >= 2 && !string.IsNullOrEmpty(_sonKuleBolgeAd))
+            {
+                var tekrarsiz = aday.FindAll(k => k.Ad != _sonKuleBolgeAd);
+                if (tekrarsiz.Count > 0) aday = tekrarsiz;
+            }
             BolgeSec(aday[_rng.Next(aday.Count)]);
+            Bildir("Sinyal ağı tamamlandı. Tılsım artık içerideki varlığı sezebiliyor.", 4.5f);
+            if (Ayar != null && !Ayar.KuleKurulum && !Ayar.Egitim)
+                GorevAyarla(Ayar.SonIs ? "Ana kuleye ulaşıp sinyali yeniden dengele." :
+                    Ayar.YakalamaIsi ? "İçerideki varlığı izle, türünü doğrula ve muhafaza altına al." :
+                    "İçeride bir şey var. İzlerini topla, türünü deftere işle.");
         }
 
         /// <summary>Bu evde kaç kule bulunduğu sonraki tura ipucu olarak saklanır (artar da azalır da).</summary>
         void KuleSayisiniSakla()
         {
             int n = Kuleler.FindAll(k => !k.Kapi).Count;
-            if (n == 0 || TurSuresi < 60f) return;
-            int eski = PlayerPrefs.GetInt("stillhouse_kule_sayisi", n);
-            PlayerPrefs.SetInt("stillhouse_kule_sayisi", Mathf.Clamp(n >= eski ? n : eski - 1, 1, 7));
+            if (n < 2 || TurSuresi < 25f) return;
+            PlayerPrefs.SetInt("stillhouse_kule_sayisi", Mathf.Clamp(n, 2, 7));
         }
 
         public Transform EfektKok => _efektKok;

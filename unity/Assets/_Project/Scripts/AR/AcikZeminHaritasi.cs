@@ -40,14 +40,14 @@ namespace ARaki.AR
         // Doğrulanmış parametreler (tools/sim_ortme/acik_zemin.py + harita.py)
         public float HaritaMenzili = 2.5f;
         public float ZeminToleransi = 0.20f;
-        public float DoluKanit = 0.25f;
+        public float DoluKanit = 0.40f;
         public float BosKanit = 0.15f;
         public float DoluEsik = 0.50f;
         public float LoAltSinir = -3.0f;
         public float LoUstSinir = 4.0f;
         public float MerkezOrani = 0.90f;
         public float IsinBaslangic = 0.30f;
-        public int AyakArdisikPiksel = 4;
+        public int AyakArdisikPiksel = 3;
         public float SicramaOrani = 1.60f;
         public int SutunAdimi = 2;
 
@@ -188,7 +188,7 @@ namespace ARaki.AR
                     }
 
                     float zm = derinlikMetre[v * genislik + u];
-                    bool zeminMi = zm > 0.1f && Mathf.Abs(zm / zf - 1f) < ZeminToleransi;
+                    bool zeminMi = zm > 0.1f && zm >= zf * 0.87f && zm <= zf * 1.24f;
 
                     if (zeminMi)
                     {
@@ -218,9 +218,11 @@ namespace ARaki.AR
                     continue;
                 }
 
-                // Ayak noktası (zemin geometrisinden) ve engelin yaklaşık yüksekliği
-                float zAyak = _zeminDerinlik[ayakSatir];
+                // Ayak noktası ve engelin yaklaşık yüksekliği (duvarın içine sızmamak için 3 hücre kalınlık işaretle)
                 float zRef = derinlikMetre[ayakSatir * genislik + u];
+                float zAyak = (zRef > 0.12f && zRef < _zeminDerinlik[ayakSatir])
+                    ? Mathf.Lerp(_zeminDerinlik[ayakSatir], zRef, 0.5f)
+                    : _zeminDerinlik[ayakSatir];
                 int tepeSatir = ayakSatir;
                 for (int v = ayakSatir - 1; v >= 0; v--)
                 {
@@ -241,19 +243,23 @@ namespace ARaki.AR
                 float yatayTepe = Mathf.Sqrt(dTepe.x * dTepe.x + dTepe.z * dTepe.z);
                 float h = Mathf.Max(0.05f, kameraKonum.y + dTepe.y * (yatayAyak / Mathf.Max(yatayTepe, 1e-5f)));
 
-                if (HucreIndeks(pAyak.x, pAyak.z, out int idxDolu))
+                Vector2 dirXZ = new Vector2(dAyak.x, dAyak.z);
+                float dirLen = dirXZ.magnitude;
+                if (dirLen > 1e-4f) dirXZ /= dirLen;
+                for (int kal = 0; kal < 3; kal++)
                 {
-                    _hTop[idxDolu] += h;
-                    _hSay[idxDolu] += 1f;
-                    if (_isaret[idxDolu] != damgaDolu)
+                    float ek = kal * 0.04f;
+                    if (HucreIndeks(pAyak.x + dirXZ.x * ek, pAyak.z + dirXZ.y * ek, out int idxDolu))
                     {
-                        // Aynı karede önce boş yazıldıysa geri al, dolu kanıtı baskındır
-                        if (_isaret[idxDolu] == damgaBos)
+                        _hTop[idxDolu] += h;
+                        _hSay[idxDolu] += 1f;
+                        if (_isaret[idxDolu] != damgaDolu)
                         {
-                            _lo[idxDolu] = Mathf.Min(LoUstSinir, _lo[idxDolu] + BosKanit);
+                            // Aynı karede önce boş yazıldıysa geri al; daha önce boş sanılmış olsa da 2 karelik dolu kanıtı hemen duvarı kapatsın
+                            float taban = _lo[idxDolu] < 0f ? 0f : _lo[idxDolu];
+                            _isaret[idxDolu] = damgaDolu;
+                            _lo[idxDolu] = Mathf.Min(LoUstSinir, taban + DoluKanit);
                         }
-                        _isaret[idxDolu] = damgaDolu;
-                        _lo[idxDolu] = Mathf.Min(LoUstSinir, _lo[idxDolu] + DoluKanit);
                     }
                 }
             }
@@ -426,6 +432,21 @@ namespace ARaki.AR
                     toplam++;
                 }
             return toplam > 0 ? Mathf.Max(0f, puan / toplam) : 0f;
+        }
+
+        /// <summary>Başlangıç ile hedef arasındaki düz çizgide engel hücresi olmadığını doğrular.</summary>
+        public bool YolAcikMi(Vector3 baslangic, Vector3 hedef, float adim = 0.04f)
+        {
+            float dx = hedef.x - baslangic.x, dz = hedef.z - baslangic.z;
+            float mesafe = Mathf.Sqrt(dx * dx + dz * dz);
+            if (mesafe < 1e-4f) return true;
+            float ux = dx / mesafe, uz = dz / mesafe;
+            for (float t = 0.22f; t <= mesafe + 0.08f; t += adim)
+            {
+                if (HucreDurumu(baslangic.x + ux * t, baslangic.z + uz * t) == -1)
+                    return false;
+            }
+            return true;
         }
 
         /// <summary>0 = bilinmiyor, 1 = açık zemin görüldü, -1 = dolu (engel). Yaratıklar yalnız açık hücrede yürür.</summary>

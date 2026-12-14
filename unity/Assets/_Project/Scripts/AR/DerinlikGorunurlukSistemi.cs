@@ -24,8 +24,8 @@ namespace ARaki.AR
         [Header("Yumuşak Erime ve Menzil")]
         [SerializeField, Range(0.2f, 0.9f)] float gizlenmeEsigi = 0.60f;
         [SerializeField, Range(0.1f, 0.6f)] float gorunmeEsigi = 0.30f;
-        [SerializeField] int kararTutmaKaresi = 3;
-        [SerializeField] float erimeSuresiSn = 0.40f;
+        [SerializeField] int kararTutmaKaresi = 2;
+        [SerializeField] float erimeSuresiSn = 0.24f;
         [SerializeField] float esyaGirisBandiM = 0.20f;
         [SerializeField] float menzilSolmaBaslangicM = 1.60f;
         [SerializeField] float menzilYokOlmaM = 2.00f;
@@ -58,6 +58,11 @@ namespace ARaki.AR
         float _anlikOnMesafe = 9.9f;
         bool _derinlikGeldi;
         float _enBoy = 128f / 76f;
+        float[] _sonDerinlik;
+        int _sonW, _sonH;
+        Vector3 _sonKamPos;
+        Quaternion _sonKamRot = Quaternion.identity;
+        float _sonEnBoy = 128f / 76f;
 
         public AcikZeminHaritasi Harita { get; private set; }
         public bool CarpismaFreniAktif { get; private set; }
@@ -128,6 +133,8 @@ namespace ARaki.AR
             _anlikOnEngel = false;
             _anlikOnMesafe = 9.9f;
             _derinlikGeldi = false;
+            _sonW = 0;
+            _sonH = 0;
             CarpismaFreniAktif = false;
             OnEngelMesafesiM = 9.9f;
         }
@@ -156,6 +163,16 @@ namespace ARaki.AR
 
             Harita.KameraHazirla(genislik, yukseklik, gercekH, gercekEgim, yatayFovDerece, _enBoy);
             Harita.KareIsle(derinlikMetre, genislik, yukseklik, kamKonum, kamDonus);
+
+            int toplamPiksel = genislik * yukseklik;
+            if (_sonDerinlik == null || _sonDerinlik.Length != toplamPiksel)
+                _sonDerinlik = new float[toplamPiksel];
+            Array.Copy(derinlikMetre, _sonDerinlik, toplamPiksel);
+            _sonW = genislik;
+            _sonH = yukseklik;
+            _sonKamPos = kamKonum;
+            _sonKamRot = kamDonus;
+            _sonEnBoy = _enBoy;
 
             _islenenKare++;
             YumusakDerinlikDokusuGuncelle(derinlikMetre, genislik, yukseklik);
@@ -206,43 +223,110 @@ namespace ARaki.AR
             _anlikOnMesafe = enYakin;
         }
 
+        bool CanliDerinlikNoktaAcikMi(Vector3 dunyaNokta, float minBoslukM, out bool gorunuyor)
+        {
+            gorunuyor = false;
+            if (!_derinlikGeldi || _sonDerinlik == null || _sonW <= 0 || _sonH <= 0) return true;
+            Vector3 loc = Quaternion.Inverse(_sonKamRot) * (dunyaNokta - _sonKamPos);
+            if (loc.z <= 0.20f) return true;
+            float tanH = Mathf.Tan(yatayFovDerece * 0.5f * Mathf.Deg2Rad);
+            float fx = (_sonW * 0.5f) / tanH;
+            float fy = (_sonH * 0.5f * _sonEnBoy) / tanH;
+            int u = Mathf.RoundToInt(_sonW * 0.5f + (loc.x / loc.z) * fx - 0.5f);
+            int v = Mathf.RoundToInt(_sonH * 0.5f - (loc.y / loc.z) * fy - 0.5f);
+            if (u < 2 || u >= _sonW - 2 || v < 2 || v >= _sonH - 2) return true;
+
+            float min1 = 99f, min2 = 99f;
+            int gecerliSay = 0;
+            for (int dv = -1; dv <= 1; dv++)
+            {
+                int row = (v + dv) * _sonW;
+                for (int du = -1; du <= 1; du++)
+                {
+                    float d = _sonDerinlik[row + u + du];
+                    if (float.IsNaN(d) || float.IsInfinity(d) || d <= 0.08f) continue;
+                    gecerliSay++;
+                    if (d < min1) { min2 = min1; min1 = d; }
+                    else if (d < min2) { min2 = d; }
+                }
+            }
+            if (gecerliSay == 0) return true;
+            gorunuyor = true;
+            float dReal = gecerliSay >= 2 ? min2 : min1;
+            return dReal >= loc.z + minBoslukM;
+        }
+
+        public bool CanliDerinlikAcikMi(Vector3 zeminNokta, float duvarBoslukM = 0.18f)
+        {
+            if (!_derinlikGeldi || _sonDerinlik == null || _sonW <= 0) return true;
+            return CanliDerinlikNoktaAcikMi(new Vector3(zeminNokta.x, 0.04f, zeminNokta.z), -0.05f, out _)
+                && CanliDerinlikNoktaAcikMi(new Vector3(zeminNokta.x, 0.18f, zeminNokta.z), duvarBoslukM, out _);
+        }
+
+        float CanliDerinlikEngelOrani(Vector3 nesneTaban, float yaricap)
+        {
+            if (!_derinlikGeldi || _sonDerinlik == null || _sonW <= 0) return 0f;
+            Vector3 sag = _sonKamRot * Vector3.right;
+            sag.y = 0f;
+            if (sag.sqrMagnitude > 1e-4f) sag.Normalize(); else sag = Vector3.right;
+            int gorulen = 0, engelli = 0;
+            for (int s = -1; s <= 1; s++)
+            {
+                Vector3 baz = nesneTaban + sag * (s * yaricap);
+                for (int yi = 0; yi < 2; yi++)
+                {
+                    float yy = yi == 0 ? 0.08f : 0.22f;
+                    bool acik = CanliDerinlikNoktaAcikMi(new Vector3(baz.x, yy, baz.z), -0.14f, out bool icinde);
+                    if (!icinde) continue;
+                    gorulen++;
+                    if (!acik) engelli++;
+                }
+            }
+            return gorulen > 0 ? (float)engelli / gorulen : 0f;
+        }
+
         /// <summary>
-        /// Yere alet bırakmadan önce önünün açık zemin olduğunu doğrular (derinlik henüz gelmediyse ya da anlık ön temizse izin verir).
-        /// </summary>
-        /// <summary>
-        /// Robotun önünde eşyanın konabileceği en uygun açık zemini bulur. Tek noktaya bakmak 14 Ara turunda çok sık
-        /// reddediyordu: haritadaki tek yanlış hücre yetiyordu. Önce tam öne, olmazsa yakınına bakılır.
+        /// Robotun önünde eşyanın konabileceği en uygun açık zemini bulur. Canlı derinlik, yol çizgisi ve ön engel
+        /// kontrolüyle duvarın üstüne veya arkasına eşya bırakılmasını kesin olarak önler.
         /// </summary>
         public bool AcikYerBul(Vector3 robot, Vector3 ileri, out Vector3 yer)
         {
             ileri.y = 0f;
             ileri.Normalize();
             var yan = new Vector3(ileri.z, 0f, -ileri.x);
-            yer = robot + ileri * 0.72f;
+            yer = robot + ileri * 0.68f;
             yer.y = 0f;
             if (!_derinlikGeldi || Harita == null) return true;
-            float enIyi = 0.5f;
+            float enIyi = float.MinValue;
             bool bulundu = false;
             foreach (float u in KoymaUzak)
                 foreach (float s in KoymaYan)
                 {
+                    if (_anlikOnEngel && u > _anlikOnMesafe - 0.16f) continue;
                     var aday = robot + ileri * u + yan * s;
-                    float puan = Harita.AcikOran(aday.x, aday.z, 0.09f) - Mathf.Abs(u - 0.72f) * 0.5f - Mathf.Abs(s) * 0.6f;
+                    aday.y = 0f;
+                    if (!CanliDerinlikAcikMi(aday, 0.18f)) continue;
+                    if (!Harita.YolAcikMi(robot, aday)) continue;
+                    if (Harita.EnYakinEngelMesafesi(aday.x, aday.z, 0.24f) < 0.18f) continue;
+                    float acikOran = Harita.AcikOran(aday.x, aday.z, 0.10f);
+                    if (acikOran < 0.55f) continue;
+                    float puan = acikOran - Mathf.Abs(u - 0.68f) * 0.45f - Mathf.Abs(s) * 0.6f;
                     if (puan <= enIyi) continue;
                     enIyi = puan;
-                    yer = new Vector3(aday.x, 0f, aday.z);
+                    yer = aday;
                     bulundu = true;
                 }
             return bulundu;
         }
 
-        static readonly float[] KoymaUzak = { 0.72f, 0.62f, 0.82f, 0.52f, 0.95f };
+        static readonly float[] KoymaUzak = { 0.68f, 0.58f, 0.78f, 0.48f };
         static readonly float[] KoymaYan = { 0f, 0.10f, -0.10f, 0.20f, -0.20f };
 
         public bool EsyaBirakilabilirMi(Vector3 hedefKonum)
         {
             if (!_derinlikGeldi) return true;
             if (_anlikOnEngel && _anlikOnMesafe < 0.56f) return false;
+            if (!CanliDerinlikAcikMi(hedefKonum, 0.18f)) return false;
             if (Harita == null) return true;
             int durum = Harita.HucreDurumu(hedefKonum.x, hedefKonum.z);
             return durum != -1;
@@ -265,7 +349,9 @@ namespace ARaki.AR
                 var st = _durumlar[nesne];
 
                 Vector3 pos = nesne.transform.position;
-                float engelOran = Harita.EngelOrani(pos, kamKonum, nesne.IsinYaricapi);
+                float haritaEngel = Harita.EngelOrani(pos, kamKonum, nesne.IsinYaricapi);
+                float canliEngel = CanliDerinlikEngelOrani(pos, nesne.IsinYaricapi);
+                float engelOran = Mathf.Max(haritaEngel, canliEngel);
 
                 bool istek = !st.Gizli ? (engelOran > gizlenmeEsigi) : !(engelOran < gorunmeEsigi);
                 if (istek != st.Gizli)

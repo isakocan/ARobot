@@ -143,6 +143,13 @@ namespace ARaki.Stillhouse
         void FotoKareYakala(TurOyunu.FotoKaydi kayit)
         {
             if (kayit == null || kamera == null) return;
+            StartCoroutine(FotoKareYakalaSonra(kayit));
+        }
+
+        IEnumerator FotoKareYakalaSonra(TurOyunu.FotoKaydi kayit)
+        {
+            yield return new WaitForEndOfFrame();
+            if (kayit == null || kamera == null) yield break;
             const int fw = 480, fh = 270;
             var eskiHedef = kamera.targetTexture;
             var eskiAktif = RenderTexture.active;

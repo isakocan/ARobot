@@ -424,6 +424,7 @@ namespace ARaki.Stillhouse
         bool AcikYerMi(Vector2 c, Vector2 robot)
         {
             if (_t.Ev != null && !_t.Ev.AcikZeminMi(c)) return false;
+            if (_t.Derinlik != null && !_t.Derinlik.CanliDerinlikAcikMi(new Vector3(c.x, 0f, c.y), 0.16f)) return false;
             var harita = _t.Derinlik != null ? _t.Derinlik.Harita : null;
             if (harita == null) return _t.Ev != null;
             if (!harita.EsyaBirakilabilirMi(new Vector3(c.x, 0f, c.y), 0.14f)) return false;
@@ -768,10 +769,12 @@ namespace ARaki.Stillhouse
                 {
                     int h = harita.HucreDurumu(ileri.x, ileri.y);
                     if (h == -1) continue;
+                    if (harita.EnYakinEngelMesafesi(ileri.x, ileri.y, 0.22f) < 0.16f) continue;
                     // Mobilyanın içi haritada "bilinmiyor" kalır: oraya girilmez. Robotun dibi kameranın altında
                     // kaldığı için bilinmeyebilir, robot zaten oradan geçtiği için orası açıktır.
                     if (h == 0 && Durum != Hal.Kaciyor && Vector2.Distance(ileri, robot) > 0.50f) continue;
                 }
+                if (_t.Derinlik != null && !_t.Derinlik.CanliDerinlikAcikMi(new Vector3(ileri.x, 0f, ileri.y), 0.14f)) continue;
                 _p += yon * (hiz * dt);
                 _yaw = Mathf.MoveTowardsAngle(_yaw, istenen + sap, 240f * dt);
                 return true;

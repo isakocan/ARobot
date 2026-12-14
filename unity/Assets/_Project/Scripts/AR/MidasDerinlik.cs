@@ -49,6 +49,8 @@ namespace ARaki.AR
         AndroidJavaObject _lite;
         RenderTexture _kucuk;
         bool _liteYukleniyor;
+        bool _readbackHataLoglandi;
+        int _logSayac;
         Texture _bekleyen;
         NativeArray<byte> _girisB, _cikisB;     // Java ile ortak bellek
         NativeArray<float> _girisF, _cikisF;
@@ -237,16 +239,25 @@ namespace ARaki.AR
                 return true;
             }
             Graphics.Blit(kaynak, _kucuk);
-            AsyncGPUReadback.Request(_kucuk, 0, TextureFormat.RGB24, istek =>
+            AsyncGPUReadback.Request(_kucuk, 0, TextureFormat.RGBA32, istek =>
             {
-                if (istek.hasError || _lite == null) { _bekliyor = false; return; }
+                if (istek.hasError || _lite == null)
+                {
+                    if (istek.hasError && !_readbackHataLoglandi)
+                    {
+                        _readbackHataLoglandi = true;
+                        Debug.LogWarning("[MidasDerinlik] AsyncGPUReadback hatası");
+                    }
+                    _bekliyor = false;
+                    return;
+                }
                 var v = istek.GetData<byte>();
                 // Unity dokusu alttan üste, model üstten alta bekler
                 int o = 0;
                 for (int y = 0; y < M; y++)
                 {
-                    int s0 = (M - 1 - y) * M * 3;
-                    for (int x = 0; x < M; x++, s0 += 3)
+                    int s0 = (M - 1 - y) * M * 4;
+                    for (int x = 0; x < M; x++, s0 += 4)
                     {
                         _girisF[o++] = _normR[v[s0]];
                         _girisF[o++] = _normG[v[s0 + 1]];
@@ -358,32 +369,95 @@ namespace ARaki.AR
                 }
             }
 
-            // 2) Zemine oturt: a*p + b = 1/z_zemin
-            Oturt(null, out float a, out float b);
-            int n = _zeminIndeks.Length;
-            for (int k = 0; k < n; k++)
+            // 2) Zemine oturt: a*p + b = 1/z_zemin (duvara bakarken bozuk ölçekle _a/_b'yi ezme!)
+            float a = _abVar ? _a : 0.01f;
+            float b = _abVar ? _b : 1f;
+            bool gecerli = false;
+            int n = _zeminIndeks != null ? _zeminIndeks.Length : 0;
+            if (n > 0)
             {
-                int i = _zeminIndeks[k];
-                _artik[k] = Mathf.Abs(a * _metre[i] + b - _zeminTers[i]);
-            }
-            Array.Copy(_artik, _sirali, n);
-            Array.Sort(_sirali, 0, n);
-            float esik = _sirali[(int)(0.75f * (n - 1))];
-            int icerde = 0;
-            for (int k = 0; k < n; k++) if (_artik[k] < esik) icerde++;
-            if (icerde > n / 5) Oturt(esik, out a, out b);
+                Oturt(null, out a, out b);
+                for (int k = 0; k < n; k++)
+                {
+                    int i = _zeminIndeks[k];
+                    _artik[k] = Mathf.Abs(a * _metre[i] + b - _zeminTers[i]);
+                }
+                Array.Copy(_artik, _sirali, n);
+                Array.Sort(_sirali, 0, n);
+                float esik = _sirali[(int)(0.75f * (n - 1))];
+                int icerde = 0;
+                for (int k = 0; k < n; k++) if (_artik[k] < esik) icerde++;
+                if (icerde > n / 5) Oturt(esik, out a, out b);
 
-            if (_abVar)
-            {
-                a = 0.8f * _a + 0.2f * a;
-                b = 0.8f * _b + 0.2f * b;
-            }
-            _a = a;
-            _b = b;
-            _abVar = true;
+                int m = 0;
+                for (int k = 0; k < n; k++)
+                {
+                    if (_artik[k] < esik)
+                    {
+                        int i = _zeminIndeks[k];
+                        _sirali[m++] = Mathf.Abs((a * _metre[i] + b) - _zeminTers[i]) / Mathf.Max(_zeminTers[i], 0.1f);
+                    }
+                }
+                float medRel = 1f;
+                if (m > 0)
+                {
+                    Array.Sort(_sirali, 0, m);
+                    medRel = _sirali[m / 2];
+                }
 
+                double topAlt = 0, topUst = 0;
+                int sayAlt = 0, sayUst = 0;
+                int vUst0 = (int)(Yuk * 0.62f), vUst1 = (int)(Yuk * 0.68f);
+                for (int v = Yuk - 4; v < Yuk; v++)
+                {
+                    int row = v * Gen;
+                    for (int u = 0; u < Gen; u++) { topAlt += _metre[row + u]; sayAlt++; }
+                }
+                for (int v = vUst0; v <= vUst1 && v < Yuk; v++)
+                {
+                    int row = v * Gen;
+                    for (int u = 0; u < Gen; u++) { topUst += _metre[row + u]; sayUst++; }
+                }
+                float pAlt = sayAlt > 0 ? (float)(topAlt / sayAlt) : 0f;
+                float pUst = sayUst > 0 ? (float)(topUst / sayUst) : 0f;
+
+                gecerli = a > 1e-5f && medRel < 0.24f && (pAlt > pUst);
+                if (_abVar)
+                {
+                    if (gecerli && a >= _a * 0.35f && a <= _a * 2.8f)
+                    {
+                        _a = 0.8f * _a + 0.2f * a;
+                        _b = 0.8f * _b + 0.2f * b;
+                    }
+                    a = _a;
+                    b = _b;
+                }
+                else
+                {
+                    if (a > 1e-5f && medRel < 0.35f)
+                    {
+                        _a = a;
+                        _b = b;
+                        _abVar = true;
+                    }
+                    else
+                    {
+                        a = Mathf.Max(a, 1e-4f);
+                    }
+                }
+            }
+
+            float dMin = 99f, dMax = 0f;
             for (int i = 0; i < _metre.Length; i++)
-                _metre[i] = 1f / Mathf.Clamp(a * _metre[i] + b, 0.14f, 4f);
+            {
+                float d = 1f / Mathf.Clamp(a * _metre[i] + b, 0.14f, 4f);
+                _metre[i] = d;
+                if (d < dMin) dMin = d;
+                if (d > dMax) dMax = d;
+            }
+            _logSayac++;
+            if (_logSayac == 1 || _logSayac == 30)
+                Debug.Log($"[MidasDerinlik] kare #{_logSayac}: motor={Motor} sure={SonSureMs:0.0}ms a={_a:0.0000} b={_b:0.00} min={dMin:0.00}m max={dMax:0.00}m gecerli={gecerli}");
         }
 
         void Oturt(float? esik, out float a, out float b)
