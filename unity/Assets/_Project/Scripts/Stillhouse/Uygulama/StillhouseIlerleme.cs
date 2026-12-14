@@ -36,6 +36,7 @@ namespace ARaki.Stillhouse
         public bool EgitimBitti;
         public bool OdaKuruldu;
         public bool TanitimIzlendi;
+        public bool AlistirmaBitti;
         public bool TasmaOldu;
         public bool TasmaHikayeGoruldu;
         public bool SonIsYapildi;

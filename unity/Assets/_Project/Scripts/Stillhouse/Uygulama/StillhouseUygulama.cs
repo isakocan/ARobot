@@ -76,6 +76,9 @@ namespace ARaki.Stillhouse
         int _tanitimSahne;
         float _tanitimSahneZaman;
         bool _tasmaHikayeModu;
+        KaynakModu _alistirmaOncekiMod = KaynakModu.Simulasyon;
+        Ekran _alistirmaDonusEkrani = Ekran.Ofis;
+        bool _alistirmaAktif, _alistirmaOncekiRobotlu;
         bool _otoIzleme;
         float _otoSure;
         int _otoAdim;
@@ -443,6 +446,7 @@ namespace ARaki.Stillhouse
 
         void TanitimiBitir()
         {
+            bool alistirmaBaslat = false;
             if (_tasmaHikayeModu)
             {
                 _tasmaHikayeModu = false;
@@ -452,12 +456,60 @@ namespace ARaki.Stillhouse
                     Ilerleme.Kaydet();
                 }
             }
-            else if (!Ilerleme.V.TanitimIzlendi)
+            else
             {
-                Ilerleme.V.TanitimIzlendi = true;
+                if (!Ilerleme.V.TanitimIzlendi)
+                {
+                    Ilerleme.V.TanitimIzlendi = true;
+                    Ilerleme.Kaydet();
+                }
+                if (!Ilerleme.V.AlistirmaBitti && !_otomatik)
+                    alistirmaBaslat = true;
+            }
+            if (alistirmaBaslat) { HizliAlistirmaBaslat(Ekran.Ofis); return; }
+            OfiseGec();
+        }
+
+        void HizliAlistirmaBaslat(Ekran donusEkrani)
+        {
+            _alistirmaOncekiMod = _mod;
+            _alistirmaOncekiRobotlu = _robotlu;
+            _alistirmaDonusEkrani = donusEkrani;
+            _alistirmaAktif = true;
+            _mod = KaynakModu.Simulasyon;
+            _robotlu = false;
+            var ayar = new TurAyari
+            {
+                HizliAlistirma = true,
+                Asama = OyunAsamasi.Tespit,
+                Zorluk = 1,
+                Sabit = YaratikId.Karakoncolos,
+            };
+            _yukleme[0] = Slot.Tur(TurAleti.Mum);
+            _yukleme[1] = Slot.Tur(TurAleti.Tuz);
+            _yukleme[2] = default;
+            TuruBaslat(ayar);
+        }
+
+        void AlistirmayiBitir(bool tamamlandi)
+        {
+            _alistirmaAktif = false;
+            DenemeLogKapat();
+            tur.Iptal();
+            if (!Ilerleme.V.AlistirmaBitti || tamamlandi)
+            {
+                Ilerleme.V.AlistirmaBitti = true;
                 Ilerleme.Kaydet();
             }
-            OfiseGec();
+            _mod = _alistirmaOncekiMod;
+            _robotlu = _alistirmaOncekiRobotlu;
+            if (_mod == KaynakModu.Robot && _canli != null) _canli.ArkaPlanaBagla();
+            KuleleriKur(_mod);
+            if (_alistirmaDonusEkrani == Ekran.Baglanti) BaglantiyaDon();
+            else OfiseGec();
+            Toast(tamamlandi
+                ? "Alıştırma tamamlandı! Artık saha görevlerine hazırsın."
+                : "Alıştırma geçildi. İstediğin zaman Ayarlar'dan tekrar açabilirsin.");
         }
 
         void OfiseGec()
@@ -867,6 +919,7 @@ namespace ARaki.Stillhouse
 
         void TuruBitir()
         {
+            if (_alistirmaAktif) { AlistirmayiBitir(true); return; }
             DenemeLogKapat();
             var r = tur.Bitir();
             RaporGoster(r);
@@ -887,6 +940,7 @@ namespace ARaki.Stillhouse
 
         void TuruBirak()
         {
+            if (_alistirmaAktif) { AlistirmayiBitir(false); return; }
             DenemeLogKapat();
             tur.Iptal();
             OfiseGec();
