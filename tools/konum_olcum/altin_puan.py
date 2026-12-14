@@ -12,7 +12,7 @@ def puan(G,s,ayrinti=False):
     for i,q in zip(ids,G['harita']):
         lg=yerel(g,q[:2]); lm=yerel(e,M[:,i][:,[0,2]]); k=ok&~np.isnan(lm[:,0])&(lg[:,1]>.5)&(abs(lg[:,0]/np.maximum(lg[:,1],.1))<1)&(lm[:,1]>.3)
         E.append(np.linalg.norm(ekran(lg[k])-ekran(lm[k]),axis=1)); dm=np.hypot(*(M[:,i][:,[0,2]]-q[:2]).T); yo=np.hypot(*np.diff(s['M'][:,i][:,[0,2]],axis=0).T); a=np.degrees((M[:,i,3]-0*q[2]))
-        if ayrinti: print(f'   ID{i} ilk {s["P"][np.argmax(~np.isnan(s["M"][:,i,0])),0]:6.1f} sn | yer hatasi ort {np.nanmean(dm)*100:5.1f} en cok {np.nanmax(dm)*100:5.1f} cm | toplam yol {np.nansum(yo)*100:6.1f} cm tek adim {np.nanmax(yo)*100:5.1f} | ekran {np.median(E[-1]):5.1f}/{np.percentile(E[-1],95):6.1f}px n{k.sum()}')
+        if ayrinti and k.any(): print(f'   ID{i} ilk {s["P"][np.argmax(~np.isnan(s["M"][:,i,0])),0]:6.1f} sn | yer hatasi ort {np.nanmean(dm)*100:5.1f} en cok {np.nanmax(dm)*100:5.1f} cm | toplam yol {np.nansum(yo)*100:6.1f} cm tek adim {np.nanmax(yo)*100:5.1f} | ekran {np.median(E[-1]):5.1f}/{np.percentile(E[-1],95):6.1f}px n{k.sum()}')
     E=np.concatenate(E); W=[]
     for a in range(0,len(sec_),2):
         if not ok[a]: continue

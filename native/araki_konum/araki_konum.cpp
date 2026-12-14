@@ -186,6 +186,8 @@ struct Ayarlar {
     double odo_olcek = 1.06;           // zemin eslemesi hareketi bu kadar kisa olcuyor (iki kayitta ayni)
     double satir_okuma = -0.35;        // kamera satirlari sirayla okur: donerken ust ve alt satir arasi gecikme (kare)
     double ayni_bakis = 1.0;           // ayni yerden ust uste gorulen isaretin yeni bilgi sayilmama derecesi (0: hepsi yeni)
+    double paralaks = 0.8;             // yandaki esyalarin tipik yakinligi (1/m)
+    double egim_gezinme = 0.004;       // kamera elle oynayabilir: egim tahmini hep biraz aciktir (derece / kare)
     double kor_sinir_kare = 1e9;       // isaretsizken zemin odometrisi surer (29 sn isaretsiz turda donuste ~12 cm hata)
 } A;
 
@@ -206,6 +208,7 @@ struct Tespit {
 /// Henuz haritada olmayan bir isaretin, robot pozuyla birlikte saklanan gozlemi.
 struct Gorus {
     double p[3];                       // robot pozu
+    double ortak = 0;                  // o andaki poz belirsizligi (rad^2, isaretin tamamini birlikte kaydirir)
     Tespit t;
     int n = 1;                         // ayni yerden kac kez
 };
@@ -218,6 +221,13 @@ struct IsaretDurum {
     double bakis_x = 0, bakis_z = 0, bakis_yaw = 0;
     int bakis_n = 0;
     std::vector<Gorus> aday;           // haritaya girmeden once farkli yerlerden toplanan gozlemler
+};
+
+/// 360 derece seridin dilimlerinde olculen kaymalar.
+struct Dilimler {
+    static constexpr int NS = 16;
+    double s[NS], w[NS], ph[NS];
+    int n = 0, kaba = 0;
 };
 
 struct KonumMotoru {
@@ -275,7 +285,7 @@ struct KonumMotoru {
         isaret[0].var = true;
         X[mi(0) + 3] = 0.30;
         P(mi(0) + 3, mi(0) + 3) = 0.30 * 0.30;
-        P(3, 3) = P(4, 4) = std::pow(0.6 * DEG2RAD, 2);
+        P(3, 3) = P(4, 4) = std::pow(2.0 * DEG2RAD, 2);
         inited = false;
         gap_frames = 0;
         kayip_kare = 0;
@@ -522,7 +532,7 @@ struct KonumMotoru {
 
     /// Bir baslangictan isaretin yerini gozlemlere oturtur. Doner: agirlikli ortalama normalize hata.
     double aday_coz(const std::vector<Gorus>& g, double* m, cv::Matx44d& C) const {
-        const double s2 = A.kose_sigma * A.kose_sigma + A.ortak_sigma * A.ortak_sigma;
+        const double s2 = A.kose_sigma * A.kose_sigma;
         double hata = 1e18, lam = 1e-4;
         for (int it = 0; it < 25; ++it) {
             cv::Matx44d N = cv::Matx44d::zeros();
@@ -531,18 +541,28 @@ struct KonumMotoru {
             for (const auto& q : g) {
                 double w = 1.0 + std::log(static_cast<double>(q.n));
                 artik(q.p, m, &X[3], q.t, r);
-                double e = 0.0;
-                for (double z : r) e += z * z / s2 / 8.0;
-                h += w * 4.0 * std::log1p(e / 4.0);
-                w_top += w;
-                double kw = w / (1.0 + e / 4.0);
+                // Beyazlatma: R = s2 I + c 11' (yatay ve dikey dortluler ayri). Ortak kayma az, bicim cok bilgi tasir
+                double ky = 1.0 - std::sqrt(s2 / (s2 + 4.0 * (A.ortak_sigma * A.ortak_sigma + q.ortak)));
+                double kd = 1.0 - std::sqrt(s2 / (s2 + 4.0 * A.ortak_sigma * A.ortak_sigma));
+                auto beyaz = [&](double* v) {
+                    double a1 = 0.25 * (v[0] + v[1] + v[2] + v[3]) * ky, a2 = 0.25 * (v[4] + v[5] + v[6] + v[7]) * kd;
+                    for (int i = 0; i < 4; ++i) { v[i] -= a1; v[4 + i] -= a2; }
+                };
                 cv::Matx<double, 8, 4> J;
                 for (int k = 0; k < 4; ++k) {
                     double m2[4] = { m[0], m[1], m[2], m[3] };
                     m2[k] += 1e-5;
                     artik(q.p, m2, &X[3], q.t, r1);
-                    for (int i = 0; i < 8; ++i) J(i, k) = -(r1[i] - r[i]) / 1e-5;
+                    for (int i = 0; i < 8; ++i) r1[i] = -(r1[i] - r[i]) / 1e-5;
+                    beyaz(r1);
+                    for (int i = 0; i < 8; ++i) J(i, k) = r1[i];
                 }
+                beyaz(r);
+                double e = 0.0;
+                for (double z : r) e += z * z / s2 / 8.0;
+                h += w * 4.0 * std::log1p(e / 4.0);
+                w_top += w;
+                double kw = w / (1.0 + e / 4.0);
                 N += kw * (J.t() * J);
                 v += kw * (J.t() * cv::Vec<double, 8>(r));
             }
@@ -576,6 +596,7 @@ struct KonumMotoru {
             if (g.size() >= 60) g.erase(g.begin());
             Gorus q;
             for (int k = 0; k < 3; ++k) q.p[k] = X[k];
+            q.ortak = P(2, 2) + std::max(P(0, 0), P(1, 1)) / std::max(0.25, t.mesafe * t.mesafe);
             q.t = t;
             g.push_back(q);
         }
@@ -669,6 +690,8 @@ struct KonumMotoru {
         P(0, 0) += sp * sp;
         P(1, 1) += sp * sp;
         P(2, 2) += sy * sy;
+        P(3, 3) += std::pow(A.egim_gezinme * DEG2RAD, 2);
+        P(4, 4) += std::pow(A.egim_gezinme * DEG2RAD, 2);
 
         double gm = gyaw + 0.5 * dy, gc = std::cos(gm), gs = std::sin(gm);
         gx += dx * gc + dz * gs;
@@ -748,7 +771,7 @@ struct KonumMotoru {
         gap_frames = bilinen > 0 ? 0 : gap_frames + 1;
 
         // Yeni isaret: poz taze bir isaretle biliniyorken gozlemleri biriktirilir
-        bool poz_net = gap_frames <= 8 && std::sqrt(std::max(P(0, 0), P(1, 1))) < 0.15 && std::sqrt(P(2, 2)) < 6.0 * DEG2RAD;
+        bool poz_net = std::sqrt(std::max(P(0, 0), P(1, 1))) < 0.15 && std::sqrt(P(2, 2)) < 6.0 * DEG2RAD;
         // Robot hizli donerken goruntu ezilir, bu kareler yer ogrenmeye katilmaz
         if (poz_net && std::abs(son_dyaw) < 2.0)
             for (const auto* y : yeni) aday_isle(*y);
@@ -854,8 +877,8 @@ struct KonumMotoru {
 
     /// Donus: 360 derece seridin 16 diliminde ayri ayri kayma olculur. Ilerlerken yakindaki esyalar seridi
     /// saga ve sola kaydirir (paralaks), bu pay ilk harmonik olarak ayrilir. Geriye kalan ortak kayma donustur.
-    double donus_bul(const cv::Mat& a, const cv::Mat& b) const {
-        constexpr int NS = 16, SW = PAN_GEN / NS, W = SW * 2;
+    double donus_bul(const cv::Mat& a, const cv::Mat& b, Dilimler& d) const {
+        constexpr int NS = Dilimler::NS, SW = PAN_GEN / NS, W = SW * 2;
         cv::Mat fa, fb, c, t;
         cv::dft(a, fa, cv::DFT_ROWS | cv::DFT_COMPLEX_OUTPUT);
         cv::dft(b, fb, cv::DFT_ROWS | cv::DFT_COMPLEX_OUTPUT);
@@ -869,8 +892,10 @@ struct KonumMotoru {
             float v = cp[(k + PAN_GEN) % PAN_GEN];
             if (v > en) { en = v; kaba = k; }
         }
-        double s[NS], w[NS], ph[NS];
-        int n = 0;
+        double *s = d.s, *w = d.w, *ph = d.ph;
+        int& n = d.n;
+        n = 0;
+        d.kaba = kaba;
         constexpr int K = 18;
         static const std::vector<float> han = [&] {
             std::vector<float> h(W);
@@ -896,26 +921,42 @@ struct KonumMotoru {
             ph[n] = 2.0 * PI * q / NS - PI;
             ++n;
         }
-        if (n < 6) return kaba * 360.0 / PAN_GEN;
+        return donus_oturt(d, 0.0, 0.0);
+    }
+
+    /// Dilimlerden ortak donusu bulur. Robot ilerlerken yandaki yakin esyalar seridi kaydirir, gidis yonunde ve tam
+    /// arkada bu kayma sifirdir: ilerleme (dx, dz) biliniyorsa o dilimler agir basar.
+    double donus_oturt(const Dilimler& d, double dx, double dz) const {
+        constexpr int NS = Dilimler::NS;
+        const int n = d.n;
+        if (n < 6) return d.kaba * 360.0 / PAN_GEN;
+        const double yol = std::hypot(dx, dz), yon = std::atan2(dx, dz);
+        double w[NS], ww[NS], sg[NS];
+        for (int i = 0; i < n; ++i) {
+            double p = yol * PAN_GEN / (2.0 * PI) * A.paralaks * std::sin(d.ph[i] - yon);   // beklenen paralaks (piksel)
+            sg[i] = 0.36 + p * p;
+            w[i] = d.w[i] * 0.36 / sg[i];
+            ww[i] = w[i];
+        }
         cv::Vec3d x(0, 0, 0);
-        std::vector<double> ww(w, w + n);
-        for (int it = 0; it < 8; ++it) {
+        for (int it = 0; it < 10; ++it) {
             cv::Matx33d N = cv::Matx33d::zeros();
             cv::Vec3d g(0, 0, 0);
             N(1, 1) = N(2, 2) = 0.02;
             N(0, 0) = 1e-9;
             for (int i = 0; i < n; ++i) {
-                cv::Vec3d m(1.0, std::cos(ph[i]), std::sin(ph[i]));
+                cv::Vec3d m(1.0, std::cos(d.ph[i]), std::sin(d.ph[i]));
                 N += ww[i] * (m * m.t());
-                g += ww[i] * s[i] * m;
+                g += ww[i] * d.s[i] * m;
             }
             x = N.inv() * g;
             for (int i = 0; i < n; ++i) {
-                double e = s[i] - x[0] - x[1] * std::cos(ph[i]) - x[2] * std::sin(ph[i]);
-                ww[i] = w[i] / ((1.0 + e * e / 0.36) * (1.0 + e * e / 0.36));
+                double e = d.s[i] - x[0] - x[1] * std::cos(d.ph[i]) - x[2] * std::sin(d.ph[i]);
+                double q = 1.0 + e * e / sg[i];
+                ww[i] = w[i] / (q * q);
             }
         }
-        return (kaba + x[0]) * 360.0 / PAN_GEN;
+        return (d.kaba + x[0]) * 360.0 / PAN_GEN;
     }
 
     /// Ilerleme: zeminin kusbakisi dokusu, donus duzeltildikten sonra onceki kareyle butun olarak eslestirilir.
@@ -1011,7 +1052,7 @@ ARAKI_API void araki_sifirla() {
 ARAKI_API void araki_ayar(int hangi, double deger) {
     std::lock_guard<std::mutex> k(g_kilit);
     double* d[] = { &A.kose_sigma, &A.ortak_sigma, &A.odo_yer_taban, &A.odo_yer_oran, &A.odo_yaw_taban, &A.odo_yaw_oran,
-                    &A.duran_yer, &A.duran_yaw, &A.goster_hareketli, &A.goster_duran, &A.min_kenar_px, &A.kor_sinir_kare, &A.red, &A.odo_olcek, &A.satir_okuma, &A.guven_bas, &A.guven_son, &A.ayni_bakis };
+                    &A.duran_yer, &A.duran_yaw, &A.goster_hareketli, &A.goster_duran, &A.min_kenar_px, &A.kor_sinir_kare, &A.red, &A.odo_olcek, &A.satir_okuma, &A.guven_bas, &A.guven_son, &A.ayni_bakis, &A.paralaks, &A.egim_gezinme };
     if (hangi >= 0 && hangi < static_cast<int>(sizeof(d) / sizeof(d[0]))) *d[hangi] = deger;
 }
 
@@ -1077,7 +1118,7 @@ static void suzgec_ve_sonuc(KonumMotoru& m, ArakiPozSonuc* out) {
     // Olculen gercek kamera egimi: montaj degeri + suzgecin buldugu artik
     out->egim_yan_deg = static_cast<float>(m.egim_yan_deg + m.X[3] * RAD2DEG);
     out->egim_ileri_deg = static_cast<float>(m.egim_ileri_deg + m.X[4] * RAD2DEG);
-    out->egim_kalibre = std::sqrt(std::max(m.P(3, 3), m.P(4, 4))) < 0.12 * DEG2RAD ? 1 : 0;
+    out->egim_kalibre = std::sqrt(std::max(m.P(3, 3), m.P(4, 4))) < 0.25 * DEG2RAD ? 1 : 0;
 }
 
 /// Olcum duzenegi: onceden cikarilmis odometri ve tespitlerle yalniz suzgeci calistirir (oyun kullanmaz).
@@ -1112,8 +1153,10 @@ ARAKI_API int araki_adim(const uint8_t* y_data, int w, int h, int stride, int st
     KonumMotoru::dokula(ham, 8.0, cur_pan);
     double dy = 0.0, dx_l = 0.0, dz_l = 0.0, guc = 0.0;
     if (!m.prev_bev.empty()) {
-        dy = m.donus_bul(m.prev_pan, cur_pan);
+        Dilimler d;
+        dy = m.donus_bul(m.prev_pan, cur_pan, d);
         m.ilerleme_bul(m.prev_bev, cur_bev, dy, dx_l, dz_l, guc);
+        if (guc >= 0.25 && std::hypot(dx_l, dz_l) > 0.004) dy = m.donus_oturt(d, dx_l, dz_l);
         if (guc < 0.25) dx_l = dz_l = 0.0;
         if (std::hypot(dx_l, dz_l) > 0.008 || std::abs(dy) > 1.0) m.bev_arka += 0.04 * (cur_bev - m.bev_arka);
     }
