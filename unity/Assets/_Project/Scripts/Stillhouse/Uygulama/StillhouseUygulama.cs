@@ -212,9 +212,9 @@ namespace ARaki.Stillhouse
             SahneGizle(true);
             ses?.OrtamAyarla(false);
             ses?.OfisMuzigiAyarla(true, Ilerleme.V.TasmaOldu);
-            _otomatik = OtoTurDenemesi || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ARAKI_SHOT_DIR"));
+            _otomatik = OtoTurDenemesi || !string.IsNullOrEmpty(Ayar.Ortam("SHOT_DIR"));
             if (OtoTurDenemesi) StartCoroutine(OtoTur());
-            else if (_otomatik) StartCoroutine(EkranGoruntuleri(Environment.GetEnvironmentVariable("ARAKI_SHOT_DIR")));
+            else if (_otomatik) StartCoroutine(EkranGoruntuleri(Ayar.Ortam("SHOT_DIR")));
             _kurulumBitti = true;
         }
 
@@ -692,8 +692,8 @@ namespace ARaki.Stillhouse
             {
                 try
                 {
-                    string yer = Environment.GetEnvironmentVariable("ARAKI_KAYIT_YERI");
-                    _pcKaydi = string.IsNullOrEmpty(yer) ? new PcKaydi() : new PcKaydi(yer, float.TryParse(Environment.GetEnvironmentVariable("ARAKI_EKRAN_ARALIK"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float ar) ? ar : 0.25f, 1280);
+                    string yer = Ayar.Ortam("KAYIT_YERI");
+                    _pcKaydi = string.IsNullOrEmpty(yer) ? new PcKaydi() : new PcKaydi(yer, float.TryParse(Ayar.Ortam("EKRAN_ARALIK"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float ar) ? ar : 0.25f, 1280);
                     if (video != null) video.PaketGeldi = _pcKaydi.Paket;
                     StartCoroutine(EkranKaydi(_pcKaydi));
                     Toast("Tur bu bilgisayara kaydediliyor.");
@@ -976,7 +976,7 @@ namespace ARaki.Stillhouse
         {
             while (!RobotBagli || video == null || !video.HasFrame) yield return null;
             _katman = Katman.Yok;
-            int seviye = int.TryParse(Environment.GetEnvironmentVariable("ARAKI_SEVIYE"), out int sv) ? sv : 3;
+            int seviye = int.TryParse(Ayar.Ortam("SEVIYE"), out int sv) ? sv : 3;
             Ilerleme.TestSeviyesiSec(seviye, seviye >= 6, false);
             RobotlaOyna();
             yield return null;
@@ -989,7 +989,7 @@ namespace ARaki.Stillhouse
             int adim = 0;
             while (_ekran == Ekran.Tur)
             {
-                if (!tur.Robot.FarAcik && tur.TurSuresi > 2f && Environment.GetEnvironmentVariable("ARAKI_FAR") != "0") tur.FarDegistir();
+                if (!tur.Robot.FarAcik && tur.TurSuresi > 2f && Ayar.Ortam("FAR") != "0") tur.FarDegistir();
                 if (adim < 3 && tur.TurSuresi > 12f + adim * 14f) { tur.SlotKullan(adim); adim++; }
                 yield return new WaitForSeconds(0.5f);
             }

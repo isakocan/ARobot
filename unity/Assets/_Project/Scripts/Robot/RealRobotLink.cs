@@ -43,7 +43,7 @@ namespace ARaki.Robot
         public float PwmLimit { get => pwmLimit; set => pwmLimit = Mathf.Clamp(value, 0.1f, 1f); }
         public bool LedOn => State.Led;
         public void SetLed(bool on) => State.Led = on;
-        static readonly bool SurusKapali = Environment.GetEnvironmentVariable("ARAKI_OTOTUR") == "1";   // otomatik denemede robot asla kıpırdamaz
+        static readonly bool SurusKapali = ARaki.AR.Ayar.Ortam("OTOTUR") == "1";   // otomatik denemede robot asla kıpırdamaz
         public void SendDrive(DriveCommand c)
         {
             if (SurusKapali) c = DriveCommand.Stop;
@@ -53,7 +53,7 @@ namespace ARaki.Robot
 
         void Start()
         {
-            string env = Environment.GetEnvironmentVariable("ARAKI_ROBOT");
+            string env = ARaki.AR.Ayar.Ortam("ROBOT");
             if (env == "demo") UseDemo();
             else if (!string.IsNullOrEmpty(env)) UseRobot(env);
             else if (PlayerPrefs.GetInt(DemoKey, 0) == 1) UseDemo();   // varsayılan: gerçek robot
@@ -108,7 +108,7 @@ namespace ARaki.Robot
             {
                 connection = new UdpRobotConnection(host);
                 // ortam değişkeniyle verilen adres (deneme, sahte robot) kalıcı adresin üstüne yazılmaz
-                if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ARAKI_ROBOT"))) PlayerPrefs.SetString(RobotDiscovery.AddressKey, host);
+                if (string.IsNullOrEmpty(ARaki.AR.Ayar.Ortam("ROBOT"))) PlayerPrefs.SetString(RobotDiscovery.AddressKey, host);
                 SearchText = "";
             }
             catch (Exception e) { SearchText = "bağlanılamadı: " + e.Message; }
