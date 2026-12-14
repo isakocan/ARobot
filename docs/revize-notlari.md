@@ -46,6 +46,10 @@ Son güncelleme: 2026-12-12
 - [x] Sıradan ev Wi-Fi'ı (-60..-70 dBm) artık "sinyal zayıflıyor" uyarısı çıkarmaz.
 - Far: gerçek LED ile yapay fener birlikte kalıyor (öneri, kullanıcı onayı bekliyor). Yalnız LED aydınlık odada görünmüyor.
 
+## B4) Robotlu testten sonra yapılacaklar (kullanıcı isteği, 14 Ara)
+- [ ] **Robot daha güçlü Wi-Fi noktasına kendisi geçsin** (mutlaka). Açılışta yakın nokta "dolu" deyince uzaktakine bağlanıp orada kalıyor (-75 dBm, yakını -52). Yalnız 2,4 GHz, sürüş sırasında kopma olmadan.
+- [ ] **Deneme modu yerine geliştirici modu:** açılıp kapanan katmanlarla derinlik modelinin gördüğü, açık zemin kararı ve nesne yerleşimi, duvar/eşya arkasına saklama, yapay karanlık ve fener, ArUco çerçeveleri ile anlık x y z, görüntü/konum/derinlik hızları (fps, ms) izlenebilsin.
+
 ## C) Sıradaki Fiziksel Robot Testi (Robot Yanına Gelince)
 - [ ] Yeni `robot_paneli.py` dosyasını Jetson'a aktar (çoklu Wi-Fi kaydetme için).
 - [ ] Android APK derle, onay alarak telefona kur ve gerçek robotla saha turu test et.
