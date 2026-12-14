@@ -54,21 +54,24 @@ Tanıtım ekranında A = "Devam".
 - Kumandayla sürmeye başlanınca oto-tur kapanır, tıpkı ekrana dokununca olduğu gibi.
 - **Titreşim:** telefon titrediği anlarda kumanda da titrer (PC'de Xbox kumandada çalışır, Android'de çoğu Bluetooth kumandada çalışmaz).
 
-## `oyun-kararlar.md` ile farklar (konuşmamız lazım)
+## `oyun-kararlar.md` ile farklar
 
-Senin 14 Ara'da yazdığın gamepad kararı (Arayüz bölümü) ile Bilal'in bugün seçtiği düzen birkaç yerde farklı. Kod **Bilal'in düzenini** kullanıyor, `oyun-kararlar.md`'ye dokunulmadı:
+Senin 14 Ara'da yazdığın gamepad kararı ile Bilal'in seçtiği düzen birkaç tuşta farklıydı. **Bilal kendi düzeninde kalmaya karar verdi** ve `oyun-kararlar.md` (Arayüz bölümü, Gamepad maddesi) buna göre güncellendi:
 
-| Konu | `oyun-kararlar.md` (PlayStation adlarıyla) | Bu dal (Xbox adlarıyla) |
+| Konu | Eski karar (PlayStation adlarıyla) | Yeni karar (Xbox adlarıyla) |
 |---|---|---|
 | Far | Üçgen (Xbox'ta Y) | X |
 | Fotoğraf | Kare (Xbox'ta X) | Y |
 | Defter | Yuvarlak (Xbox'ta B) | Back |
-| Pencereyi kapat | Yuvarlak | B |
-| Vites | Kumandada vites yok, R2 tam basılınca robotun en yüksek hızı | **Yapılmadı:** R2 tam basılınca o anki vitesin en yüksek hızı |
-| Titreşim | Kol bağlıyken yalnız kol titrer, telefon sessiz | **Yapılmadı:** ikisi birden titrer |
-| Ekrandaki ipuçları | Kumandayla oynayana kumanda tuşları gösterilir | **Yapılmadı** |
+| Pencereyi kapat / geri | Yuvarlak | B |
+| Yuva | L1 / R1 döngü | LB / RB önceki / sonraki, ayrıca D-pad ← ↑ → doğrudan |
 
-İlk dört satırda hangisinde kalacağımıza birlikte karar verelim. Değiştirmek tek dosyada birkaç satır (`OyunGirdisi.cs`, `FarBasti` / `FotoBasti` / `DefterBasti` / `KapatBasti`). Son üç satır yapılmamış işler.
+Kararda olup bu dalda **henüz yapılmamış** iki şey:
+
+| Konu | Karar | Şu anki kod |
+|---|---|---|
+| Vites | Kumandada vites yok, R2 tam basılınca robotun en yüksek hızı | R2 tam basılınca o anki vitesin en yüksek hızı |
+| Titreşim | Kol bağlıyken yalnız kol titrer, telefon sessiz | İkisi birden titrer |
 
 ## Neler eklendi / değişti
 
@@ -126,7 +129,7 @@ Yeni dosyaların `.meta` dosyaları Mac'te elle üretildi (rastgele GUID). Unity
 ## Yapılmayanlar
 
 - Ekranda kumanda tuş ipuçları (ör. FAR'ın üstünde "X" simgesi).
-- Kumandada vites yok kuralı ve kol bağlıyken telefonun sessiz kalması (yukarıdaki fark tablosu).
+- Kumandada vites yok kuralı ve kol bağlıyken telefonun sessiz kalması (yukarıdaki ikinci tablo).
 - PC'de bir yazı alanına (Wi-Fi şifresi) A ile girilince kumandayla çıkılamıyor. Klavyede Enter/Esc gerekiyor. Telefonda dokunmatik klavye kapanınca çıkılıyor.
 - Otomatik test yok.
 
