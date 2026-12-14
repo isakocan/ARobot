@@ -5,8 +5,11 @@ Arayüzü uygulamadadır (menü › ROBOT); burada yalnızca JSON API (/api/*) v
 
 Akış:
   - Açılışta NetworkManager kayıtlı ağları kendisi dener.
+  - Bağlanamazsa görünen kayıtlı ağı YENIDEN_DENE saniyede bir kendisi baştan dener (bant tercihine dokunmaz).
   - BEKLEME saniye boyunca hiçbir ağa bağlanamazsa robot kendi ağını açar (kurulum modu).
+    Kayıtlı bir ağ görünüyorsa (yalnızca dolu ya da nazlı) GORUNUR_BEKLEME kadar sabreder.
   - Telefon o ağa girince DNS her adı 10.42.0.1'e çevirir; uygulama robotu bulup ağ listesini API'den alır.
+    Cihazların "internet var mı" yoklamasına "var" denir ki tarayıcı kendiliğinden açılmasın.
   - Uygulamadan ağ seçilir, şifre yazılır; robot o ağa geçer ve onu en öncelikli ağ yapar.
   - Bağlanamazsa kurulum ağını hata mesajıyla yeniden açar.
   - Çalışan bir ağdan başka ağa geçilince, yeni ağda ONAY_SURESI boyunca kimse panele
@@ -38,6 +41,8 @@ PORTAL_IP = "10.42.0.1"
 PORT = 80
 
 BEKLEME = 20          # sn: bağlı ağ yoksa bu kadar sonra kurulum ağı açılır (kullanıcı hızlıca yeni ağ seçebilsin)
+YENIDEN_DENE = 8      # sn: okulun erişim noktaları açılışta "dolu" diye reddediyor (durum 17), baştan denenince alıyor
+GORUNUR_BEKLEME = 75  # sn: kayıtlı bir ağ görünüyorsa kurulum ağı en erken bu kadar sonra açılır
 BOS_AP_SURE = 60      # sn: kurulum ağında kimse yoksa kayıtlı ağları yeniden dene
 BAGLANMA_SURESI = 40  # sn: seçilen ağa bağlanma için üst sınır
 ONAY_SURESI = 300     # sn: yeni ağda bu sürede kimse panele ulaşmazsa önceki ağa dönülür
@@ -210,7 +215,9 @@ class Durum:
     def __init__(self):
         self.kilit = threading.Lock()
         self.mod = "istemci"       # istemci | kurulum | baglaniyor
-        self.son_bagli = time.time()
+        # Süre sayaçları time.monotonic: açılışta internet gelince saat saatlerce ileri atlıyor, sayaçlar bundan etkilenmesin
+        self.son_bagli = time.monotonic()
+        self.son_yeniden = -1e9  # son deneme anı (bu kopuklukta hiç denenmediyse çok eski)
         self.ap_bos_baslangic = None
         self.aglar = []
         self.son_hata = ""
@@ -322,7 +329,7 @@ def gecisi_geri_al():
         if o["yeni"]:
             nmcli("con", "delete", o["ad"])
         kod, cikti = nmcli("--wait", str(BAGLANMA_SURESI), "con", "up", o["onceki"], sure=BAGLANMA_SURESI + 10)
-        D.son_bagli = time.time()
+        D.son_bagli = time.monotonic()
         if kod == 0:
             D.son_hata = "“{}” ağında {} dakika boyunca robota kimse ulaşamadı; “{}” ağına geri dönüldü.".format(
                 o["ssid"], ONAY_SURESI // 60, o["onceki"])
@@ -351,7 +358,30 @@ def bant_degistir(bant):
             D.son_hata = "“{}” bu bantta bulunamadı; önceki ayara dönüldü.".format(ad)
         else:
             D.son_hata = ""
-        D.son_bagli = time.time()
+        D.son_bagli = time.monotonic()
+
+
+def gorunen_kayitli_aglar():
+    """Şu an havada görünen kayıtlı ağların profil adları, en öncelikli başta."""
+    _, cikti = nmcli("-t", "-f", "SSID", "dev", "wifi", "list", "ifname", ARAYUZ, sure=15)
+    gorunen = {terse_bol(s)[0] for s in cikti.splitlines()}
+    return [ad for ssid, (ad, _) in sorted(kayitli_wifi_profilleri().items(), key=lambda k: -k[1][1]) if ssid in gorunen]
+
+
+def kayitli_agi_yeniden_dene():
+    """Görünen kayıtlı ağa baştan bağlanmayı dener. NetworkManager'ın süren denemesi reddeden noktaları kara listeye
+    alıp giderek seyrek dener, yeni deneme listeyi sıfırlar. Bant değiştirilmez: robot uzaklaşınca 5 GHz çekmiyor (kullanıcı)."""
+    with D.kilit:
+        for ad in gorunen_kayitli_aglar():
+            if aktif_baglanti():
+                return
+            log("bağlanamadı, baştan deneniyor:", ad)
+            kod, cikti = nmcli("--wait", "10", "con", "up", ad, sure=15)
+            if kod == 0:
+                log("bağlandı:", ad, frekans() or "", "MHz", ip_adresi())
+                D.son_bagli = time.monotonic()
+                return
+            log("olmadı:", ad, cikti[-120:])
 
 
 def kurulum_modunu_ac(neden):
@@ -362,13 +392,13 @@ def kurulum_modunu_ac(neden):
         log("kurulum ağı açılamadı:", cikti)
         return
     D.mod = "kurulum"
-    D.ap_bos_baslangic = time.time()
+    D.ap_bos_baslangic = time.monotonic()
 
 
 def kurulum_modunu_kapat():
     nmcli("con", "down", AP_PROFIL, sure=20)
     D.mod = "istemci"
-    D.son_bagli = time.time()   # kayıtlı ağlara bağlanmak için yeniden BEKLEME süresi tanı
+    D.son_bagli = time.monotonic()   # kayıtlı ağlara bağlanmak için yeniden BEKLEME süresi tanı
 
 
 def ag_kaydet(ssid, sifre):
@@ -430,7 +460,7 @@ def baglan(ssid, sifre):
             log("bağlandı:", ssid, ip_adresi())
             D.son_hata = ""
             D.mod = "istemci"
-            D.son_bagli = time.time()
+            D.son_bagli = time.monotonic()
             nmcli("con", "modify", ad, "connection.autoconnect-retries", "0")
             if yeni_profil:
                 iki_dort_tercih_et(ad, ssid)
@@ -438,7 +468,7 @@ def baglan(ssid, sifre):
                 # Önceliği ancak biri robota bu ağdan ulaşınca ver; ulaşılamazsa önceki ağa dön.
                 # (Ör. giriş sayfası isteyen okul ağı: bağlanılır ama kimse robotu göremez.)
                 D.onay = {"ad": ad, "ssid": ssid, "yeni": yeni_profil, "onceki": onceki,
-                          "bitis": time.time() + ONAY_SURESI}
+                          "bitis": time.monotonic() + ONAY_SURESI}
             else:
                 oncelik_ver(ad)
             return
@@ -459,27 +489,42 @@ def ana_dongu():
         if D.kilit.locked():
             continue
         if D.mod == "istemci":
-            if D.onay and time.time() > D.onay["bitis"]:
+            if D.onay and time.monotonic() > D.onay["bitis"]:
                 gecisi_geri_al()
                 continue
             etkin = aktif_baglanti()
             if etkin and etkin != AP_PROFIL:
-                D.son_bagli = time.time()
-            elif time.time() - D.son_bagli > BEKLEME:
+                D.son_bagli = time.monotonic()
+                D.son_yeniden = -1e9
+                continue
+            gecen = time.monotonic() - D.son_bagli
+            if gecen > GORUNUR_BEKLEME or (gecen > BEKLEME and not gorunen_kayitli_aglar()):
                 D.onceki_ag = None
-                kurulum_modunu_ac("{} sn boyunca bağlı ağ yok".format(BEKLEME))
+                kurulum_modunu_ac("{:.0f} sn boyunca bağlı ağ yok".format(gecen))
+            elif gecen > YENIDEN_DENE and time.monotonic() - D.son_yeniden > YENIDEN_DENE:
+                kayitli_agi_yeniden_dene()
+                D.son_yeniden = time.monotonic()
         elif D.mod == "kurulum":
             if aktif_baglanti() != AP_PROFIL:
                 kurulum_modunu_ac("kurulum ağı kapanmış")
                 continue
             if ap_istemci_sayisi() > 0:
-                D.ap_bos_baslangic = time.time()
-            elif time.time() - D.ap_bos_baslangic > BOS_AP_SURE and kayitli_wifi_profilleri():
+                D.ap_bos_baslangic = time.monotonic()
+            elif time.monotonic() - D.ap_bos_baslangic > BOS_AP_SURE and kayitli_wifi_profilleri():
                 log("kurulum ağında kimse yok, kayıtlı ağlar yeniden deneniyor")
                 kurulum_modunu_kapat()
 
 
 # ---------------------------------------------------------------- web sunucusu
+
+APPLE = b"<HTML><HEAD><TITLE>Success</TITLE></HEAD><BODY>Success</BODY></HTML>"
+YOKLAMALAR = {
+    "/generate_204": b"", "/gen_204": b"",                                          # Android
+    "/hotspot-detect.html": APPLE, "/library/test/success.html": APPLE,              # iPhone, Mac
+    "/connecttest.txt": b"Microsoft Connect Test", "/ncsi.txt": b"Microsoft NCSI",   # Windows
+    "/success.txt": b"success\n",                                                    # Firefox
+}
+
 
 class Sunucu(ThreadingMixIn, HTTPServer):
     daemon_threads = True
@@ -509,12 +554,17 @@ class Istek(BaseHTTPRequestHandler):
     def do_GET(self):
         host = (self.headers.get("Host") or "").split(":")[0]
         yol = self.path.split("?")[0]
-        # Kurulum modunda telefonun internet kontrolü (generate_204 vb.) köke yönlendirilir
+        # Kurulum ağında cihazların internet yoklaması: beklediği cevabı alan cihaz giriş sayfası (tarayıcı) açmaz
         if D.mod == "kurulum" and host not in (PORTAL_IP, "") and not yol.startswith("/api/"):
-            self.send_response(302)
-            self.send_header("Location", "http://{}/".format(PORTAL_IP))
-            self.send_header("Content-Length", "0")
+            govde = YOKLAMALAR.get(yol)
+            self.send_response(404 if govde is None else 200 if govde else 204)
+            if govde:
+                self.send_header("Content-Type", "text/html" if govde.startswith(b"<") else "text/plain")
+            self.send_header("Cache-Control", "no-store")
+            if govde != b"":
+                self.send_header("Content-Length", str(len(govde or b"")))
             self.end_headers()
+            self.wfile.write(govde or b"")
             return
         if yol == "/api/durum":
             # Yeni ağdan panele ulaşan biri geçişi onaylamış olur
@@ -673,7 +723,7 @@ def main():
     # Servis yeniden başlarsa kurulum ağı açık kalmış olabilir
     if aktif_baglanti() == AP_PROFIL:
         D.mod = "kurulum"
-        D.ap_bos_baslangic = time.time()
+        D.ap_bos_baslangic = time.monotonic()
     else:
         D.aglar = ag_tara()
     threading.Thread(target=ana_dongu, daemon=True).start()
