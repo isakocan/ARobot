@@ -15,9 +15,10 @@ import numpy as np
 
 GEN, YUK = 1280, 720
 
-# Ölçülmüş lens modeli (tools/lens_ayarla.py): merkez x, y (px), ölçek (px/rad); 2. lens dönmesi.
-LENS1 = (322.42, 319.04, 180.87)
-LENS2 = (956.67, 320.15, 180.30)
+# Ölçülmüş lens modeli: merkez x, y (px), ölçek (px/rad), eğrilik; 2. lens dönmesi.
+# r = ölçek * th * (1 + eğrilik * (th^2 - 1)), native/araki_konum ile aynı (14 Ara 2026)
+LENS1 = (318.20, 316.51, 189.07, -0.0280)
+LENS2 = (960.28, 317.94, 190.24, -0.0256)
 
 
 def _don(rx, ry, rz):
@@ -30,7 +31,7 @@ def _don(rx, ry, rz):
     return Rz @ Ry @ Rx
 
 
-LENS2_DON = _don(-0.141, 0.984, 0.683)
+LENS2_DON = _don(0.949, -0.578, 0.639)
 
 EGIM_DOSYASI = os.path.expanduser("~/.config/robot/kamera_egimi.json")
 
@@ -41,7 +42,7 @@ def egim_oku():
             e = json.load(f)
         return float(e.get("ileri", 0.0)), float(e.get("yan", 0.0))
     except (OSError, ValueError, TypeError):
-        return 0.73, 2.46
+        return -0.36, 2.12
 
 
 EGIM_ILERI, EGIM_YAN = egim_oku()
@@ -65,8 +66,9 @@ def yon_pikseller(d):
     L = np.where(on[:, None], np.array(LENS1)[None], np.array(LENS2)[None])
     th = np.arccos(np.clip(k[:, 2], -1.0, 1.0))
     n = np.maximum(np.hypot(k[:, 0], k[:, 1]), 1e-12)
-    u = L[:, 0] + k[:, 0] / n * th * L[:, 2]
-    v = L[:, 1] - k[:, 1] / n * th * L[:, 2]
+    r = th * (1.0 + L[:, 3] * (th * th - 1.0)) * L[:, 2]
+    u = L[:, 0] + k[:, 0] / n * r
+    v = L[:, 1] - k[:, 1] / n * r
     return np.stack([u, v], -1).astype(np.float32)
 
 

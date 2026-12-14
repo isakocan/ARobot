@@ -20,11 +20,11 @@ namespace ARaki.Video
         [SerializeField] float pitch;        // egim
         [SerializeField] float roll = 90f;   // yatma (kamera robota yan yatırılmış takılı)
 
-        // 2. lensin 1. lense göre dönmesi (derece, x/y/z); karelerden ölçüldü
-        static readonly Vector3 Lens2Rotation = new Vector3(-0.141f, 0.984f, 0.683f);
-        // Kamera eğimi: zemin dokusunun hareketinden ölçüldü (tools/konum_olcum/zemin_kalibre.py), araki_konum.cpp ile aynı
+        // 2. lensin 1. lense göre dönmesi (derece, x/y/z), araki_konum.cpp LENS2_DON ile aynı
+        static readonly Vector3 Lens2Rotation = new Vector3(0.949f, -0.578f, 0.639f);
+        // Kamera eğimi: işaretlerden topluca çözüldü (tools/konum_olcum/altin.py), araki_konum.cpp ile aynı
         // olmalı. Tur sırasında konum motoru artık eğimi işaretlerden ölçüp düzeltir.
-        public const float VarsayilanYan = 2.05f, VarsayilanIleri = 0.30f;
+        public const float VarsayilanYan = 2.12f, VarsayilanIleri = -0.36f;
         float _egimIleri = VarsayilanIleri;
         float _egimYan = VarsayilanYan;
 

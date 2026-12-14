@@ -278,19 +278,15 @@ namespace ARaki.Stillhouse
         public static System.Func<float> PozGuvenKaynagi;
         /// <summary>İşaretin kaç saniyedir görülmediği (0 = şu an görülüyor). Boşsa işaret hep görülüyor sayılır.</summary>
         public static System.Func<int, float> IsaretYasiKaynagi;
-        /// <summary>Canlı kamera görüntüsü var mı (ArUco kağıdını örten yama yalnız o zaman çizilir).</summary>
-        public static System.Func<bool> KameraVarKaynagi;
 
         Material _lamba, _portal, _kivilcim;
         Transform _modelKok, _parilti, _kivilcimT;
-        Renderer _pariltiR, _portalR, _kivilcimR, _yamaR;
+        Renderer _pariltiR, _portalR, _kivilcimR;
         DerinlikliARObjesi _ob;
         Camera _kam;
         float _tabanBoy = 0.42f, _boy = 0.42f, _arucoY = -1f;
         float _gorunurluk = 1f;
-        float _gorulmeliydi;
-        bool _ortulu;
-        Vector3 _ortuluYer;
+        bool _ortulu = true;
         /// <summary>Modelin tepe yüksekliği (m).</summary>
         public float Tepe => _boy;
         public int IsaretId { get; set; } = -1;
@@ -323,14 +319,6 @@ namespace ARaki.Stillhouse
                 var kok = StillhouseGorsel.ModelKoku(Kapi ? "KapiModel" : "KuleModel", model, _tabanBoy, 0f, null, 1f, null, t);
                 _modelKok = kok.transform;
                 if (kok.TryGetComponent<ModelGorunum>(out var mg)) mg.Derinliksiz = true;
-                if (V.yama != null)
-                {
-                    var y = Ilkel.Yap(PrimitiveType.Quad, "IsaretYamasi", t);
-                    y.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-                    y.transform.localScale = new Vector3(0.28f, 0.38f, 1f);
-                    _yamaR = y.GetComponent<Renderer>();
-                    _yamaR.sharedMaterial = new Material(V.yama);
-                }
                 if (Kapi)
                 {
                     // Kapının altından zemine sızan hafif soğuk ışık
@@ -395,7 +383,6 @@ namespace ARaki.Stillhouse
                 // Kapı derinliği boyunun 0,17'si, kulenin tabanı 0,67'si kadar: arkaları duvara değecek kadar öne alınır
                 _modelKok.localPosition = new Vector3(0f, 0f, Kapi ? 0.085f * _boy + 0.004f : 0.34f * _boy + 0.01f);
             }
-            if (_yamaR != null) _yamaR.transform.localPosition = new Vector3(0f, _arucoY > 0f ? _arucoY : 0.24f, 0.002f);
             if (_parilti != null)
                 _parilti.localPosition = Kapi ? new Vector3(0f, 0.50f * _boy, 0.17f * _boy + 0.015f) : LambaYeri * _boy + new Vector3(0f, 0f, 0.34f * _boy + 0.01f);
         }
@@ -404,26 +391,19 @@ namespace ARaki.Stillhouse
         static readonly Vector3 LambaYeri = new Vector3(-0.12f, 0.25f, 0.14f);
 
         /// <summary>
-        /// İşaretin görülmemesi tek başına kuleyi gizlemez: uzak, yan açı, kadraj dışı ve hareket bulanıklığı doğaldır.
-        /// Yalnız işaret yakında, karşıda ve kadrajda olduğu hâlde bir süre görülmüyorsa önünde eşya var demektir.
+        /// Kule ve Kapı yalnız işaretleri açıkça görülürken çizilir (karar, kullanıcı). Kamera 360° gördüğü için bakış yönü
+        /// fark etmez: 14 Ara turunda önü açık işaretler 2,5 m'ye kadar karelerin %90'ında okundu, 0,8 sn'den uzun
+        /// okunmama yalnız %1-3. Daha uzun süre görülmüyorsa arada eşya var ya da çok uzak demektir.
         /// </summary>
         bool OrtuluMu(float uzak)
         {
-            if (IsaretId < 0 || IsaretYasiKaynagi == null || _kam == null) return false;
+            if (IsaretId < 0 || IsaretYasiKaynagi == null) return false;
             float yas = IsaretYasiKaynagi(IsaretId);
-            if (yas < 0.5f) { _gorulmeliydi = 0f; _ortulu = false; return false; }
-            Vector3 isaret = transform.position + Vector3.up * Mathf.Max(0.1f, _arucoY);
-            var v = _kam.WorldToViewportPoint(isaret);
-            Vector3 bakis = (_kam.transform.position - isaret).normalized;
-            bool gorulmeli = uzak > 0.40f && uzak < 2.0f && v.z > 0f && v.x > 0.14f && v.x < 0.86f && v.y > 0.12f && v.y < 0.88f
-                && Vector3.Dot(bakis, transform.forward) > 0.55f;
-            if (gorulmeli) _gorulmeliydi += Time.deltaTime;
-            else _gorulmeliydi = Mathf.MoveTowards(_gorulmeliydi, 0f, Time.deltaTime * 0.5f);
-            if (_gorulmeliydi > 1.4f && !_ortulu) { _ortulu = true; _ortuluYer = _kam.transform.position; }
-            // Robot belirgin yer değiştirdiyse görüş hattı değişmiştir, karar baştan verilir
-            if (_ortulu && (_kam.transform.position - _ortuluYer).sqrMagnitude > 0.16f) { _ortulu = false; _gorulmeliydi = 0f; }
-            // Uzaktaki kule ancak yakın zamanda görüldüyse çizilir (arada duvar ya da eşya olabilir)
-            return _ortulu || (uzak > 2.2f && yas > 3f);
+            // Dibindeyken (saklanırken) işaret kameranın tepesinde kalıp okunamayabilir
+            float sinir = uzak < 0.45f ? 6f : 0.8f;
+            if (yas < sinir * 0.5f) _ortulu = false;
+            else if (yas > sinir) _ortulu = true;
+            return _ortulu;
         }
 
         void Update()
@@ -453,11 +433,6 @@ namespace ARaki.Stillhouse
             }
 
             bool efektAcik = _gorunurluk > 0.05f;
-            if (_yamaR != null)
-            {
-                bool yama = efektAcik && KameraVarKaynagi != null && KameraVarKaynagi();
-                if (_yamaR.gameObject.activeSelf != yama) _yamaR.gameObject.SetActive(yama);
-            }
             if (_pariltiR != null) _pariltiR.enabled = efektAcik;
             if (_portalR != null) _portalR.enabled = efektAcik;
             if (_kivilcimR != null) _kivilcimR.enabled = efektAcik;

@@ -870,14 +870,15 @@ const PARCA = `precision highp float;
 uniform sampler2D doku; uniform mat3 bakis; uniform vec2 olcek; uniform mat3 don2; uniform float ham;
 varying vec2 v;
 const vec2 BOYUT = vec2(1280.0, 720.0);
-const vec2 M1 = vec2(322.42, 319.04); const float F1 = 180.87;
-const vec2 M2 = vec2(956.67, 320.15); const float F2 = 180.30;
+const vec2 M1 = vec2(318.20, 316.51); const vec2 F1 = vec2(189.07, -0.0280);   // ölçek, eğrilik
+const vec2 M2 = vec2(960.28, 317.94); const vec2 F2 = vec2(190.24, -0.0256);
 const float RMAX = 306.0;
 const float BANT = 6.0;
-vec3 ornek(vec3 c, vec2 m, float f) {
+float yaricap(float t, vec2 f) { return t * (1.0 + f.y * (t * t - 1.0)) * f.x; }
+vec3 ornek(vec3 c, vec2 m, vec2 f) {
   float teta = acos(clamp(c.z, -1.0, 1.0));
   vec2 yon = c.xy / max(length(c.xy), 1e-6);
-  return texture2D(doku, (m + vec2(yon.x, -yon.y) * teta * f) / BOYUT).rgb;
+  return texture2D(doku, (m + vec2(yon.x, -yon.y) * yaricap(teta, f)) / BOYUT).rgb;
 }
 void main(){
   if (ham > 0.5) { gl_FragColor = texture2D(doku, vec2(v.x * 0.5 + 0.5, 0.5 - v.y * 0.5)); return; }
@@ -886,15 +887,15 @@ void main(){
   float t1 = acos(clamp(d.z, -1.0, 1.0));
   float t2 = acos(clamp(c2.z, -1.0, 1.0));
   float x = clamp((degrees(t1) - (90.0 - BANT)) / (2.0 * BANT), 0.0, 1.0);
-  float w1 = t1 * F1 > RMAX ? 0.0 : 1.0 - x * x * (3.0 - 2.0 * x);
-  float w2 = t2 * F2 > RMAX ? 0.0 : 1.0 - w1;
+  float w1 = yaricap(t1, F1) > RMAX ? 0.0 : 1.0 - x * x * (3.0 - 2.0 * x);
+  float w2 = yaricap(t2, F2) > RMAX ? 0.0 : 1.0 - w1;
   vec3 renk = vec3(0.0);
   if (w1 > 0.0) renk += w1 * ornek(d, M1, F1);
   if (w2 > 0.0) renk += w2 * ornek(c2, M2, F2);
   gl_FragColor = vec4(renk / max(w1 + w2, 1e-4), 1.0);
 }`;
 // 2. lensin 1. lense göre dönmesi (derece, x/y/z), karelerden ölçüldü
-const DON2 = [-0.141, 0.984, 0.683];
+const DON2 = [0.949, -0.578, 0.639];
 
 function derle(tur, kaynak) { const s = gl.createShader(tur); gl.shaderSource(s, kaynak); gl.compileShader(s); return s; }
 if (gl) {

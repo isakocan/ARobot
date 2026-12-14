@@ -121,7 +121,6 @@ namespace ARaki.Stillhouse
             _simAruco.IsaretKilitlendi += id => KuleSinyalAnimasyonu(KaynakModu.Simulasyon, id);
             KuleGorseli.PozGuvenKaynagi = () => _mod == KaynakModu.Robot && _aruco != null ? _aruco.PozGuveni01 : 1f;
             KuleGorseli.IsaretYasiKaynagi = id => _mod != KaynakModu.Robot || _aruco == null || !_aruco.YerelAktif ? 0f : _aruco.IsaretYasi(id);
-            KuleGorseli.KameraVarKaynagi = () => _mod == KaynakModu.Robot && _canli != null && _canli.Etkin;
             if (video != null)
             {
                 video.ArkaKareIsleyici = _aruco.ArkaKareIsle;

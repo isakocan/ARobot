@@ -1,16 +1,16 @@
 // Ricoh Theta S'in çift balık gözü karesini (1280x720) içinden bakılan küreye kaplar.
 // Kürenin her noktası robota göre bir yöndür (+Z ileri, +X sağ, +Y yukarı); o yön kameranın takılış
 // açısıyla kamera eksenine çevrilir ve iki lensten hangisi görüyorsa oradan örneklenir.
-// Lens ölçüleri sürüş sayfasındakiyle aynıdır (robot/jetson/surus_koprusu/surus.html, tools/lens_ayarla.py):
-// merkez, ölçek (piksel/radyan) ve 2. lensin küçük dönmesi karelerden bulundu. İki lens 90° çizgisinde
+// Lens ölçüleri konum motoruyla (native/araki_konum) AYNI olmalı, yoksa AR nesneleri görüntüde kayar:
+// r = ölçek * θ * (1 + eğrilik (θ² - 1)). 14 Ara turundan topluca çözüldü (tools/konum_olcum/altin.py). İki lens 90° çizgisinde
 // ±_Band derece içinde yumuşakça karışır, lens kenarındaki karanlık halka (_RMax ötesi) kullanılmaz.
 Shader "ARaki/DualFisheye"
 {
     Properties
     {
         _MainTex ("Çift balık gözü kare", 2D) = "black" {}
-        _Lens1 ("Lens 1: merkez x, y (px), ölçek (px/rad)", Vector) = (322.42, 319.04, 180.87, 0)
-        _Lens2 ("Lens 2: merkez x, y (px), ölçek (px/rad)", Vector) = (956.67, 320.15, 180.30, 0)
+        _Lens1 ("Lens 1: merkez x, y (px), ölçek (px/rad), eğrilik", Vector) = (318.20, 316.51, 189.07, -0.0280)
+        _Lens2 ("Lens 2: merkez x, y (px), ölçek (px/rad), eğrilik", Vector) = (960.28, 317.94, 190.24, -0.0256)
         _FrameSize ("Kare boyutu (px)", Vector) = (1280, 720, 0, 0)
         _RMax ("Kullanılan en büyük yarıçap (px)", Float) = 306
         _Band ("Karışım bandı (derece)", Float) = 7.5
@@ -89,11 +89,13 @@ Shader "ARaki/DualFisheye"
                 return max(0, c + (c - lin) * _Sharpen * 2.0);
             }
 
-            float3 Sample(float3 c, float3 lens)
+            float Yaricap(float theta, float4 lens) { return theta * (1.0 + lens.w * (theta * theta - 1.0)) * lens.z; }
+
+            float3 Sample(float3 c, float4 lens)
             {
                 float theta = acos(clamp(c.z, -1.0, 1.0));
                 float2 side = c.xy / max(length(c.xy), 1e-6);
-                float2 px = lens.xy + float2(side.x, -side.y) * theta * lens.z;
+                float2 px = lens.xy + float2(side.x, -side.y) * Yaricap(theta, lens);
                 // Görüntü pikselleri yukarıdan aşağı sayılır, Unity dokusu aşağıdan yukarı
                 return Bicubic(float2(px.x / _FrameSize.x, 1.0 - px.y / _FrameSize.y));
             }
@@ -105,11 +107,11 @@ Shader "ARaki/DualFisheye"
                 float t1 = acos(clamp(d.z, -1.0, 1.0));
                 float t2 = acos(clamp(c2.z, -1.0, 1.0));
                 float x = saturate((degrees(t1) - (90.0 - _Band)) / (2.0 * _Band));
-                float w1 = t1 * _Lens1.z > _RMax ? 0.0 : 1.0 - x * x * (3.0 - 2.0 * x);
-                float w2 = t2 * _Lens2.z > _RMax ? 0.0 : 1.0 - w1;
+                float w1 = Yaricap(t1, _Lens1) > _RMax ? 0.0 : 1.0 - x * x * (3.0 - 2.0 * x);
+                float w2 = Yaricap(t2, _Lens2) > _RMax ? 0.0 : 1.0 - w1;
                 float3 color = 0;
-                if (w1 > 0.0) color += w1 * Sample(d, _Lens1.xyz);
-                if (w2 > 0.0) color += w2 * Sample(c2, _Lens2.xyz);
+                if (w1 > 0.0) color += w1 * Sample(d, _Lens1);
+                if (w2 > 0.0) color += w2 * Sample(c2, _Lens2);
                 return half4(color / max(w1 + w2, 1e-4), 1.0);
             }
             ENDHLSL
