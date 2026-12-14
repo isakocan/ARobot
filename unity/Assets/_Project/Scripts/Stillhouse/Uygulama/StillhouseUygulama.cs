@@ -1134,6 +1134,22 @@ namespace ARaki.Stillhouse
                 _katman = Katman.Ayarlar;
                 yield return Cek("05_ayarlar_yeni", 10);
 
+                // 6) Ofis ekranı + alt "Masa 8'e hoş geldin" şeridi + 3B haplar + 1 DK ALIŞTIRMA
+                _katman = Katman.Yok;
+                Ilerleme.V.EgitimBitti = false;
+                _ofisEgitimAdim = 0;
+                _ofis?.ModAyarla(OfisSahnesi.KameraModu.Ofis, "", 0f, false, true);
+                yield return Cek("06_ofis_mobil", 12);
+
+                // 7) Bilgisayar CRT hazırlık sekmesi
+                HazirligaGec();
+                yield return Cek("07_bilgisayar_mobil", 10);
+
+                // 8) Açılış hikâyesi slayt 1
+                OfisOgesiKapat(true);
+                TanitimiBaslat();
+                yield return Cek("08_tanitim_mobil", 12);
+
                 Debug.Log("[Stillhouse] yeni mobil önizleme görüntüleri hazır: " + klasor);
                 Application.Quit();
                 yield break;

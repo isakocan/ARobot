@@ -18,13 +18,13 @@ float _ARakiUfuk;
 // Fener sabitleri: arka plan ile nesne aynı değerleri kullanmalı
 // Hüzme geniş ve kenarı belli olmayan tek bir ışık gibi düşer: gerçek LED farın lekesiyle yarışmaz
 #define FENER_MERKEZ float2(0.50, 0.42)
-#define FENER_YARICAP float2(0.56, 0.60)
+#define FENER_YARICAP float2(0.46, 0.50)
 #define FENER_RENK float3(1.06, 0.98, 0.88)
 #define ORTAM_RENK float3(0.86, 0.96, 1.08)
 // Proje doğrusal renk uzayında: 0,05 ekranda %25 gri görünüyordu (uzak bölgelerde gri perde). Bu değer ekranda ~%6.
 #define SIS_RENK float3(0.004, 0.0045, 0.006)
-// 14 Ara turu: gerçek LED far zaten aydınlatıyor, yapay hüzme onun üstüne az eklenir
-#define FENER_GUCU 0.58
+// 14 Ara turu: gerçek LED far zaten aydınlatıyor, yapay hüzme sadece yumuşak kontrast desteği verir
+#define FENER_GUCU 0.34
 #define SIS_GUCU 0.80
 
 // Ekrandaki konum (0-1) ve kameraya uzaklık (m) -> ışık çarpanı (rgb). Karanlık ortam + fener hüzmesi + vinyet.
@@ -38,7 +38,7 @@ float3 ARakiFenerIsik(float2 suv, float z)
     // Fenerin aydınlatmadığı yer: yumuşak karanlık, fener hüzmesi ise gürültüsüz ve pürüzsüz
     float3 ortam = (0.06 + 0.06 * saturate((1.80 - z) / 1.50)) * ORTAM_RENK;
     float3 huzme = (FENER_GUCU * _ARakiFenerAcik * koni * (0.48 + 0.52 * mesafeIsik)) * FENER_RENK;
-    return min(ortam + huzme, 1.18) * vinyet;
+    return min(ortam + huzme, 0.72) * vinyet;
 }
 
 float ARakiSis(float z)
@@ -66,8 +66,8 @@ float ARakiArkaPlanZ(float2 suv, float z)
 float3 ARakiKameraIsigi(float3 col, float2 suv, float z)
 {
     float l = dot(col, float3(0.299, 0.587, 0.114));
-    const float diz = 0.46;
-    float lk = l > diz ? diz + (1.0 - diz) * 0.62 * (1.0 - exp(-(l - diz) / ((1.0 - diz) * 0.62))) : l;
+    const float diz = 0.36;
+    float lk = l > diz ? diz + (1.0 - diz) * 0.50 * (1.0 - exp(-(l - diz) / ((1.0 - diz) * 0.50))) : l;
     col *= lerp(1.0, lk / max(l, 1e-3), _ARakiFenerAcik);
     col *= ARakiFenerIsik(suv, z);
     return lerp(col, SIS_RENK, ARakiSis(z));

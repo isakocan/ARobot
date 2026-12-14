@@ -40,7 +40,7 @@ namespace ARaki.AR
         // Doğrulanmış parametreler (tools/sim_ortme/acik_zemin.py + harita.py)
         public float HaritaMenzili = 2.5f;
         public float ZeminToleransi = 0.20f;
-        public float DoluKanit = 0.40f;
+        public float DoluKanit = 0.35f;
         public float BosKanit = 0.15f;
         public float DoluEsik = 0.50f;
         public float LoAltSinir = -3.0f;
@@ -188,7 +188,7 @@ namespace ARaki.AR
                     }
 
                     float zm = derinlikMetre[v * genislik + u];
-                    bool zeminMi = zm > 0.1f && zm >= zf * 0.87f && zm <= zf * 1.24f;
+                    bool zeminMi = zm > 0.1f && zm >= zf * 0.80f && zm <= zf * 1.26f;
 
                     if (zeminMi)
                     {
@@ -255,8 +255,8 @@ namespace ARaki.AR
                         _hSay[idxDolu] += 1f;
                         if (_isaret[idxDolu] != damgaDolu)
                         {
-                            // Aynı karede önce boş yazıldıysa geri al; daha önce boş sanılmış olsa da 2 karelik dolu kanıtı hemen duvarı kapatsın
-                            float taban = _lo[idxDolu] < 0f ? 0f : _lo[idxDolu];
+                            // 1-2 gürültülü halı karesi açık zemini bozmasın; gerçek duvar ~3 karede kararlıca kapanır
+                            float taban = Mathf.Max(-0.45f, _lo[idxDolu]);
                             _isaret[idxDolu] = damgaDolu;
                             _lo[idxDolu] = Mathf.Min(LoUstSinir, taban + DoluKanit);
                         }
@@ -434,17 +434,39 @@ namespace ARaki.AR
             return toplam > 0 ? Mathf.Max(0f, puan / toplam) : 0f;
         }
 
-        /// <summary>Başlangıç ile hedef arasındaki düz çizgide engel hücresi olmadığını doğrular.</summary>
-        public bool YolAcikMi(Vector3 baslangic, Vector3 hedef, float adim = 0.04f)
+        /// <summary>Çevredeki hücrelerin ne kadarı dolu engel (-1).</summary>
+        public float DoluOran(float x, float z, float yaricap)
+        {
+            int n = Mathf.CeilToInt(yaricap / HucreBoyutu), toplam = 0, dolu = 0;
+            for (int i = -n; i <= n; i++)
+                for (int j = -n; j <= n; j++)
+                {
+                    if (i * i + j * j > n * n) continue;
+                    if (HucreDurumu(x + i * HucreBoyutu, z + j * HucreBoyutu) == -1) dolu++;
+                    toplam++;
+                }
+            return toplam > 0 ? (float)dolu / toplam : 0f;
+        }
+
+        /// <summary>Başlangıç ile hedef arasındaki düz çizgide ardışık engel duvarı olmadığını doğrular.</summary>
+        public bool YolAcikMi(Vector3 baslangic, Vector3 hedef, float adim = 0.04f, int minArdisikDolu = 2)
         {
             float dx = hedef.x - baslangic.x, dz = hedef.z - baslangic.z;
             float mesafe = Mathf.Sqrt(dx * dx + dz * dz);
             if (mesafe < 1e-4f) return true;
             float ux = dx / mesafe, uz = dz / mesafe;
-            for (float t = 0.22f; t <= mesafe + 0.08f; t += adim)
+            int ardisik = 0;
+            for (float t = 0.22f; t <= mesafe + 0.04f; t += adim)
             {
                 if (HucreDurumu(baslangic.x + ux * t, baslangic.z + uz * t) == -1)
-                    return false;
+                {
+                    ardisik++;
+                    if (ardisik >= minArdisikDolu) return false;
+                }
+                else
+                {
+                    ardisik = 0;
+                }
             }
             return true;
         }

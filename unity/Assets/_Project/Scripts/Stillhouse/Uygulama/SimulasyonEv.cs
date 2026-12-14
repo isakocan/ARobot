@@ -179,10 +179,10 @@ namespace ARaki.Stillhouse
             _farIsik = farGo.AddComponent<Light>();
             _farIsik.type = LightType.Spot;
             _farIsik.color = new Color(1f, 0.90f, 0.72f);
-            _farIsik.intensity = 5.5f;
+            _farIsik.intensity = 3.4f;
             _farIsik.range = 9.5f;
-            _farIsik.spotAngle = 68f;
-            _farIsik.innerSpotAngle = 36f;
+            _farIsik.spotAngle = 58f;
+            _farIsik.innerSpotAngle = 28f;
             _farIsik.shadows = LightShadows.None;
 
             // Gerçek evdeki gibi: oyuncu karanlık+fener görürken MiDaS/VO kamerası aydınlık odayı görür!
@@ -413,7 +413,7 @@ namespace ARaki.Stillhouse
         {
             if (_farIsik == null || _kam == null) return;
             _farIsik.enabled = acik;
-            float baz = gucluFar ? 8.4f : 5.6f;
+            float baz = gucluFar ? 5.2f : 3.4f;
             float tit = titreme01 > 0.02f
                 ? Mathf.Lerp(1f, Mathf.PerlinNoise(Time.unscaledTime * 22f, 3.7f) > 0.32f ? 0.92f : 0.18f, titreme01)
                 : 1f;
