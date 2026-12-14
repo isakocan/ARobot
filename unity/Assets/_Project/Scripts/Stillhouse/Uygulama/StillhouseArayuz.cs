@@ -2023,13 +2023,17 @@ namespace ARaki.Stillhouse
             // 3) Fırçalanmış çelik yuva + spektral camgöbeği/kehribar enerji aurası + canlı 3B kristal-pirinç çekirdek!
             float auraNabiz = 0.78f + 0.22f * Mathf.Sin(Time.unscaledTime * (2.6f + tl * 9f));
             Color auraRenk = Color.Lerp(new Color(0.32f, 0.72f, 0.78f), new Color(0.98f, 0.66f, 0.22f), tl);
-            Daire(medMerkez, medYari + 6f + tl * 10f, new Color(auraRenk.r, auraRenk.g, auraRenk.b, (0.16f + tl * 0.28f) * auraNabiz));
-            Halka(medMerkez, medYari + 4f + tl * 6f, new Color(auraRenk.r, auraRenk.g, auraRenk.b, (0.28f + tl * 0.45f) * auraNabiz), 2.5f);
+            // Yeni Tılsım madalyonu kendi halesini ve ateşini çizer: eski yuvarlak çelik yuva ve aura yalnız eski tılsımda
+            if (_robotOnu == null || !_robotOnu.YeniTilsim)
+            {
+                Daire(medMerkez, medYari + 6f + tl * 10f, new Color(auraRenk.r, auraRenk.g, auraRenk.b, (0.16f + tl * 0.28f) * auraNabiz));
+                Halka(medMerkez, medYari + 4f + tl * 6f, new Color(auraRenk.r, auraRenk.g, auraRenk.b, (0.28f + tl * 0.45f) * auraNabiz), 2.5f);
 
-            Daire(medMerkez, medYari, new Color(0.04f, 0.06f, 0.07f, 0.94f));
-            Halka(medMerkez, medYari, new Color(0.44f, 0.50f, 0.54f, 0.88f), 3.2f);
-            Halka(medMerkez, medYari - 4f, new Color(0.14f, 0.17f, 0.19f, 0.95f), 2f);
-            Halka(medMerkez, medYari - 6f, new Color(auraRenk.r, auraRenk.g, auraRenk.b, 0.42f + tl * 0.48f), 1.4f);
+                Daire(medMerkez, medYari, new Color(0.04f, 0.06f, 0.07f, 0.94f));
+                Halka(medMerkez, medYari, new Color(0.44f, 0.50f, 0.54f, 0.88f), 3.2f);
+                Halka(medMerkez, medYari - 4f, new Color(0.14f, 0.17f, 0.19f, 0.95f), 2f);
+                Halka(medMerkez, medYari - 6f, new Color(auraRenk.r, auraRenk.g, auraRenk.b, 0.42f + tl * 0.48f), 1.4f);
+            }
             if (_robotOnu != null && _robotOnu.TilsimDoku != null)
             {
                 float dokuBoy = medYari * 2.16f;

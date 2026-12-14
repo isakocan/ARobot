@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Tılsım madalyonu önizleme</title>
+<style>
+  body { margin: 0; background: #0e0f12; color: #d8d6cf; font: 14px/1.5 -apple-system, system-ui, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 18px; font-weight: 500; margin: 0 0 4px; }
+  p.alt { color: #8f8d86; margin: 0 0 20px; }
+  .satir { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+  .kutu { background: #17191d; border: 1px solid #262930; border-radius: 12px; padding: 14px; }
+  .kutu h2 { font-size: 13px; font-weight: 500; color: #8f8d86; margin: 0 0 10px; }
+  #kucuk { width: 104px; height: 104px; display: block; }
+  #buyuk { width: 480px; height: 480px; display: block; }
+  .telefon { width: 300px; height: 150px; border-radius: 10px; position: relative; overflow: hidden;
+             background: radial-gradient(ellipse at 60% 60%, #2a2622 0%, #0c0c0c 70%); }
+  .telefon img { position: absolute; left: 8px; top: 8px; width: 104px; height: 104px; }
+  .kontrol { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; min-width: 320px; }
+  input[type=range] { width: 100%; }
+  button, select { background: #22252b; color: #d8d6cf; border: 1px solid #343842; border-radius: 8px; padding: 6px 10px; cursor: pointer; font: inherit; }
+  button:hover { background: #2b2f36; }
+  .dugmeler { display: flex; gap: 8px; flex-wrap: wrap; }
+  #asama { font-weight: 500; }
+  img.konsept { width: 300px; border-radius: 8px; display: block; }
+  .not { color: #8f8d86; font-size: 12px; max-width: 320px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tılsım madalyonu</h1>
+  <p class="alt">Kaydırıcı = yaratığa yakınlık (oyundaki <code>Tilsim01</code>). Madalyon gümüş kalır; renk, arkasından yükselen ateşten gelir.</p>
+  <div class="satir">
+    <div class="kutu">
+      <h2>Büyütülmüş</h2>
+      <canvas id="buyuk"></canvas>
+    </div>
+    <div>
+      <div class="kutu">
+        <h2>Oyundaki boyut (104 pt, 192 px doku)</h2>
+        <canvas id="kucuk"></canvas>
+      </div>
+      <div class="kutu" style="margin-top:14px">
+        <h2>Ekranın sol üstünde, karanlık sahne üstünde</h2>
+        <div class="telefon"><img id="kopya" alt=""></div>
+      </div>
+      <div class="kontrol">
+        <label>Yakınlık: <span id="deger">0.00</span> · <span id="asama">Sönük</span></label>
+        <input id="t" type="range" min="0" max="1" step="0.01" value="0">
+        <div class="dugmeler">
+          <button data-t="0">Sakin</button><button data-t="0.4">Soluk mavi</button>
+          <button data-t="0.65">Mavi / mor</button><button data-t="1">Kızıl</button>
+        </div>
+      </div>
+    </div>
+    <div class="kutu">
+      <h2>Konsept</h2>
+      <img class="konsept" src="../resimler/tilsim/konsept_4asama.jpg" alt="Tılsım konsepti, 4 aşama">
+    </div>
+  </div>
+</main>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const V = '?v=' + Date.now();   // önbellek kırıcı: yeniden üretilen dosyalar hep taze yüklensin
+const renkler = await (await fetch('cikti/renkler.json' + V)).json();
+const kenar = await (await fetch('cikti/kenar.json' + V)).json();
+const R = k => new THREE.Color(...renkler[k]);
+const SOLUK = R('soluk_mavi'), MOR = R('mavi_mor'), KIZIL = R('kizil');
+
+// --- Unity TilsimGorunum'a taşınacak hesaplar ---
+const sik = t => Math.min(1, Math.max(0, t));
+const ara = (a, b, x) => sik((x - a) / (b - a));
+function isimaRengi(t) {                 // alev, hale ve renkli ışığın rengi
+  t = sik(t);
+  if (t <= 0.35) return SOLUK.clone();
+  if (t <= 0.60) return SOLUK.clone().lerp(MOR, ara(0.35, 0.60, t));
+  if (t <= 0.85) return MOR.clone().lerp(KIZIL, ara(0.60, 0.85, t));
+  return KIZIL.clone();
+}
+const sakinlik = t => 1 - ara(0.20, 0.40, t);          // 1: yaratık yok, yalnız mavi parıltı
+const haleSiddeti = t => 0.38 + 0.3 * ara(0.18, 1, t);
+const yuzeyIsima = t => 0.06 + 0.12 * ara(0.55, 1, t);  // madalyonun kendisi yalnız çıkıntılarda hafif yanar
+const kivilcimOrani = t => ara(0.55, 1, t);
+const korOrani = t => ara(0.85, 1, t);
+
+// --- Sahne ---
+const sahne = new THREE.Scene();
+const kam = new THREE.PerspectiveCamera(34, 1, 0.05, 2);
+kam.position.set(0, 0, 0.42);
+const anaIsik = new THREE.PointLight(0xf2d69e, 1.6, 1.6, 0); anaIsik.position.set(-0.14, 0.14, 0.26); sahne.add(anaIsik);
+const dolgu = new THREE.PointLight(0x9fb6c8, 0.5, 1.4, 0); dolgu.position.set(0.18, -0.10, 0.20); sahne.add(dolgu);
+sahne.add(new THREE.AmbientLight(0xffffff, 0.22));
+
+const pivot = new THREE.Group(); sahne.add(pivot);
+// Alevin metale vuran renkli ışığı: kenarın hemen önünde, dört yanda
+const renkliIsiklar = [[-0.10, 0.07], [0.10, 0.07], [-0.08, -0.09], [0.08, -0.09]].map(([x, y]) => {
+  const l = new THREE.PointLight(0xffffff, 0, 0.16, 2); l.position.set(x, y, 0.012); pivot.add(l); return l;
+});
+
+const yukleyici = new THREE.TextureLoader();
+function doku(yol, renkli) { const d = yukleyici.load(yol); d.flipY = false; if (renkli) d.colorSpace = THREE.SRGBColorSpace; return d; }
+const normalD = doku('cikti/normal.png' + V), isimaD = doku('cikti/isima.png' + V, true);
+let malzeme = null;
+new GLTFLoader().load('cikti/tilsim_madalyon.glb' + V, g => {
+  g.scene.traverse(o => {
+    if (!o.isMesh) return;
+    malzeme = new THREE.MeshStandardMaterial({ map: o.material.map, metalness: 0.85, roughness: 0.4, alphaTest: 0.5,
+      normalMap: normalD, emissiveMap: isimaD, emissive: new THREE.Color(0, 0, 0) });
+    o.material = malzeme;
+    o.renderOrder = 2;
+  });
+  pivot.add(g.scene);
+});
+
+// --- Hale: madalyonun arkasında, siluetten dışa sönen ışık ---
+const [hx0, hy0, hx1, hy1] = kenar.hale_kutu;
+const haleD = yukleyici.load('cikti/hale.png' + V);
+const haleMat = new THREE.MeshBasicMaterial({ map: haleD, alphaMap: haleD, color: 0x000000, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+const hale = new THREE.Mesh(new THREE.PlaneGeometry(hx1 - hx0, hy1 - hy0), haleMat);
+hale.position.set((hx0 + hx1) / 2, (hy0 + hy1) / 2, -0.012); hale.renderOrder = 0; pivot.add(hale);
+
+// --- Ateş: ısı haritası + yukarı akan türbülans gürültüsü (Unity'de aynı shader) ---
+const NOKTALAR = kenar.noktalar;          // [x, y, nx, ny], model metresi (kıvılcımlar buradan kopar)
+const isiD = yukleyici.load('cikti/isi.png' + V);
+const atesMat = new THREE.ShaderMaterial({
+  uniforms: { isi: { value: isiD }, zaman: { value: 0 }, guc: { value: 0 }, gorunur: { value: 0 },
+              renk: { value: new THREE.Color() }, sicak: { value: new THREE.Color() } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D isi; uniform float zaman, guc, gorunur; uniform vec3 renk, sicak; varying vec2 vUv;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float gurultu(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y); }
+    float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ v += a * gurultu(p); p = p * 2.03 + 17.0; a *= 0.5; } return v; }
+    void main(){
+      vec2 p = vUv;
+      // 1) Büyük, yavaş salınım: alev perdesini sağa sola büker
+      float w = fbm(vec2(p.x * 4.0, p.y * 2.0 - zaman * 1.2));
+      vec2 b = p + vec2((w - 0.5) * 0.09, -0.02);
+      float h = texture2D(isi, b).r;
+      // 2) Dikey uzamış, hızla yükselen gürültü: ayrı ayrı alev dilleri
+      float n = fbm(vec2(b.x * 10.0 + w, b.y * 3.0 - zaman * 3.0));
+      float f = h * (0.55 + 1.0 * guc) - n * 0.85 + 0.10;
+      float a = smoothstep(0.0, 0.09, f);                 // keskin alev kenarı
+      // 3) Renk: dış dil koyu -> asıl renk -> sıcak çekirdek
+      vec3 c = mix(renk * 0.55, renk * 1.1, smoothstep(0.02, 0.30, f));
+      c = mix(c, sicak, smoothstep(0.30, 0.65, f));
+      a *= gorunur;
+      gl_FragColor = vec4(c * a, a);
+    }`,
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+});
+const ates = new THREE.Mesh(new THREE.PlaneGeometry(hx1 - hx0, hy1 - hy0), atesMat);
+ates.position.set((hx0 + hx1) / 2, (hy0 + hy1) / 2, -0.008); ates.renderOrder = 1; pivot.add(ates);
+const atesGucu = t => ara(0.22, 1, t);                 // alev boyu
+// Çekirdek rengi: mavi aşamalarda beyaza kaçan buz mavisi, kızılda sarı-beyaz
+const SICAK_MAVI = new THREE.Color(0.85, 0.95, 1.0), SICAK_KIZIL = new THREE.Color(1.0, 0.82, 0.42);
+const sicakRenk = t => SICAK_MAVI.clone().lerp(SICAK_KIZIL, ara(0.62, 0.85, t));
+const atesGorunur = t => ara(0.20, 0.38, t);            // sönükte hiç yok, yavaşça belirir
+
+// --- Kıvılcım (≥0,55) ve kor (≥0,85): kenardan kopan küçük noktalar ---
+function nokta() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+}
+const NOKTA = nokta();
+class Sistem {
+  constructor(boy, omur, hiz, n) {
+    this.n = n; this.omur = omur; this.hiz = hiz; this.birikim = 0;
+    this.yas = new Float32Array(n).fill(1e9); this.v = new Float32Array(n * 3);
+    this.geo = new THREE.BufferGeometry();
+    this.poz = new Float32Array(n * 3); this.renkler = new Float32Array(n * 3);
+    this.geo.setAttribute('position', new THREE.BufferAttribute(this.poz, 3));
+    this.geo.setAttribute('color', new THREE.BufferAttribute(this.renkler, 3));
+    this.obj = new THREE.Points(this.geo, new THREE.PointsMaterial({ size: boy, map: NOKTA, vertexColors: true,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.obj.renderOrder = 3; pivot.add(this.obj);
+  }
+  temizle() { this.yas.fill(1e9); this.birikim = 0; }
+  guncelle(dt, oran, maks, renk) {
+    this.birikim += oran * maks * dt;
+    while (this.birikim >= 1) {
+      this.birikim -= 1;
+      const i = this.yas.indexOf(Math.max(...this.yas)); if (this.yas[i] < this.omur) break;
+      const [x, y, nx, ny] = NOKTALAR[Math.floor(Math.random() * NOKTALAR.length)];
+      this.poz.set([x, y, 0.004], i * 3);
+      this.v.set([nx * this.hiz * 0.6 + (Math.random() - 0.5) * this.hiz * 0.5, ny * this.hiz * 0.3 + this.hiz * (0.6 + Math.random() * 0.6), 0], i * 3);
+      this.yas[i] = 0;
+    }
+    for (let i = 0; i < this.n; i++) {
+      this.yas[i] += dt; const k = this.yas[i] / this.omur;
+      for (let e = 0; e < 3; e++) this.poz[i * 3 + e] += this.v[i * 3 + e] * dt;
+      const p = k < 1 ? (1 - k) * (0.6 + 0.4 * Math.sin(this.yas[i] * 40 + i)) : 0;
+      this.renkler.set([renk.r * p, renk.g * p, renk.b * p], i * 3);
+    }
+    this.geo.attributes.position.needsUpdate = true; this.geo.attributes.color.needsUpdate = true;
+  }
+}
+const kivilcim = new Sistem(0.010, 0.45, 0.10, 24);
+const kor = new Sistem(0.016, 1.1, 0.05, 24);
+const KOR_RENK = new THREE.Color(1.0, 0.45, 0.10);
+// Parıltı: kenarda yerinde yanıp sönen küçük mavi ışıklar (sakin hâlin asıl efekti)
+const parilti = new Sistem(0.009, 0.9, 0.002, 12);
+const PARILTI_RENK = new THREE.Color(0.75, 0.9, 1.0);
+
+// --- İki çizici: 192 px (oyundaki doku) ve büyük ---
+function cizici(cv, px) {
+  const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setPixelRatio(1); r.setSize(px, px, false); r.toneMapping = THREE.ACESFilmicToneMapping;
+  r.setClearColor(0x000000, 0);
+  return r;
+}
+const kucuk = cizici(document.getElementById('kucuk'), 192);
+const buyuk = cizici(document.getElementById('buyuk'), 960);
+const ortam = r => new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+const ortamKucuk = ortam(kucuk), ortamBuyuk = ortam(buyuk);
+sahne.environmentIntensity = 0.5;
+
+// --- Arayüz ---
+const kaydir = document.getElementById('t');
+const ASAMALAR = [[0.25, 'Sakin (mavi parıltı)'], [0.55, 'Soluk mavi alev'], [0.85, 'Mavi / mor alev'], [1.01, 'Kızıl alev']];
+function yaz() {
+  const t = +kaydir.value; document.getElementById('deger').textContent = t.toFixed(2);
+  document.getElementById('asama').textContent = ASAMALAR.find(([s]) => t < s)[1];
+}
+kaydir.oninput = yaz;
+document.querySelectorAll('button[data-t]').forEach(b => b.onclick = () => { kaydir.value = b.dataset.t; yaz(); });
+// --- Döngü ---
+let onceki = performance.now(), sayac = 0;
+const kopya = document.getElementById('kopya');
+function dongu(simdi) {
+  const dt = Math.min(0.05, (simdi - onceki) / 1000); onceki = simdi; const zaman = simdi / 1000;
+  const t = +kaydir.value;   // madalyon sabit durur: yalnız ışık ve ateş kıpırdar
+
+  const renk = isimaRengi(t);
+  const kipirti = 0.85 + 0.15 * Math.sin(zaman * (4 + 10 * t)) + 0.05 * Math.sin(zaman * 17.3);   // ateş kıpırtısı
+  const nefes = 0.7 + 0.3 * Math.sin(zaman * 1.5) + 0.05 * Math.sin(zaman * 3.7);                 // sakin parıltının yavaş nefesi
+  const nabiz = nefes * sakinlik(t) + kipirti * (1 - sakinlik(t));
+  if (malzeme) { malzeme.emissive.copy(renk); malzeme.emissiveIntensity = yuzeyIsima(t) * nabiz; }
+  haleMat.color.copy(renk).multiplyScalar(haleSiddeti(t) * nabiz);
+  renkliIsiklar.forEach((l, i) => { l.color.copy(renk); l.intensity = 0.45 * ara(0.2, 1, t) * (nabiz + 0.1 * Math.sin(zaman * 13 + i)); });
+
+  atesMat.uniforms.zaman.value = zaman; atesMat.uniforms.renk.value.copy(renk); atesMat.uniforms.sicak.value.copy(sicakRenk(t));
+  atesMat.uniforms.guc.value = atesGucu(t); atesMat.uniforms.gorunur.value = atesGorunur(t);
+  if (t === 0) [kivilcim, kor].forEach(s => s.temizle());
+  kivilcim.guncelle(dt, kivilcimOrani(t), 18, renk.clone().lerp(new THREE.Color(1, 1, 1), 0.3));
+  kor.guncelle(dt, korOrani(t), 14, KOR_RENK);
+  parilti.guncelle(dt, 0.35 + 0.65 * sakinlik(t), 7, PARILTI_RENK);
+
+  sahne.environment = ortamKucuk; kucuk.render(sahne, kam);
+  sahne.environment = ortamBuyuk; buyuk.render(sahne, kam);
+  if (++sayac % 4 === 0) kopya.src = document.getElementById('kucuk').toDataURL();
+  requestAnimationFrame(dongu);
+}
+requestAnimationFrame(dongu);
+</script>
+</body>
+</html>
