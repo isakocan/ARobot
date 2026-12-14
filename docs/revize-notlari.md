@@ -67,7 +67,7 @@ Kayıt: `veri_setleri/turlar/2026-12-14_13-55-56` (13,5 dk, robotun ham videosu 
 - [x] Yere eşya konamıyor, düzelt (`AcikYerBul`, tekrarda %100 başarılı).
 - [x] Yaratık rastgele bir kulenin çevresinde olsun, hep ilk kulede değil. Bölgesi hemen belli olmasın, oyuncu kuleleri gezsin.
 - [x] Önceki oyunun kule sayısı ve yerleri yalnız ipucu olarak kullanılsın, ev değişmişse uyum sağlasın.
-- [ ] **Robot daha güçlü Wi-Fi noktasına kendisi geçsin** (mutlaka). Açılışta yakın nokta "dolu" deyince uzaktakine bağlanıp orada kalıyor (-75 dBm, yakını -52). Yalnız 2,4 GHz, sürüş sırasında kopma olmadan. `robot/jetson/robot_paneli/robot_paneli.py`.
+- [x] **Robot daha güçlü Wi-Fi noktasına kendisi geçsin** (kodda bitti ve 15 testte doğrulandı, robot açılınca yüklenecek). Yalnız 2,4 GHz, sürüş sırasında kopma olmadan, geçemezse eskiye döner. `robot/jetson/robot_paneli/robot_paneli.py`.
 - [ ] **Deneme modu yerine geliştirici modu (sonra, Antigravity yapabilir):** teknik olarak ne varsa açılıp kapanan katmanlarla görülsün. Amaç, sistemin gerçekten doğru çalıştığını gözle denetlemek. Derinlik modelinin gördüğü, açık zemin haritası ve nesne yerleşim kararı, eşya arkasına saklama, yapay karanlık ve fener, ArUco çerçeveleri ile anlık x y z, yol ölçümü ve anten maskesi, ölçülen kamera eğimi, görüntü/konum/derinlik hızları (fps, ms).
 
 ## C) Sıradaki Fiziksel Robot Testi (Robot Yanına Gelince)

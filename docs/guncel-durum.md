@@ -35,7 +35,7 @@ Kullanıcı "Claude'un kaldığı yerden devam et" derse **bu bölüm** uygulan�
 - [x] **5. Oynanış:** yere eşya koyma açık yer arar (`AcikYerBul`), Kapı yanında saklanma, gerçek rastgele yaratık kulesi ve önceki kule sayısının yalnız ipucu olması eklendi (`19384be`).
 - [x] **6. Kare hızı:** 14 Ara kaydı incelendi. Tüm 0,25–0,9 sn duraklamalar ve t=630 sn'deki 7,56 sn kopma ağ/Wi-Fi kaynaklı (paket gelişi `kareler.csv`'de durmuş, `kare_id` 112 kare atlamış, `dbm` -73 ve `rtt` 281 ms görmüş). Unity ana döngüsü (`durum.csv`) tüm 13,5 dk boyunca hiç takılmamış (en uzun aralık 104,8 ms). `RobotVideo.cs` kopma algılama (5→3 sn) ve yeniden bağlanma beklemesi (1→0,3 sn) kısaltıldı, `MidasDerinlik.cs` kare başı dizi ayırması kaldırıldı. Tekrar oynatmada yaratık görünürken (`yar=1`, 230 örnek) `kareMs` medyan 7 ms, p95 14 ms, maks 28 ms (sıfır düşüş, 14,9 fps sabit).
 - [x] **7.** `sahte_robot.py` H.264 + sabit 15 fps (`--duz`, `--hiz`, `--cik`) eklendi, Windows `Stillhouse.exe` derlendi, 14 Ara turunun ilk 5 dk'sı 15 fps canlı tekrar oynatıldı (5 kule kilitlendi, `poz_sicrama` 1 → 0, `koy` %100, `yar=1` takılmasız, önce/sonra yan yana video üretildi). Sıradaki: robotla yeni tur.
-- [ ] **8.** Robot güçlü Wi-Fi noktasına kendisi geçsin (`robot_paneli.py`). Kurulumu sudo şifresi ister, komutu kullanıcı çalıştırır.
+- [x] **8.** Robot güçlü 2,4 GHz Wi-Fi noktasına kendisi geçsin (`robot_paneli.py`, 15/15 birim testi geçti, Python 3.6 uyumlu, yalnız 2,4 GHz, motor çalışırken geçmez, başarısızda eskiye döner). Robota kurulum sudo şifresi ister, tek satır komut kullanıcıya verildi.
 - [ ] **9.** Geliştirici modu (ayrıntı B4'te). En son Android konum eklentisi ve APK.
 
 ## Şu an (13 Ara 2026)
