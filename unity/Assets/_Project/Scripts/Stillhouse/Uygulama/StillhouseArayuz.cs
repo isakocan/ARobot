@@ -290,9 +290,13 @@ namespace ARaki.Stillhouse
         void Daire(Vector2 m, float yaricap, Color c) => Kutu(new Rect(m.x - yaricap, m.y - yaricap, yaricap * 2, yaricap * 2), c, yaricap);
         void Halka(Vector2 m, float yaricap, Color c, float kalinlik) => Cerceve(new Rect(m.x - yaricap, m.y - yaricap, yaricap * 2, yaricap * 2), c, yaricap, kalinlik);
 
+        static readonly bool _mobilOnizleme = ARaki.AR.Ayar.Ortam("MOBIL_ONIZLEME") == "1";
+        static bool MobilGorunum => Application.isMobilePlatform || _mobilOnizleme;
+        Vector2? _demoJoy;
+
         static int MobilBoy(int boy)
         {
-            if (!Application.isMobilePlatform) return boy;
+            if (!MobilGorunum) return boy;
             if (boy <= 26) return Mathf.RoundToInt(boy * 1.24f);
             if (boy <= 36) return Mathf.RoundToInt(boy * 1.14f);
             return boy;
@@ -301,7 +305,7 @@ namespace ARaki.Stillhouse
         void Yaz(Rect r, string s, int boy, Color c, TextAnchor hiza = TextAnchor.UpperLeft, Font f = null, bool sar = false)
         {
             int b = MobilBoy(boy);
-            if (Application.isMobilePlatform && !sar && r.height > 8f)
+            if (MobilGorunum && !sar && r.height > 8f)
                 b = Mathf.Min(b, Mathf.Max(12, Mathf.FloorToInt(r.height * 0.78f)));
             _stil.font = f ?? _govde;
             _stil.fontSize = b;
@@ -388,7 +392,7 @@ namespace ARaki.Stillhouse
 
             if (Time.unscaledTime < _toastZaman && _toast != "")
             {
-                bool mobilToast = Application.isMobilePlatform;
+                bool mobilToast = MobilGorunum;
                 float en = Mathf.Min(mobilToast ? 1040f : 920f, W - 180f);
                 float th = mobilToast ? 82f : 68f;
                 var r = new Rect((W - en) * 0.5f, H - (mobilToast ? 152f : 140f), en, th);
@@ -458,13 +462,13 @@ namespace ARaki.Stillhouse
                             : bulunamadi
                                 ? "Robot bu ağda görünmüyor. Yeni bir yere geçtiysen kendi kurulum ağını açmıştır; telefonun Wi-Fi ayarlarından o ağa bağlanıp geri dönebilirsin."
                                 : "Ağdaki saha robotu dinleniyor. Sinyal yakalandığında doğrudan ofise geçilecek.";
-            Yaz(new Rect(x, 366, 620, 136), aciklama, 26, new Color(0.84f, 0.85f, 0.82f), TextAnchor.UpperLeft, _govde, true);
+            Yaz(new Rect(x, 362, 660, 168), aciklama, 26, new Color(0.84f, 0.85f, 0.82f), TextAnchor.UpperLeft, _govde, true);
 
             if (_robotKapatildi != "")
-                Yaz(new Rect(x, 514, 620, 44), _robotKapatildi, 23, Kehribar, TextAnchor.MiddleLeft, _govde, true);
+                Yaz(new Rect(x, 534, 660, 44), _robotKapatildi, 23, Kehribar, TextAnchor.MiddleLeft, _govde, true);
 
             // Ana eylem tuşları (duruma göre tek net adım)
-            float by = 568f;
+            float by = 582f;
             if (wifiYok)
             {
                 if (Tus(new Rect(x, by, 420, 78), "WI-FI AYARLARINI AÇ", true, true, 28)) WifiAyarlariniAc();
@@ -1864,7 +1868,7 @@ namespace ARaki.Stillhouse
             EkranEtkileri();
 
             // --- sol üst: SEÇENEK B (Fırçalanmış çelik yuva içinde canlı 3B kristal-pirinç Tılsım + spektral aura + tek kırmızı Can barı + Pil & Sinyal)
-            bool mobil = Application.isMobilePlatform;
+            bool mobil = MobilGorunum;
             float x = _solBosluk + 14f, y = 18f;
             float pil = tur.Kalan01;
             float sinyal = Mathf.Min(_kaynak != null ? _kaynak.Sinyal : 1f, tur.Sinyal01);
@@ -2105,8 +2109,8 @@ namespace ARaki.Stillhouse
         void SagKenarYardimcilarCiz(float sx)
         {
             var rb = tur.Robot;
-            bool mobil = Application.isMobilePlatform;
-            var kb = !mobil && _girdi && _alanId == "" ? Keyboard.current : null;
+            bool mobil = MobilGorunum;
+            var kb = !Application.isMobilePlatform && _girdi && _alanId == "" ? Keyboard.current : null;
             float bw = mobil ? 128f : 68f;
             float bh = mobil ? 114f : 64f;
             float rx = sx - bw - 8f;
@@ -2132,8 +2136,8 @@ namespace ARaki.Stillhouse
 
         void SagAltKullanCiz(float sx)
         {
-            bool mobil = Application.isMobilePlatform;
-            var kb = !mobil && _girdi && _alanId == "" ? Keyboard.current : null;
+            bool mobil = MobilGorunum;
+            var kb = !Application.isMobilePlatform && _girdi && _alanId == "" ? Keyboard.current : null;
             bool kurulum = tur.Ayar != null && tur.Ayar.KuleKurulum;
 
             float sb = mobil ? 122f : 76f;
@@ -2343,7 +2347,7 @@ namespace ARaki.Stillhouse
 
         bool KucukTus(Rect r, string s)
         {
-            bool mobil = Application.isMobilePlatform;
+            bool mobil = MobilGorunum;
             bool b = Basili(r);
             Kutu(r, new Color(0.03f, 0.04f, 0.05f, b ? 0.90f : (mobil ? 0.78f : 0.62f)), 12f);
             Cerceve(r, PirincSoluk, 12f, mobil ? 1.8f : 1.2f);
@@ -2424,7 +2428,7 @@ namespace ARaki.Stillhouse
             float yaw = _mod == KaynakModu.Robot && _canli != null ? _canli.BakisYaw : (_simKaynak != null ? _simKaynak.BakisYaw : 0f);
             float pitch = _mod == KaynakModu.Robot && _canli != null ? _canli.BakisPitch : (_simKaynak != null ? _simKaynak.BakisPitch : 0f);
 
-            bool mobil = Application.isMobilePlatform;
+            bool mobil = MobilGorunum;
             bool kaydiOnce = Mathf.Abs(yaw) > 5f || Mathf.Abs(pitch) > 5f;
             float orW = mobil ? 280f : 220f;
             float orH = mobil ? 62f : 48f;
@@ -2491,7 +2495,7 @@ namespace ARaki.Stillhouse
 
         void JoystickCiz()
         {
-            bool mobil = Application.isMobilePlatform;
+            bool mobil = MobilGorunum;
             float R = mobil ? 164f : 112f;
             _joyMerkez = new Vector2(_solBosluk + (mobil ? 210f : 152f), H - (mobil ? 196f : 154f));
             var alan = mobil
@@ -2538,6 +2542,10 @@ namespace ARaki.Stillhouse
                     float jy = ay <= 0.08f ? 0f : Mathf.Sign(ham.y) * Mathf.Pow((ay - 0.08f) / 0.92f, powY);
                     _joy = new Vector2(jx, jy);
                 }
+            }
+            else if (_demoJoy.HasValue)
+            {
+                _joy = _demoJoy.Value;
             }
             else if (_otoIzleme && _mod == KaynakModu.Kayit && _katman == Katman.Yok)
             {
@@ -2607,7 +2615,7 @@ namespace ARaki.Stillhouse
 
         void YakalamaCiz()
         {
-            bool mobil = Application.isMobilePlatform;
+            bool mobil = MobilGorunum;
             var s = tur.Slotlar[tur.SeciliYakalama];
             float en = mobil ? 600f : 520f;
             float yh = mobil ? 132f : 114f;
@@ -2673,7 +2681,7 @@ namespace ARaki.Stillhouse
             if (tur.Saklaniyor)
             {
                 // Seçenek 2 (dengeli yumuşak doz): saklandığını anında hissettiren ama göz yormayan camgöbeği sinyal örtüsü
-                bool mobilSaklan = Application.isMobilePlatform;
+                bool mobilSaklan = MobilGorunum;
                 float nabiz = 0.78f + 0.22f * Mathf.Sin(Time.unscaledTime * 2.2f);
                 GUI.DrawTexture(tam, _vinyet, ScaleMode.StretchToFill, true, 0f, new Color(0.12f, 0.58f, 0.68f, 0.54f * nabiz), 0f, 0f);
                 Cerceve(new Rect(5, 5, W - 10, H - 10), new Color(0.30f, 0.88f, 0.96f, 0.26f * nabiz), 20f, 2.5f);
@@ -2708,7 +2716,7 @@ namespace ARaki.Stillhouse
                 Kutu(new Rect(0, 0, W, H), new Color32(44, 32, 22, 255));
 
             // Üst deri kenarında gerçek kitap ayraç sekmeleri (DEFTER / KİTAP / FOTOĞRAFLAR / KAPAT)
-            bool mobil = Application.isMobilePlatform;
+            bool mobil = MobilGorunum;
             float sx = W - _sagBosluk - 36f;
             float sekH = mobil ? 64f : 48f;
             string fotoSekAd = tur.Fotograflar.Count > 0 ? $"FOTO ({tur.Fotograflar.Count}/{TurOyunu.MaksFoto})" : "FOTOĞRAFLAR";

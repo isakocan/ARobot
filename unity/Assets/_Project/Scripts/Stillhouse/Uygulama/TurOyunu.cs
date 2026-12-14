@@ -200,8 +200,8 @@ namespace ARaki.Stillhouse
             if (ayar.HizliAlistirma)
             {
                 _dinamikBolge = false;
-                _bolgeKulesi = Kuleler.Find(x => !x.Kapi) ?? new Kule { Ad = "Giriş Koridoru", Konum = new Vector2(0f, 2.35f), Normal = Vector2.down };
-                _bolge = new Vector2(0f, 2.35f);
+                _bolgeKulesi = Kuleler.Find(x => !x.Kapi) ?? new Kule { Ad = "Giriş Koridoru", Konum = new Vector2(0f, 2.85f), Normal = Vector2.down };
+                _bolge = new Vector2(0f, 2.85f);
             }
             else if (Ev != null && SimulasyonEv.DuvarIsaretleri.Length > 1)
             {
@@ -961,7 +961,8 @@ namespace ARaki.Stillhouse
             }
 
             string tus = "";
-            if (Ayar != null && Ayar.KuleKurulum)
+            if (Ayar != null && Ayar.HizliAlistirma && _alistirmaAdim < 4) tus = "";
+            else if (Ayar != null && Ayar.KuleKurulum)
             {
                 if (YakinKule != null && YakinKule.Kapi && TumKulelerKalibre) tus = "EVİ KAYDET";
             }

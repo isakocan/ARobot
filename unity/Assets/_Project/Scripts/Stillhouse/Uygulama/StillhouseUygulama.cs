@@ -1104,6 +1104,40 @@ namespace ARaki.Stillhouse
                 yield return null;
                 yield return null;
             }
+            if (Ayar.Ortam("SHOT_MOD") == "yeni")
+            {
+                // 1) Bağlantı ekranı ("1 DK ALIŞTIRMA" tuşu)
+                _aramaBaslangic = Time.unscaledTime - 10f;
+                _ofis?.ModAyarla(OfisSahnesi.KameraModu.Baglanti, "", 0f, false, true);
+                yield return Cek("01_baglanti_yeni", 16);
+
+                // 2) 1 Dk Hızlı Alıştırma - Adım 1/5
+                HizliAlistirmaBaslat(Ekran.Ofis);
+                yield return Cek("02_alistirma_adim1", 12);
+
+                // 3) İleri sürüp Tılsım'ı yak -> Adım 2/5 (KULLAN vurgusu)
+                _demoJoy = new Vector2(0f, 1f);
+                for (int f = 0; f < 320 && tur.AlistirmaAdim < 1; f++)
+                    yield return null;
+                _demoJoy = null;
+                yield return Cek("03_alistirma_adim2", 12);
+
+                // 4) Defter katmanı (ISI vurgusu + mobil sekme yüksekliği)
+                _defterSekme = 0;
+                _katman = Katman.Defter;
+                yield return Cek("04_alistirma_defter", 10);
+
+                // 5) Alıştırmadan çık + Ayarlar katmanı (3'lü eğitim/alıştırma satırı)
+                _katman = Katman.Yok;
+                AlistirmayiBitir(false);
+                _ofis?.ModAyarla(OfisSahnesi.KameraModu.Ofis, "", 0f, false, true);
+                _katman = Katman.Ayarlar;
+                yield return Cek("05_ayarlar_yeni", 10);
+
+                Debug.Log("[Stillhouse] yeni mobil önizleme görüntüleri hazır: " + klasor);
+                Application.Quit();
+                yield break;
+            }
             // 1) Açılış (otomatik arama + kurulum teklifi)
             _aramaBaslangic = Time.unscaledTime - 10f;
             _ofis?.ModAyarla(OfisSahnesi.KameraModu.Baglanti, "", 0f, false, true);
