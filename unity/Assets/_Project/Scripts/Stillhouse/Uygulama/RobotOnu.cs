@@ -301,7 +301,7 @@ namespace ARaki.Stillhouse
                         _aletModeli = Instantiate(prefab, _aletYeri, false);
                         // Kancanın içinde net görünen, ekranı kapatmayan zarif ve kompakt 3B eşya
                         Olcekle(_aletModeli.transform, _aletYeri, s.Yakalama ? 0.032f : 0.027f, true);
-                        Malzemele(_aletModeli, 0.36f, true);
+                        Malzemele(_aletModeli, 0.92f, true);
                     }
                 }
             }
