@@ -578,13 +578,8 @@ void loop() {
     bagliydi = bagli;
     if (otoEfekt) efektCal(bagli ? EF_BAGLANDI : EF_KOPTU);
   }
-  // Sürerken bağlantı koparsa dörtlüler yanar; bağlantı gelince (ya da 1 dk sonra) söner
-  if (kopuk && !otoDortlu && !dortlu && sonHareket && simdi - sonHareket < BAGLANTI_ZAMAN_ASIMI + 2000) {
-    dortluAyarla(true);
-    otoDortlu = true;
-    otoDortluBaslangic = simdi;
-  }
-  if (otoDortlu && (!kopuk || simdi - otoDortluBaslangic > OTO_DORTLU_SURE)) {
+  // Bağlantı kopunca otomatik dörtlü yakma kapalı (14 Ara, kullanıcı isteği).
+  if (otoDortlu) {
     otoDortlu = false;
     dortluAyarla(false);
   }
