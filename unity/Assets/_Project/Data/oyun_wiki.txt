@@ -31,7 +31,7 @@ Oyuncu robotu uzaktan yöneten saha operatörüdür. Tılsım ile varlığın sa
 - Robot en fazla **3 eşya** taşır.
 - Robotun **3 vitesi** var: yavaş, normal, hızlı. Hızlı sürüş pili daha çok yer ve motor sesini artırır. Sese duyarlı yaratıklar bunu daha çabuk fark eder.
 - Kulede saklanırken far otomatik kapanır ve saklanma boyunca yeniden açılamaz.
-- Hiç darbe almadan doğru teşhis koyan operatör **temiz tespit bonusu** alır. Hasarlı dönen robottan onarım kesintisi, içeride kalan robottan sigorta primi kesilir.
+- Hiç darbe almadan doğru teşhis koyan operatör **temiz tespit bonusu** alır. Hasarlı dönen robottan onarım kesintisi, içeride kalan robottan sigorta primi kesilir. Robota takılı her parça bu primi biraz daha artırır, parçalar ise sende kalır.
 - Robot son darbesini aldığında ya da pili bittiğinde bağlantı kopar ve iş orada biter.
 - **Kullandığın kadar ödersin.** Dökülen her tuz, biten mum ve patlayan ampul rapordan düşer. Kapı'ya geri getirmediğin alet de kayıp sayılır. Sağlam getirilen alet için ücret alınmaz.
 - Çektiğin fotoğraflar saha fişinin altına iğnelenir, arşivden yeniden bakılabilir.
