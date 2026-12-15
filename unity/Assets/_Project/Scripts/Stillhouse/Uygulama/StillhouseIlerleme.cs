@@ -16,7 +16,7 @@ namespace ARaki.Stillhouse
         public int Teshis = -1;
         public bool Dogru;
         public bool YakalamaIsi;
-        public int Yakalama;          // 0 yok, 1 yakalandı, 2 bırakıldı, 3 başarısız
+        public int Yakalama;          // 0 yok, 1 yakalandı, 2 bırakıldı, 3 başarısız, 4 yakalandı ama robot dönemedi
         public bool Bozuldu;
         public int Foto;
         public int Portal;
@@ -77,11 +77,14 @@ namespace ARaki.Stillhouse
         static string Yol => Path.Combine(Application.persistentDataPath, DenemeKaydi ? "stillhouse_ototur.json" : "stillhouse_kayit.json");
         static string YedekYol => Path.Combine(Application.persistentDataPath, DenemeKaydi ? "stillhouse_ototur_yedek.json" : "stillhouse_kayit_yedek.json");
         public static bool TestModunda => File.Exists(YedekYol);
-        /// <summary>Tur kaydı: oyunun kuralını değiştirmez, yalnız turun görüntüsünü ve ölçümlerini saklar (15 Ara).</summary>
-        public static bool DenemeModu
+        /// <summary>
+        /// Görüntü kaydı (yalnız PC): turun videosunu da saklar, oyunun kuralını değiştirmez. Günlük her turda zaten tutulur.
+        /// Eski "deneme modu" anahtarı pili dolduruyor ve saldırıları kapatıyordu, o anahtar artık okunmaz (15 Ara).
+        /// </summary>
+        public static bool GoruntuKaydi
         {
-            get => DenemeKaydi ? ARaki.AR.Ayar.Ortam("DENEME") != "0" : PlayerPrefs.GetInt("stillhouse_deneme_modu", 0) == 1;
-            set { PlayerPrefs.SetInt("stillhouse_deneme_modu", value ? 1 : 0); PlayerPrefs.Save(); }
+            get => DenemeKaydi ? ARaki.AR.Ayar.Ortam("DENEME") != "0" : PlayerPrefs.GetInt("stillhouse_goruntu_kaydi", 0) == 1;
+            set { PlayerPrefs.SetInt("stillhouse_goruntu_kaydi", value ? 1 : 0); PlayerPrefs.Save(); }
         }
 
         public static IlerlemeVerisi V
@@ -240,6 +243,9 @@ namespace ARaki.Stillhouse
             new Eposta { Id = "op7_1", Kimden = "operatör 7", Konu = "selam",
                 Metin = "selam. 8 numaralı masadaki yeni operatör sensin değil mi\n\ndördüncü kattaki kahve makinesi bozuk para yutuyor. asansörün yanındakini kullan.\n\nbir şey soracağım. seni de aynı eve iki kez gönderdiler mi hiç",
                 Cevaplar = new[] { "Henüz değil. Neden?", "Meşgulüm, sonra." }, Kosul = v => v.IsNo >= 2 },
+            new Eposta { Id = "ekipman", Kimden = "Stillhouse Tedarik", Konu = "Ekipman Sorumluluğu",
+                Metin = "Sahada tüketilen ve Kapı'dan geri getirilmeyen ekipmanın bedeli, görev sonunda hesabınızdan düşülür. Dökümü tur raporunuzda bulabilirsiniz.\n\nRobot bataryası yaklaşık sekiz dakikalık kesintisiz sürüşe yeter. Durduğunuzda daha yavaş tükenir. Bataryası biten robot ve üzerindekiler geri alınmaz.\n\nYerde bıraktığınız ekipmanı kimin aldığı bu departmanın konusu değildir.",
+                Kosul = v => v.IsNo >= 2 },
             new Eposta { Id = "performans_1", Kimden = "Stillhouse Performans Ofisi", Konu = "Performans Değerlendirmesi",
                 Metin = "Bu dönemdeki tespit doğruluğunuz kabul edilebilir sınırlar içindedir.\n\nDoğruluğunu koruyan operatörler yakalama görevleri için yetkilendirilir.",
                 Kosul = v => v.IsNo >= 3 },
@@ -261,6 +267,9 @@ namespace ARaki.Stillhouse
             new Eposta { Id = "tasma_sonrasi", Kimden = "Stillhouse Operasyon", Konu = "Planlanmamış Çevresel Dalgalanma",
                 Metin = "Son ölçümler planlanmamış bir çevresel dalgalanma göstermektedir.\n\nNormal operasyonlara devam edin. İkinci bir duyuruya kadar portal ücretleri alınmayacaktır.\n\nHasarlı kuleleri uygun olduğunda onarın.",
                 Kosul = v => v.TasmaOldu },
+            new Eposta { Id = "depo_b", Kimden = "Stillhouse Operasyon", Konu = "B Deposu Doluluk Bildirimi",
+                Metin = "B Deposu doluluk oranı: %31.\n\nGeçen ay aynı tarihte: %94.\n\nAradaki fark planlı sevkiyattan kaynaklanmaktadır. Sevkiyat adresleri operatörlerle paylaşılmaz.",
+                Kosul = v => v.TasmaOldu && Seviye(v) >= Ilerleme.TasmaSeviyesi + 1 },
             new Eposta { Id = "son_is", Kimden = "Stillhouse Operasyon", Konu = "Rutin Kalibrasyon",
                 Metin = "Ana kule için rutin kalibrasyon planlanmıştır.\n\nLütfen bir sonraki görevinizde ilgilenin.",
                 Kosul = v => v.TasmaOldu && Seviye(v) >= Ilerleme.SonIsSeviyesi },
@@ -307,8 +316,10 @@ namespace ARaki.Stillhouse
             return new Eposta { Id = "teklif", Kimden = "Stillhouse Yönetim", Konu = "Yeni Görev Teklifi", Metin = m.ToString() };
         }
 
-        public static string SirketNotu(OyunAsamasi a, bool dogru)
+        public static string SirketNotu(OyunAsamasi a, bool dogru, bool bozuldu = false, bool teshisVar = true)
         {
+            if (bozuldu) return "Saha birimi geri dönmedi. Yeni birim kaydınıza işlenmiştir.";
+            if (!teshisVar) return "Teşhis bildirilmedi. Boş raporlar ücretlendirilmez.";
             if (a >= OyunAsamasi.Tasma) return dogru ? "Operasyonlar normal şekilde sürüyor." : "Düzensizlikler bekleniyor. Devam edin.";
             if (a == OyunAsamasi.Yakalama) return dogru ? "Örnek değeri kaydedildi." : "Doğruluk hedefin altında. Saha Kitabı'nı inceleyin.";
             return dogru ? "Performans kabul edilebilir sınırlar içinde." : "Tespit hatası kaydedildi.";

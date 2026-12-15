@@ -90,9 +90,12 @@ namespace ARaki.Stillhouse
         bool _sifreGoster;
         readonly Dictionary<string, string> _kaydedilenAglar = new Dictionary<string, string>();
         bool _demoWifiKurulum;           // sadece otomatik ekran görüntüsü doğrulamasında kurulum görünümü
-        StreamWriter _denemeLog;
-        PcKaydi _pcKaydi;                // yalnız PC + tur kaydı
-        float _denemeLogZaman;
+        TurKaydi _kayit;                 // her turda kendiliğinden (görüntü yalnız PC'de ve istenirse)
+        float _kayitZaman, _sonSunum, _isiZaman, _enUzunBosluk;
+        volatile int _hataSayisi;
+        int _bosluk150, _bosluk300, _takilma, _pozSicrama, _olayOkunan;
+        YaratikAktor.Hal _kayitYaratikHal;
+        readonly List<float> _kareSureleri = new List<float>(4096);
         Vector2 _denemeOncekiPoz;
         float _denemeOncekiYaw;
         bool _denemeOncekiVar;
@@ -117,7 +120,7 @@ namespace ARaki.Stillhouse
             {
                 if (_kameraMontaj == null) _kameraMontaj = FindFirstObjectByType<ARaki.Video.RobotCameraMount>();
                 if (_kameraMontaj != null) _kameraMontaj.DinamikEgimAyarla(yan, ileri);
-                if (Ilerleme.DenemeModu && (Mathf.Abs(yan - _logEgimYan) > 0.15f || Mathf.Abs(ileri - _logEgimIleri) > 0.15f))
+                if (_kayit != null && (Mathf.Abs(yan - _logEgimYan) > 0.15f || Mathf.Abs(ileri - _logEgimIleri) > 0.15f))
                 {
                     _logEgimYan = yan;
                     _logEgimIleri = ileri;
@@ -184,6 +187,7 @@ namespace ARaki.Stillhouse
                 ARaki.AR.DerinlikliARObjesi.SinyalGuveni = 1f;
                 return;
             }
+            KayitSunum();
             if (_aruco.SonucUygula(sonuc) && _ekran == Ekran.Tur && _canli != null)
             {
                 _canli.KonumAyarla(_aruco.Konum, _aruco.YawDerece);
@@ -332,9 +336,9 @@ namespace ARaki.Stillhouse
                 mevcut.Normal = n;
             }
             float arucoY = isr.y > 0.02f ? isr.y : 0.24f;
-            mevcut.Gorsel.transform.SetPositionAndRotation(new Vector3(isr.x, 0f, isr.z), Quaternion.LookRotation(new Vector3(n.x, 0f, n.y)));
+            if (!tur.Aktif || mevcut.Gorsel.transform.position == Vector3.zero) mevcut.GorselYerlestir(0f, false);   // tur sürerken çizim yumuşak yaklaşır (Update)
             mevcut.Gorsel.YukseklikAyarla(arucoY);
-            if (Ilerleme.DenemeModu)
+            if (_kayit != null)
                 DenemeLogOlay("kule", string.Format(System.Globalization.CultureInfo.InvariantCulture,
                     "\"id\":{0},\"x\":{1:0.000},\"y\":{2:0.000},\"z\":{3:0.000},\"aci\":{4:0.0},\"gozlem\":{5}",
                     isr.id, isr.x, arucoY, isr.z, isr.aci * Mathf.Rad2Deg, isr.gozlem));
@@ -784,57 +788,145 @@ namespace ARaki.Stillhouse
         void DenemeLogBaslat()
         {
             DenemeLogKapat();
-            if (!Ilerleme.DenemeModu) return;
-            if (PcKaydi.Uygun && _mod == KaynakModu.Robot)
-            {
-                try
-                {
-                    string yer = Ayar.Ortam("KAYIT_YERI");
-                    _pcKaydi = string.IsNullOrEmpty(yer) ? new PcKaydi() : new PcKaydi(yer, float.TryParse(Ayar.Ortam("EKRAN_ARALIK"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float ar) ? ar : 0.25f, 1280);
-                    if (video != null) video.PaketGeldi = _pcKaydi.Paket;
-                    StartCoroutine(EkranKaydi(_pcKaydi));
-                    Toast("Tur bu bilgisayara kaydediliyor.");
-                }
-                catch (Exception e) { Debug.LogWarning("[PC kaydı] açılamadı: " + e.Message); _pcKaydi = null; }
-            }
             try
             {
-                string yol = Path.Combine(Application.persistentDataPath, "deneme_log.jsonl");
-                _denemeLog = new StreamWriter(yol, false, System.Text.Encoding.UTF8) { AutoFlush = true };
-                _denemeLogZaman = 0f;
+                string yer = Ayar.Ortam("KAYIT_YERI");
+                bool robot = _mod == KaynakModu.Robot;
+                // Simülasyon turları proje klasörünü doldurmasın, uygulamanın kendi klasöründe dursun
+                if (string.IsNullOrEmpty(yer) && !robot && !Application.isMobilePlatform)
+                    yer = Path.Combine(Application.persistentDataPath, "turlar", "son_simulasyon");
+                float aralik = float.TryParse(Ayar.Ortam("EKRAN_ARALIK"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float ar) ? ar : 0.25f;
+                _kayit = new TurKaydi(robot && Ilerleme.GoruntuKaydi, string.IsNullOrEmpty(yer) ? null : yer, aralik, 1280);
+                if (video != null && robot) video.PaketGeldi = _kayit.Paket;
+                if (_kayit.Goruntulu)
+                {
+                    StartCoroutine(EkranKaydi(_kayit));
+                    Toast("Turun videosu bu bilgisayara kaydediliyor.");
+                }
+                Application.logMessageReceivedThreaded += KayitHata;
+                _kayitZaman = _isiZaman = _enUzunKare = _enUzunBosluk = 0f;
+                _sonSunum = -1f;
+                _bosluk150 = _bosluk300 = _takilma = _pozSicrama = _olayOkunan = 0;
+                _hataSayisi = 0;
+                _kayitYaratikHal = YaratikAktor.Hal.Gizli;
+                _kareSureleri.Clear();
                 _denemeOncekiVar = false;
-                var inv = System.Globalization.CultureInfo.InvariantCulture;
-                DenemeSatir(string.Format(inv,
-                    "{{\"olay\":\"basla\",\"zaman\":\"{0}\",\"mod\":\"{1}\",\"yerel\":{2},\"seviye\":{3},\"yaratik\":\"{4}\"}}",
-                    DateTime.Now.ToString("HH:mm:ss"), _mod, (_aruco != null && _aruco.YerelAktif) ? 1 : 0, Ilerleme.Seviye, tur.Yaratik?.Ad ?? ""));
+                DenemeSatir(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                    "{{\"olay\":\"basla\",\"zaman\":\"{0}\",\"mod\":\"{1}\",\"yerel\":{2},\"seviye\":{3},\"yaratik\":\"{4}\",\"cihaz\":\"{5}\",\"surum\":\"{6}\",\"gun\":\"{7}\",\"gelistirmeler\":\"{8}\"}}",
+                    DateTime.Now.ToString("HH:mm:ss"), _mod, (_aruco != null && _aruco.YerelAktif) ? 1 : 0, Ilerleme.Seviye, tur.Yaratik?.Ad ?? "",
+                    Kacis(SystemInfo.deviceModel), Application.version, DateTime.Now.ToString("yyyy-MM-dd"), Kacis(string.Join(" ", Ilerleme.V.Yukseltmeler))));
             }
-            catch (Exception e) { Debug.LogWarning("[DenemeLog] açılamadı: " + e.Message); }
+            catch (Exception e) { Debug.LogWarning("[Tur kaydı] açılamadı: " + e.Message); _kayit = null; }
         }
 
-        IEnumerator EkranKaydi(PcKaydi k)
+        static string Kacis(string s) => (s ?? "").Replace("\\", "/").Replace("\"", "'").Replace("\n", " ").Replace("\r", "").Replace("\t", " ");
+
+        void KayitHata(string mesaj, string iz, LogType tip)
+        {
+            // Kaydın kendi uyarısı (disk dolması gibi) ve tekrar eden hata seli günlüğü şişirmesin
+            if (tip == LogType.Log || mesaj.StartsWith("[Tur kaydı]") || _hataSayisi >= 200) return;
+            var k = _kayit;
+            if (k == null) return;
+            _hataSayisi++;
+            string ilk = (iz ?? "").Split('\n')[0];
+            k.Olay(string.Format(System.Globalization.CultureInfo.InvariantCulture, "{{\"olay\":\"hata\",\"ms\":{0:0},\"tip\":\"{1}\",\"mesaj\":\"{2}\",\"yer\":\"{3}\"}}", k.Ms, tip, Kacis(mesaj), Kacis(ilk)));
+        }
+
+        /// <summary>Takılma hissinin kaynağı buradan okunur: robottan yeni görüntü ne kadar geç geldi.</summary>
+        void KayitSunum()
+        {
+            if (_kayit == null || _katman != Katman.Yok) { _sonSunum = -1f; return; }
+            float simdi = Time.unscaledTime;
+            if (_sonSunum > 0f)
+            {
+                float b = simdi - _sonSunum;
+                _enUzunBosluk = Mathf.Max(_enUzunBosluk, b);
+                if (b > 0.15f)
+                {
+                    _bosluk150++;
+                    if (b > 0.30f) _bosluk300++;
+                    DenemeLogOlay("goruntu_boslugu", string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                        "\"sure_ms\":{0:0},\"dbm\":{1},\"rtt\":{2:0},\"birikme\":{3:0},\"kareMs\":{4:0}", b * 1000f, link?.Status?.sinyal ?? 0, link != null ? link.RoundTripMs : -1, video != null ? video.BirikmeMs : -1f, Time.unscaledDeltaTime * 1000f));
+                }
+            }
+            _sonSunum = simdi;
+        }
+
+        /// <summary>Oyun içi olaylar (rapora giden satırlar), yaratığın hâl değişimleri ve oyunun kendi takılmaları.</summary>
+        void KayitOyunOlaylari()
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var ol = tur.OlayKaydi;
+            if (_olayOkunan > ol.Count) _olayOkunan = 0;
+            for (; _olayOkunan < ol.Count; _olayOkunan++) DenemeLogOlay("oyun", "\"ne\":\"" + Kacis(ol[_olayOkunan]) + "\"");
+            if (tur.Aktor != null && tur.Aktor.Durum != _kayitYaratikHal)
+            {
+                DenemeLogOlay("yaratik", string.Format(inv, "\"onceki\":\"{0}\",\"simdi\":\"{1}\",\"mesafe\":{2:0.00},\"hasar\":{3},\"pil\":{4:0.00}", _kayitYaratikHal, tur.Aktor.Durum, tur.Aktor.Mesafe, tur.Robot.Hasar, tur.Robot.Batarya));
+                _kayitYaratikHal = tur.Aktor.Durum;
+            }
+            float dt = Time.unscaledDeltaTime;
+            if (_kareSureleri.Count < 200000) _kareSureleri.Add(dt);
+            if (dt > 0.05f)
+            {
+                _takilma++;
+                DenemeLogOlay("takilma", string.Format(inv, "\"kareMs\":{0:0},\"katman\":\"{1}\",\"derinlikMs\":{2:0}", dt * 1000f, _katman, midas != null ? midas.SonSureMs : 0f));
+            }
+            if (Application.platform == RuntimePlatform.Android && Time.unscaledTime - _isiZaman > 15f)
+            {
+                _isiZaman = Time.unscaledTime;
+                DenemeLogOlay("telefon", string.Format(inv, "\"isiDurumu\":{0},\"pil\":{1:0.00},\"derinlikMs\":{2:0}", TelefonIsiDurumu(), SystemInfo.batteryLevel, midas != null ? midas.SonSureMs : 0f));
+            }
+        }
+
+        /// <summary>Android ısı durumu: 0 normal, 1 hafif, 2 orta, 3 ve üstü telefon kendini yavaşlatıyor. Okunamazsa -1.</summary>
+        static int TelefonIsiDurumu()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using var up = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var ak = up.GetStatic<AndroidJavaObject>("currentActivity");
+                using var pm = ak.Call<AndroidJavaObject>("getSystemService", "power");
+                return pm.Call<int>("getCurrentThermalStatus");
+            }
+            catch (Exception) { }
+#endif
+            return -1;
+        }
+
+        void KayitOzet()
+        {
+            if (_kayit == null || _kareSureleri.Count == 0) return;
+            _kareSureleri.Sort();
+            float Y(float o) => _kareSureleri[Mathf.Clamp((int)(o * _kareSureleri.Count), 0, _kareSureleri.Count - 1)] * 1000f;
+            DenemeLogOlay("ozet", string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "\"kareMedyanMs\":{0:0.0},\"kareP95Ms\":{1:0.0},\"kareEnUzunMs\":{2:0},\"takilma50\":{3},\"bosluk150\":{4},\"bosluk300\":{5},\"enUzunBoslukMs\":{6:0},\"pozSicrama\":{7},\"hasar\":{8},\"pil\":{9:0.00}",
+                Y(0.5f), Y(0.95f), Y(1f), _takilma, _bosluk150, _bosluk300, _enUzunBosluk * 1000f, _pozSicrama, tur.Robot != null ? tur.Robot.Hasar : 0, tur.Robot != null ? tur.Robot.Batarya : 0f));
+        }
+
+        IEnumerator EkranKaydi(TurKaydi k)
         {
             var son = new WaitForEndOfFrame();
-            while (_pcKaydi == k)
+            while (_kayit == k)
             {
                 yield return son;
-                if (_pcKaydi != k) yield break;
+                if (_kayit != k) yield break;
                 k.EkranAdim(video != null ? video.KareNo : -1);
             }
         }
 
         void DenemeSatir(string s)
         {
-            _denemeLog?.WriteLine(s);
-            _pcKaydi?.Olay(s);
+            _kayit?.Olay(s);
         }
 
         void DenemeLogOlay(string olay, string ekstraJson)
         {
-            if (_denemeLog == null) return;
+            if (_kayit == null) return;
             try
             {
                 var inv = System.Globalization.CultureInfo.InvariantCulture;
-                DenemeSatir(string.Format(inv, "{{\"olay\":\"{0}\",\"t\":{1:0.00},\"ms\":{3:0},{2}}}", olay, tur != null ? tur.TurSuresi : 0f, ekstraJson, _pcKaydi != null ? _pcKaydi.Ms : 0.0));
+                DenemeSatir(string.Format(inv, "{{\"olay\":\"{0}\",\"t\":{1:0.00},\"ms\":{3:0},{2}}}", olay, tur != null ? tur.TurSuresi : 0f, ekstraJson, _kayit.Ms));
             }
             catch (Exception) { }
         }
@@ -842,9 +934,8 @@ namespace ARaki.Stillhouse
         float _enUzunKare;
         void DenemeLogAdim()
         {
-            if (!Ilerleme.DenemeModu) { if (_denemeLog != null) DenemeLogKapat(); return; }
-            if (_denemeLog == null) DenemeLogBaslat();
-            if (_denemeLog == null || _kaynak == null) return;
+            if (_kayit == null || _kaynak == null) return;
+            KayitOyunOlaylari();
 
             var p = _kaynak.Konum;
             float yaw = _kaynak.Yaw;
@@ -855,6 +946,7 @@ namespace ARaki.Stillhouse
                 if (dp > 0.15f || dy > 12f)
                 {
                     var invS = System.Globalization.CultureInfo.InvariantCulture;
+                    _pozSicrama++;
                     DenemeLogOlay("poz_sicrama", string.Format(invS,
                         "\"dp_cm\":{0:0.0},\"dy_deg\":{1:0.0},\"x\":{2:0.00},\"z\":{3:0.00},\"yaw\":{4:0.0}",
                         dp * 100f, dy, p.x, p.y, yaw));
@@ -864,16 +956,16 @@ namespace ARaki.Stillhouse
             _denemeOncekiYaw = yaw;
             _denemeOncekiVar = true;
 
-            if (_pcKaydi != null && _pcKaydi.DurumZamani())
+            if (_kayit.DurumZamani())
             {
                 var m = link?.Status?.motor;
-                _pcKaydi.Durum(m?.sol ?? 0, m?.sag ?? 0, video != null ? video.KareNo : -1, p, yaw, _aruco != null ? _aruco.PozGuveni01 : 0f,
+                _kayit.Durum(m?.sol ?? 0, m?.sag ?? 0, video != null ? video.KareNo : -1, p, yaw, _aruco != null ? _aruco.PozGuveni01 : 0f,
                     video != null ? video.BirikmeMs : -1f, link != null ? link.RoundTripMs : -1, link?.Status?.sinyal ?? 0, video != null ? video.Fps : 0f);
             }
 
             _enUzunKare = Mathf.Max(_enUzunKare, Time.unscaledDeltaTime);
-            if (Time.unscaledTime - _denemeLogZaman < 0.25f) return;
-            _denemeLogZaman = Time.unscaledTime;
+            if (Time.unscaledTime - _kayitZaman < 0.25f) return;
+            _kayitZaman = Time.unscaledTime;
             try
             {
                 var inv = System.Globalization.CultureInfo.InvariantCulture;
@@ -905,24 +997,22 @@ namespace ARaki.Stillhouse
 
         void DenemeLogKapat()
         {
-            if (_pcKaydi != null)
-            {
-                if (video != null) video.PaketGeldi = null;
-                var k = _pcKaydi;
-                _pcKaydi = null;
-                k.Dispose();
-            }
-            if (_denemeLog == null) return;
-            try { _denemeLog.Flush(); _denemeLog.Dispose(); } catch (Exception) { }
-            _denemeLog = null;
+            if (_kayit == null) return;
+            Application.logMessageReceivedThreaded -= KayitHata;
+            if (video != null) video.PaketGeldi = null;
+            KayitOzet();
+            var k = _kayit;
+            _kayit = null;
+            k.Dispose();
             _denemeOncekiVar = false;
         }
 
         void TuruBitir()
         {
             if (_alistirmaAktif) { AlistirmayiBitir(true); return; }
-            DenemeLogKapat();
             var r = tur.Bitir();
+            if (_kayit != null && r != null) { KayitOyunOlaylari(); DenemeLogOlay("rapor", "\"veri\":" + JsonUtility.ToJson(r)); }
+            DenemeLogKapat();
             RaporGoster(r);
         }
 
@@ -1079,6 +1169,7 @@ namespace ARaki.Stillhouse
         void OnApplicationQuit()
         {
             _kaynak?.Durdur();
+            DenemeLogKapat();
             Ilerleme.Kaydet();
         }
 
@@ -1356,6 +1447,15 @@ namespace ARaki.Stillhouse
             // 7) 3B Ofis: Saha Kitabı (fotoğrafsız & ikonsuz gerçek kitap tipografisi + belirgin baskın enerji)
             OfisOgesiAc(Sekme.Kitap, true);
             yield return Cek("07_ofis_kitap", 10);
+            Ilerleme.V.Op7Yakinlik = 1;
+            Ilerleme.V.Gelen.Add("op7_yok");
+            _kitapSayfa = 8;
+            yield return Cek("07b_kitap_elyazisi", 10);
+            _kitapSayfa = 0;
+            Ilerleme.V.Op7Yakinlik = 0;
+            Ilerleme.V.Gelen.Remove("op7_yok");
+            OfisOgesiAc(Sekme.Posta, true);
+            yield return Cek("07c_posta", 10);
 
             // 8) 3B Ofis: Çalışan Belgesi (çizgilere tam hizalı)
             OfisOgesiAc(Sekme.Belge, true);

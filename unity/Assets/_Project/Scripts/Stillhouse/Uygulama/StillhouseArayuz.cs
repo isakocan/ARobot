@@ -203,7 +203,7 @@ namespace ARaki.Stillhouse
         }
 
         // ------------------------------------------------------------ çizim yardımcıları
-        Font _baslik, _govde, _mono, _kitapFont, _kitapBaslikFont, _daktiloFont;
+        Font _baslik, _govde, _mono, _kitapFont, _kitapBaslikFont, _daktiloFont, _elFont;
         Texture2D _vinyet, _gradyan, _gradyanUst, _gradyanYatay, _karinca;
         readonly GUIStyle _stil = new GUIStyle();
         readonly GUIContent _icerik = new GUIContent();
@@ -216,6 +216,7 @@ namespace ARaki.Stillhouse
         void Hazirla()
         {
             if (_baslik != null) return;
+            _dogrusal = QualitySettings.activeColorSpace == ColorSpace.Linear;
             _baslik = varliklar.baslikFont != null ? varliklar.baslikFont : GUI.skin.font;
             _govde = varliklar.govdeFont != null ? varliklar.govdeFont : GUI.skin.font;
             _mono = varliklar.monoFont != null ? varliklar.monoFont : _govde;
@@ -236,6 +237,8 @@ namespace ARaki.Stillhouse
                         _kitapFont = Font.CreateDynamicFontFromOSFont(arr, 24) ?? _govde;
                         _kitapBaslikFont = Font.CreateDynamicFontFromOSFont(arr, 44) ?? _baslik;
                     }
+                    foreach (var el in new[] { "Segoe Print", "Ink Free", "Bradley Hand ITC" })
+                        if (osAdlari.Contains(el)) { _elFont = Font.CreateDynamicFontFromOSFont(el, 30); break; }
                     string[] daktilolar = { "Courier New", "Consolas", "Lucida Console" };
                     var bulunanDaktilo = new List<string>();
                     foreach (var d in daktilolar) if (osAdlari.Contains(d)) bulunanDaktilo.Add(d);
@@ -306,6 +309,8 @@ namespace ARaki.Stillhouse
             return boy;
         }
 
+        bool _dogrusal;
+
         void Yaz(Rect r, string s, int boy, Color c, TextAnchor hiza = TextAnchor.UpperLeft, Font f = null, bool sar = false)
         {
             int b = MobilBoy(boy);
@@ -313,7 +318,9 @@ namespace ARaki.Stillhouse
                 b = Mathf.Min(b, Mathf.Max(12, Mathf.FloorToInt(r.height * 0.78f)));
             _stil.font = f ?? _govde;
             _stil.fontSize = b;
-            _stil.normal.textColor = c;
+            // Proje doğrusal renk uzayında: IMGUI yazı rengini bir kez fazla koyulaştırır (kehribar turuncuya, gri siyaha kaçıyordu).
+            // Ters dönüşümle yazılar da kutular gibi tam tasarlandığı renkte çıkar
+            _stil.normal.textColor = _dogrusal ? c.gamma : c;
             _stil.alignment = hiza;
             _stil.wordWrap = sar;
             _stil.richText = true;
@@ -433,9 +440,9 @@ namespace ARaki.Stillhouse
         {
             bool mobil = MobilGorunum;
             // Sol tarafta temiz, derin atmosferik geçiş — sağda 3B ofis masası ve eşyalar net görünür
-            GUI.DrawTexture(new Rect(0, 0, W * (mobil ? 0.78f : 0.72f), H), _gradyanYatay, ScaleMode.StretchToFill, true, 0f, new Color(0.03f, 0.04f, 0.05f, 0.98f), 0f, 0f);
-            Kutu(new Rect(0, 0, W * (mobil ? 0.50f : 0.44f), H), new Color(0.03f, 0.04f, 0.05f, 0.76f));
-            Kutu(new Rect(W * (mobil ? 0.50f : 0.44f), 64, 1.5f, H - 128), new Color(Pirinc.r, Pirinc.g, Pirinc.b, 0.22f));
+            // İki geçiş üst üste: yazıların arkası koyu kalır, panelin sert bir kenarı olmaz
+            GUI.DrawTexture(new Rect(0, 0, W * (mobil ? 0.86f : 0.76f), H), _gradyanYatay, ScaleMode.StretchToFill, true, 0f, new Color(0.03f, 0.04f, 0.05f, 0.98f), 0f, 0f);
+            GUI.DrawTexture(new Rect(0, 0, W * (mobil ? 0.70f : 0.60f), H), _gradyanYatay, ScaleMode.StretchToFill, true, 0f, new Color(0.03f, 0.04f, 0.05f, 0.96f), 0f, 0f);
             GUI.DrawTexture(new Rect(0, 0, W, H), _vinyet, ScaleMode.StretchToFill, true, 0f, new Color(0, 0, 0, 0.40f), 0f, 0f);
 
             float x = _solBosluk + (mobil ? 56f : 64f);
@@ -479,7 +486,7 @@ namespace ARaki.Stillhouse
                         : _agGecisHedef != ""
                             ? $"Robot '{_agGecisHedef}' ağına geçiyor. Telefonu da aynı ağa bağladığında ofis kendiliğinden açılacak."
                             : bulunamadi
-                                ? "Robot bu ağda görünmüyor. Yeni bir yere geçtiysen kendi kurulum ağını açmıştır; telefonun Wi-Fi ayarlarından o ağa bağlanıp geri dönebilirsin."
+                                ? "Robot bu ağda görünmüyor. Yeni bir yere geçtiysen kendi kurulum ağını açmıştır. Telefonun Wi-Fi ayarlarından o ağa bağlanıp geri dön."
                                 : "Ağdaki saha robotu dinleniyor. Sinyal yakalandığında doğrudan ofise geçilecek.";
             Yaz(new Rect(x, durumY + 70f, mobil ? 820f : 660f, mobil ? 186f : 168f), aciklama, 26, new Color(0.84f, 0.85f, 0.82f), TextAnchor.UpperLeft, _govde, true);
 
@@ -1162,11 +1169,16 @@ namespace ARaki.Stillhouse
             // --- BOMBELİ CRT CAM KATMANI (metinlerin ÜZERİNE biner — yazılar camın arkasında kalır!)
             // 1) Yatay CRT tarama çizgileri (scanlines)
             for (float sy = cam.y + 4f; sy < cam.yMax - 4f; sy += 4.5f)
-                Kutu(new Rect(cam.x, sy, cam.width, 1.5f), new Color(0.01f, 0.04f, 0.02f, 0.22f));
+            {
+                // Çizgiler camın yuvarlak köşelerinden dışarı taşmaz
+                float ko = Mathf.Max(0f, 42f - Mathf.Min(sy - cam.y, cam.yMax - sy));
+                float ic2 = 42f - Mathf.Sqrt(Mathf.Max(0f, 42f * 42f - ko * ko));
+                Kutu(new Rect(cam.x + ic2, sy, cam.width - ic2 * 2f, 1.5f), new Color(0.01f, 0.04f, 0.02f, 0.22f));
+            }
             // 2) Bombeli cam köşe gölgesi (kavisli kenar karartması)
-            GUI.DrawTexture(cam, _vinyet, ScaleMode.StretchToFill, true, 0f, new Color(0.01f, 0.03f, 0.02f, 0.68f), 0f, 0f);
+            GUI.DrawTexture(cam, _vinyet, ScaleMode.StretchToFill, true, 0f, new Color(0.01f, 0.03f, 0.02f, 0.68f), 0f, 42f);
             // 3) Üst sol kavisli cam yansıma parıltısı (specular glass sheen)
-            GUI.DrawTexture(new Rect(cam.x, cam.y, cam.width, cam.height * 0.24f), _gradyanUst, ScaleMode.StretchToFill, true, 0f, new Color(0.75f, 0.90f, 0.80f, 0.065f), 0f, 0f);
+            GUI.DrawTexture(new Rect(cam.x, cam.y, cam.width, cam.height * 0.24f), _gradyanUst, ScaleMode.StretchToFill, true, 0f, new Color(0.75f, 0.90f, 0.80f, 0.065f), 0f, 42f);
             Cerceve(cam, new Color(0f, 0f, 0f, 0.55f), 42f, 14f);
 
             // Eğitim adımı (monitör çerçevesinin altında)
@@ -1479,6 +1491,9 @@ namespace ARaki.Stillhouse
 
         static readonly string[] RomenRakam = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII" };
 
+        // YaratikId sırasıyla. Her yaratıkta yok, bulan bulur
+        static readonly string[] ElYazisi = { "ayaz dede", null, "vidasöken", null, "paspas", null, null, "şapkasız", "üst kat komşusu", "pilci" };
+
         /// <summary>1970'ler eski deri saha günlüğü: kutusuz, tablosuz, hikâye odaklı klasik kitap düzeni.</summary>
         void KitapIkiSayfaCiz(ref float kaydir)
         {
@@ -1546,6 +1561,17 @@ namespace ARaki.Stillhouse
 
                 Yaz(new Rect(px, y, pw, 24), "Yakalama Aracı", 18, MurekkepSoluk, TextAnchor.MiddleCenter, _kitapFont);
                 Yaz(new Rect(px, y + 28, pw, 44), TurOyunu.YakalamaAdi(yv.YakalamaAleti), 32, MurekkepKirmizi, TextAnchor.MiddleCenter, _kitapBaslikFont);
+
+                // 7 numaralı masa boşaldıktan sonra bazı sayfalarda el yazısı belirir (kimin yazdığı söylenmez)
+                var iv = Ilerleme.V;
+                if (iv.Op7Yakinlik >= 1 && iv.Gelen.Contains("op7_yok") && ElYazisi[_kitapSayfa] != null)
+                {
+                    var er = new Rect(px + pw * 0.30f, solSayfa.yMax - 148f, pw * 0.66f, 56f);
+                    var eski = GUI.matrix;
+                    GUIUtility.RotateAroundPivot(-5f, er.center * _s);
+                    Yaz(er, "<i>" + ElYazisi[_kitapSayfa] + "</i>", 30, new Color(0.16f, 0.22f, 0.42f, 0.82f), TextAnchor.MiddleCenter, _elFont ?? _kitapFont);
+                    GUI.matrix = eski;
+                }
             }
 
             // --- SAĞ SAYFA: bölüm başlığı ve kutu olmadan tek tip akan hikâyesel saha günlüğü
@@ -1640,7 +1666,7 @@ namespace ARaki.Stillhouse
                     Yaz(new Rect(srLokal.x + 520, srLokal.y, 320, srLokal.height), tes, 28, Murekkep, TextAnchor.MiddleLeft, _baslik);
                     var damga = new Rect(srLokal.x + 860, srLokal.y + 24, 148, 48);
                     Cerceve(damga, rp.Dogru ? new Color(0.18f, 0.48f, 0.30f) : Bakir, 8f, 2.5f);
-                    Yaz(damga, rp.Dogru ? "DOĞRU" : "HATALI", 22, rp.Dogru ? new Color(0.18f, 0.48f, 0.30f) : Bakir, TextAnchor.MiddleCenter, _mono);
+                    Yaz(damga, DamgaYazisi(rp), rp.Teshis < 0 ? 18 : 22, rp.Dogru ? new Color(0.18f, 0.48f, 0.30f) : Bakir, TextAnchor.MiddleCenter, _mono);
                     Yaz(new Rect(srLokal.xMax - 230, srLokal.y, 204, srLokal.height), (rp.Net >= 0 ? "+" : "") + rp.Net + " SK", 30, rp.Net >= 0 ? new Color(0.55f, 0.36f, 0.08f) : Bakir, TextAnchor.MiddleRight, _mono);
                     if (Tik(srEkran)) { GUI.EndClip(); RaporGoster(rp, true); return; }
                 }
@@ -1874,11 +1900,12 @@ namespace ARaki.Stillhouse
             if (Tus(new Rect(x + uclu + 16f, y, uclu, sH), "S9 · SON İŞ", false, true, 20)) { SeviyeyeGec("S9 Son İş", 9, true, false); return; }
             if (Tus(new Rect(x + (uclu + 16f) * 2f, y, uclu, sH), "S10 · SONSUZ", false, true, 20)) { SeviyeyeGec("S10 Sonsuz", 10, true, true); return; }
             y += sAdim + 2f;
-            bool deneme = Ilerleme.DenemeModu;
-            if (Tus(new Rect(x, y, uclu, bH), deneme ? "TUR KAYDI: AÇIK" : "TUR KAYDI: KAPALI", deneme, true, 18))
+            // Günlük her turda kendiliğinden tutulur, bu tuş yalnız bilgisayarda videoyu da ekler
+            bool goruntu = TurKaydi.GoruntuUygun && Ilerleme.GoruntuKaydi;
+            if (Tus(new Rect(x, y, uclu, bH), goruntu ? "GÖRÜNTÜ KAYDI: AÇIK" : "GÖRÜNTÜ KAYDI: KAPALI", goruntu, TurKaydi.GoruntuUygun, 18))
             {
-                Ilerleme.DenemeModu = !deneme;
-                Toast(Ilerleme.DenemeModu ? "Tur kaydı açıldı. Oyunun kuralları değişmez, yalnız tur kaydedilir." : "Tur kaydı kapatıldı.");
+                Ilerleme.GoruntuKaydi = !goruntu;
+                Toast(Ilerleme.GoruntuKaydi ? "Sonraki turun videosu da kaydedilecek (dakikada yaklaşık 30 MB)." : "Video kaydı kapatıldı. Tur günlüğü yine tutulur.");
             }
             if (Tus(new Rect(x + uclu + 16f, y, uclu, bH), "GERÇEK KAYDA DÖN", Ilerleme.TestModunda, Ilerleme.TestModunda, 18))
             {
@@ -3232,7 +3259,7 @@ namespace ARaki.Stillhouse
                     : Ilerleme.V.Para >= ucret
                         ? $"PORTALI AÇ  ·  YENİ EKİPMAN & PİL  (-{ucret} SK)"
                         : $"PORTALI AÇ  ·  YENİ EKİPMAN & PİL  (-{ucret} SK AVANS)";
-            if (Tus(new Rect(x + donW + 18f, altY, w - donW - 18f, altH), pt, true, true, 23))
+            if (Tus(new Rect(x + donW + 18f, altY, w - donW - 18f, altH), pt, false, true, 23))
             {
                 if (tur.PortalAc() >= 0)
                 {
@@ -3250,6 +3277,8 @@ namespace ARaki.Stillhouse
         float _raporKaydir;
         bool _raporTakip = true;      // yazılırken fiş kendiliğinden aşağı kayar, oyuncu kaydırınca bırakır
         int _buyukFoto = -1;
+
+        static string DamgaYazisi(KayitliRapor r) => r.Dogru ? "DOĞRU" : r.Teshis < 0 ? "TEŞHİS YOK" : "HATALI";
 
         string RaporMetni(KayitliRapor r)
         {
@@ -3269,7 +3298,7 @@ namespace ARaki.Stillhouse
                 else if (v == 2) kanitlar.Add(TurOyunu.EnerjiAdi((Enerji)i) + " (-)");
             }
             sb.Append("KANITLAR   : ").Append(kanitlar.Count > 0 ? string.Join(", ", kanitlar) : "İşaretlenmedi").Append('\n');
-            if (r.YakalamaIsi) sb.Append("MUHAFAZA   : ").Append(r.Yakalama == 1 ? "yakalandı" : r.Yakalama == 3 ? "başarısız" : "bırakıldı").Append('\n');
+            if (r.YakalamaIsi) sb.Append("MUHAFAZA   : ").Append(r.Yakalama == 1 ? "yakalandı" : r.Yakalama == 3 ? "başarısız" : r.Yakalama == 4 ? "yakalandı, teslim edilemedi" : "bırakıldı").Append('\n');
             sb.Append($"FOTOĞRAF   : {r.Foto}    PORTAL : {r.Portal}\n");
             if (r.Bozuldu) sb.Append("ROBOT      : içeride kaldı, sigorta primi kesildi\n");
             if (r.Denemeler.Count > 0)
@@ -3389,7 +3418,7 @@ namespace ARaki.Stillhouse
                     GUIUtility.RotateAroundPivot(-10f, d.center * _s);
                     Color dc = r.Dogru ? new Color(0.18f, 0.46f, 0.28f, 0.85f * da) : new Color(0.65f, 0.16f, 0.12f, 0.85f * da);
                     Cerceve(d, dc, 8f, 4.5f);
-                    Yaz(d, r.Dogru ? "DOĞRU" : "HATALI", 42, dc, TextAnchor.MiddleCenter, _baslik);
+                    Yaz(d, DamgaYazisi(r), r.Teshis < 0 ? 34 : 42, dc, TextAnchor.MiddleCenter, _baslik);
                     GUI.matrix = esk;
                 }
                 var don = new Rect(k.xMax - (mobil ? 394f : 354f), k.yMax - (mobil ? 106f : 96f), mobil ? 340f : 300f, mobil ? 78f : 66f);
@@ -3431,6 +3460,11 @@ namespace ARaki.Stillhouse
                 : v.Op7Yakinlik >= 2
                     ? "Kartını masaya bıraktın. Robot standı boş kaldı. Bir hafta sonra tanımadığın bir adresten kısa bir e-posta geldi."
                     : "Kartını masaya bıraktın. Robot standı boş kaldı. Artık kendi adına çalışıyorsun, evler hâlâ sessiz değil.";
+            // Davranış bayrağı (7 Ara kararı): çok fotoğraf çekenin kareleri sonda karşısına çıkar
+            if (v.ToplamFoto >= 12)
+                metin += v.Son == 1
+                    ? "\n\nYeni ürün kataloğunun kapağındaki fotoğraf tanıdık. Sen çekmiştin."
+                    : "\n\nÇektiğin fotoğraflar hâlâ çekmecende.";
             Yaz(new Rect(k.x + 60, k.y + 60, k.width - 120, 70), baslik, 64, Murekkep, TextAnchor.UpperLeft, _baslik);
             Yaz(new Rect(k.x + 60, k.y + 170, k.width - 120, 300), metin, 32, Murekkep, TextAnchor.UpperLeft, _govde, true);
             Yaz(new Rect(k.x + 60, k.y + 480, k.width - 120, 100), "Sürekli sözleşme açıldı: istediğin kadar iş al, zorluğu sen seç.", 28, new Color(0.4f, 0.36f, 0.3f), TextAnchor.UpperLeft, _govde, true);

@@ -45,6 +45,22 @@ namespace ARaki.Stillhouse
         public float KirilmaZamani;
         public KuleGorseli Gorsel;
         public Vector2 Onu => Konum + Normal * 0.35f;
+
+        /// <summary>
+        /// Kulenin çizimi haritadaki yerine robotun gösterilen konumuyla aynı hızda yaklaşır: harita ince ayarı ekranda
+        /// titreme gibi görünmez. Büyük düzeltmede (25 cm) beklemeden yerine geçer.
+        /// </summary>
+        public void GorselYerlestir(float dt, bool hareket)
+        {
+            if (Gorsel == null) return;
+            var t = Gorsel.transform;
+            var yer = new Vector3(Konum.x, 0f, Konum.y);
+            var yon = Quaternion.LookRotation(new Vector3(Normal.x, 0f, Normal.y));
+            if (t.position == yer && t.rotation == yon) return;
+            float k = 1f - Mathf.Exp(-(hareket ? 10f : 3.3f) * dt);
+            bool atla = dt <= 0f || (t.position - yer).sqrMagnitude > 0.0625f;
+            t.SetPositionAndRotation(atla ? yer : Vector3.Lerp(t.position, yer, k), atla ? yon : Quaternion.Slerp(t.rotation, yon, k));
+        }
     }
 
     /// <summary>
@@ -415,6 +431,8 @@ namespace ARaki.Stillhouse
         }
 
         void Olay(string s) => _olaylar.Add(s);
+        /// <summary>Bu turun olay satırları (rapor ve tur günlüğü).</summary>
+        public IReadOnlyList<string> OlayKaydi => _olaylar;
 
         // ------------------------------------------------------------ oyuncu eylemleri
         /// <summary>
@@ -896,17 +914,18 @@ namespace ARaki.Stillhouse
                 {
                     _pilUyari20 = true;
                     Ses?.BataryaDusukCal();
-                    Bildir("Batarya %20 — Kapı'ya dönmeyi planla.", 4.5f);
+                    Bildir("Batarya %20. Kapı'ya dönmeyi planla" + KapiTarifi() + ".", 5f);
                 }
                 else if (!_pilUyari10 && Robot.Batarya <= 0.10f)
                 {
                     _pilUyari10 = true;
                     Ses?.BataryaDusukCal();
                     Buzzer("EF_ALARM");
-                    Bildir("Batarya kritik (%10)! Hemen Kapı'ya dön.", 5.5f);
+                    Bildir("Batarya kritik (%10)! Hemen Kapı'ya dön" + KapiTarifi() + ".", 6f);
                 }
             }
 
+            foreach (var k in Kuleler) k.GorselYerlestir(dt, Hareket);
             KuleVeBaglam(p);
             IlkKuleKontrol(p);
             if (!Ayar.KuleKurulum)
@@ -975,6 +994,19 @@ namespace ARaki.Stillhouse
             }
             else
                 Ses?.EylemDongusuAyarla(0);
+        }
+
+        static readonly string[] Yonler = { "önünde", "sağ önünde", "sağında", "sağ arkanda", "arkanda", "sol arkanda", "solunda", "sol önünde" };
+
+        /// <summary>Pil uyarısında Kapı'nın robota göre yönü ve uzaklığı: ", Kapı sol arkanda, 4 metre".</summary>
+        string KapiTarifi()
+        {
+            var kapi = Kuleler.Find(k => k.Kapi);
+            if (kapi == null || Kaynak == null) return "";
+            var d = kapi.Konum - Kaynak.Konum;
+            if (d.magnitude < 1f) return "";
+            float aci = Mathf.DeltaAngle(Kaynak.Yaw, Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg);
+            return $" ({Yonler[Mathf.RoundToInt(Mathf.Repeat(aci, 360f) / 45f) % 8]}, yaklaşık {Mathf.Max(1, Mathf.RoundToInt(d.magnitude))} m)";
         }
 
         void RobotBozuldu()
@@ -1691,6 +1723,7 @@ namespace ARaki.Stillhouse
             if (UyanikTur) Ilerleme.V.UyanikYakalanan++;
             if (SeciliYakalama >= 0 && SeciliYakalama < 3) Slotlar[SeciliYakalama] = default;
             SeciliYakalama = -1;
+            GorevAyarla("Varlık muhafazada. Pil bitmeden Kapı'ya dön ve teslim et.");
         }
 
         /// <summary>
@@ -2032,6 +2065,9 @@ namespace ARaki.Stillhouse
             var v = Ilerleme.V;
             var teshis = Cekirdek.Defter.SeciliTeshis;
             bool dogru = teshis.HasValue && teshis.Value == Yaratik.Id;
+            // Robot dönemediyse yakalanan varlık da teslim edilemez
+            bool teslim = _yakalandi && !Robot.Bozuldu;
+            if (_yakalandi && !teslim) Olay("Yakalanan varlık robotla birlikte kayboldu");
             int kazanc = 0, tp = 0;
             if (dogru) { kazanc += Ayar.Egitim ? 75 : 90; tp += Ayar.Egitim ? 60 : 35; }
             else tp += Ayar.Egitim ? 15 : (Robot.Bozuldu ? 0 : 5);
@@ -2042,7 +2078,7 @@ namespace ARaki.Stillhouse
                 tp += 8;
                 Olay("Temiz tespit bonusu (hasarsız): +30 SK, +8 TP");
             }
-            if (_yakalandi) { kazanc += 120; tp += 25; v.HaftalikYakalama++; }
+            if (teslim) { kazanc += 120; tp += 25; v.HaftalikYakalama++; }
             kazanc += _fotoGeliri;
             tp += _fotoSayisi * 3;
             if (Ayar.SonIs && _sonIsKalibre) { kazanc += 220; tp += 45; v.SonIsYapildi = true; }
@@ -2074,7 +2110,7 @@ namespace ARaki.Stillhouse
                 Teshis = teshis.HasValue ? (int)teshis.Value : -1,
                 Dogru = dogru,
                 YakalamaIsi = Ayar.YakalamaIsi,
-                Yakalama = _yakalandi ? 1 : !Ayar.YakalamaIsi ? 0 : _yakalamaDenendi ? 3 : 2,
+                Yakalama = teslim ? 1 : _yakalandi ? 4 : !Ayar.YakalamaIsi ? 0 : _yakalamaDenendi ? 3 : 2,
                 Bozuldu = Robot.Bozuldu,
                 Foto = _fotoSayisi,
                 Portal = _portalSayisi,
@@ -2082,7 +2118,7 @@ namespace ARaki.Stillhouse
                 Gider = gider,
                 Net = kazanc - gider,
                 Tp = tp,
-                SirketNotu = Epostalar.SirketNotu(Ayar.Asama, dogru),
+                SirketNotu = Epostalar.SirketNotu(Ayar.Asama, dogru, Robot.Bozuldu, teshis.HasValue),
             };
             r.SarfGideri = sarf;
             foreach (var kv in _sarf) r.Sarf.Add($"{(kv.Value.adet > 1 ? kv.Value.adet + " x " : "")}{kv.Key}|{kv.Value.tutar}");

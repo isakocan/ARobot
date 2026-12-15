@@ -10,14 +10,16 @@ using UnityEngine.Rendering;
 namespace ARaki.Stillhouse
 {
     /// <summary>
-    /// Turu doğrudan bilgisayara kaydeder (yalnız PC sürümü, Ayarlar'da tur kaydı açıkken; telefonda hiç çalışmaz). Robottan gelen H.264
-    /// paketleri çözülmeden yazılır: robotta kayıt başlatmaya, sonradan dosya çekmeye gerek kalmaz, ağda ek yük oluşmaz.
-    /// Klasör: veri_setleri/turlar/&lt;tarih&gt; (video.h264, kareler.csv, durum.csv, olaylar.jsonl, ekran/*.jpg).
-    /// Aynı klasör tools/sahte_robot.py ile yeniden oynatılabilir. Dosya yazma ayrı iş parçacığındadır, oyunu bekletmez.
+    /// Her turun günlüğünü kendiliğinden tutar (telefon ve PC, 15 Ara): konum, görüntü paketlerinin geliş anı, Wi-Fi, kare süresi,
+    /// oyun olayları, uyarı ve hatalar. Görüntüsüz bir tur birkaç MB'dir, en son 40 tur saklanır. Telefondan tools/kayit_cek.py ile alınır.
+    /// Görüntü kaydı (video.h264 + ekran/*.jpg) yalnız PC'de ve Ayarlar'da açılınca yapılır. O klasör tools/sahte_robot.py ile
+    /// yeniden oynatılabilir. Dosya yazma ayrı iş parçacığındadır, oyunu bekletmez.
     /// </summary>
-    public sealed class PcKaydi : IDisposable
+    public sealed class TurKaydi : IDisposable
     {
-        public static bool Uygun => !Application.isMobilePlatform;
+        public static bool GoruntuUygun => !Application.isMobilePlatform;
+        const int SaklananTur = 40;
+        public bool Goruntulu { get; }
         public string Klasor { get; }
 
         readonly BlockingCollection<Action> _isler = new BlockingCollection<Action>(new ConcurrentQueue<Action>(), 600);
@@ -38,26 +40,43 @@ namespace ARaki.Stillhouse
 
         public static string KokKlasor()
         {
-            // Proje klasörü: exe'den yukarı çıkarken "veri_setleri" olan ilk yer
-            for (var d = new DirectoryInfo(Application.dataPath); d != null; d = d.Parent)
+            // PC'de proje klasörü: exe'den yukarı çıkarken "veri_setleri" olan ilk yer. Telefonda uygulamanın dosya klasörü
+            if (!Application.isMobilePlatform) for (var d = new DirectoryInfo(Application.dataPath); d != null; d = d.Parent)
                 if (Directory.Exists(Path.Combine(d.FullName, "veri_setleri"))) return Path.Combine(d.FullName, "veri_setleri", "turlar");
             return Path.Combine(Application.persistentDataPath, "turlar");
         }
 
-        public PcKaydi(string klasor = null, float ekranAraligi = 0.5f, int ekranGenisligi = 960)
+        /// <summary>Görüntüsüz eski günlükleri siler. İçinde video olan klasöre hiç dokunmaz.</summary>
+        static void EskileriSil(string kok)
         {
+            try
+            {
+                var liste = new System.Collections.Generic.List<DirectoryInfo>();
+                foreach (var d in new DirectoryInfo(kok).GetDirectories("*_gunluk"))
+                    if (!File.Exists(Path.Combine(d.FullName, "video.h264"))) liste.Add(d);
+                liste.Sort((a, b) => string.CompareOrdinal(b.Name, a.Name));
+                for (int i = SaklananTur - 1; i < liste.Count; i++) liste[i].Delete(true);
+            }
+            catch (Exception e) { Debug.LogWarning("[Tur kaydı] eski günlük silinemedi: " + e.Message); }
+        }
+
+        public TurKaydi(bool goruntulu, string klasor = null, float ekranAraligi = 0.5f, int ekranGenisligi = 960)
+        {
+            Goruntulu = goruntulu && GoruntuUygun;
             _ekranAraligi = ekranAraligi;
             _ekranGenisligi = ekranGenisligi;
-            Klasor = klasor ?? Path.Combine(KokKlasor(), DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture));
-            Directory.CreateDirectory(Path.Combine(Klasor, "ekran"));
+            string kok = KokKlasor();
+            Klasor = klasor ?? Path.Combine(kok, DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture) + (Goruntulu ? "" : "_gunluk"));
+            Directory.CreateDirectory(Goruntulu ? Path.Combine(Klasor, "ekran") : Klasor);
+            if (klasor == null) EskileriSil(kok);
             var utf = new UTF8Encoding(false);
-            _video = new FileStream(Path.Combine(Klasor, "video.h264"), FileMode.Create, FileAccess.Write, FileShare.Read, 1 << 18);
+            if (Goruntulu) _video = new FileStream(Path.Combine(Klasor, "video.h264"), FileMode.Create, FileAccess.Write, FileShare.Read, 1 << 18);
             _kareler = new StreamWriter(Path.Combine(Klasor, "kareler.csv"), false, utf);
             _kareler.WriteLine("kare,t_ms,ofset,bayt,anahtar");
             _durum = new StreamWriter(Path.Combine(Klasor, "durum.csv"), false, utf);
             _durum.WriteLine("t_ms,sol,sag,ekrandaki_kare,x,z,yaw,guven,birikme_ms,rtt_ms,dbm,fps");
             _olay = new StreamWriter(Path.Combine(Klasor, "olaylar.jsonl"), false, utf);
-            _yazici = new Thread(Yaz) { IsBackground = true, Name = "PC kaydı", Priority = System.Threading.ThreadPriority.BelowNormal };
+            _yazici = new Thread(Yaz) { IsBackground = true, Name = "Tur kaydı", Priority = System.Threading.ThreadPriority.BelowNormal };
             _yazici.Start();
         }
 
@@ -69,9 +88,9 @@ namespace ARaki.Stillhouse
                 try
                 {
                     i();
-                    if (Ms - sonBosalt > 1000) { sonBosalt = Ms; _video.Flush(); _kareler.Flush(); _durum.Flush(); _olay.Flush(); }
+                    if (Ms - sonBosalt > 1000) { sonBosalt = Ms; _video?.Flush(); _kareler.Flush(); _durum.Flush(); _olay.Flush(); }
                 }
-                catch (Exception e) { Debug.LogWarning("[PC kaydı] " + e.Message); }
+                catch (Exception e) { Debug.LogWarning("[Tur kaydı] " + e.Message); }
             }
         }
 
@@ -86,6 +105,12 @@ namespace ARaki.Stillhouse
         {
             if (_kapandi) return;
             bool anahtar = AnahtarMi(veri, bas, uzunluk);
+            if (!Goruntulu)
+            {
+                double tg = Ms;
+                Ekle(() => _kareler.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0},{1:0.0},-1,{2},{3}", no, tg, uzunluk, anahtar ? 1 : 0)));
+                return;
+            }
             if (!_anahtarGordu && !anahtar) return;       // dosya tam kareyle başlasın
             _anahtarGordu = true;
             var kopya = new byte[uzunluk];
@@ -170,7 +195,7 @@ namespace ARaki.Stillhouse
             foreach (var d in new IDisposable[] { _video, _kareler, _durum, _olay }) try { d?.Dispose(); } catch (Exception) { }
             if (_tam != null) _tam.Release();
             if (_kucuk != null) _kucuk.Release();
-            Debug.Log("[PC kaydı] bitti: " + Klasor);
+            Debug.Log("[Tur kaydı] bitti: " + Klasor);
         }
     }
 }

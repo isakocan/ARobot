@@ -17,7 +17,7 @@ namespace ARaki.Stillhouse
         public bool TelsizAcik { get; set; } = true;
         public bool KuledeSaklaniyor { get; set; }
 
-        /// <summary>0..1 arası kalan batarya (başlangıçta normal sürüşte ~8 dk = 480 sn).</summary>
+        /// <summary>0..1 arası kalan batarya (başlangıçta far açık normal sürüşte ~8 dk, dur kalk oynayınca 10-12 dk).</summary>
         public float Batarya { get; private set; } = 1.0f;
         public float MaksBataryaSaniye { get; set; } = 480f;
 
@@ -108,14 +108,15 @@ namespace ARaki.Stillhouse
         public void Guncelle(float dt, bool hareketEdiyor)
         {
             if (Bozuldu) return;
-            float tuketim = !hareketEdiyor ? 0.5f : AktifVites switch
+            // 15 Ara: gece turlarının sürüş kayıtlarıyla ayarlandı (7-9 dakikalık tur pilin %60-75'ini yer)
+            float tuketim = !hareketEdiyor ? 0.4f : AktifVites switch
             {
-                Vites.Yavas => 0.8f,
-                Vites.Normal => 1.0f,
-                Vites.Hizli => 1.5f,
-                _ => 0.5f
+                Vites.Yavas => 0.65f,
+                Vites.Normal => 0.85f,
+                Vites.Hizli => 1.25f,
+                _ => 0.4f
             };
-            if (FarAcik) tuketim += GucluFar ? 0.45f : 0.30f;
+            if (FarAcik) tuketim += GucluFar ? 0.25f : 0.15f;
             if (ZirhliTampon) tuketim += 0.10f;
 
             Batarya = Mathf.Clamp01(Batarya - (tuketim * dt) / Mathf.Max(MaksBataryaSaniye, 1f));
