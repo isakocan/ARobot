@@ -1236,7 +1236,7 @@ namespace ARaki.Stillhouse
                     if (tur.Aktor.Belir(p, _simKaynak.Yaw, p + new Vector2(Mathf.Sin(r), Mathf.Cos(r)) * 1.2f, saldir)) return true;
                 return false;
             }
-            for (int n = 0; n < 10; n++)
+            for (int n = Ayar.Ortam("SHOT_OLUM") == "1" ? 10 : 0; n < 10; n++)
             {
                 var id = (YaratikId)n;
                 var dogru = StillhouseKatalog.Getir(id).YakalamaAleti;
@@ -1312,6 +1312,7 @@ namespace ARaki.Stillhouse
             }
             // 3) Ölüm: robot sürülemez, rapor kendiliğinden açılır
             yield return Basla(YaratikId.Barghest, YakalamaAleti.CamFanus);
+            foreach (var parca in new[] { "batarya", "far", "tampon" }) if (!Ilerleme.Var(parca)) Ilerleme.V.Yukseltmeler.Add(parca);   // yalnız deneme kaydı
             tur.FotografCek();
             yield return new WaitForSeconds(1f);
             tur.SlotKullan(2);

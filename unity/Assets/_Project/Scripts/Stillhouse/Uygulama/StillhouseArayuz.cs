@@ -1678,14 +1678,14 @@ namespace ARaki.Stillhouse
         // 8 farklı robot yükseltmesi (tam 2x4 düzenli ızgara) + 3B robot üstündeki konumları
         static readonly (string id, string parca, string ad, string aciklama, int fiyat, Vector3 ofset)[] MarketOgeleri =
         {
-            ("batarya",  "Batarya", "Uzun Ömürlü Batarya", "Saha süresini 8 dakikadan 11 dakikaya çıkarır.", 120, new Vector3(0.0f, 0.05f, -0.09f)),
-            ("sessiz",   "Dişli",   "Sessiz Dişli Takımı", "Motor sesi çok daha kısa mesafeden duyulur. Sese duyarlı yaratıklar seni geç fark eder.", 90, new Vector3(-0.12f, -0.04f, 0.0f)),
-            ("far",      "Far",     "Güçlü Halojen Far",   "Hüzme belirgin biçimde genişler, parlar ve odanın daha uzağına ulaşır. Prizma izleri de daha uzaktan seçilir.", 80, new Vector3(0.0f, 0.03f, 0.13f)),
-            ("tampon",   "Tampon",  "Zırhlı Ön Tampon",    "Robot bir yaratık darbesine daha dayanır, hemen bozulmaz.", 110, new Vector3(0.0f, -0.05f, 0.14f)),
-            ("kapak",    "Kanca",   "Yalıtımlı Kapak",     "Yakalama aletlerinde kapanma penceresi uzar, kaçırma riski azalır.", 140, new Vector3(0.11f, -0.02f, 0.08f)),
-            ("lens",     "Kamera",  "Telefoto Lens",       "Yaratık fotoğrafları çok daha fazla kredi (45–75 SK) kazandırır.", 100, new Vector3(0.0f, 0.14f, 0.02f)),
-            ("tuz_kese", "Kese",    "Büyük Tuz Kesesi",    "Tuz aleti 3 yerine 5 kez dökülebilir.", 60, new Vector3(0.12f, 0.04f, -0.05f)),
-            ("anten",    "Anten",   "Güçlü Sinyal Anteni", "Sinyal kulelerinin kapsama alanını genişletir, uzak odalarda bağlantı daha geç zayıflar.", 130, new Vector3(-0.11f, 0.13f, -0.06f)),
+            ("batarya",  "Batarya", "Uzun Ömürlü Batarya", "Saha süresini 8 dakikadan 11 dakikaya çıkarır.", Ilerleme.ParcaFiyati["batarya"], new Vector3(0.0f, 0.05f, -0.09f)),
+            ("sessiz",   "Dişli",   "Sessiz Dişli Takımı", "Motor sesi çok daha kısa mesafeden duyulur. Sese duyarlı yaratıklar seni geç fark eder.", Ilerleme.ParcaFiyati["sessiz"], new Vector3(-0.12f, -0.04f, 0.0f)),
+            ("far",      "Far",     "Güçlü Halojen Far",   "Hüzme belirgin biçimde genişler, parlar ve odanın daha uzağına ulaşır. Prizma izleri de daha uzaktan seçilir.", Ilerleme.ParcaFiyati["far"], new Vector3(0.0f, 0.03f, 0.13f)),
+            ("tampon",   "Tampon",  "Zırhlı Ön Tampon",    "Robot bir yaratık darbesine daha dayanır, hemen bozulmaz.", Ilerleme.ParcaFiyati["tampon"], new Vector3(0.0f, -0.05f, 0.14f)),
+            ("kapak",    "Kanca",   "Yalıtımlı Kapak",     "Yakalama aletlerinde kapanma penceresi uzar, kaçırma riski azalır.", Ilerleme.ParcaFiyati["kapak"], new Vector3(0.11f, -0.02f, 0.08f)),
+            ("lens",     "Kamera",  "Telefoto Lens",       "Yaratık fotoğrafları çok daha fazla kredi (45–75 SK) kazandırır.", Ilerleme.ParcaFiyati["lens"], new Vector3(0.0f, 0.14f, 0.02f)),
+            ("tuz_kese", "Kese",    "Büyük Tuz Kesesi",    "Tuz aleti 3 yerine 5 kez dökülebilir.", Ilerleme.ParcaFiyati["tuz_kese"], new Vector3(0.12f, 0.04f, -0.05f)),
+            ("anten",    "Anten",   "Güçlü Sinyal Anteni", "Sinyal kulelerinin kapsama alanını genişletir, uzak odalarda bağlantı daha geç zayıflar.", Ilerleme.ParcaFiyati["anten"], new Vector3(-0.11f, 0.13f, -0.06f)),
         };
 
         // Saha aletlerinin yükseltmeleri: her alet ayrı geliştirilir
@@ -1786,6 +1786,9 @@ namespace ARaki.Stillhouse
             Yaz(new Rect(panel.x + 34, ayirY + 60f, panel.width - 68, 58), s.ad, 44, Metin, TextAnchor.MiddleLeft, _baslik);
             Yaz(new Rect(panel.x + 34, ayirY + 138f, panel.width - 68, 190), s.aciklama, 27, new Color(0.84f, 0.85f, 0.82f), TextAnchor.UpperLeft, _govde, true);
 
+            if (!_marketEkipman)
+                Yaz(new Rect(panel.x + 360f, panel.yMax - (var_ ? (mobil ? 98f : 95f) : (mobil ? 186f : 166f)), panel.width - 394f, 42f),
+                    $"Robot bozulursa sigortaya +{Ilerleme.ParcaSigortasi(s.id)} SK", 21, Soluk, TextAnchor.MiddleRight, _govde);
             if (var_)
             {
                 var tk = new Rect(panel.x + 34, panel.yMax - (mobil ? 116f : 108f), 250, mobil ? 78f : 68f);

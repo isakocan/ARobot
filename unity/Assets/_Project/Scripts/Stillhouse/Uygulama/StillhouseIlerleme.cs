@@ -205,6 +205,21 @@ namespace ARaki.Stillhouse
 
         public static int SigortaPrimi => Mathf.Min(95, 35 + V.Bozulma * 15);
 
+        /// <summary>Robota takılan parçaların market fiyatı (id, SK). Bozulan robotun sigorta payı da buradan çıkar.</summary>
+        public static readonly Dictionary<string, int> ParcaFiyati = new Dictionary<string, int>
+        {
+            { "batarya", 120 }, { "sessiz", 90 }, { "far", 80 }, { "tampon", 110 }, { "kapak", 140 }, { "lens", 100 }, { "tuz_kese", 60 }, { "anten", 130 }
+        };
+        /// <summary>Robot bozulunca bu parça için sigortaya eklenen pay: fiyatının dörtte biri. Parça oyuncuda kalır.</summary>
+        public static int ParcaSigortasi(string id) => ParcaFiyati.TryGetValue(id, out int f) ? Mathf.RoundToInt(f * 0.25f) : 0;
+        public static int DonanimSigortasi(out int adet)
+        {
+            int toplam = 0;
+            adet = 0;
+            foreach (var id in ParcaFiyati.Keys) if (Var(id)) { toplam += ParcaSigortasi(id); adet++; }
+            return toplam;
+        }
+
         static readonly string[] Adresler = { "41 Hollis Lane", "9 Marrow Court", "17 Ashgrove Road", "3 Wren Terrace", "41 Hollis Lane", "22 Pell Street", "9 Marrow Court", "41 Hollis Lane" };
         static readonly string[] VakaAdlari =
         {
@@ -244,7 +259,7 @@ namespace ARaki.Stillhouse
                 Metin = "selam. 8 numaralı masadaki yeni operatör sensin değil mi\n\ndördüncü kattaki kahve makinesi bozuk para yutuyor. asansörün yanındakini kullan.\n\nbir şey soracağım. seni de aynı eve iki kez gönderdiler mi hiç",
                 Cevaplar = new[] { "Henüz değil. Neden?", "Meşgulüm, sonra." }, Kosul = v => v.IsNo >= 2 },
             new Eposta { Id = "ekipman", Kimden = "Stillhouse Tedarik", Konu = "Ekipman Sorumluluğu",
-                Metin = "Sahada tüketilen ve Kapı'dan geri getirilmeyen ekipmanın bedeli, görev sonunda hesabınızdan düşülür. Dökümü tur raporunuzda bulabilirsiniz.\n\nRobot bataryası yaklaşık sekiz dakikalık kesintisiz sürüşe yeter. Durduğunuzda daha yavaş tükenir. Bataryası biten robot ve üzerindekiler geri alınmaz.\n\nYerde bıraktığınız ekipmanı kimin aldığı bu departmanın konusu değildir.",
+                Metin = "Sahada tüketilen ve Kapı'dan geri getirilmeyen ekipmanın bedeli, görev sonunda hesabınızdan düşülür. Dökümü tur raporunuzda bulabilirsiniz.\n\nRobot bataryası yaklaşık sekiz dakikalık kesintisiz sürüşe yeter. Durduğunuzda daha yavaş tükenir. Bataryası biten robot ve üzerindekiler geri alınmaz. Kaybedilen robotun sigorta payı, üzerine takılan her parçayla artar.\n\nYerde bıraktığınız ekipmanı kimin aldığı bu departmanın konusu değildir.",
                 Kosul = v => v.IsNo >= 2 },
             new Eposta { Id = "performans_1", Kimden = "Stillhouse Performans Ofisi", Konu = "Performans Değerlendirmesi",
                 Metin = "Bu dönemdeki tespit doğruluğunuz kabul edilebilir sınırlar içindedir.\n\nDoğruluğunu koruyan operatörler yakalama görevleri için yetkilendirilir.",

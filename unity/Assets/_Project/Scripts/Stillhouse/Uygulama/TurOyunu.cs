@@ -2083,7 +2083,15 @@ namespace ARaki.Stillhouse
             tp += _fotoSayisi * 3;
             if (Ayar.SonIs && _sonIsKalibre) { kazanc += 220; tp += 45; v.SonIsYapildi = true; }
             int gider = _portalGideri;
-            int sigorta = Robot.Bozuldu ? Ilerleme.SigortaPrimi : 0;
+            int sigorta = 0;
+            if (Robot.Bozuldu)
+            {
+                // Pahalı robotu kaybetmek daha pahalıdır: takılı parçalar oyuncuda kalır ama sigorta payını büyütür
+                int donanim = Ilerleme.DonanimSigortasi(out int parca);
+                sigorta = Ilerleme.SigortaPrimi + donanim;
+                Olay($"Robot sigortası: -{Ilerleme.SigortaPrimi} SK");
+                if (donanim > 0) Olay($"Takılı donanım farkı ({parca} parça): -{donanim} SK");
+            }
             if (Robot.Bozuldu) v.Bozulma++;
             int onarim = (!Robot.Bozuldu && Robot.Hasar > 0) ? Robot.Hasar * 15 : 0;
             if (onarim > 0) Olay($"Gövde onarımı ({Robot.Hasar} darbe): -{onarim} SK");

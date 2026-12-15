@@ -82,7 +82,7 @@ Bulunan nedenler ve yapılanlar:
 - **Ölüm:** robot bozulunca sürülemez, "BAĞLANTI KOPTU" gelir, rapor kendiliğinden açılır.
 - **Pilin dolması:** pil %85'in altına inince kendini %100 yapan eski bir test kuralı vardı. Deneme modu açılmasa da, kayıt dosyasında eskiden açık kalmış bir anahtar yüzünden dört gece turunda da çalıştı ve bu sırada saldırıları da kapattı. Kural ve anahtar kaldırıldı. Kapı portalı hâlâ yeni pil takar (oyun kuralı).
 - **Pil dengesi:** pil artık gerçekten bittiği için tüketim düşürüldü. Gece turlarının gerçek sürüşüyle hesap: eski sayılarla turlar pilin 0,77 / 1,51 / 1,01 / 0,89'unu yerdi, yeni sayılarla yaklaşık 0,58 / 1,15 / 0,75 / 0,69. Pil azalınca Kapı'nın yönü ve uzaklığı yazılır.
-- **Ekonomi:** kullanılan tuz ve mum, geri getirilmeyen her alet rapordan düşer. Raporda tek tek yazar.
+- **Ekonomi:** kullanılan tuz ve mum, geri getirilmeyen her alet rapordan düşer. Raporda tek tek yazar. Robot bozulursa sigorta payı takılı geliştirmelerle artar.
 - **Market:** ROBOT ve EKİPMAN GELİŞTİRME bölümleri (uzun fitilli mum, parlak ampul, beş yakalama aletine kısa basılı tutma).
 - **Rapor:** yazılırken kaydırılır, turun fotoğrafları altta durur, dokununca büyür (son 20 rapor).
 - **Gamepad:** yukarı/aşağı bakış düzeltildi, çubuk ortası yumuşadı, tuşların üstünde X / Y / A yazar, sağ çubuk listeleri kaydırır.
