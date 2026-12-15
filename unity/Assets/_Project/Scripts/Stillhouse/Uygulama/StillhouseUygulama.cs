@@ -230,7 +230,7 @@ namespace ARaki.Stillhouse
         {
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Application.runInBackground = true;
-            Application.targetFrameRate = Application.isMobilePlatform ? 30 : 60;
+            Application.targetFrameRate = int.TryParse(Ayar.Oku("fps", ""), out int hedefFps) ? hedefFps : Application.isMobilePlatform ? 30 : 60;
             CizimOlceginiAyarla();
             _kameraMaske = kamera.cullingMask;
             _aramaBaslangic = Time.unscaledTime;
@@ -864,6 +864,15 @@ namespace ARaki.Stillhouse
                 DenemeLogOlay("yaratik", string.Format(inv, "\"onceki\":\"{0}\",\"simdi\":\"{1}\",\"mesafe\":{2:0.00},\"hasar\":{3},\"pil\":{4:0.00}", _kayitYaratikHal, tur.Aktor.Durum, tur.Aktor.Mesafe, tur.Robot.Hasar, tur.Robot.Batarya));
                 _kayitYaratikHal = tur.Aktor.Durum;
             }
+            // Kayıtla yer denemesi (AROBOT_BELIR_DENE=1): yaratık her saniye yeniden belirir, yerleri günlüğe yazılır
+            if (_belirDene && tur.Aktor != null && Time.unscaledTime > _belirZaman)
+            {
+                _belirZaman = Time.unscaledTime + 1f;
+                bool oldu = tur.HerYerdenBelir(tur.Kaynak.Konum, false);
+                var f = tur.Aktor.Konum2 - tur.Kaynak.Konum;
+                DenemeLogOlay("belir", string.Format(inv, "\"oldu\":{0},\"x\":{1:0.000},\"z\":{2:0.000},\"aci\":{3:0},\"uzak\":{4:0.00}", oldu ? 1 : 0, tur.Aktor.Konum2.x, tur.Aktor.Konum2.y, Mathf.DeltaAngle(tur.Kaynak.Yaw, Mathf.Atan2(f.x, f.y) * Mathf.Rad2Deg), f.magnitude));
+                if (oldu) _belirYerleri.Add(tur.Aktor.Konum2);
+            }
             float dt = Time.unscaledDeltaTime;
             if (_kareSureleri.Count < 200000) _kareSureleri.Add(dt);
             if (dt > 0.05f)
@@ -894,8 +903,23 @@ namespace ARaki.Stillhouse
             return -1;
         }
 
+        readonly bool _belirDene = Ayar.Ortam("BELIR_DENE") == "1";
+        readonly List<Vector2> _belirYerleri = new List<Vector2>();
+        float _belirZaman;
+
         void KayitOzet()
         {
+            if (_belirYerleri.Count > 0 && derinlik != null && derinlik.Harita != null)
+            {
+                // Turun sonundaki haritaya göre: belirdiği yer sonradan duvar ya da mobilya mı çıktı
+                int engel = 0, yakin = 0;
+                foreach (var b in _belirYerleri)
+                {
+                    if (derinlik.Harita.KesinEngel(b.x, b.y)) engel++;
+                    if (derinlik.Harita.EnYakinEngelMesafesi(b.x, b.y, 0.3f) < 0.10f) yakin++;
+                }
+                DenemeLogOlay("belir_ozet", $"\"toplam\":{_belirYerleri.Count},\"engelde\":{engel},\"engele10cm\":{yakin}");
+            }
             if (_kayit == null || _kareSureleri.Count == 0) return;
             _kareSureleri.Sort();
             float Y(float o) => _kareSureleri[Mathf.Clamp((int)(o * _kareSureleri.Count), 0, _kareSureleri.Count - 1)] * 1000f;

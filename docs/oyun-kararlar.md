@@ -259,6 +259,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 | Işık | **Ayna** | Far ile iki ayna karşılıklı tutulur, aradaki sonsuz yansımaya hapsolur. Sonra aynalar yaklaştırılıp kutu gibi kapanır. Far pil yer. |
 | Elektrik | **Leyden Şişesi** | Eski tip elektrik kavanozu, yaratığı emer. Fazla tutulursa aşırı yüklenip elden fırlar, yaratık kovalar (15 Ara: şişe hasar vermez). |
 
+- **Yaratık her yönden çıkabilir (15 Ara, kullanıcı):** yalnız bakılan yönde değil, yandan ya da arkadan da belirir, sesi o yönden gelir. Yalnız açık zeminde çıkar: duvarın ve mobilyanın içinde, masa altında ve kulenin dibinde (45 cm) belirmez. Görülmeyen yönde yalnız daha önce açık zemin olarak görülmüş yer kullanılır.
 - **Saldırı ve kaçırma (15 Ara):** Robota yalnız yaratığın kendi vuruşu hasar verir. Yaratık yaklaşır, gerilir (0,55–0,9 sn kaçma payı), öne atılır. O an geri çekilen robotu ıskalar. Vuruştan sonra en az 6 saniye yeni darbe olmaz. Wisp gövdeye değil pile dokunur.
   - Yakalama tutmazsa alet elden fırlayıp robotun önüne düşer, AL ile geri alınır. Yaratık önce geri çekilir, sonra huyuna göre davranır: Kobold, Lampad ve Wisp uzaklaşır, ötekiler kovalar.
   - Kovalama huya bağlıdır: Kikimora yalnız robot dururken gelir, Gremlin hareketliyken, Dullahan motor sesine, Ifrit fara hızlanır. Kobold ve Wisp fardan kaçar.

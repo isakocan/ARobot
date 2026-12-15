@@ -56,6 +56,8 @@ namespace ARaki.Stillhouse
 
         Vector2 Sanal(Vector2 ekran) => new Vector2(ekran.x / _s, (Screen.height - ekran.y) / _s);
 
+        int _sonDokunus;   // işlenen en yeni parmak numarası (her dokunuşta büyür)
+
         void Isaretcileri()
         {
             _s = Screen.height / H;
@@ -89,11 +91,13 @@ namespace ARaki.Stillhouse
                     var pos = Sanal(t.position.ReadValue());
                     if (!_isaretciler.TryGetValue(id, out var p))
                     {
-                        if (bitti && !basladi) continue;
+                        // Basıp bırakma tek kareye sığdıysa da dokunuş sayılır, aynı dokunuş iki kez sayılmaz
+                        if (bitti && !basladi && (id <= _sonDokunus || t.startTime.ReadValue() < Time.realtimeSinceStartupAsDouble - 1.0)) continue;
                         var hamBas = t.startPosition.ReadValue();
                         var bas = hamBas.sqrMagnitude > 1f ? Sanal(hamBas) : pos;
                         p = new Isaretci { Id = id, Bas = bas, Yeni = true, Zaman = Time.unscaledTime };
                         _isaretciler[id] = p;
+                        _sonDokunus = Mathf.Max(_sonDokunus, id);
                     }
                     p.Simdi = pos;
                     if (bitti) p.Bitti = true;
@@ -488,7 +492,7 @@ namespace ARaki.Stillhouse
                             : bulunamadi
                                 ? "Robot bu ağda görünmüyor. Yeni bir yere geçtiysen kendi kurulum ağını açmıştır. Telefonun Wi-Fi ayarlarından o ağa bağlanıp geri dön."
                                 : "Ağdaki saha robotu dinleniyor. Sinyal yakalandığında doğrudan ofise geçilecek.";
-            Yaz(new Rect(x, durumY + 70f, mobil ? 820f : 660f, mobil ? 186f : 168f), aciklama, 26, new Color(0.84f, 0.85f, 0.82f), TextAnchor.UpperLeft, _govde, true);
+            Yaz(new Rect(x, durumY + 70f, mobil ? 700f : 660f, mobil ? 186f : 168f), aciklama, 26, new Color(0.84f, 0.85f, 0.82f), TextAnchor.UpperLeft, _govde, true);
 
             if (_robotKapatildi != "")
                 Yaz(new Rect(x, durumY + 258f, mobil ? 820f : 660f, 46f), _robotKapatildi, 23, Kehribar, TextAnchor.MiddleLeft, _govde, true);

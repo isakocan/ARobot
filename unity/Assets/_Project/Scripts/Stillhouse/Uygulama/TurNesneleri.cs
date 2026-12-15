@@ -496,7 +496,13 @@ namespace ARaki.Stillhouse
         /// Yaratık yalnız kameranın gerçekten açık zemin olarak gördüğü yerde belirebilir: hücre "açık" olmalı,
         /// çevresinde 24 cm engel olmamalı ve robotla arasında engel bulunmamalı. Bilinmeyen yer (mobilya içi) sayılmaz.
         /// </summary>
-        bool AcikYerMi(Vector2 c, Vector2 robot)
+        bool KuleyeYakin(Vector2 c)
+        {
+            foreach (var k in _t.Kuleler) if ((k.Konum - c).sqrMagnitude < 0.45f * 0.45f) return true;
+            return false;
+        }
+
+        bool AcikYerMi(Vector2 c, Vector2 robot, bool gorusDisi = false)
         {
             if (_t.Ev != null && !_t.Ev.AcikZeminMi(c)) return false;
             if (_t.Derinlik != null && !_t.Derinlik.CanliDerinlikAcikMi(new Vector3(c.x, 0f, c.y), 0.16f)) return false;
@@ -511,24 +517,32 @@ namespace ARaki.Stillhouse
             {
                 var ara = robot + d * m;
                 if (harita.HucreDurumu(ara.x, ara.y) == -1) return false;
+                // Kameranın o an görmediği yönde yol da daha önce açık zemin olarak görülmüş olmalı
+                if (gorusDisi && m > 0.5f && harita.AcikOran(ara.x, ara.y, 0.12f) < 0.35f) return false;
             }
             return true;
         }
 
-        public bool Belir(Vector2 robot, float robotYaw, Vector2 bolge, bool saldir)
+        /// <summary>
+        /// Yaratığı açık zeminde belirtir. Yön serbesttir: merkez robotun bakışına göre açı (180 = tam arka), yelpaze
+        /// aranan toplam genişlik. Görüş dışındaki yerler yalnız haritada daha önce açık zemin olarak görüldüyse kullanılır.
+        /// </summary>
+        public bool Belir(Vector2 robot, float robotYaw, Vector2 bolge, bool saldir, float merkez = 0f, float yelpaze = 76f)
         {
             if (_yakalandi) return false;
             Vector2? enIyi = null;
             float enIyiPuan = float.MinValue;
             for (int i = 0; i < 48; i++)
             {
-                float sapma = ((float)_t.Rng.NextDouble() - 0.5f) * 76f;
+                float sapma = ((float)_t.Rng.NextDouble() - 0.5f) * yelpaze;
+                bool disarida = Mathf.Abs(Mathf.DeltaAngle(0f, merkez + sapma)) > 45f;
                 // 1.6-2.0 m AR derinlik bandı içinde net belirmesi için 1.10-1.75 m arası
                 float d = (saldir ? 1.30f : 1.10f) + (float)_t.Rng.NextDouble() * 0.45f;
-                float yr = (robotYaw + sapma) * Mathf.Deg2Rad;
+                float yr = (robotYaw + merkez + sapma) * Mathf.Deg2Rad;
                 var c = robot + new Vector2(Mathf.Sin(yr), Mathf.Cos(yr)) * d;
-                if (!AcikYerMi(c, robot)) continue;
-                float puan = -Mathf.Abs(sapma) * 0.01f;
+                if (KuleyeYakin(c) || (_t.Derinlik != null && !_t.Derinlik.UstuAcikMi(new Vector3(c.x, 0f, c.y)))) continue;
+                if (!AcikYerMi(c, robot, disarida)) continue;
+                float puan = merkez == 0f && yelpaze < 90f ? -Mathf.Abs(sapma) * 0.01f : (float)_t.Rng.NextDouble() * 0.6f;
                 if (!saldir) puan -= Vector2.Distance(c, bolge) * 0.8f;
                 if (puan > enIyiPuan) { enIyiPuan = puan; enIyi = c; }
             }
@@ -547,21 +561,7 @@ namespace ARaki.Stillhouse
             return true;
         }
 
-        public void ArkadanGel(Vector2 robot, float robotYaw)
-        {
-            if (_yakalandi) return;
-            for (int i = 0; i < 24; i++)
-            {
-                float yr = (robotYaw + 180f + ((float)_t.Rng.NextDouble() - 0.5f) * 90f) * Mathf.Deg2Rad;
-                var aday = robot + new Vector2(Mathf.Sin(yr), Mathf.Cos(yr)) * 0.95f;
-                if (!AcikYerMi(aday, robot)) continue;
-                _p = aday;
-                _yaw = Mathf.Atan2(robot.x - _p.x, robot.y - _p.y) * Mathf.Rad2Deg;
-                KovalamayaBasla();
-                Yerlestir(0f);
-                return;
-            }
-        }
+        public bool ArkadanGel(Vector2 robot, float robotYaw) => Belir(robot, robotYaw, robot, true, 180f, 170f);
 
         public void GizliTakip(Vector2 robot, float robotYaw)
         {

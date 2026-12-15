@@ -272,6 +272,15 @@ namespace ARaki.AR
             return dReal >= loc.z + minBoslukM;
         }
 
+        /// <summary>Zemindeki noktanın üstü de boş mu: masa ve sandalye altı açık zemin sayılmaz. Görüş dışında bilinmez, açık kabul edilir.</summary>
+        public bool UstuAcikMi(Vector3 zeminNokta)
+        {
+            if (!_derinlikGeldi || _sonDerinlik == null || _sonW <= 0) return true;
+            for (float y = 0.32f; y < 0.80f; y += 0.12f)
+                if (!CanliDerinlikNoktaAcikMi(new Vector3(zeminNokta.x, y, zeminNokta.z), 0.06f, out _)) return false;
+            return true;
+        }
+
         public bool CanliDerinlikAcikMi(Vector3 zeminNokta, float duvarBoslukM = 0.14f)
         {
             if (!_derinlikGeldi || _sonDerinlik == null || _sonW <= 0) return true;

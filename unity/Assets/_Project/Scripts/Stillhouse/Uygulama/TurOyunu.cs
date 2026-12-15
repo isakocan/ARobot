@@ -1393,6 +1393,19 @@ namespace ARaki.Stillhouse
         /// <summary>Yalnız davranış denemesi: ilk kule bulunmuş sayılır, yaratık hemen gelebilir.</summary>
         public void DenemeKuleBulundu() { _ilkKuleBulundu = true; _dinamikBolge = false; }
 
+        /// <summary>
+        /// Yaratık yalnız bakılan yönde çıkmaz: bazen yandan ya da arkadan gelir, sesi de o yönden duyulur. Sinsi türler
+        /// (Kikimora, Changeling) bunu daha sık yapar. Seçilen yönde açık zemin yoksa diğer yönler denenir.
+        /// </summary>
+        public bool HerYerdenBelir(Vector2 p, bool saldir)
+        {
+            bool sinsi = Yaratik.Id == YaratikId.Kikimora || Yaratik.Id == YaratikId.Changeling;
+            bool arkadan = _rng.NextDouble() < (sinsi ? 0.5 : 0.3);
+            return arkadan && Aktor.Belir(p, Kaynak.Yaw, _bolge, saldir, 180f, 240f)
+                || Aktor.Belir(p, Kaynak.Yaw, _bolge, saldir)
+                || !arkadan && Aktor.Belir(p, Kaynak.Yaw, _bolge, saldir, 180f, 284f);
+        }
+
         void YaratikGuncelle(Vector2 p, float dt)
         {
             if (Aktor == null) return;
@@ -1432,14 +1445,7 @@ namespace ARaki.Stillhouse
                 bool gorun = bolgede && _ilgi >= 0.08f && _gorunmeSayaci <= 0f && (TurSuresi - _sonGorunme > 13f);
                 if (saldir || gorun)
                 {
-                    bool geldi = false;
-                    // Sinsi türler saldırırken bazen arkadan dolaşır (Kikimora, Changeling)
-                    if (saldir && (id == YaratikId.Kikimora || id == YaratikId.Changeling) && _rng.NextDouble() < 0.35)
-                    {
-                        Aktor.ArkadanGel(p, Kaynak.Yaw);
-                        geldi = Aktor.Durum == YaratikAktor.Hal.Yaklasiyor;
-                    }
-                    if (geldi || Aktor.Belir(p, Kaynak.Yaw, _bolge, saldir))
+                    if (HerYerdenBelir(p, saldir))
                     {
                         _sonGorunme = TurSuresi;
                         _gorunmeSayaci = 12f + (float)_rng.NextDouble() * 6f;

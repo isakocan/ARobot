@@ -78,6 +78,11 @@ Bulunan nedenler ve yapılanlar:
 - **Otomatik hasar:** yakalama sırasında yaratık gelmeden hasar yazılıyordu. Artık hasar yalnız yaratık yürüyüp gerilip öne atıldığında ve robot hâlâ menzildeyse olur. Geri çekilen kurtulur. Her isabetten sonra 6 sn koruma vardır.
 - **Yanlış alet:** 1,2 sn sonra elden fırlar, robotun önüne düşer, yanına gidip AL ile geri alınır. Art arda hasar yoktur.
 - **Yaratık huyları:** hız, sabır, hazırlık süresi ve vuruş hareketi 10 türde ayrı (`TurNesneleri.cs` `Huylar`).
+- **Yaratığın yeri (15 Ara akşam):** eskiden hep robotun önündeki dar açıda beliriyordu. Artık yan ve arka da var. 00:17 turunun kaydında 174 belirmenin 89'u önde, 35'i yanda, 50'si arkadaydı, tur sonundaki haritaya göre hiçbiri engelin içinde değildi (14'ü engele 10 cm'den yakın). Deneme: `AROBOT_BELIR_DENE=1`.
+- **Yere konan eşya:** harita düzeltmesini zaten yumuşak alıyordu, kuleye aynı yumuşatma 15 Ara'da eklendi. Eşyada kalan kayma robotun konum hatasından gelir.
+- **Yaratık denemesi notu:** `SHOT_MOD=yaratik` saldırıyı yalnız robotun önüne çağırır. Robot kule ya da duvar dibindeyse "belirmedi" yazar ya da yaratık vurmadan kaçar (15 Ara'da Lampad ve Dullahan birer kez). Oyun bu durumda diğer yönleri dener.
+- **Telefonda renk ve hız (15 Ara akşam, S21+):** arayüz renkleri PC'den soluk çıkıyordu. `vulkanEnableSetSRGBWrite: 1` düzeltti (tuş rengi 242,181,68, PC ile aynı). Bu ayar açıkken kare süresi ortancası 67 ms'ye çıkıyordu. Neden, kare zamanlayıcısıyla (Swappy) birlikte kullanılmasıydı: `androidUseSwappy: 0` yapılınca ortanca 33 ms, en uzun 33 ms, tur içinde takılma 0 (40 sn'ye yakın alıştırma, robotsuz). İki ayar birlikte kalmalı. Arayüzü ara dokuya çizme denemesi açılış ekranını fazla kararttığı için bırakıldı.
+- **Hızlı dokunuş:** çok kısa dokunuşlar kaçıyordu, düzeltildi ve telefonda denendi.
 - **Soluk hâl:** her yaratık kendi modelinin soluk hayaletiyle görünür.
 - **Ölüm:** robot bozulunca sürülemez, "BAĞLANTI KOPTU" gelir, rapor kendiliğinden açılır.
 - **Pilin dolması:** pil %85'in altına inince kendini %100 yapan eski bir test kuralı vardı. Deneme modu açılmasa da, kayıt dosyasında eskiden açık kalmış bir anahtar yüzünden dört gece turunda da çalıştı ve bu sırada saldırıları da kapattı. Kural ve anahtar kaldırıldı. Kapı portalı hâlâ yeni pil takar (oyun kuralı).
