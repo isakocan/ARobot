@@ -70,6 +70,25 @@ Kayıt: `veri_setleri/turlar/2026-12-14_13-55-56` (13,5 dk, robotun ham videosu 
 - [x] **Robot daha güçlü Wi-Fi noktasına kendisi geçsin** (kodda bitti ve 15 testte doğrulandı, robot açılınca yüklenecek). Yalnız 2,4 GHz, sürüş sırasında kopma olmadan, geçemezse eskiye döner. `robot/jetson/robot_paneli/robot_paneli.py`.
 - [ ] **Deneme modu yerine geliştirici modu (sonra, Antigravity yapabilir):** teknik olarak ne varsa açılıp kapanan katmanlarla görülsün. Amaç, sistemin gerçekten doğru çalıştığını gözle denetlemek. Derinlik modelinin gördüğü, açık zemin haritası ve nesne yerleşim kararı, eşya arkasına saklama, yapay karanlık ve fener, ArUco çerçeveleri ile anlık x y z, yol ölçümü ve anten maskesi, ölçülen kamera eğimi, görüntü/konum/derinlik hızları (fps, ms).
 
+## B5) 15 Ara: robotlu oynama testinden sonra gelen istekler (kodda bitti, gerçek robotla doğrulanacak)
+
+Bulunan nedenler ve yapılanlar:
+- **Far ve karanlık:** far bütün resmi eşit açıyordu. Artık ortası parlak, kenarı yumuşak sönen bir hüzme, ortam da belirgin karanlık. Marketteki güçlü far daha geniş, uzak ve parlak.
+- **Eşyanın silinmesi, yaratığın duvarda görünmesi:** tek karelik derinlik yanılması yeterliydi. Zemini bir kez doğrulanan eşya silinmez. Yaratık yalnız birkaç kareyle kesinleşmiş engelde durur, içinde kalırsa kaybolur.
+- **Otomatik hasar:** yakalama sırasında yaratık gelmeden hasar yazılıyordu. Artık hasar yalnız yaratık yürüyüp gerilip öne atıldığında ve robot hâlâ menzildeyse olur. Geri çekilen kurtulur. Her isabetten sonra 6 sn koruma vardır.
+- **Yanlış alet:** 1,2 sn sonra elden fırlar, robotun önüne düşer, yanına gidip AL ile geri alınır. Art arda hasar yoktur.
+- **Yaratık huyları:** hız, sabır, hazırlık süresi ve vuruş hareketi 10 türde ayrı (`TurNesneleri.cs` `Huylar`).
+- **Soluk hâl:** her yaratık kendi modelinin soluk hayaletiyle görünür.
+- **Ölüm:** robot bozulunca sürülemez, "BAĞLANTI KOPTU" gelir, rapor kendiliğinden açılır.
+- **Pilin dolması:** deneme modundaki kural %30 altında pili dolduruyordu, kaldırıldı. Kapı portalı hâlâ yeni pil takar (oyun kuralı).
+- **Ekonomi:** kullanılan tuz ve mum, geri getirilmeyen her alet rapordan düşer. Raporda tek tek yazar.
+- **Market:** ROBOT ve EKİPMAN GELİŞTİRME bölümleri (uzun fitilli mum, parlak ampul, beş yakalama aletine kısa basılı tutma).
+- **Rapor:** yazılırken kaydırılır, turun fotoğrafları altta durur, dokununca büyür (son 20 rapor).
+- **Gamepad:** yukarı/aşağı bakış düzeltildi, çubuk ortası yumuşadı, tuşların üstünde X / Y / A yazar, sağ çubuk listeleri kaydırır.
+- **Temizlik:** "Kanca boşaltıldı", ayarlardaki hikâye ve ofis eğitimi ile kullanılmayan yazılar kalktı.
+
+Ölçüm (15 Ara 00:17 turunun ilk 192 saniyesi, PC): kare süresi medyan 14 ms, p95 28 ms, en uzun 76 ms. Gece turlarındaki takılma hissinin kalan adayı ağ: tur başına 4-14 kez 150 ms üstü görüntü boşluğu var, 300 ms üstü yok.
+
 ## C) Sıradaki Fiziksel Robot Testi (Robot Yanına Gelince)
 - [ ] Yeni `robot_paneli.py` dosyasını Jetson'a aktar (çoklu Wi-Fi kaydetme için).
 - [ ] Android APK derle, onay alarak telefona kur ve gerçek robotla saha turu test et.

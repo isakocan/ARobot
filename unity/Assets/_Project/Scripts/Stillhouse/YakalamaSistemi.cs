@@ -30,7 +30,8 @@ namespace ARaki.Stillhouse
 
     /// <summary>
     /// 5 yakalama aleti (Cam Fanus, Gramofon, Termos, Ayna, Leyden Şişesi) ve ikincil enerji
-    /// zorluklarını yöneten durum makinesi. Yanlış alet seçilirse çalışmaz ve robot hasar alır.
+    /// zorluklarını yöneten durum makinesi. Robota doğrudan hasar vermez: yanlış alet tutmaz, taşan alet elden fırlar,
+    /// hasarı yalnız yaratığın kendi vuruşu verir (TurOyunu).
     /// </summary>
     public sealed class YakalamaSistemi
     {
@@ -45,6 +46,13 @@ namespace ARaki.Stillhouse
         int _kalanKurtulma;
         float _kurtulmaEsigi;
         float _tabanDolum;
+        float _yanlisSure;
+        /// <summary>Yanlış alet bu kadar basılı tutulunca elden kayar. Daha önce bırakan bedel ödemez.</summary>
+        public const float YanlisAletPayi = 1.2f;
+        /// <summary>Kurma mekanizması yükseltmesi: alet daha hızlı dolar (1 = standart).</summary>
+        public float AletHizi { get; set; } = 1f;
+        public bool YanlisAlet => Durum != YakalamaDurumu.HazirDegil && SeciliAlet != hedef.YakalamaAleti;
+        public bool TasmaylaBitti { get; private set; }
 
         public YakalamaAleti SeciliAlet { get; private set; }
         public YakalamaDurumu Durum { get; private set; } = YakalamaDurumu.HazirDegil;
@@ -106,6 +114,8 @@ namespace ARaki.Stillhouse
         public void AletHazirla(YakalamaAleti alet)
         {
             SeciliAlet = alet;
+            _yanlisSure = 0f;
+            TasmaylaBitti = false;
             // Doğru aletle yaratık daha önce zayıfladıysa kazanılan ilerleme korunur (emeği çöpe atmaz!)
             Dolum = alet == hedef.YakalamaAleti ? _tabanDolum : 0f;
             Tehlike = 0f;
@@ -131,9 +141,8 @@ namespace ARaki.Stillhouse
             DurumAyarla(YakalamaDurumu.Basarisiz, mesaj ?? "Yakalama basarisiz");
         }
 
-        public YakalamaEtkiCiktisi Guncelle(YakalamaGirdisi g, out bool robotHasarAldi)
+        public YakalamaEtkiCiktisi Guncelle(YakalamaGirdisi g)
         {
-            robotHasarAldi = false;
             Doluyor = false;
             var etki = new YakalamaEtkiCiktisi();
 
@@ -151,15 +160,16 @@ namespace ARaki.Stillhouse
                     return etki;
                 }
 
-                // Baskın enerji yanlışsa alet çalışmaz ve robot hasar alır
-                if (SeciliAlet != hedef.YakalamaAleti)
-                {
-                    robotHasarAldi = true;
-                    DurumAyarla(YakalamaDurumu.Basarisiz, "Yanlis yakalama aleti");
-                    return etki;
-                }
-
                 DurumAyarla(YakalamaDurumu.Aktif, "Yakalama basladi");
+            }
+
+            // Yanlış alet hiç dolmaz: kısa süre boşa çeker, oyuncu fark edip bırakabilir. Israr ederse elden kayar
+            if (SeciliAlet != hedef.YakalamaAleti)
+            {
+                if (!g.KullanBasili) { _yanlisSure = 0f; DurumAyarla(YakalamaDurumu.Hazir, "Birakildi"); return etki; }
+                _yanlisSure += g.DeltaZaman;
+                if (_yanlisSure >= YanlisAletPayi) DurumAyarla(YakalamaDurumu.Basarisiz, "Yanlis yakalama aleti");
+                return etki;
             }
 
             float hizCarpani = (uyanik ? 1.18f : 1.0f) * zorlukCarpani;
@@ -169,7 +179,7 @@ namespace ARaki.Stillhouse
             bool doluyor = AletKosuluUygunMu(g, out float dolumHizi);
             Doluyor = doluyor && g.KullanBasili;
             if (Doluyor)
-                Dolum = Mathf.Clamp01(Dolum + dolumHizi * dt);
+                Dolum = Mathf.Clamp01(Dolum + dolumHizi * AletHizi * dt);
             else
                 Dolum = Mathf.Clamp(Dolum - 0.12f * dt, _tabanDolum, 1f);
 
@@ -232,7 +242,7 @@ namespace ARaki.Stillhouse
 
             if (Tehlike >= 1.0f)
             {
-                robotHasarAldi = SeciliAlet == YakalamaAleti.LeydenSisesi || SeciliAlet == YakalamaAleti.Termos;
+                TasmaylaBitti = true;
                 DurumAyarla(YakalamaDurumu.Basarisiz, "Sure doldu, yaratik kacti");
             }
 
@@ -241,37 +251,37 @@ namespace ARaki.Stillhouse
 
         bool AletKosuluUygunMu(YakalamaGirdisi g, out float hiz)
         {
-            hiz = 0.28f;
+            hiz = 0.22f;
             switch (SeciliAlet)
             {
                 case YakalamaAleti.CamFanus:
                     // Yaklaşmak gerekir (< 1.25 m; 1.6-2.0 m AR derinlik bandı içinde net ve gergin)
-                    hiz = 0.44f;
+                    hiz = 0.34f;
                     return g.YaratikMesafesi <= 1.25f;
 
                 case YakalamaAleti.Gramofon:
                     // Kayıtta robot kıpırdamaz; Kikimora far açıkken susar
                     if (g.RobotHareketEdiyor) return false;
                     if (hedef.Id == YaratikId.Kikimora && g.FarAcik) return false;
-                    hiz = 0.30f;
+                    hiz = 0.235f;
                     return g.YaratikMesafesi <= 1.85f;
 
                 case YakalamaAleti.Termos:
                     // Ifrit far yakılınca daha hızlı dolar; Karakoncolos'ta yüksek gerilim
-                    hiz = (hedef.Id == YaratikId.Ifrit && g.FarAcik) ? 0.42f : 0.30f;
+                    hiz = (hedef.Id == YaratikId.Ifrit && g.FarAcik) ? 0.32f : 0.235f;
                     return g.YaratikMesafesi <= 1.65f;
 
                 case YakalamaAleti.Ayna:
                     // Lampad'ın kendi meşalesi yeter, Changeling için far açık olmalı
                     if (hedef.Id == YaratikId.Changeling && !g.FarAcik) return false;
-                    hiz = 0.34f;
+                    hiz = 0.26f;
                     return g.YaratikMesafesi <= 1.75f;
 
                 case YakalamaAleti.LeydenSisesi:
                     // Wisp'te far kapalı olmalı, Gremlin'de hızlı dolar (hareket ederken daha hızlı)
                     if (hedef.Id == YaratikId.Wisp && g.FarAcik) return false;
                     if (hedef.Id == YaratikId.Gremlin && !g.RobotHareketEdiyor) return false;
-                    hiz = hedef.Id == YaratikId.Gremlin ? 0.44f : 0.32f;
+                    hiz = hedef.Id == YaratikId.Gremlin ? 0.34f : 0.25f;
                     return g.YaratikMesafesi <= 1.75f;
 
                 default:

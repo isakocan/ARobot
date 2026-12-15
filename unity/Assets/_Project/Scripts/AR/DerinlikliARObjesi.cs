@@ -27,6 +27,8 @@ namespace ARaki.AR
         public float SenaryoAlfa { get; set; } = 1f;
         /// <summary>Görünme menzilinin katı. Yere bırakılan aletler yaratıklardan daha uzaktan seçilir.</summary>
         public float MenzilCarpani { get; set; } = 1f;
+        /// <summary>Açık zemine konmuş alet: derinlik tahmini tek başına silemez, yalnız haritada uzun süre doğrulanmış bir engelin arkasında gizlenir.</summary>
+        public bool ZemindeDogrulandi { get; set; }
         public float IsinYaricapi => isinYaricapi;
         public float MevcutGorunurluk { get; private set; } = 1f;
 

@@ -48,6 +48,7 @@ namespace ARaki.Stillhouse
         readonly List<Rect> _duvarGorusEngeli = new List<Rect>();
         readonly List<(Light l, float baz)> _odaIsiklari = new List<(Light, float)>();
         Light _farIsik, _aydinlikOdaIsik;
+        bool _farAcikti;
         Transform _kam;
 
         // Gerçek MiDaS + Görsel Odometri beslemesi için yalnız fiziksel evi gören kamera (AR objelerini görmez)
@@ -200,11 +201,14 @@ namespace ARaki.Stillhouse
         void KameraOncesiIsik(UnityEngine.Rendering.ScriptableRenderContext ctx, Camera cam)
         {
             if (cam == _derinlikKam && _aydinlikOdaIsik != null) _aydinlikOdaIsik.enabled = true;
+            // Derinlik kamerası fara bakmaz: ışık lekesinin kenarını engel sanıyordu
+            if (cam == _derinlikKam && _farIsik != null) { _farAcikti = _farIsik.enabled; _farIsik.enabled = false; }
         }
 
         void KameraSonrasiIsik(UnityEngine.Rendering.ScriptableRenderContext ctx, Camera cam)
         {
             if (cam == _derinlikKam && _aydinlikOdaIsik != null) _aydinlikOdaIsik.enabled = false;
+            if (cam == _derinlikKam && _farIsik != null) _farIsik.enabled = _farAcikti;
         }
 
         void DerinlikKamerasiKur()
@@ -413,12 +417,14 @@ namespace ARaki.Stillhouse
         {
             if (_farIsik == null || _kam == null) return;
             _farIsik.enabled = acik;
-            float baz = gucluFar ? 5.2f : 3.4f;
+            float baz = gucluFar ? 21f : 13f;
+            _farIsik.spotAngle = gucluFar ? 66f : 48f;
+            _farIsik.innerSpotAngle = gucluFar ? 34f : 20f;
             float tit = titreme01 > 0.02f
                 ? Mathf.Lerp(1f, Mathf.PerlinNoise(Time.unscaledTime * 22f, 3.7f) > 0.32f ? 0.92f : 0.18f, titreme01)
                 : 1f;
             _farIsik.intensity = baz * tit;
-            _farIsik.range = gucluFar ? 13.5f : 9.2f;
+            _farIsik.range = gucluFar ? 15f : 10f;
             _farIsik.transform.SetPositionAndRotation(_kam.position + _kam.forward * 0.06f, _kam.rotation);
 
             // Karanlık atmosfer sisi ve gerilimde hafifçe kısılıp soğuyan oda ışıkları
@@ -427,7 +433,7 @@ namespace ARaki.Stillhouse
             Color hedefSis = ortamTon ?? new Color(0.028f, 0.036f, 0.044f, 1f);
             RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, hedefSis, 1f - Mathf.Exp(-3f * Time.unscaledDeltaTime));
             RenderSettings.fogDensity = Mathf.Lerp(RenderSettings.fogDensity, Mathf.Clamp(sisYogunluk, 0.14f, 0.44f), 1f - Mathf.Exp(-3f * Time.unscaledDeltaTime));
-            float odaKisma = Mathf.Lerp(1f, 0.58f, Mathf.Clamp01(tehlike01));
+            float odaKisma = Mathf.Lerp(0.30f, 0.18f, Mathf.Clamp01(tehlike01)); // farsız oynanmayacak kadar karanlık
             float odaTit = titreme01 > 0.35f ? Mathf.Lerp(1f, tit, 0.45f) : 1f;
             for (int i = 0; i < _odaIsiklari.Count; i++)
                 if (_odaIsiklari[i].l != null) _odaIsiklari[i].l.intensity = _odaIsiklari[i].baz * odaKisma * odaTit;

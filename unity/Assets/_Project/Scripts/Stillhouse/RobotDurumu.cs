@@ -75,8 +75,7 @@ namespace ARaki.Stillhouse
 
         float VitesHizi(Vites vites, bool hareketEdiyor)
         {
-            if (Bozuldu) return hareketEdiyor ? 0.10f : 0f; // Bozuk robot yavaşça Kapı'ya döner
-            if (!hareketEdiyor) return 0f;
+            if (Bozuldu || !hareketEdiyor) return 0f; // Bozulan robot sürülemez, tur orada biter
             float hiz = vites switch
             {
                 Vites.Yavas => 0.15f,

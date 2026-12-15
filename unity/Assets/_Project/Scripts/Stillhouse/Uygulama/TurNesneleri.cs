@@ -11,7 +11,14 @@ namespace ARaki.Stillhouse
         public GameObject Kok;
         public Vector3 Konum;
         public float SonrakiDeneme = 4.5f;
-        public float Omur = 85f;
+        public float Omur = MumOmru;
+        /// <summary>Uzun fitilli mum yükseltmesi ömrü uzatır.</summary>
+        public static float MumOmru => Ilerleme.Var("mum_uzun") ? 150f : 85f;
+        readonly float _omurTam = MumOmru;
+        readonly bool _parlakAmpul = Ilerleme.Var("ampul_parlak");
+        public bool Dustu;
+        Vector3 _dusBas;
+        float _dusT = 1f;
         public bool Sondu, Bitti, Calinti, YakinUyarildi, FarUyarildi, GercekTepkiAldi, Tasindi;
         public Slot CalintiSlot;
         public float Uzakta, YakinSure, FarsizSure;
@@ -95,6 +102,17 @@ namespace ARaki.Stillhouse
             return y;
         }
 
+        /// <summary>Elden fırlayan yakalama aleti: robotun önünden yay çizip yere düşer, AL ile geri alınır.</summary>
+        public static YerAleti Dusen(TurOyunu t, Slot s, Vector3 elden, Vector3 yer)
+        {
+            var y = Calintiyap(t, s, yer);
+            y.Dustu = true;
+            y._dusBas = elden;
+            y._dusT = 0f;
+            y.Kok.transform.position = elden;
+            return y;
+        }
+
         public void Harla(float guc) { _harla = 1.2f + guc; }
         public void Titret(float s) { _titre = s; }
         public void Sondur(bool soguk = false) { Sondu = true; _harla = 0f; _dumanSure = 2.6f; _sogukDuman = soguk; if (Tur == TurAleti.Mum) Bitti = true; }
@@ -116,10 +134,10 @@ namespace ARaki.Stillhouse
             if (Kok != null) Kok.transform.position = Konum;
         }
 
-        void ZeminIsigi(float guc, Color renk)
+        void ZeminIsigi(float guc, Color renk, float genislik = 1f)
         {
             if (_zeminIsik == null) return;
-            _zeminIsik.localScale = guc > 0.01f ? new Vector3(0.75f, 0.75f, 1f) : Vector3.zero;
+            _zeminIsik.localScale = guc > 0.01f ? new Vector3(0.75f, 0.75f, 1f) * genislik : Vector3.zero;
             renk.a = guc;
             _zeminIsikMat.SetColor("_BaseColor", renk);
         }
@@ -138,7 +156,7 @@ namespace ARaki.Stillhouse
         public void Guncelle(float dt, bool farIsigi)
         {
             if (Kok == null) return;
-            if (!_erimeKapali && Kok.TryGetComponent<DerinlikliARObjesi>(out var ob)) { ob.EsyayaGirinceErisin = false; ob.MenzilCarpani = 1.5f; _erimeKapali = true; }
+            if (!_erimeKapali && Kok.TryGetComponent<DerinlikliARObjesi>(out var ob)) { ob.EsyayaGirinceErisin = false; ob.ZemindeDogrulandi = true; ob.MenzilCarpani = 1.5f; _erimeKapali = true; }
             if (_kayiyor)
             {
                 Konum = Vector3.Lerp(Konum, _hedefKonum, 1f - Mathf.Exp(-3f * dt));
@@ -148,7 +166,15 @@ namespace ARaki.Stillhouse
             float z = Time.time;
             if (Calinti)
             {
-                _isik.localScale = Vector3.one * (0.1f + 0.05f * Mathf.Sin(z * 6f));
+                _isik.localScale = Vector3.one * (Dustu ? 0.06f + 0.02f * Mathf.Sin(z * 4f) : 0.1f + 0.05f * Mathf.Sin(z * 6f));
+                if (_dusT < 1f)
+                {
+                    _dusT = Mathf.Min(1f, _dusT + dt / 0.6f);
+                    float sek = _dusT < 0.72f ? Mathf.Sin(_dusT / 0.72f * Mathf.PI) * 0.16f : Mathf.Sin((_dusT - 0.72f) / 0.28f * Mathf.PI) * 0.03f;
+                    var yol = Vector3.Lerp(_dusBas, Konum, Mathf.Clamp01(_dusT / 0.85f));
+                    yol.y = Mathf.Lerp(_dusBas.y, Konum.y, Mathf.Clamp01(_dusT / 0.72f)) + sek;
+                    Kok.transform.SetPositionAndRotation(yol, Quaternion.Euler(0f, _dusT * 200f, (1f - _dusT) * 160f));
+                }
                 return;
             }
             if (Tur == TurAleti.Mum)
@@ -157,7 +183,7 @@ namespace ARaki.Stillhouse
                 _harla = Mathf.MoveTowards(_harla, 0f, dt * 0.14f);
                 _titre = Mathf.MoveTowards(_titre, 0f, dt);
                 _dumanSure = Mathf.MoveTowards(_dumanSure, 0f, dt);
-                float erime = Mathf.Clamp01(Omur / 85f);
+                float erime = Mathf.Clamp01(Omur / _omurTam);
                 float s = Sondu ? 0f : (0.020f + 0.042f * _harla) * (1f + 0.15f * Mathf.PerlinNoise(z * 8f, 0f)) * (_titre > 0f ? (Mathf.PerlinNoise(z * 25f, 1f) > 0.5f ? 0.22f : 1.05f) : 1f);
                 _alev.localScale = new Vector3(s * 0.78f, s * 1.48f, s);
                 _alev.localPosition = new Vector3(0f, _boy * 1.04f, 0f);
@@ -218,11 +244,12 @@ namespace ARaki.Stillhouse
             }
             else if (Tur == TurAleti.Ampul)
             {
-                _ampul = Mathf.MoveTowards(_ampul, 0f, dt * 0.55f);
+                _ampul = Mathf.MoveTowards(_ampul, 0f, dt * (_parlakAmpul ? 0.38f : 0.55f));
+                float ampulGuc = _parlakAmpul ? 1.7f : 1f;
                 float yan = _patladi && _ampul < 1.2f ? 0f : _ampul > 0f ? (Mathf.PerlinNoise(z * 14f, 2f) > 0.36f ? Mathf.Clamp01(_ampul) : 0.18f) : 0f;
-                _isik.localScale = Vector3.one * 0.26f * yan;
+                _isik.localScale = Vector3.one * 0.26f * yan * ampulGuc;
                 _isikMat.SetColor("_BaseColor", new Color(1f, 0.92f, 0.62f, 0.82f) * (1f + yan * 1.15f));
-                ZeminIsigi(0.30f * yan, new Color(1f, 0.86f, 0.55f));
+                ZeminIsigi(Mathf.Min(0.30f * yan * ampulGuc, 0.6f), new Color(1f, 0.86f, 0.55f), ampulGuc);
                 if (_patladi && _ampul < 1.2f) Kok.transform.localScale = new Vector3(1f, 0.55f, 1f);
             }
         }
@@ -230,11 +257,33 @@ namespace ARaki.Stillhouse
 
     /// <summary>
     /// Yaratığın AR bedeni. Yalnız açık zeminde yürür, engele gelince mobilyanın içine girip erir. Belirir, gezinir,
-    /// robota yaklaşır, saldırır, kaçar. Changeling'in kopyası gölgesizdir.
+    /// huyuna göre kovalar, gerilip vurur, geri çekilir, kaçar. Changeling'in kopyası gölgesizdir.
     /// </summary>
     public sealed class YaratikAktor
     {
-        public enum Hal { Gizli, Geziyor, Yaklasiyor, Kaciyor }
+        public enum Hal { Gizli, Geziyor, Yaklasiyor, Vuruyor, Cekiliyor, Kaciyor }
+        public enum Vurus { Yok, Isabet, Iska }
+
+        /// <summary>
+        /// Kovalama ve vuruş huyu (15 Ara). Hiz: kovalama hızı (robotun vitesleri 0,15 / 0,30 / 0,45 m/sn), Sabir: kaç saniye
+        /// kovalar, Hazirlik: vurmadan önce gerildiği süre (oyuncunun kaçma payı), Klip: vuruş hareketi,
+        /// Kacak: elden kurtulunca kovalamak yerine uzaklaşır, VurKac: vurduktan sonra hemen kaybolur.
+        /// </summary>
+        static readonly (float hiz, float sabir, float hazirlik, string klip, bool kacak, bool vurKac)[] Huylar =
+        {
+            (0.25f, 18f, 0.90f, "Pull", false, false),      // Karakoncolos: ağır ama inatçı
+            (0.40f,  9f, 0.55f, "Giggle", true, true),      // Kobold: koşar, dokunur, kıkırdayıp kaçar
+            (0.37f, 12f, 0.60f, "Jump", false, true),       // Gremlin: motor sesine atlar, duran robottan sıkılır
+            (0.28f, 14f, 0.80f, "Push", false, false),      // Ifrit: far üstündeyken hızlanır
+            (0.41f, 16f, 0.65f, "Pounce", false, false),    // Barghest: dosdoğru üstüne koşar
+            (0.31f, 13f, 0.65f, "Backstab", false, true),   // Changeling: arkadan gelir
+            (0.22f, 12f, 0.90f, "Beckon", true, true),      // Lampad: süzülerek, fardan çekinerek
+            (0.33f, 16f, 0.75f, "Rear", false, false),      // Dullahan: motor sesinin yüksekliğine göre
+            (0.34f, 20f, 0.70f, "Spin", false, true),       // Kikimora: yalnız robot dururken
+            (0.30f, 10f, 0.60f, null, true, true),          // Wisp: pile dokunup kaçar
+        };
+        const float VurMesafe = 0.62f, HamleSuresi = 0.22f, HamleBoyu = 0.42f, IsabetMesafe = 0.42f, EnYakin = 0.30f;
+
         enum Aile { Alcak, Dik, Suzulen }
         enum GorunumKademe { Yok, Sakli, Huzursuz, Ofke3B, Tam3B }
 
@@ -251,6 +300,18 @@ namespace ARaki.Stillhouse
             (0.24f, 0f, "Walk", 0.22f, 0.80f),   // Kikimora
             (0.16f, 0.20f, null, 0.24f, 0.60f),  // Wisp
         };
+
+        /// <summary>Robotun peşinde mi (kovalıyor, vuruyor ya da vurmak için geri çekilmiş).</summary>
+        public bool Tehlikeli => Durum == Hal.Yaklasiyor || Durum == Hal.Vuruyor || (Durum == Hal.Cekiliyor && _sonraKovala);
+        /// <summary>Vuruşa hazırlanma başladı (tek okuma): TurOyunu uyarı sesini çalar.</summary>
+        public bool VurusBasladi { get { bool b = _vurusBasladi; _vurusBasladi = false; return b; } }
+        public Vurus VurusSonucu { get { var s = _vurusSonucu; _vurusSonucu = Vurus.Yok; return s; } }
+        public bool VurKacHuylu => Huylar[(int)_id].vurKac;
+        public bool KacakHuylu => Huylar[(int)_id].kacak;
+        bool _vurusBasladi, _hamleBitti, _sonraKovala, _isabetOldu;
+        Vurus _vurusSonucu;
+        float _vurT, _vurBekle, _cekilSure, _sabir, _sonraGizli, _duvarda, _egim, _ziplama;
+        Vector2 _hamleBas, _hamleSon;
 
         static Aile AileGetir(YaratikId id) => id switch
         {
@@ -293,16 +354,33 @@ namespace ARaki.Stillhouse
         public void Don(float sure) => _donmaSure = Mathf.Max(_donmaSure, sure);
         public void Meraklan(float sure) => _merakSure = Mathf.Max(_merakSure, sure);
 
-        /// <summary>Yakalama kilidinden kurtulan yaratık kısa bir sarsıntı/nefes payından sonra öfkeyle kovalar!</summary>
-        public void OfkeyleKovala()
+        /// <summary>
+        /// Aletten sıyrılan ya da vuran yaratık önce geri çekilir. Sonra huyuna göre ya kovalar ya da gözden kaybolur.
+        /// Çekilme oyuncunun düşünme, aleti yerden alma ve kaçma payıdır.
+        /// </summary>
+        public void GeriCekil(float sure, bool sonraKovala, float gizliSure = 12f)
         {
-            if (_yakalandi) return;
-            Durum = Hal.Yaklasiyor;
+            if (_yakalandi || Durum == Hal.Gizli || Durum == Hal.Kaciyor) return;
+            Durum = Hal.Cekiliyor;
+            _cekilSure = sure;
+            _sonraKovala = sonraKovala;
+            _sonraGizli = gizliSure;
             _hedefAlfa = 1f;
             _takili = 0f;
-            // 0.85 sn başlangıç nefes payı: oyuncunun dönüp kuleye doğru kaçabilmesi için adil süre
-            _donmaSure = Mathf.Max(_donmaSure, 0.85f);
+            _egim = _ziplama = 0f;
         }
+
+        void KovalamayaBasla()
+        {
+            Durum = Hal.Yaklasiyor;
+            _sabir = Huylar[(int)_id].sabir * Mathf.Lerp(1f, 1.25f, _zorlukHiz - 0.9f);
+            _hedefAlfa = 1f;
+            _takili = 0f;
+            _vurBekle = Mathf.Max(_vurBekle, 0.5f);
+        }
+
+        /// <summary>Gezinen yaratık kışkırtılınca (dibine girilince) saldırıya geçer.</summary>
+        public void Kiskirt() { if (Durum == Hal.Geziyor && !_yakalandi) KovalamayaBasla(); }
 
         public float GercekMesafe => Durum == Hal.Gizli ? Vector2.Distance(_t.BolgeMerkezi, KameraKonum) : Mesafe;
         public bool Gorunur => _alfa > 0.3f && (_ob == null || _ob.MevcutGorunurluk > 0.15f);
@@ -331,12 +409,9 @@ namespace ARaki.Stillhouse
             a._mg = a._kok.GetComponent<ModelGorunum>();
             if (a._kok.transform.childCount > 0) a._gercekModelGo = a._kok.transform.GetChild(0).gameObject;
 
-            // Örtülü hâl: üç aileden birinin ortak 3B bedeni, kopkoyu ve hafif saydam bir silüet olarak yürür.
-            // Tür belli olmaz (10 yaratık yalnız 3 beden paylaşır), duman ya da bulut yok.
-            var golgeModel = a._aile == Aile.Alcak ? YaratikId.Barghest : a._aile == Aile.Suzulen ? YaratikId.Ifrit : YaratikId.Changeling;
-            float golgeBoy = a._aile == Aile.Alcak ? 0.24f : a._aile == Aile.Suzulen ? 0.33f : 0.30f;
-            a._golgeKok = StillhouseGorsel.ModelKoku("Siluet_" + a._aile, V.yaratikModelleri[(int)golgeModel], golgeBoy,
-                a._aile == Aile.Suzulen ? 0.06f : 0f, null, 1f, a._aile == Aile.Suzulen ? "Glide" : "Walk", a._kok.transform);
+            // Örtülü hâl (15 Ara): her yaratığın kendi bedeninin dokusuz, soluk hayaleti. Sakinken yarı erimiş ve belli
+            // belirsizdir, biçimi ancak dikkatle seçilir. Kızdıkça toparlanır ve netleşir.
+            a._golgeKok = StillhouseGorsel.ModelKoku("Siluet", V.yaratikModelleri[(int)id], tb.boy, tb.havada, null, 1f, tb.yuru, a._kok.transform);
             a._golgeMg = a._golgeKok.GetComponent<ModelGorunum>();
             if (a._golgeMg != null) { a._golgeMg.Golgesiz = true; a._golgeMg.Derinliksiz = true; }
             a._gozKok = new GameObject("SiluetGozler");
@@ -352,7 +427,7 @@ namespace ARaki.Stillhouse
             {
                 Color kc = id == YaratikId.Wisp ? new Color(0.55f, 0.85f, 1f, 0f) : new Color(1f, 0.48f, 0.14f, 0f);
                 a._karanlikIsikMat = StillhouseGorsel.Efekt(kc, true, StillhouseGorsel.Yuvarlak, 0.45f);
-                a._karanlikIsik = StillhouseGorsel.Parilti(a._kok.transform, "KaranlikParilti", new Vector3(0f, 0.17f, 0f), 0f, a._karanlikIsikMat);
+                a._karanlikIsik = StillhouseGorsel.Parilti(a._kok.transform, "KaranlikParilti", new Vector3(0f, id == YaratikId.Wisp ? 0.29f : 0.17f, 0f), 0f, a._karanlikIsikMat);
             }
             // Lampad: uzakta yanıp sönen yanıltıcı meşale ışığı, takip edeni bölgesinin dışına çeker (oyun-wiki.md)
             if (!kopya && id == YaratikId.Lampad)
@@ -390,8 +465,8 @@ namespace ARaki.Stillhouse
                 if (rendler.Length == 0 || rendler[0].sharedMaterial == null || rendler[0].sharedMaterial.shader != sh) return;
                 _golgeRendler = rendler;
                 _golgeMat = new Material(sh);
-                _golgeMat.SetFloat("_FenerEtkisi", 0.35f);
-                _golgeMat.SetFloat("_YumusakKenar", 0.55f);
+                // Hayalet kendi soluk ışığıyla görünür: karanlıkta da seçilir, farın altında odaya karışmaz
+                _golgeMat.SetFloat("_FenerEtkisi", 0.25f);
                 foreach (var rd in rendler)
                 {
                     var dizi = new Material[Mathf.Max(1, rd.sharedMaterials.Length)];
@@ -428,7 +503,7 @@ namespace ARaki.Stillhouse
             var harita = _t.Derinlik != null ? _t.Derinlik.Harita : null;
             if (harita == null) return _t.Ev != null;
             if (!harita.EsyaBirakilabilirMi(new Vector3(c.x, 0f, c.y), 0.14f)) return false;
-            if (harita.EnYakinEngelMesafesi(c.x, c.y, 0.30f) < 0.24f) return false;
+            if (harita.EnYakinEngelMesafesi(c.x, c.y, 0.36f) < 0.30f) return false;
             var d = c - robot;
             float uz = d.magnitude;
             d /= Mathf.Max(uz, 1e-4f);
@@ -460,7 +535,9 @@ namespace ARaki.Stillhouse
             if (!enIyi.HasValue) return false;
             _p = enIyi.Value;
             _yaw = Mathf.Atan2(robot.x - _p.x, robot.y - _p.y) * Mathf.Rad2Deg;
-            Durum = saldir ? Hal.Yaklasiyor : Hal.Geziyor;
+            Durum = Hal.Geziyor;
+            _egim = _ziplama = _duvarda = 0f;
+            if (saldir) KovalamayaBasla();
             _hedef = bolge;
             _gezSure = 9.5f;
             _hedefAlfa = 1f;
@@ -480,9 +557,7 @@ namespace ARaki.Stillhouse
                 if (!AcikYerMi(aday, robot)) continue;
                 _p = aday;
                 _yaw = Mathf.Atan2(robot.x - _p.x, robot.y - _p.y) * Mathf.Rad2Deg;
-                Durum = Hal.Yaklasiyor;
-                _hedefAlfa = 1f;
-                _takili = 0f;
+                KovalamayaBasla();
                 Yerlestir(0f);
                 return;
             }
@@ -604,6 +679,7 @@ namespace ARaki.Stillhouse
                         hiz = 0f;
                         break;
                     }
+                    if (_id == YaratikId.Wisp && far && Mesafe < 1.6f) { Kac(12f); break; }
                     _gezSure -= dt;
                     if (Vector2.Distance(_p, _hedef) < 0.2f)
                     {
@@ -615,36 +691,86 @@ namespace ARaki.Stillhouse
                     if (_gezSure <= 0f || _takili > 1.8f) Kac(12f);
                     break;
                 case Hal.Yaklasiyor:
-                    hiz = tb.hiz * _uyanmaHiz * _zorlukHiz;
-                    if (_donmaSure > 0f) hiz = 0f;                                        // Changeling aynada bir an donar
-                    if (_id == YaratikId.Kikimora && hareket) hiz = 0f;                   // hareket edince donar
-                    if (_id == YaratikId.Barghest) hiz *= 1.18f;
-                    if (_id == YaratikId.Kobold && far && farAcikSure > 1.4f) { Kac(11f); break; } // sürekli far gözünü kamaştırır, kısa yanıp sönme meraklandırır
-                    if (Kopya) hiz *= 0.5f;
+                    _vurBekle = Mathf.Max(0f, _vurBekle - dt);
                     if (YakalamaDirenci)
                     {
                         // Aktif yakalama kilidi yaratığı 0.85 m'de tutar: direnir ama kilitliyken gelip vuramaz
                         _yaw = Mathf.MoveTowardsAngle(_yaw, Mathf.Atan2(robot.x - _p.x, robot.y - _p.y) * Mathf.Rad2Deg, 260f * dt);
-                        hiz = Mesafe <= 0.85f ? 0f : hiz * 0.20f;
+                        hiz = Mesafe <= 0.85f ? 0f : KovalamaHizi(hareket, far) * 0.20f;
+                        if (hiz > 0f) Yuru(robot, hiz, dt);
+                        break;
                     }
-                    if (!YakalamaDirenci && (Mesafe > 3.8f || (saklan && Mesafe > 1.1f))) { Kac(10f); break; }
-                    if (hiz > 0f && !Yuru(robot, hiz, dt)) { _takili += dt; if (_takili > 1.8f) Kac(8f); }
+                    if (_id == YaratikId.Kobold && far && farAcikSure > 1.4f) { Kac(11f); break; } // sürekli far gözünü kamaştırır, kısa yanıp sönme meraklandırır
+                    if (_id == YaratikId.Wisp && far) { Kac(12f); break; }
+                    _sabir -= dt;
+                    if (saklan || Mesafe > 3.2f || _sabir <= 0f) { Kac(10f); break; }
+                    hiz = _donmaSure > 0f ? 0f : KovalamaHizi(hareket, far);                // Changeling aynada bir an donar
+                    if (!Kopya && Mesafe < VurMesafe && _vurBekle <= 0f && _donmaSure <= 0f && !(_id == YaratikId.Kikimora && hareket))
+                    {
+                        var h = Huylar[(int)_id];
+                        Durum = Hal.Vuruyor;
+                        _vurT = 0f;
+                        _hamleBitti = _isabetOldu = false;
+                        _vurusBasladi = true;
+                        float toplam = h.hazirlik / Mathf.Sqrt(_zorlukHiz * _uyanmaHiz) + HamleSuresi + 0.5f;
+                        _mg?.KlipOynat(h.klip, toplam);
+                        _golgeMg?.KlipOynat(h.klip, toplam);
+                        hiz = 0f;
+                        break;
+                    }
+                    if (Mesafe <= VurMesafe * 0.85f) hiz = 0f;
+                    if (hiz > 0f && !Yuru(robot, hiz, dt)) { _takili += dt; if (_takili > 3f) Kac(8f); }
                     else _takili = 0f;
                     break;
+                case Hal.Vuruyor:
+                    if (YakalamaDirenci) { _egim = _ziplama = 0f; Durum = Hal.Yaklasiyor; break; }
+                    if (saklan || (_id == YaratikId.Wisp && far)) { _egim = _ziplama = 0f; Kac(10f); break; }
+                    VurusAdimi(dt, robot);
+                    break;
+                case Hal.Cekiliyor:
+                    _egim = Mathf.MoveTowards(_egim, 0f, dt * 90f);
+                    _ziplama = Mathf.MoveTowards(_ziplama, 0f, dt * 0.4f);
+                    _cekilSure -= dt;
+                    _yaw = Mathf.MoveTowardsAngle(_yaw, Mathf.Atan2(robot.x - _p.x, robot.y - _p.y) * Mathf.Rad2Deg, 200f * dt);
+                    if (Mesafe < 1.45f && _cekilSure > 0.25f)
+                    {
+                        float bakis = _yaw;
+                        hiz = 0.48f;
+                        Yuru(_p + (_p - robot).normalized, hiz, dt);
+                        _yaw = bakis;      // robota bakarak geri geri çekilir
+                    }
+                    if (_cekilSure <= 0f) { if (_sonraKovala && !saklan) KovalamayaBasla(); else Kac(_sonraGizli); }
+                    break;
                 case Hal.Kaciyor:
-                    hiz = tb.hiz;
+                    hiz = Mathf.Max(tb.hiz, 0.30f);
+                    _egim = _ziplama = 0f;
                     var uzak = _p + (_p - robot).normalized;
                     Yuru(uzak, hiz, dt);
                     _hedefAlfa = 0f;
                     if (_alfa < 0.02f) { Durum = Hal.Gizli; Sondu = true; }
                     break;
             }
+            // Robotun içinde durmaz: hamle dışında en az 30 cm uzakta kalır
+            var ayri = _p - robot;
+            if (Durum != Hal.Gizli && Durum != Hal.Vuruyor && ayri.sqrMagnitude < EnYakin * EnYakin)
+            {
+                if (ayri.sqrMagnitude < 1e-4f) ayri = new Vector2(Mathf.Sin(robotYaw * Mathf.Deg2Rad), Mathf.Cos(robotYaw * Mathf.Deg2Rad));
+                _p = robot + ayri.normalized * EnYakin;
+            }
+            // Harita sonradan orada duvar ya da mobilya olduğunu kesinleştirirse içinde beklemez, hemen silinir
+            var hrt = _t.Derinlik != null ? _t.Derinlik.Harita : null;
+            bool icinde = hrt != null && Durum != Hal.Gizli && Durum != Hal.Kaciyor && Mesafe > 0.45f && hrt.KesinEngel(_p.x, _p.y);
+            _duvarda = icinde ? _duvarda + dt : 0f;
+            if (_duvarda > 0.35f && !YakalamaDirenci) { _duvarda = 0f; Kac(5f); }
+            bool direnis = YakalamaDirenci && !Kopya && Durum != Hal.Gizli;
+            _mg?.DirenisAyarla(direnis);
+            _golgeMg?.DirenisAyarla(direnis);
             // Wisp yalnız far kapalıyken görünür; far açıkken yakınsa kaçar
             float gorunurluk = _hedefAlfa;
             if (_id == YaratikId.Wisp && far) gorunurluk = 0f;
             _alfa = Mathf.MoveTowards(_alfa, gorunurluk, dt / 0.6f);
-            // 4 Kademeli doğal görünürlük (kızgınlığa ve yakalamaya bağlı — 3 ortak aile gölgesiyle!):
-            // 1: Saklı aile gölgesi -> 2: Huzursuz gölge + parlayan gözler -> 3: Öfkeli saldırıda karanlık sisli 3B -> 4: Yakalama kilidinde %100 3B
+            // 4 Kademeli doğal görünürlük (kızgınlığa ve yakalamaya bağlı — her yaratık kendi bedeninin soluk hayaletiyle):
+            // 1: Yarı erimiş soluk hayalet -> 2: Toparlanan hayalet + parlayan gözler -> 3: Öfkeli saldırıda karanlık sisli 3B -> 4: Yakalama kilidinde %100 3B
             bool yakalamaAcik = !Kopya && _t.YakalamaBasili && _t.YakalamaDolum > 0.14f
                 && (_t.YakalamaDurum == YakalamaDurumu.Aktif || _t.YakalamaDurum == YakalamaDurumu.KapatmaPenceresi);
             bool ortusuz = !Kopya && (_t.YakalamaZayifladi || _yakalandi || yakalamaAcik);
@@ -652,9 +778,9 @@ namespace ARaki.Stillhouse
             GorunumKademe hedefKademe;
             if (AcikSergile || ortusuz)
                 hedefKademe = GorunumKademe.Tam3B;
-            else if (!Kopya && ((Durum == Hal.Yaklasiyor && Mesafe < 1.15f) || kizginlik >= 0.84f))
+            else if (!Kopya && ((Tehlikeli && Mesafe < 1.15f) || Durum == Hal.Vuruyor || kizginlik >= 0.84f))
                 hedefKademe = GorunumKademe.Ofke3B;
-            else if (kizginlik >= 0.42f || Durum == Hal.Yaklasiyor)
+            else if (kizginlik >= 0.42f || Tehlikeli)
                 hedefKademe = GorunumKademe.Huzursuz;
             else
                 hedefKademe = GorunumKademe.Sakli;
@@ -712,7 +838,65 @@ namespace ARaki.Stillhouse
             Yerlestir(hiz);
         }
 
-        /// <summary>Silüetin koyuluğu ve gözleri. Kademeler arası renk ve saydamlık yumuşak geçer, ani değişim olmaz.</summary>
+        /// <summary>Huya göre kovalama hızı: Dullahan motor sesine, Ifrit fara, Kikimora hareketsizliğe, Gremlin harekete bakar.</summary>
+        float KovalamaHizi(bool hareket, bool far)
+        {
+            float v = Huylar[(int)_id].hiz * _uyanmaHiz * _zorlukHiz;
+            switch (_id)
+            {
+                case YaratikId.Kikimora: if (hareket) v = 0f; break;
+                case YaratikId.Dullahan:
+                    var r = _t.Robot;
+                    v *= !hareket ? 0.35f : r.AktifVites == Vites.Yavas ? 0.55f : r.AktifVites == Vites.Hizli ? 1.30f : 1f;
+                    break;
+                case YaratikId.Ifrit: if (far) v *= 1.30f; break;
+                case YaratikId.Lampad: if (far) v *= 0.45f; break;
+                case YaratikId.Gremlin: if (!hareket) { v *= 0.45f; _sabir -= Time.deltaTime * 2f; } break;
+            }
+            return Kopya ? v * 0.5f : v;
+        }
+
+        /// <summary>
+        /// Vuruş: gerilir (geri yaylanır, kaçma payı), sonra öne atılır. Atıldığı anda robot hâlâ menzildeyse isabet eder,
+        /// geri çekilmişse ıskalar ve bir an açıkta kalır.
+        /// </summary>
+        void VurusAdimi(float dt, Vector2 robot)
+        {
+            var h = Huylar[(int)_id];
+            float hazirlik = h.hazirlik / Mathf.Sqrt(_zorlukHiz * _uyanmaHiz);
+            _vurT += dt;
+            var yon = robot - _p;
+            float uz = yon.magnitude;
+            yon = uz > 1e-3f ? yon / uz : new Vector2(Mathf.Sin(_yaw * Mathf.Deg2Rad), Mathf.Cos(_yaw * Mathf.Deg2Rad));
+            if (_vurT < hazirlik)
+            {
+                float k = _vurT / hazirlik;
+                _yaw = Mathf.MoveTowardsAngle(_yaw, Mathf.Atan2(yon.x, yon.y) * Mathf.Rad2Deg, 220f * dt);
+                _egim = Mathf.Lerp(0f, -14f, Mathf.SmoothStep(0f, 1f, k));
+                _hamleBas = _p;
+                _hamleSon = _p + yon * Mathf.Clamp(uz - 0.20f, 0f, HamleBoyu);
+                return;
+            }
+            float hk = Mathf.Clamp01((_vurT - hazirlik) / HamleSuresi);
+            if (!_hamleBitti)
+            {
+                _p = Vector2.Lerp(_hamleBas, _hamleSon, 1f - (1f - hk) * (1f - hk));
+                _ziplama = Mathf.Sin(hk * Mathf.PI) * 0.07f;
+                _egim = Mathf.Lerp(-14f, 20f, hk);
+                if (hk < 1f) return;
+                _hamleBitti = true;
+                _isabetOldu = Vector2.Distance(_p, robot) < IsabetMesafe;
+                _vurusSonucu = _isabetOldu ? Vurus.Isabet : Vurus.Iska;
+                _vurBekle = 1.8f;
+                return;
+            }
+            _ziplama = 0f;
+            _egim = Mathf.MoveTowards(_egim, 0f, dt * 60f);
+            // Iskalayınca bir an dengesini toplar, sonra kovalamaya döner (isabette TurOyunu geri çeker)
+            if (_vurT > hazirlik + HamleSuresi + 0.9f) { Durum = Hal.Yaklasiyor; _egim = 0f; }
+        }
+
+        /// <summary>Hayaletin solukluğu ve gözleri. Kademeler arası renk ve saydamlık yumuşak geçer, ani değişim olmaz.</summary>
         void SiluetGuncelle(GorunumKademe hedef, float dt)
         {
             if (_golgeKok == null || !_golgeKok.activeSelf) return;
@@ -722,26 +906,30 @@ namespace ARaki.Stillhouse
             _huzur01 = Mathf.MoveTowards(_huzur01, gozAcik ? 1f : 0f, dt * 1.2f);
             if (_golgeMat != null)
             {
-                // Sakinken zor seçilir, huzursuzlaşınca koyulaşır, öfkede kenarı hafif kızarır
-                _golgeMat.SetFloat("_GovdeAlfa", Mathf.Lerp(Mathf.Lerp(0.46f, 0.66f, _huzur01), 0.86f, _ofke01));
-                _golgeMat.SetColor("_BaseColor", Color.Lerp(new Color(0.010f, 0.012f, 0.016f, 1f), new Color(0.016f, 0.008f, 0.009f, 1f), _ofke01));
-                _golgeMat.SetColor("_ShadeColor", new Color(0.4f, 0.4f, 0.45f, 1f));
-                _golgeMat.SetColor("_RimColor", Color.Lerp(new Color(0.10f, 0.13f, 0.17f, 1f), new Color(0.62f, 0.13f, 0.08f, 1f), _ofke01));
-                _golgeMat.SetFloat("_RimPower", 3.2f);
-                _golgeMat.SetFloat("_RimStrength", Mathf.Lerp(0.22f, 0.60f, _ofke01));
+                // Sakinken soluk ve yarı erimiş, huzursuzlaşınca toparlanır, öfkede kenarı kızarır
+                _golgeMat.SetFloat("_GovdeAlfa", Mathf.Lerp(Mathf.Lerp(0.40f, 0.58f, _huzur01), 0.84f, _ofke01));
+                _golgeMat.SetFloat("_YumusakKenar", Mathf.Lerp(Mathf.Lerp(0.80f, 0.45f, _huzur01), 0.15f, _ofke01));
+                _golgeMat.SetColor("_BaseColor", Color.Lerp(new Color(0.15f, 0.19f, 0.23f, 1f), new Color(0.085f, 0.075f, 0.085f, 1f), _ofke01));
+                _golgeMat.SetColor("_ShadeColor", new Color(0.35f, 0.38f, 0.45f, 1f));
+                _golgeMat.SetColor("_RimColor", Color.Lerp(new Color(0.42f, 0.55f, 0.66f, 1f), new Color(0.85f, 0.22f, 0.12f, 1f), _ofke01));
+                _golgeMat.SetFloat("_RimPower", 2.4f);
+                _golgeMat.SetFloat("_RimStrength", Mathf.Lerp(Mathf.Lerp(0.40f, 0.65f, _huzur01), 0.85f, _ofke01));
             }
             if (_gozSol == null || _gozSag == null) return;
             var kam = Camera.main;
             bool yuzuDonuk = kam == null || Vector3.Dot(_kok.transform.forward, (kam.transform.position - _kok.transform.position).normalized) > -0.05f;
             float g = yuzuDonuk ? _huzur01 * _alfa * (_ob != null ? _ob.MevcutGorunurluk : 1f) : 0f;
             if (g < 0.02f) { _gozSol.localScale = _gozSag.localScale = Vector3.zero; return; }
-            // Gözler baş kemiğine kilitlidir, yürürken yüzde kalır
-            Vector3 bas = _golgeBas != null
-                ? _kok.transform.InverseTransformPoint(_golgeBas.position)
-                : new Vector3(0f, _aile == Aile.Alcak ? 0.165f : _aile == Aile.Suzulen ? 0.315f : 0.268f, 0f);
-            float yukari = _aile == Aile.Alcak ? 0.018f : _aile == Aile.Suzulen ? 0.022f : 0.024f;
-            float ileri = _aile == Aile.Alcak ? 0.048f : _aile == Aile.Suzulen ? 0.032f : 0.024f;
-            float aralik = _aile == Aile.Dik ? 0.011f : _aile == Aile.Suzulen ? 0.013f : 0.015f;
+            // Gözler baş kemiğine kilitlidir, yürürken yüzde kalır. Başı olmayan Wisp'te göz yoktur
+            if (_golgeBas == null) { _gozSol.localScale = _gozSag.localScale = Vector3.zero; return; }
+            Vector3 bas = _kok.transform.InverseTransformPoint(_golgeBas.position);
+            float olcek = Tablo[(int)_id].boy / (_aile == Aile.Alcak ? 0.24f : _aile == Aile.Suzulen ? 0.33f : 0.30f);
+            float yukari = (_aile == Aile.Alcak ? 0.018f : _aile == Aile.Suzulen ? 0.022f : 0.024f) * olcek;
+            float ileri = (_aile == Aile.Alcak ? 0.048f : _aile == Aile.Suzulen ? 0.032f : 0.024f) * olcek;
+            float aralik = (_aile == Aile.Dik ? 0.011f : _aile == Aile.Suzulen ? 0.013f : 0.015f) * olcek;
+            // Başı alın hizasında modellenmiş türlerde gözler aşağı, yüzün ortasına iner
+            if (_id == YaratikId.Ifrit) yukari = -0.010f;
+            else if (_id == YaratikId.Dullahan) yukari = -0.008f;
             Vector3 merkez = bas + new Vector3(0f, yukari, ileri);
             _gozSol.localPosition = merkez + new Vector3(-aralik, 0f, 0f);
             _gozSag.localPosition = merkez + new Vector3(aralik, 0f, 0f);
@@ -759,7 +947,8 @@ namespace ARaki.Stillhouse
             var harita = _t.Derinlik != null ? _t.Derinlik.Harita : null;
             var robot = KameraKonum;
             float istenen = Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
-            foreach (float sap in Sapmalar)
+            bool pesinde = Durum == Hal.Yaklasiyor || Durum == Hal.Cekiliyor;
+            foreach (float sap in pesinde ? GenisSapmalar : Sapmalar)
             {
                 float yr = (istenen + sap) * Mathf.Deg2Rad;
                 var yon = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr));
@@ -768,13 +957,14 @@ namespace ARaki.Stillhouse
                 if (harita != null)
                 {
                     int h = harita.HucreDurumu(ileri.x, ileri.y);
-                    if (h == -1) continue;
-                    if (harita.EnYakinEngelMesafesi(ileri.x, ileri.y, 0.22f) < 0.16f) continue;
+                    // Kovalarken tek karelik derinlik yanılması yolu kesmez, yalnız kesinleşmiş engel durdurur
+                    if (pesinde ? harita.KesinEngel(ileri.x, ileri.y) : h == -1) continue;
+                    if (!pesinde && harita.EnYakinEngelMesafesi(ileri.x, ileri.y, 0.22f) < 0.16f) continue;
                     // Mobilyanın içi haritada "bilinmiyor" kalır: oraya girilmez. Robotun dibi kameranın altında
                     // kaldığı için bilinmeyebilir, robot zaten oradan geçtiği için orası açıktır.
-                    if (h == 0 && Durum != Hal.Kaciyor && Vector2.Distance(ileri, robot) > 0.50f) continue;
+                    // Açık zeminin ortasındaki tek tük ölçülmemiş hücre yolu kesmez (yaratık yerinde takılıp vazgeçiyordu).
+                    if (h == 0 && _t.Ev == null && Durum != Hal.Kaciyor && Vector2.Distance(ileri, robot) > 0.50f && harita.AcikOran(ileri.x, ileri.y, 0.12f) < 0.35f) continue;
                 }
-                if (_t.Derinlik != null && !_t.Derinlik.CanliDerinlikAcikMi(new Vector3(ileri.x, 0f, ileri.y), 0.14f)) continue;
                 _p += yon * (hiz * dt);
                 _yaw = Mathf.MoveTowardsAngle(_yaw, istenen + sap, 240f * dt);
                 return true;
@@ -782,14 +972,17 @@ namespace ARaki.Stillhouse
             return false;
         }
         static readonly float[] Sapmalar = { 0f, 35f, -35f, 70f, -70f };
+        static readonly float[] GenisSapmalar = { 0f, 25f, -25f, 50f, -50f, 80f, -80f, 110f, -110f };
 
         void Yerlestir(float hiz)
         {
-            _kok.transform.SetPositionAndRotation(new Vector3(_p.x, 0f, _p.y), Quaternion.Euler(0f, _yaw, 0f));
-            bool kos = Durum == Hal.Yaklasiyor;
+            float titre = YakalamaDirenci ? 0.010f * Mathf.Sin(Time.time * 31f) : 0f;
+            _kok.transform.SetPositionAndRotation(new Vector3(_p.x + titre, _ziplama, _p.y), Quaternion.Euler(_egim, _yaw, 0f));
+            bool kos = Durum == Hal.Yaklasiyor && hiz > 0.22f;
             _mg?.HareketAyarla(hiz, kos);
             _golgeMg?.HareketAyarla(hiz, kos);
-            if (_ob != null) _ob.SenaryoAlfa = _alfa;
+            // Sakin hayalet yarı erimiş durur, kızdıkça bütünleşir
+            if (_ob != null) _ob.SenaryoAlfa = _alfa * (_kademe == GorunumKademe.Tam3B ? 1f : Mathf.Lerp(0.80f, 1f, Mathf.Max(_huzur01, _ofke01)));
         }
     }
 

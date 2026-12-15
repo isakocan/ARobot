@@ -25,6 +25,12 @@ namespace ARaki.Stillhouse
         public List<string> Denemeler = new List<string>();
         public List<string> Olaylar = new List<string>();
         public string SirketNotu;
+        /// <summary>Sarf ve geri getirilmeyen ekipman satırları ("2 x TUZ|8" biçiminde: ad|tutar).</summary>
+        public List<string> Sarf = new List<string>();
+        public int SarfGideri;
+        /// <summary>O turda çekilen kareler: dosya adı ve altındaki not, aynı sırayla.</summary>
+        public List<string> FotoDosya = new List<string>();
+        public List<string> FotoNot = new List<string>();
     }
 
     [Serializable]
@@ -66,12 +72,12 @@ namespace ARaki.Stillhouse
     public static class Ilerleme
     {
         static IlerlemeVerisi _v;
-        /// <summary>Otomatik deneme turu (AROBOT_OTOTUR=1): oyuncunun gerçek ilerleme kaydına dokunmaz.</summary>
-        public static readonly bool DenemeKaydi = !Application.isMobilePlatform && ARaki.AR.Ayar.Ortam("OTOTUR") == "1";
+        /// <summary>Otomatik deneme turu (AROBOT_OTOTUR=1) ve ekran görüntüsü denemesi: oyuncunun gerçek ilerleme kaydına dokunmaz.</summary>
+        public static readonly bool DenemeKaydi = !Application.isMobilePlatform && (ARaki.AR.Ayar.Ortam("OTOTUR") == "1" || !string.IsNullOrEmpty(ARaki.AR.Ayar.Ortam("SHOT_DIR")));
         static string Yol => Path.Combine(Application.persistentDataPath, DenemeKaydi ? "stillhouse_ototur.json" : "stillhouse_kayit.json");
         static string YedekYol => Path.Combine(Application.persistentDataPath, DenemeKaydi ? "stillhouse_ototur_yedek.json" : "stillhouse_kayit_yedek.json");
         public static bool TestModunda => File.Exists(YedekYol);
-        /// <summary>Deneme modu: yaratık saldırmaz, hasar/kule kırılması ve batarya bitmesi kapalı (test sürüşü için).</summary>
+        /// <summary>Tur kaydı: oyunun kuralını değiştirmez, yalnız turun görüntüsünü ve ölçümlerini saklar (15 Ara).</summary>
         public static bool DenemeModu
         {
             get => DenemeKaydi ? ARaki.AR.Ayar.Ortam("DENEME") != "0" : PlayerPrefs.GetInt("stillhouse_deneme_modu", 0) == 1;
@@ -176,6 +182,24 @@ namespace ARaki.Stillhouse
         public static bool SonSecimBekliyor => V.SonIsYapildi && V.Son == 0;
         public static bool Var(string y) => V.Yukseltmeler.Contains(y);
         public static int PortalUcreti => V.TasmaOldu ? 0 : 20;
+        /// <summary>Yalnız kayıtla tekrar denemelerinde (AROBOT_OLUMSUZ=1): uzun ölçüm turu yarıda bitmesin.</summary>
+        public static bool Olumsuz => DenemeKaydi && ARaki.AR.Ayar.Ortam("OLUMSUZ") == "1";
+
+        // Sarf ve kayıp bedelleri (15 Ara): tuz döküldükçe, mum ve ampul bitince, geri getirilmeyen alet tur sonunda kesilir
+        public static int TurFiyati(TurAleti a) => a switch { TurAleti.Tuz => 4, TurAleti.Mum => 8, TurAleti.Ampul => 12, TurAleti.Diyapazon => 20, _ => 25 };
+        public static int YakalamaFiyati(YakalamaAleti a) => a switch
+        {
+            YakalamaAleti.CamFanus => 35, YakalamaAleti.Gramofon => 50, YakalamaAleti.Termos => 40, YakalamaAleti.Ayna => 35, _ => 45
+        };
+        public static int SlotFiyati(Slot s) => !s.Dolu ? 0 : s.Yakalama ? YakalamaFiyati((YakalamaAleti)s.Alet) : s.Alet == (int)TurAleti.Tuz ? 0 : TurFiyati((TurAleti)s.Alet);
+
+        /// <summary>Yakalama aletinin kurma mekanizması yükseltmesi (alet başına ayrı).</summary>
+        public static string AletYukseltme(YakalamaAleti a) => a switch
+        {
+            YakalamaAleti.CamFanus => "hiz_fanus", YakalamaAleti.Gramofon => "hiz_gramofon", YakalamaAleti.Termos => "hiz_termos", YakalamaAleti.Ayna => "hiz_ayna", _ => "hiz_leyden"
+        };
+        public static float AletHizi(YakalamaAleti a) => Var(AletYukseltme(a)) ? 1.35f : 1f;
+
         public static int SigortaPrimi => Mathf.Min(95, 35 + V.Bozulma * 15);
 
         static readonly string[] Adresler = { "41 Hollis Lane", "9 Marrow Court", "17 Ashgrove Road", "3 Wren Terrace", "41 Hollis Lane", "22 Pell Street", "9 Marrow Court", "41 Hollis Lane" };

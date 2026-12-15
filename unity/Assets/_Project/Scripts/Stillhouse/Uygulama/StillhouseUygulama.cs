@@ -91,7 +91,7 @@ namespace ARaki.Stillhouse
         readonly Dictionary<string, string> _kaydedilenAglar = new Dictionary<string, string>();
         bool _demoWifiKurulum;           // sadece otomatik ekran görüntüsü doğrulamasında kurulum görünümü
         StreamWriter _denemeLog;
-        PcKaydi _pcKaydi;                // yalnız PC + deneme modu
+        PcKaydi _pcKaydi;                // yalnız PC + tur kaydı
         float _denemeLogZaman;
         Vector2 _denemeOncekiPoz;
         float _denemeOncekiYaw;
@@ -510,7 +510,7 @@ namespace ARaki.Stillhouse
             else OfiseGec();
             Toast(tamamlandi
                 ? "Alıştırma tamamlandı! Artık saha görevlerine hazırsın."
-                : "Alıştırma geçildi. İstediğin zaman Ayarlar'dan tekrar açabilirsin.");
+                : "Alıştırma geçildi. Ofisteki ? tuşundan istediğin zaman tekrar açabilirsin.");
         }
 
         void OfiseGec()
@@ -926,10 +926,13 @@ namespace ARaki.Stillhouse
             RaporGoster(r);
         }
 
-        void RaporGoster(KayitliRapor r)
+        void RaporGoster(KayitliRapor r, bool arsiv = false)
         {
             _gosterilenRapor = r;
-            _raporBaslangic = Time.unscaledTime;
+            _raporBaslangic = Time.unscaledTime - (arsiv ? 999f : 0f);   // arşivden açılan fiş yeniden yazılmaz
+            _raporKaydir = 0f;
+            _raporTakip = true;
+            _buyukFoto = -1;
             _ekran = Ekran.Rapor;
             _katman = Katman.Yok;
             _acikOge = null;
@@ -1010,6 +1013,14 @@ namespace ARaki.Stillhouse
 
             if (_ekran == Ekran.Tur)
             {
+                // Robot bozulduysa tur orada biter: kısa çöküşten sonra rapor yazılır
+                if (tur.BozulmaSuresi > 0f)
+                {
+                    _katman = Katman.Yok;
+                    if (tur.BozulmaSuresi > 3.4f) { TuruBitir(); return; }
+                }
+                int istenen = tur.IstenenSlot;
+                if (istenen >= 0) _seciliSlot = istenen;
                 // Seçili slot boşaldıysa bir sonraki dolu slota geç
                 if (_seciliSlot < 0 || _seciliSlot >= 3 || !tur.Slotlar[_seciliSlot].Dolu)
                 {
@@ -1024,7 +1035,7 @@ namespace ARaki.Stillhouse
                 _robotOnu?.RafVeKancaGuncelle(tur.Slotlar, kancaSlot, tur.YakalamaDolum, tur.YakalamaTehlike);
                 var tilsimDurum = tur.Guvende ? TilsimDurum.Saklan
                     : (tur.Parazit01 > 0.45f || tur.Kuleler.Exists(k => k.Kirik)) ? TilsimDurum.Parazit
-                    : (tur.Aktor != null && tur.Aktor.Durum == YaratikAktor.Hal.Yaklasiyor) ? TilsimDurum.Tehlike
+                    : (tur.Aktor != null && tur.Aktor.Tehlikeli) ? TilsimDurum.Tehlike
                     : TilsimDurum.Normal;
                 _robotOnu?.TilsimGuncelle(tur.Tilsim01, tur.Hiz01, _katman == Katman.Yok, tilsimDurum);
                 tur.KapiAcik = _katman == Katman.Kapi;
@@ -1073,7 +1084,7 @@ namespace ARaki.Stillhouse
 
         // ------------------------------------------------------------ ekran görüntüsü (PC doğrulaması)
         /// <summary>Geliştirici denemesi (ARAKI_OTOTUR=1): robota (ya da tools/sahte_robot.py'ye) bağlanınca turu kendi başlatır, mum koyar, kaydeder.</summary>
-        static bool OtoTurDenemesi => Ilerleme.DenemeKaydi;
+        static bool OtoTurDenemesi => Ilerleme.DenemeKaydi && Ayar.Ortam("OTOTUR") == "1";
 
         IEnumerator OtoTur()
         {
@@ -1098,6 +1109,154 @@ namespace ARaki.Stillhouse
             }
         }
 
+        /// <summary>
+        /// Geliştirici denemesi (SHOT_MOD=yaratik): simülasyon evinde her yaratığı çağırır, kovalama / vuruş / kaçınma / yanlış alet
+        /// sonuçlarını yaratik.txt'ye yazar ve ekran görüntüsü alır.
+        /// </summary>
+        IEnumerator YaratikDenemesi(string klasor, Func<string, int, IEnumerator> cek)
+        {
+            var yaz = new StreamWriter(Path.Combine(klasor, "yaratik.txt"), false) { AutoFlush = true };
+            _robotlu = false;
+            _mod = KaynakModu.Simulasyon;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            IEnumerator Basla(YaratikId id, YakalamaAleti alet)
+            {
+                _demoJoy = null; _demoBas = false;
+                if (tur.Aktif) tur.Iptal();
+                Ilerleme.TestSeviyesiSec(3, false, false);
+                _ofisEgitimAdim = 3;
+                _yukleme[0] = Slot.Yak(alet);
+                _yukleme[1] = Slot.Tur(TurAleti.Mum);
+                _yukleme[2] = Slot.Tur(TurAleti.Tuz);
+                TuruBaslat(new TurAyari { Asama = OyunAsamasi.Yakalama, Zorluk = 2, Sabit = id, YakalamaIsi = true });
+                tur.Robot.FarAcik = false;
+                _seciliSlot = 1;
+                _demoJoy = new Vector2(0f, 1f);
+                for (float t = 0f; t < 4.5f; t += Time.deltaTime) yield return null;
+                _demoJoy = null;
+                yield return new WaitForSeconds(0.4f);
+                tur.DenemeKuleBulundu();
+            }
+            bool Cagir(bool saldir)
+            {
+                var p = _simKaynak.Konum;
+                float r = _simKaynak.Yaw * Mathf.Deg2Rad;
+                for (int i = 0; i < 8; i++)
+                    if (tur.Aktor.Belir(p, _simKaynak.Yaw, p + new Vector2(Mathf.Sin(r), Mathf.Cos(r)) * 1.2f, saldir)) return true;
+                return false;
+            }
+            for (int n = 0; n < 10; n++)
+            {
+                var id = (YaratikId)n;
+                var dogru = StillhouseKatalog.Getir(id).YakalamaAleti;
+                var yanlis = dogru == YakalamaAleti.CamFanus ? YakalamaAleti.Termos : YakalamaAleti.CamFanus;
+                // 1) Saklı hâl, sonra oyuncu kaçmazsa (0) ve vuruş anında geri kaçarsa (1)
+                for (int kac = 0; kac < 2; kac++)
+                {
+                    yield return Basla(id, dogru);
+                    if (kac == 0)
+                    {
+                        bool ok = Cagir(false);
+                        yield return new WaitForSeconds(0.8f);
+                        yield return cek($"{n:00}_{id}_1sakli", 2);
+                        tur.FarDegistir();
+                        yield return new WaitForSeconds(0.3f);
+                        yield return cek($"{n:00}_{id}_2farli", 2);
+                        tur.FarDegistir();
+                        if (!ok) yaz.WriteLine($"{id}: belirmedi");
+                    }
+                    Cagir(true);
+                    float t = 0f, vurus = -1f, enYakin = 9f;
+                    int hasar0 = tur.Robot.Hasar;
+                    float pil0 = tur.Robot.Batarya;
+                    var onceki = tur.Aktor.Durum;
+                    string iz = onceki.ToString();
+                    bool resim = false;
+                    while (t < 14f)
+                    {
+                        // Hareket isteyen türlerde robot yavaşça sürülür, Kikimora'da durulur
+                        bool yuru = id == YaratikId.Dullahan || id == YaratikId.Gremlin;
+                        var d = tur.Aktor.Durum;
+                        _demoJoy = kac == 1 && d == YaratikAktor.Hal.Vuruyor ? new Vector2(0f, -1f) : yuru && d == YaratikAktor.Hal.Yaklasiyor && tur.Aktor.Mesafe > 0.8f ? new Vector2(0f, 0.3f) : (Vector2?)null;
+                        if (d != onceki) { iz += string.Format(inv, " -{0:0.0}s({1:0.00}m)-> {2}", t, tur.Aktor.Mesafe, d); onceki = d; }
+                        if (d == YaratikAktor.Hal.Vuruyor && vurus < 0f) vurus = t;
+                        if (kac == 0 && !resim && vurus >= 0f && t > vurus + 0.45f) { resim = true; yield return cek($"{n:00}_{id}_3vurus", 0); }
+                        enYakin = Mathf.Min(enYakin, tur.Aktor.Mesafe);
+                        if (d == YaratikAktor.Hal.Gizli && t > 1f) break;
+                        t += Time.deltaTime;
+                        yield return null;
+                    }
+                    _demoJoy = null;
+                    yaz.WriteLine(string.Format(inv, "{0} {1}: hasar {2}, pil {3:0.00}->{4:0.00}, en yakin {5:0.00} m | {6}", id, kac == 0 ? "DURUYOR" : "KACIYOR", tur.Robot.Hasar - hasar0, pil0, tur.Robot.Batarya, enYakin, iz));
+                }
+                // 2) Yanlış alet: 6 sn basılı tut, alet düşmeli ama o an hasar olmamalı
+                yield return Basla(id, yanlis);
+                Cagir(false);
+                yield return new WaitForSeconds(0.3f);
+                _seciliSlot = 0;
+                tur.SlotKullan(0);
+                int h0 = tur.Robot.Hasar;
+                float g = 0f, dusme = -1f, ilkHasar = -1f;
+                _demoBas = true;
+                while (g < 14f)
+                {
+                    if (dusme < 0f && tur.Yerdekiler.Exists(y => y.Dustu)) { dusme = g; _demoBas = false; }
+                    if (dusme >= 0f && g > dusme + 0.9f && g < dusme + 1f) { yield return cek($"{n:00}_{id}_4dustu", 0); g = dusme + 1f; }
+                    if (ilkHasar < 0f && tur.Robot.Hasar > h0) ilkHasar = g;
+                    g += Time.deltaTime;
+                    yield return null;
+                }
+                _demoBas = false;
+                // Düşen alete yavaşça sürülür ve AL tuşuyla geri alınır
+                bool alindi = false;
+                for (float s = 0f; s < 5f && !alindi; s += Time.deltaTime)
+                {
+                    _demoJoy = tur.BaglamTusu == "AL" ? (Vector2?)null : new Vector2(0f, 0.35f);
+                    if (tur.BaglamTusu == "AL") tur.BaglamTusunaBas();
+                    yield return null;
+                    alindi = tur.Slotlar[0].Dolu;
+                }
+                _demoJoy = null;
+                yaz.WriteLine(string.Format(inv, "{0} YANLIS ALET: alet {1:0.0}. sn dustu, ilk hasar {2:0.0}. sn, toplam hasar {3}, tus '{4}', geri alindi {5}", id, dusme, ilkHasar, tur.Robot.Hasar - h0, tur.BaglamTusu, alindi));
+            }
+            // 3) Ölüm: robot sürülemez, rapor kendiliğinden açılır
+            yield return Basla(YaratikId.Barghest, YakalamaAleti.CamFanus);
+            tur.FotografCek();
+            yield return new WaitForSeconds(1f);
+            tur.SlotKullan(2);
+            yield return new WaitForSeconds(0.5f);
+            tur.Robot.HasarAl(9);
+            yield return null;
+            var olum = _simKaynak.Konum;
+            _demoJoy = new Vector2(0f, 1f);
+            yield return new WaitForSeconds(1.5f);
+            yield return cek("90_baglanti_koptu", 2);
+            float yol = Vector2.Distance(olum, _simKaynak.Konum);
+            for (float t = 0f; t < 6f && _ekran == Ekran.Tur; t += Time.deltaTime) yield return null;
+            _demoJoy = null;
+            yaz.WriteLine(string.Format(inv, "OLUM: bozulduktan sonra yol {0:0.00} m, ekran {1}", yol, _ekran));
+            yield return new WaitForSeconds(2.2f);
+            yield return cek("91_rapor_yazilirken", 2);
+            _raporBaslangic -= 999f;
+            yield return null;
+            yield return null;
+            _raporTakip = false;
+            _raporKaydir = 99999f;
+            yield return cek("92_rapor_fotograf", 4);
+            OfiseGec();
+            OfisOgesiAc(Sekme.Tedarik, true);
+            yield return cek("93_market_robot", 10);
+            _marketEkipman = true;
+            yield return cek("94_market_ekipman", 6);
+            OfisOgesiKapat(true);
+            _katman = Katman.Ayarlar;
+            yield return cek("95_ayarlar", 6);
+            yaz.WriteLine("BITTI");
+            yaz.Dispose();
+            Ilerleme.GercekKaydaDon();
+            Application.Quit();
+        }
+
         IEnumerator EkranGoruntuleri(string klasor)
         {
             Directory.CreateDirectory(klasor);
@@ -1109,6 +1268,7 @@ namespace ARaki.Stillhouse
                 yield return null;
                 yield return null;
             }
+            if (Ayar.Ortam("SHOT_MOD") == "yaratik") { yield return YaratikDenemesi(klasor, Cek); yield break; }
             if (Ayar.Ortam("SHOT_MOD") == "yeni")
             {
                 // 1) Bağlantı ekranı ("1 DK ALIŞTIRMA" tuşu)

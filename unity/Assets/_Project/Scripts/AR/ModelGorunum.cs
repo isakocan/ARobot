@@ -77,6 +77,33 @@ namespace ARaki.AR
             _kosuyor = kos;
         }
 
+        // Tek seferlik hareket (vuruş, direniş): sürerken yürüme/bekleme seçimi karışmaz
+        float _ozelBitis = -1f;
+        string _ozelKlip;
+        bool _direniyor;
+        bool OzelSuruyor => _ozelKlip != null;
+
+        /// <summary>Verilen klibi tam bu sürede bir kez oynatır. Klip yoksa hiçbir şey yapmaz.</summary>
+        public void KlipOynat(string ad, float sure)
+        {
+            if (_anim == null || string.IsNullOrEmpty(ad) || _anim[ad] == null || !_anim.gameObject.activeInHierarchy) return;
+            var st = _anim[ad];
+            st.time = 0f;
+            st.speed = st.length / Mathf.Max(sure, 0.1f);
+            _anim.CrossFade(ad, 0.08f);
+            _ozelKlip = ad;
+            _ozelBitis = Time.time + sure;
+        }
+
+        /// <summary>Yakalama kilidindeyken çırpınma hareketi döner.</summary>
+        public void DirenisAyarla(bool acik)
+        {
+            if (_direniyor == acik) return;
+            _direniyor = acik;
+            if (acik) KlipOynat("Struggle", 1.1f);
+            else if (_ozelKlip == "Struggle") _ozelBitis = 0f;
+        }
+
         void Start()
         {
             _model = transform.childCount > 0 ? transform.GetChild(0) : transform;
@@ -272,7 +299,7 @@ namespace ARaki.AR
                 if (_bas != null) _bas.localRotation *= Quaternion.Euler(0f, -sal * (_yuruyor ? 4f : 3f), Mathf.Sin(_salinimFaz * 0.5f) * 5f);
             }
             // Klip kökü kendisi ileri taşıyorsa: kök kemiği yatayda bekleme yerinde tut (yolu sahne sürer)
-            if (_kokKilit && _kokKemik != null && _yuruyor)
+            if (_kokKemik != null && ((_kokKilit && _yuruyor) || OzelSuruyor))
             {
                 var lp = transform.InverseTransformPoint(_kokKemik.position);
                 lp.x = _kokSabit.x;
@@ -427,7 +454,19 @@ namespace ARaki.AR
             // Yönü konulduğu anda verilir (KayitSahnesiDuzeni.Olustur).
             var kam = Camera.main;
 
-            if (_anim != null && _anim.gameObject.activeInHierarchy)
+            if (_anim != null && _ozelKlip != null && _anim.gameObject.activeInHierarchy)
+            {
+                if (Time.time < _ozelBitis) { }
+                else if (_direniyor) { _anim["Struggle"].time = 0f; _ozelBitis = Time.time + 1.1f; }
+                else
+                {
+                    if (_anim[_ozelKlip] != null) _anim[_ozelKlip].speed = 1f;
+                    _ozelKlip = null;
+                    _aktifKlip = null;
+                    _yuruyor = true;   // bir sonraki karede yürüme ya da bekleme taze seçilsin
+                }
+            }
+            else if (_anim != null && _anim.gameObject.activeInHierarchy)
             {
                 string seciliYuru = _kosuyor && _anim["Run"] != null ? "Run" : yuruKlibi;
                 bool yuru = !string.IsNullOrEmpty(seciliYuru) && _anim[seciliYuru] != null && _hedefHiz > 0.02f;
@@ -470,6 +509,8 @@ namespace ARaki.AR
                 // Model örtülüyken pasifse, açıldığı karede yürüme/koşma/bekleme animasyonu taze başlasın
                 _yuruyor = false;
                 _aktifKlip = null;
+                _ozelKlip = null;
+                _direniyor = false;
             }
 
             if (_kaynak != null && kam != null)

@@ -64,7 +64,8 @@ Son güncelleme: 9 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - Pil azalınca yeni pil portaldan istenir, yani yine para gider.
 - **Teşhis bildirmek ücretsiz**, kule üzerinden sinyalle gider. Portal yalnız fiziksel işler içindir: eşya, pil, teslim.
 - **Hasar ve ölüm (7 Ara):** Robot vuruş aldıkça hasar birikir, yavaşlar, kamerası karıncalanır. Hasar dolunca ya da batarya bitince robot bozulur, tur biter.
-- **Bozulunca:** Ekranda "robot bozuldu, Kapı'ya sür" yazar. Oyuncu bozuk robotu kendisi Kapı'ya sürer (yavaş, görüntü bozuk, sensörler kapalı, yaratık saldırmaz), sonra tur sonu raporu gelir. Kapı'ya yapay bir yol çizilmesi istenir: Kapı yönünü gösteren ok kolay (kule koordinatları biliniyor), duvarları dolaşan yol harita ister, zor olursa yapılmaz.
+- **Bozulunca (değişti, 15 Ara):** Robot bozulunca sürülemez. Ekran kararır, kısa çöküşten sonra tur biter ve rapor gelir. Üstündeki aletler kayıp sayılır. *Eski karar, geçersiz:* Ekranda "robot bozuldu, Kapı'ya sür" yazar. Oyuncu bozuk robotu kendisi Kapı'ya sürer (yavaş, görüntü bozuk, sensörler kapalı, yaratık saldırmaz), sonra tur sonu raporu gelir. Kapı'ya yapay bir yol çizilmesi istenir: Kapı yönünü gösteren ok kolay (kule koordinatları biliniyor), duvarları dolaşan yol harita ister, zor olursa yapılmaz.
+- **Kullanılan ve geri gelmeyen ekipman ücretli (15 Ara):** Dökülen her tuz 4 SK, biten mum 8, patlayan ampul 12. Kapı'dan geri getirilmeyen diyapazon 20, prizma 25, yakalama aletleri 35–50 SK. Raporda tek tek yazılır, eğitimde kesilmez. Sayılar denemede ayarlanır.
 - **Enkaz yok.** Şirket arka planda halleder, eşyalar geri alınmaz, aynı işi yeniden deneme de yok.
 - **Sigorta otomatik:** Şirket kendisi keser, gün sonu hesabında "otomatik robot sigortası" kalemi olarak düşer. Robot her bozulduğunda prim biraz artar.
 - **3 slot.** Robot en fazla 3 eşya taşır (7 Ara, 4. eşya seçeneği kaldırıldı).
@@ -79,6 +80,7 @@ Son güncelleme: 9 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
     - Zırhlı tampon: bir vuruş daha dayanır, robot ağırlaşır, pil biraz daha çabuk biter.
     - Yalıtımlı kapak: Termos ve Leyden'de kapanma süresi biraz uzar. Yalnız o alete takılır, pahalı.
     - Telefoto lens: fotoğraf daha çok para getirir, çekerken görüş daralır.
+    - **Ekipman geliştirme (15 Ara):** markette ayrı bölüm. Uzun fitilli mum, parlak telli ampul ve beş yakalama aletinin her biri için daha kısa basılı tutma. Her alet ayrı alınır.
     - Bilerek yok: ekstra slot ve sensörleri kesinleştiren eşya (3 slot ve belirsizlik dengesini bozar). Sayılar prototipte.
   - **Kozmetik:** robotun görünümü (oyundaki 3B robot modeli), şirketteki ofis odamız ve robotu sürdüğümüz bilgisayar.
 - **Tur süresini oyundaki robot bataryası belirler** (7 Ara). Batarya bitmeden robot Kapı'ya döndürülmeli. İş bitmese bile oyuncu, robotu kaybedip daha büyük ceza ödememek için dönmeye çalışır. Para kazandıkça batarya yükseltilir, süre uzar, artan zorluğa uyum sağlanır.
@@ -247,7 +249,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 
 ## Yakalama
 - Her yaratığın 3 enerjisinden biri **baskın**. Oyuncu bunu aletlere verilen tepkinin gücünden tahmin eder, ama güçlü görünen yanıltıcı olabilir. Emin değilse tekrar dolaşıp yeniden dener.
-- **5 yakalama aleti**, her baskın enerjiye bir tane. Yanlış alet seçilirse çalışmaz ve robot hasar alır. Tuzak ya da halat yok, alet yaratığı kendisi hapseder.
+- **5 yakalama aleti**, her baskın enerjiye bir tane. Yanlış alet tutmaz, kısa süre içinde bırakılmazsa elden fırlar (15 Ara: artık doğrudan hasar vermez). Tuzak ya da halat yok, alet yaratığı kendisi hapseder.
 
 | Baskın | Alet | Nasıl yakalar |
 |---|---|---|
@@ -255,8 +257,12 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 | Ses | **Gramofon** | Yaratık kızdırılıp ses, titreşim ya da şarkı çıkarması sağlanır, ses plağa kaydedilir ve yaratık plak olarak yakalanır. Kayıt bitene kadar robot kıpırdamaz, telsiz susar. |
 | Isı | **Termos** | Sıcak ya da soğuk, yaratığın ısısını içine çeker. Kapak zamanında kapanmazsa yaratık geri çıkar ve robota saldırabilir. |
 | Işık | **Ayna** | Far ile iki ayna karşılıklı tutulur, aradaki sonsuz yansımaya hapsolur. Sonra aynalar yaklaştırılıp kutu gibi kapanır. Far pil yer. |
-| Elektrik | **Leyden Şişesi** | Eski tip elektrik kavanozu, yaratığı emer. Fazla tutulursa patlar: robot hasar alıp yavaşlar, yaratık kovalar. |
+| Elektrik | **Leyden Şişesi** | Eski tip elektrik kavanozu, yaratığı emer. Fazla tutulursa aşırı yüklenip elden fırlar, yaratık kovalar (15 Ara: şişe hasar vermez). |
 
+- **Saldırı ve kaçırma (15 Ara):** Robota yalnız yaratığın kendi vuruşu hasar verir. Yaratık yaklaşır, gerilir (0,55–0,9 sn kaçma payı), öne atılır. O an geri çekilen robotu ıskalar. Vuruştan sonra en az 6 saniye yeni darbe olmaz. Wisp gövdeye değil pile dokunur.
+  - Yakalama tutmazsa alet elden fırlayıp robotun önüne düşer, AL ile geri alınır. Yaratık önce geri çekilir, sonra huyuna göre davranır: Kobold, Lampad ve Wisp uzaklaşır, ötekiler kovalar.
+  - Kovalama huya bağlıdır: Kikimora yalnız robot dururken gelir, Gremlin hareketliyken, Dullahan motor sesine, Ifrit fara hızlanır. Kobold ve Wisp fardan kaçar.
+- **Saklı görünüm (15 Ara):** Her yaratığın kendi bedeninin soluk, yarı erimiş hayaleti görünür (üç ortak beden kaldırıldı). Sakinken biçimi zor seçilir, kızdıkça toparlanır, saldırıda ve yakalamada asıl hâli görünür.
 - **Yakalama da olasılıklı.** Alet çalışmazsa oyuncu emin olamaz: baskını yanlış mı belirledi, yoksa o an mı tutmadı? Tekrar denemek gerekebilir.
 - Yaratığa ön hazırlık (önce ısıt, önce tuz dök gibi) **yok**, akılda tutmak zor. Önemli olan aleti kullanma biçimi ve becerisi (örn. gramofonda yaratığı ses çıkaracak kadar kızdırmak). Kullanma biçimi yaratığa göre değişir ve baştan wikide yazar.
 - **Yaratığa özel yanıltıcı özellikler** var (Phasmophobia'daki Mimic gibi). Örnek öneri: Changeling'in en güçlü görünen enerjisi hiçbir zaman baskın olanı değildir. Wiki'yi okuyan oyuncu avantajlı ve temkinli olur.

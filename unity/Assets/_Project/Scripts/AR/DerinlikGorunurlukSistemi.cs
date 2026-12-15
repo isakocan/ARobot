@@ -24,9 +24,11 @@ namespace ARaki.AR
         [Header("Yumuşak Erime ve Menzil")]
         [SerializeField, Range(0.2f, 0.9f)] float gizlenmeEsigi = 0.60f;
         [SerializeField, Range(0.1f, 0.6f)] float gorunmeEsigi = 0.30f;
-        [SerializeField] int kararTutmaKaresi = 2;
+        // 15 Ara: derinlik tahmini tek karede çok yanılıyor. Gizleme kararı yalnız birikmiş zemin haritasından ve süreyle verilir.
+        const float YaratikKanit = 1.1f, AletKanit = 2.2f;
+        const float YaratikGizlenmeSn = 0.35f, AletGizlenmeSn = 1.2f, GeriGelmeSn = 0.10f;
         [SerializeField] float erimeSuresiSn = 0.24f;
-        [SerializeField] float esyaGirisBandiM = 0.20f;
+        [SerializeField] float esyaGirisBandiM = 0.12f;
         [SerializeField] float menzilSolmaBaslangicM = 1.60f;
         [SerializeField] float menzilYokOlmaM = 2.00f;
 
@@ -34,7 +36,7 @@ namespace ARaki.AR
         [SerializeField] bool fenerAcik = true;
         [SerializeField, Range(0.05f, 0.6f)] float fenerZamanYumusatma = 0.12f;
         [SerializeField] float sisBaslangicM = 1.60f;
-        [SerializeField] float sisBitisM = 2.85f;
+        [SerializeField] float sisBitisM = 2.90f;
 
         [Header("Çarpışma Freni")]
         [SerializeField] float frenMinMesafeM = 0.28f;
@@ -83,11 +85,16 @@ namespace ARaki.AR
         static readonly int PropYumusakDerinlik = Shader.PropertyToID("_ARakiYumusakDerinlik");
         static readonly int PropFenerAcik = Shader.PropertyToID("_ARakiFenerAcik");
         static readonly int PropSisAralik = Shader.PropertyToID("_ARakiSisAralik");
+        static readonly int PropFarAyar = Shader.PropertyToID("_ARakiFarAyar");
+        Vector4 _farAyar = new Vector4(1f, 1f, 1f, 0f);
+
+        /// <summary>Farın hüzmesi: genişlik, parlaklık ve menzil katı (1 = standart far). Güçlü far ve pil titremesi buradan gelir.</summary>
+        public void FarAyarla(float genislik, float guc, float menzil) => _farAyar = new Vector4(genislik, guc, menzil, 0f);
 
         sealed class NesneDurum
         {
             public bool Gizli;
-            public int Sayac;
+            public float Sure;
             public float Alfa = 1f;
         }
 
@@ -272,28 +279,6 @@ namespace ARaki.AR
                 && CanliDerinlikNoktaAcikMi(new Vector3(zeminNokta.x, 0.06f, zeminNokta.z), -0.22f, out _);
         }
 
-        float CanliDerinlikEngelOrani(Vector3 nesneTaban, float yaricap)
-        {
-            if (!_derinlikGeldi || _sonDerinlik == null || _sonW <= 0) return 0f;
-            Vector3 sag = _sonKamRot * Vector3.right;
-            sag.y = 0f;
-            if (sag.sqrMagnitude > 1e-4f) sag.Normalize(); else sag = Vector3.right;
-            int gorulen = 0, engelli = 0;
-            for (int s = -1; s <= 1; s++)
-            {
-                Vector3 baz = nesneTaban + sag * (s * yaricap);
-                for (int yi = 0; yi < 2; yi++)
-                {
-                    float yy = yi == 0 ? 0.08f : 0.22f;
-                    bool acik = CanliDerinlikNoktaAcikMi(new Vector3(baz.x, yy, baz.z), -0.14f, out bool icinde);
-                    if (!icinde) continue;
-                    gorulen++;
-                    if (!acik) engelli++;
-                }
-            }
-            return gorulen > 0 ? (float)engelli / gorulen : 0f;
-        }
-
         /// <summary>
         /// Robotun önünde eşyanın konabileceği en uygun açık zemini bulur. Canlı derinlik, yol çizgisi ve ön engel
         /// kontrolüyle duvarın üstüne veya arkasına eşya bırakılmasını kesin olarak önler.
@@ -359,23 +344,23 @@ namespace ARaki.AR
                 var st = _durumlar[nesne];
 
                 Vector3 pos = nesne.transform.position;
-                float haritaEngel = Harita.EngelOrani(pos, kamKonum, nesne.IsinYaricapi);
-                float canliEngel = CanliDerinlikEngelOrani(pos, nesne.IsinYaricapi);
-                float engelOran = Mathf.Max(haritaEngel, canliEngel);
-
-                bool istek = !st.Gizli ? (engelOran > gizlenmeEsigi) : !(engelOran < gorunmeEsigi);
+                bool alet = nesne.ZemindeDogrulandi;
+                float engelOran = nesne.DuvarSabiti ? 0f
+                    : Harita.EngelOrani(pos, kamKonum, nesne.IsinYaricapi, alet ? 0.16f : 0.08f, alet ? AletKanit : YaratikKanit);
+                float gizleEsik = alet ? 0.92f : gizlenmeEsigi;
+                bool istek = !st.Gizli ? engelOran > gizleEsik : engelOran >= (alet ? 0.70f : gorunmeEsigi);
                 if (istek != st.Gizli)
                 {
-                    st.Sayac++;
-                    if (st.Sayac >= kararTutmaKaresi)
+                    st.Sure += dt;
+                    if (st.Sure >= (istek ? (alet ? AletGizlenmeSn : YaratikGizlenmeSn) : GeriGelmeSn))
                     {
                         st.Gizli = istek;
-                        st.Sayac = 0;
+                        st.Sure = 0f;
                     }
                 }
                 else
                 {
-                    st.Sayac = 0;
+                    st.Sure = 0f;
                 }
 
                 float hedefAlfa = st.Gizli ? 0f : 1f;
@@ -387,7 +372,7 @@ namespace ARaki.AR
                                       + (pos.z - kamKonum.z) * (pos.z - kamKonum.z));
                 if (!nesne.DuvarSabiti)
                 {
-                    // Yaratık haritadaki dolu eşyaya yaklaşınca son 20 cm'de yumuşakça erir
+                    // Yaratık haritadaki dolu eşyaya yaklaşınca son 12 cm'de yumuşakça erir
                     if (nesne.EsyayaGirinceErisin && esyaGirisBandiM > 1e-3f)
                     {
                         float dEngel = Harita.EnYakinEngelMesafesi(pos.x, pos.z, esyaGirisBandiM * 2f);
@@ -486,6 +471,7 @@ namespace ARaki.AR
         void GlobalShaderAyarlariniGonder()
         {
             Shader.SetGlobalFloat(PropFenerAcik, fenerAcik ? 1f : 0f);
+            Shader.SetGlobalVector(PropFarAyar, _farAyar);
             Shader.SetGlobalVector(PropSisAralik, new Vector4(sisBaslangicM, sisBitisM, 0f, 0f));
         }
     }

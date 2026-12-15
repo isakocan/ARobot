@@ -37,7 +37,13 @@ namespace ARaki.Stillhouse
         /// <summary>Sağ çubuk tam itilince saniyede kaç derece yukarı/aşağı bakılır.</summary>
         public const float BakisPitchHizi = 90f;
 
+        /// <summary>Sağ çubukta küçük itişte ince, sonuna kadar itişte hızlı bakış.</summary>
+        public const float BakisEgrisi = 1.5f;
+
         static Gamepad Pad => Gamepad.current;
+
+        /// <summary>Bu kare kumandanın herhangi bir tuşu ya da çubuğu kullanıldı mı?</summary>
+        public static bool Oynandi => Pad != null && (Surus() != Vector2.zero || Bakis() != Vector2.zero || KullanBasti || KapatBasti || FarBasti || FotoBasti || DefterBasti || MenuBasti || YuvaAdimi != 0 || YuvaSecimi >= 0);
 
         /// <summary>Bir kumanda bağlı mı?</summary>
         public static bool Bagli => Gamepad.current != null;
@@ -73,7 +79,7 @@ namespace ARaki.Stillhouse
             var v = p.rightStick.ReadUnprocessedValue();
             float m = v.magnitude;
             if (m <= BakisOluBolge) return Vector2.zero;
-            return v / m * Mathf.Clamp01((m - BakisOluBolge) / (1f - BakisOluBolge));
+            return v / m * Mathf.Pow(Mathf.Clamp01((m - BakisOluBolge) / (1f - BakisOluBolge)), BakisEgrisi);
         }
 
         static bool Bas(ButtonControl b) => b != null && b.wasPressedThisFrame;

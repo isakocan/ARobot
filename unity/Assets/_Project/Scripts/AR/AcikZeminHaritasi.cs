@@ -268,7 +268,7 @@ namespace ARaki.AR
         /// <summary>
         /// Nesnenin 15 noktasından kameraya ışın yürütür, eşya arkasında kalan payı [0..1] döndürür.
         /// </summary>
-        public float EngelOrani(Vector3 nesneTabanKonum, Vector3 kameraKonum, float yaricap = 0.10f, float pay = 0.08f)
+        public float EngelOrani(Vector3 nesneTabanKonum, Vector3 kameraKonum, float yaricap = 0.10f, float pay = 0.08f, float kanit = -1f)
         {
             int gizli = 0;
             int toplam = NoktaOfset.Length * NoktaYukseklik.Length;
@@ -289,7 +289,7 @@ namespace ARaki.AR
                     }
 
                     Vector3 yon = fark / mesafe;
-                    if (IsinEngelGorurMu(kameraKonum, yon, mesafe - pay))
+                    if (IsinEngelGorurMu(kameraKonum, yon, mesafe - pay, kanit > 0f ? kanit : DoluEsik))
                     {
                         gizli++;
                     }
@@ -479,7 +479,10 @@ namespace ARaki.AR
             return v > DoluEsik ? -1 : v < -0.10f ? 1 : 0;
         }
 
-        bool IsinEngelGorurMu(Vector3 baslangic, Vector3 yon, float bitisMesafe, float adim = 0.02f)
+        /// <summary>Hücrenin engel kanıtı birkaç kareyle sağlamlaşmış mı (tek karelik derinlik yanılması sayılmaz).</summary>
+        public bool KesinEngel(float x, float z, float kanit = 1.2f) => HucreIndeks(x, z, out int idx) && _lo[idx] > kanit;
+
+        bool IsinEngelGorurMu(Vector3 baslangic, Vector3 yon, float bitisMesafe, float esik, float adim = 0.02f)
         {
             for (float t = IsinBaslangic; t < bitisMesafe; t += adim)
             {
@@ -491,7 +494,7 @@ namespace ARaki.AR
                 {
                     continue;
                 }
-                if (_lo[idx] > DoluEsik && _hSay[idx] > 0f)
+                if (_lo[idx] > esik && _hSay[idx] > 0f)
                 {
                     float yuk = _hTop[idx] / _hSay[idx];
                     if (py < yuk)

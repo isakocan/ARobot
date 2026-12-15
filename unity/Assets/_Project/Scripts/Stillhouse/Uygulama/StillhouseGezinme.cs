@@ -7,7 +7,7 @@ namespace ARaki.Stillhouse
     /// Kumandayla menülerde gezinme. Tıklanabilir her şey zaten Tik(r)'ten geçtiği için her kare Tik'e gelen
     /// dikdörtgenler "seçilebilir" listesine yazılır. D-pad / sol çubuk seçimi o yöndeki en yakın tuşa taşır,
     /// A seçili tuşa basar, seçili tuşun çevresine kehribar çerçeve çizilir. Ses kaydırıcısında sağ/sol değeri değiştirir.
-    /// Kaydırılan listelerde seçim aşağı inince liste kendiliğinden kayar; seçilecek tuşu olmayan yazılarda sağ çubuk kaydırır.
+    /// Kaydırılan listelerde seçim aşağı inince liste kendiliğinden kayar, sağ çubuk her listeyi ve yazıyı kaydırır.
     /// Turda (pencere açık değilken) ve tanıtımda kapalıdır: orada tuşlar doğrudan oyunu yönetir.
     /// Ekrana dokunulunca ya da fareyle tıklanınca çerçeve gizlenir, kumandaya yeniden basılınca döner.
     /// </summary>
@@ -24,6 +24,7 @@ namespace ARaki.Stillhouse
         List<OdakAday> _odakSimdi = new List<OdakAday>();
         Rect _odak;
         bool _odakVar;
+        bool _padKullaniliyor;      // son girdi kumandadan mı (turda tuş harfleri için)
         bool _padGezinme;           // son girdi kumandadan mı: çerçeve yalnız o zaman görünür
         bool _odakBas;              // bu kare A basıldı: seçili tuşa tıklanacak
         int _odakYatay;             // seçili kaydırıcıda bu kare sağ (+1) / sol (-1)
@@ -47,7 +48,9 @@ namespace ARaki.Stillhouse
             var t = _odakOnceki; _odakOnceki = _odakSimdi; _odakSimdi = t; _odakSimdi.Clear();
             _odakBas = false;
             _odakYatay = 0;
-            if (_isaretciler.Count > 0) _padGezinme = false; // dokunuş ya da fare: çerçeveyi gizle
+            if (_isaretciler.Count > 0) _padGezinme = _padKullaniliyor = false; // dokunuş ya da fare: çerçeveyi gizle
+            else if (!OyunGirdisi.Bagli) _padKullaniliyor = false;
+            else if (OyunGirdisi.Oynandi) _padKullaniliyor = true;
 
             bool kapsam = GezinmeKapsami && _alanId == "" && OyunGirdisi.Bagli;
             if (!kapsam) return;
@@ -138,16 +141,15 @@ namespace ARaki.Stillhouse
                 if (_odak.yMax > alan.yMax - 6f) yeni = deger + (_odak.yMax - alan.yMax + 12f);
                 else if (_odak.y < alan.y + 6f) yeni = deger + (_odak.y - alan.y - 12f);
             }
-            else
-            {
-                float sy = OyunGirdisi.Bakis().y;
-                if (sy != 0f) yeni = deger - sy * 1100f * Time.unscaledDeltaTime;
-            }
+            // Sağ çubuk her durumda kaydırır. Seçili tuş listeden çıkarsa seçim içerikle birlikte kayar
+            float sy = OyunGirdisi.Bakis().y;
+            bool cubuk = sy != 0f;
+            if (cubuk) yeni = deger - sy * 1300f * Time.unscaledDeltaTime;
             yeni = Mathf.Clamp(yeni, 0f, maks);
             float fark = yeni - deger;
             if (Mathf.Abs(fark) < 0.01f) return;
             deger = yeni;
-            if (odakIcinde) _odak.y -= fark; // seçili tuş içerikle birlikte kayar
+            if (odakIcinde && !cubuk) _odak.y -= fark; // seçili tuş içerikle birlikte kayar
         }
 
         /// <summary>OnGUI sonunda çağrılır: seçimi bu karenin tuşlarına oturtur ve çerçeveyi çizer.</summary>

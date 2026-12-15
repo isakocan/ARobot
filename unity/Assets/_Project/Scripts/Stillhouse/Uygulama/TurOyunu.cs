@@ -27,6 +27,7 @@ namespace ARaki.Stillhouse
         public bool Yakalama;
         public int Alet;      // TurAleti ya da YakalamaAleti
         public int Kalan;     // tuz: kalan dökme
+        public float Omur;    // yarısı yanmış mum geri alınınca kalan süresi (0 = yeni)
 
         public static Slot Tur(TurAleti a) => new Slot { Dolu = true, Alet = (int)a, Kalan = a == TurAleti.Tuz ? (Ilerleme.Var("tuz_kese") ? 5 : 3) : 1 };
         public static Slot Yak(YakalamaAleti a) => new Slot { Dolu = true, Yakalama = true, Alet = (int)a, Kalan = 1 };
@@ -101,9 +102,21 @@ namespace ARaki.Stillhouse
         public bool UyanikTur { get; private set; }
         public float TurSuresi { get; private set; }
         public int SeciliYakalama { get; private set; } = -1;   // hazırlanan yakalama aleti slotu
-        public bool YakalamaBasili { get; set; }
+        /// <summary>Alet elden fırlayınca tuş bırakılana kadar sayılmaz: sıradaki alet yanlışlıkla çalışmasın.</summary>
+        public bool YakalamaBasili
+        {
+            get => _yakBasili;
+            set { if (!value) _birakBekle = false; _yakBasili = value && !_birakBekle; }
+        }
+        bool _yakBasili, _birakBekle;
         public float YakalamaSoguma { get; private set; }
-        public float KapiYonu { get; private set; }              // ekrana göre Kapı'nın açısı (bozukken ok)
+        /// <summary>Robot bozulalı kaç saniye oldu (0 = sağlam). Uygulama kısa çöküşten sonra turu bitirir.</summary>
+        public float BozulmaSuresi => _bozulduIslendi ? Mathf.Max(0.001f, TurSuresi - _bozulmaZamani) : 0f;
+        /// <summary>Yerden alınan yakalama aletinin yuvası: arayüz o yuvayı seçer (tek okuma).</summary>
+        public int IstenenSlot { get { int i = _istenenSlot; _istenenSlot = -1; return i; } }
+        int _istenenSlot = -1;
+        float _bozulmaZamani;
+        readonly Dictionary<string, (int adet, int tutar)> _sarf = new Dictionary<string, (int, int)>();
 
         public sealed class FotoKaydi
         {
@@ -276,7 +289,7 @@ namespace ARaki.Stillhouse
             _bekleme = 8f;
             // İlk dakikalar sakin gözlem ve kanıt toplama evresi: yaratık görünür ama hemen saldırmaz
             int zBas = Mathf.Clamp(ayar.Zorluk, 1, 5);
-            float ilkSakin = ayar.Egitim ? 115f : Mathf.Clamp(82f - (zBas - 1) * 9f, 44f, 82f);
+            float ilkSakin = ayar.Egitim ? 100f : Mathf.Clamp(55f - (zBas - 1) * 6f, 32f, 55f);
             _nefesArasi = UyanikTur ? ilkSakin * 0.78f : ilkSakin;
             _sonGorunme = -30f;
             _gorunmeSayaci = 8f + (float)_rng.NextDouble() * 4f;
@@ -317,6 +330,8 @@ namespace ARaki.Stillhouse
             foreach (var f in Fotograflar) if (f.Doku != null) Destroy(f.Doku);
             Fotograflar.Clear();
             _olaylar.Clear();
+            _sarf.Clear();
+            _istenenSlot = -1;
             _portalSayisi = _portalGideri = _portalAvans = _fotoSayisi = _fotoGeliri = 0;
             _yakalandi = _yakalamaDenendi = _tasmaOldu = _uyanikOldu = _kuleKirildi = _sonIsKalibre = false;
             _olay = "";
@@ -368,7 +383,7 @@ namespace ARaki.Stillhouse
         float NefesSuresi()
         {
             int z = Ayar != null ? Mathf.Clamp(Ayar.Zorluk, 1, 5) : 1;
-            float baz = Mathf.Clamp(28f - (z - 1) * 3.0f, 15f, 28f) * (UyanikTur ? 0.82f : 1f);
+            float baz = Mathf.Clamp(24f - (z - 1) * 2.5f, 14f, 24f) * (UyanikTur ? 0.82f : 1f);
             // Tek canı kalan oyuncuya gizli adil nefes payı (ucuz ölüm değil, gerilimli kaçış)
             if (Robot != null && !Robot.Bozuldu && Robot.Hasar >= Robot.EfektifMaksHasar - 1) baz += 5f;
             return baz;
@@ -411,7 +426,7 @@ namespace ARaki.Stillhouse
         public void Sur(Vector2 joy)
         {
             _sonHamJoy = joy;
-            if (!Aktif) { Kaynak?.Sur(0f, 0f, 0f); return; }
+            if (!Aktif || Robot.Bozuldu) { Kaynak?.Sur(0f, 0f, 0f); return; }
             // Elektrik yanıltması: komut gecikmesi
             float gec = Aktor != null && Aktor.Gorunur && Aktor.Mesafe < 1.4f && Yaratik.IkincilEnerjiVarMi(Enerji.Elektrik) && Yaratik.Id == YaratikId.Changeling ? 0.35f : 0f;
             if (Cekirdek.Yakalama.Durum == YakalamaDurumu.Aktif || Cekirdek.Yakalama.Durum == YakalamaDurumu.KapatmaPenceresi)
@@ -503,16 +518,17 @@ namespace ARaki.Stillhouse
 
         public void SlotKullan(int i)
         {
-            if (i < 0 || i >= 3 || !Slotlar[i].Dolu || !Aktif) return;
+            if (i < 0 || i >= 3 || !Slotlar[i].Dolu || !Aktif || Robot.Bozuldu) return;
             var s = Slotlar[i];
             if (s.Yakalama)
             {
-                if (SeciliYakalama == i) { YakalamaSifirla(); Bildir("Alet kancadan indirildi."); return; }
+                if (SeciliYakalama == i) { YakalamaSifirla(); return; }
                 CancelInvoke(nameof(YenidenHazirla));
                 _cagriBekliyor = false;
                 SeciliYakalama = i;
+                Cekirdek.Yakalama.AletHizi = Ilerleme.AletHizi((YakalamaAleti)s.Alet);
                 Cekirdek.Yakalama.AletHazirla((YakalamaAleti)s.Alet);
-                Bildir(YakalamaAdi((YakalamaAleti)s.Alet) + " kancada. Varlık göründüğünde BASILI TUT.");
+                Bildir(YakalamaAdi((YakalamaAleti)s.Alet) + " kancada. Varlık göründüğünde basılı tut.");
                 Ses?.CemberSecildi();
                 return;
             }
@@ -566,6 +582,8 @@ namespace ARaki.Stillhouse
                 return;
             }
             var y = YerAleti.Yap(this, tur, p3, Kaynak.Yaw + 180f);
+            if (tur == TurAleti.Mum && Slotlar[i].Omur > 0f) y.Omur = Slotlar[i].Omur;
+            if (tur == TurAleti.Tuz) SarfEkle("TUZ", Ilerleme.TurFiyati(TurAleti.Tuz));
             float kuleUzak = 2.6f;
             foreach (var k in Kuleler)
             {
@@ -595,7 +613,7 @@ namespace ARaki.Stillhouse
             if (Aktor != null && Aktor.Gorunur && Aktor.EkranIcinde && Aktor.Mesafe < 2.2f && !Aktor.Kopya)
             {
                 _fotoSayisi++;
-                bool tehlikeFoto = Aktor.Durum == YaratikAktor.Hal.Yaklasiyor;
+                bool tehlikeFoto = Aktor.Tehlikeli;
                 bool lens = Ilerleme.Var("lens");
                 int odul = tehlikeFoto ? (lens ? 75 : 45) : (lens ? 45 : 25);
                 _fotoGeliri += odul;
@@ -667,7 +685,7 @@ namespace ARaki.Stillhouse
                     Olay("Kulede saklanma: " + YakinKule?.Ad);
                     if (_egitimAdim == 5) EgitimIlerle();
                     // Yaratığın tam gözü önünde (< 1.1 m) saklanmak işe yaramaz, mesafe açıp saklanmak kesin korur
-                    if (Aktor != null && Aktor.Gorunur && Aktor.Mesafe < 1.1f && Aktor.Durum == YaratikAktor.Hal.Yaklasiyor)
+                    if (Aktor != null && Aktor.Gorunur && Aktor.Mesafe < 1.1f && Aktor.Tehlikeli)
                     {
                         _saklanmaGoruldu = true;
                         Bildir("Seni saklanırken gördü! Hemen uzaklaş!");
@@ -675,7 +693,7 @@ namespace ARaki.Stillhouse
                     else
                     {
                         Bildir("Kule sinyaline sığındın. Farlar söndü, robot güvende.");
-                        if (Aktor != null && Aktor.Durum == YaratikAktor.Hal.Yaklasiyor)
+                        if (Aktor != null && Aktor.Tehlikeli)
                         {
                             Aktor.Kac(10f);
                             _ilgi = 0.24f;
@@ -704,19 +722,67 @@ namespace ARaki.Stillhouse
             {
                 if (bos < 0) { Bildir("Slotların dolu."); return; }
                 Slotlar[bos] = y.CalintiSlot;
-                Bildir("Aletini geri aldın.");
+                _istenenSlot = bos;
+                if (y.Dustu && y.CalintiSlot.Yakalama) SlotKullan(bos);   // düşen alet doğrudan kancaya döner
+                else Bildir("Aletini geri aldın.");
             }
             else if (!y.Bitti && y.Tur != TurAleti.Tuz)
             {
                 if (bos < 0) { Bildir("Slotların dolu."); return; }
                 Slotlar[bos] = Slot.Tur(y.Tur);
+                if (y.Tur == TurAleti.Mum) Slotlar[bos].Omur = y.Omur;
                 Bildir(TurAdi(y.Tur) + " geri alındı.");
             }
-            else Bildir("Kullanılmış alet geride kaldı.");
+            else if (y.Tur != TurAleti.Tuz)
+            {
+                SarfEkle(TurAdi(y.Tur), Ilerleme.TurFiyati(y.Tur));
+                Bildir(TurAdi(y.Tur) + " tükenmiş, atıldı.");
+            }
             Ses?.AletAlindi();
             Yerdekiler.Remove(y);
             Destroy(y.Kok);
         }
+
+        /// <summary>Tüketilen ya da kaybedilen ekipman tur sonunda hesaptan kesilir (eğitimde kesilmez).</summary>
+        void SarfEkle(string ad, int tutar)
+        {
+            if (tutar <= 0 || Ayar == null || Ayar.Egitim || Ayar.HizliAlistirma || Ayar.KuleKurulum) return;
+            _sarf.TryGetValue(ad, out var v);
+            _sarf[ad] = (v.adet + 1, v.tutar + tutar);
+        }
+
+        void KayipEkle(YerAleti y)
+        {
+            if (y.Calinti) SarfEkle(y.CalintiSlot.Ad + " (kayıp)", Ilerleme.SlotFiyati(y.CalintiSlot));
+            else if (y.Tur != TurAleti.Tuz) SarfEkle(TurAdi(y.Tur) + (y.Bitti ? "" : " (kayıp)"), Ilerleme.TurFiyati(y.Tur));
+        }
+
+        /// <summary>
+        /// Yakalama tutmayınca alet kancadan fırlar ve robotun önüne düşer. Oyuncu AL ile geri alır, almadan dönerse bedeli kesilir.
+        /// </summary>
+        void AletDusur()
+        {
+            if (SeciliYakalama < 0 || SeciliYakalama >= 3 || !Slotlar[SeciliYakalama].Dolu) return;
+            var s = Slotlar[SeciliYakalama];
+            Slotlar[SeciliYakalama] = default;
+            SeciliYakalama = -1;
+            YakalamaBasili = _yakalamaBasiliOnceki = false;
+            _birakBekle = true;
+            var robot = new Vector3(Kaynak.Konum.x, 0f, Kaynak.Konum.y);
+            Vector3 Yon(float a) { float r = (Kaynak.Yaw + a) * Mathf.Deg2Rad; return new Vector3(Mathf.Sin(r), 0f, Mathf.Cos(r)); }
+            var yer = robot + Yon(0f) * 0.45f;
+            var harita = Derinlik != null ? Derinlik.Harita : null;
+            foreach (float a in DusmeAcilari)
+            {
+                var aday = robot + Yon(a) * 0.66f;
+                if (Ev != null ? !Ev.AcikZeminMi(new Vector2(aday.x, aday.z)) : harita != null && (harita.KesinEngel(aday.x, aday.z) || !harita.YolAcikMi(robot, aday))) continue;
+                yer = aday;
+                break;
+            }
+            Yerdekiler.Add(YerAleti.Dusen(this, s, robot + Yon(0f) * 0.34f + Vector3.up * 0.13f, yer));
+            Ses?.AletBirakildi();
+        }
+        static readonly float[] DusmeAcilari = { 12f, -12f, 30f, -30f, 50f, -50f };
 
         /// <summary>TAMİR / KALİBRE basılı tutuluyor (arayüz her karede çağırır).</summary>
         public void TamirEt(bool basili, float dt)
@@ -763,7 +829,7 @@ namespace ARaki.Stillhouse
             return ucret;
         }
 
-        public void PilYenile() { Robot.PilYenile(); if (!Robot.Bozuldu) _bozulduIslendi = false; _pilUyari20 = _pilUyari10 = false; Bildir("Yeni pil takıldı."); }
+        public void PilYenile() { Robot.PilYenile(); _pilUyari20 = _pilUyari10 = false; Bildir("Yeni pil takıldı."); }
 
         public void Teshis(YaratikId? id)
         {
@@ -860,7 +926,7 @@ namespace ARaki.Stillhouse
                 TelsizSeviye = 0f;
             }
             // Tüm hasar ve batarya tüketimlerinden sonra bozulma kontrolü (darbe/olay ölümü asla kaçmaz!)
-            if ((Ilerleme.DenemeModu || (Ayar != null && Ayar.HizliAlistirma)) && Robot.Batarya < 0.85f) Robot.PilYenile();
+            if ((Ilerleme.Olumsuz || Ayar.HizliAlistirma) && Robot.Batarya < 0.30f) Robot.PilYenile();
             if (!_bozulduIslendi && Robot.Bozuldu)
             {
                 _bozulduIslendi = true;
@@ -868,21 +934,20 @@ namespace ARaki.Stillhouse
             }
             // Gerçek robot / Kayıtlı Oda modunda sanal fener durumunu robot farına senkronize et
             if (Derinlik != null)
+            {
                 Derinlik.FenerAcik = Robot.FarAcik && !Robot.Bozuldu && !Saklaniyor;
+                // Güçlü far: hüzme belirgin biçimde geniş, parlak ve uzun. Titreme hüzmenin kendisini söndürüp yakar
+                bool g = Robot.GucluFar;
+                float titre = 1f - FarTitreme01 * (0.20f + 0.70f * Mathf.PerlinNoise(Time.time * 17f, 5.3f));
+                Derinlik.FarAyarla(g ? 1.32f : 1f, (g ? 1.30f : 1f) * titre, g ? 1.55f : 1f);
+            }
             EkranEtkileri(dt);
 
-            // Kapı yönü (bozukken ok)
-            var kapi = Kuleler.Find(k => k.Kapi);
-            if (kapi != null)
-            {
-                var d = kapi.Onu - p;
-                KapiYonu = Mathf.DeltaAngle(Kaynak.Yaw, Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg);
-            }
             // Karakoncolos yaklaşınca oda tamamen sessizleşir (vakum korku hissi, oyun-wiki.md)
             float ortamBastir = 0f;
             if (!Ayar.KuleKurulum && Yaratik != null && Yaratik.Id == YaratikId.Karakoncolos && Aktor != null && !Robot.Bozuldu)
                 ortamBastir = Mathf.Clamp01(Mathf.InverseLerp(2.35f, 1.25f, Aktor.GercekMesafe)) * 0.95f;
-            float saldiriTehlike = (!Ayar.KuleKurulum && Aktor != null && Aktor.Durum == YaratikAktor.Hal.Yaklasiyor && !Robot.Bozuldu)
+            float saldiriTehlike = (!Ayar.KuleKurulum && Aktor != null && Aktor.Tehlikeli && !Robot.Bozuldu)
                 ? Mathf.InverseLerp(2.8f, 0.75f, Aktor.Mesafe) : 0f;
             float tekCan = (!Robot.Bozuldu && Robot.Hasar >= Robot.EfektifMaksHasar - 1) ? 0.48f : 0f;
             float tehlikeSes = Mathf.Clamp01(Mathf.Max(TelsizSeviye, Mathf.Max(saldiriTehlike, tekCan)));
@@ -919,7 +984,9 @@ namespace ARaki.Stillhouse
             UyanikOlayBitir();
             YakalamaSifirla();
             Olay(Robot.Batarya <= 0f ? "Batarya bitti, robot bozuldu" : "Robot ağır hasar aldı ve bozuldu");
-            Bildir("Robot bozuldu. Kapı'ya geri sür.", 8f);
+            Kaynak?.Durdur();
+            _bozulmaZamani = TurSuresi;
+            Bildir(Robot.Batarya <= 0f ? "Pil bitti. Robotla bağlantı koptu." : "Robot bozuldu. Bağlantı koptu.", 6f);
             Ses?.DonanimUyariCal();
             Buzzer("EF_KOPTU");
             if (Aktor != null) Aktor.Kac(999f);
@@ -977,7 +1044,7 @@ namespace ARaki.Stillhouse
             float yakinSinir = enYakin == null ? 0f : enYakin.Kapi ? 0.85f : (enYakin.Kirik || (Ayar != null && Ayar.SonIs && !_sonIsKalibre)) ? 0.75f : 0.30f;
             if (enYakin != null && YakinKule == enYakin) yakinSinir += Saklaniyor ? 0.60f : 0.08f;
             YakinKule = enKisa < yakinSinir ? enYakin : null;
-            if (KapiGuvenli && Aktor != null && Aktor.Durum == YaratikAktor.Hal.Yaklasiyor)
+            if (KapiGuvenli && Aktor != null && Aktor.Tehlikeli)
             {
                 // Kapı'dayken otomatik saklanılır: yaklaşan varlık geri püskürtülür
                 Aktor.Kac(10f);
@@ -994,7 +1061,9 @@ namespace ARaki.Stillhouse
             foreach (var y in Yerdekiler)
             {
                 float d = Vector2.Distance(p, new Vector2(y.Konum.x, y.Konum.z));
-                if (d < aKisa) { aKisa = d; YakinAlet = y; }
+                // Düşen yakalama aleti telaşla aranır: biraz daha uzaktan alınır
+                float pay = y.Dustu ? d - 0.16f : d;
+                if (pay < aKisa) { aKisa = pay; YakinAlet = y; }
             }
 
             string tus = "";
@@ -1100,6 +1169,7 @@ namespace ARaki.Stillhouse
                     {
                         Bildir("Bir şey geride bıraktığın aleti alıp götürdü. Aletleri yerde unutma.");
                         Ses?.YaratikSesiCal(Yaratik.Id, 0.35f);
+                        KayipEkle(y);
                         Destroy(y.Kok);
                         Yerdekiler.RemoveAt(i);
                         continue;
@@ -1288,6 +1358,9 @@ namespace ARaki.Stillhouse
             }
         }
 
+        /// <summary>Yalnız davranış denemesi: ilk kule bulunmuş sayılır, yaratık hemen gelebilir.</summary>
+        public void DenemeKuleBulundu() { _ilkKuleBulundu = true; _dinamikBolge = false; }
+
         void YaratikGuncelle(Vector2 p, float dt)
         {
             if (Aktor == null) return;
@@ -1302,7 +1375,7 @@ namespace ARaki.Stillhouse
             bool bolgede = dBolge < Cekirdek.BolgeYaricapi;
             float ses = Robot.MotorSesYaricapi(Hareket, UyanikTur && id == YaratikId.Dullahan);
             float kazanc = 0f;
-            if (bolgede) kazanc += 0.0065f;
+            if (bolgede) kazanc += 0.011f;
             float sesDuy = id == YaratikId.Gremlin ? 1.75f : id == YaratikId.Dullahan ? (Robot.AktifVites == Vites.Yavas ? 0.55f : Robot.AktifVites == Vites.Hizli ? 2.4f : 1.65f) : id == YaratikId.Barghest ? 1.25f : 0.7f;
             if (Hareket && Aktor.GercekMesafe < ses + 0.85f) kazanc += 0.014f * sesDuy;
             if (id == YaratikId.Kikimora) kazanc += !Hareket && bolgede ? 0.022f : Hareket ? -0.02f : 0f;
@@ -1323,12 +1396,18 @@ namespace ARaki.Stillhouse
             if (bolgede && _ilgi >= 0.05f && Aktor.Durum == YaratikAktor.Hal.Gizli && _kopyalar.Count == 0) _gorunmeSayaci -= dt;
             if (Aktor.Durum == YaratikAktor.Hal.Gizli && _kopyalar.Count == 0 && _bekleme <= 0f && !Robot.Bozuldu && !_sonIsKalibre && !_yakalandi && !KapiAcik)
             {
-                bool guvenliMod = Ilerleme.DenemeModu || (Ayar != null && Ayar.HizliAlistirma);
-                bool saldir = !guvenliMod && _ilgi >= 0.85f && _nefesArasi <= 0f;
+                bool saldir = !Ayar.HizliAlistirma && _ilgi >= 0.85f && _nefesArasi <= 0f;
                 bool gorun = bolgede && _ilgi >= 0.08f && _gorunmeSayaci <= 0f && (TurSuresi - _sonGorunme > 13f);
                 if (saldir || gorun)
                 {
-                    if (Aktor.Belir(p, Kaynak.Yaw, _bolge, saldir))
+                    bool geldi = false;
+                    // Sinsi türler saldırırken bazen arkadan dolaşır (Kikimora, Changeling)
+                    if (saldir && (id == YaratikId.Kikimora || id == YaratikId.Changeling) && _rng.NextDouble() < 0.35)
+                    {
+                        Aktor.ArkadanGel(p, Kaynak.Yaw);
+                        geldi = Aktor.Durum == YaratikAktor.Hal.Yaklasiyor;
+                    }
+                    if (geldi || Aktor.Belir(p, Kaynak.Yaw, _bolge, saldir))
                     {
                         _sonGorunme = TurSuresi;
                         _gorunmeSayaci = 12f + (float)_rng.NextDouble() * 6f;
@@ -1343,6 +1422,16 @@ namespace ARaki.Stillhouse
             }
             bool yakalamaAktif = (Cekirdek.Yakalama.Durum == YakalamaDurumu.Aktif || Cekirdek.Yakalama.Durum == YakalamaDurumu.KapatmaPenceresi) && Cekirdek.Yakalama.Doluyor;
             Aktor.YakalamaDirenci = yakalamaAktif;
+            // Gezinen yaratığın dibine girilince huyuna göre ya üstüne yürür ya da kaçar
+            if (Aktor.Durum == YaratikAktor.Hal.Geziyor && Aktor.Gorunur && !yakalamaAktif && !Ayar.HizliAlistirma && Aktor.Mesafe < 0.75f && !Guvende)
+            {
+                if (Aktor.KacakHuylu) { if (Aktor.Mesafe < 0.60f) Aktor.Kac(9f); }
+                else if (_ilgi > 0.30f && TurSuresi > 25f)
+                {
+                    Aktor.Kiskirt();
+                    Ses?.YaratikSesiCal(id, 0.9f);
+                }
+            }
             Aktor.Guncelle(dt, p, Kaynak.Yaw, Hareket, Robot.FarAcik, Guvende && !_saklanmaGoruldu, _farAcikSure);
             if (_kopyalar.Count > 0)
             {
@@ -1364,24 +1453,21 @@ namespace ARaki.Stillhouse
                 }
             }
 
-            // Saldırı: aktif yakalama kilidi altındayken yaratık alete kilitlidir, ucuz darbe vuramaz
-            if (!yakalamaAktif && Aktor.Durum == YaratikAktor.Hal.Yaklasiyor && Aktor.Mesafe < 0.34f && _hasarKorumasi <= 0f)
+            // Saldırı: yaratık gelir, gerilir ve vurur. Hasarı yalnız isabet eden vuruş verir, geri çekilen robotu ıskalar
+            if (Aktor.VurusBasladi)
             {
-                if (Guvende && !_saklanmaGoruldu)
-                {
-                    Aktor.Kac(10f);
-                    _ilgi = 0.16f;
-                    _nefesArasi = Mathf.Max(_nefesArasi, NefesSuresi());
-                    return;
-                }
+                SesYonu(Aktor.Konum2, out float panV, out bool arkV);
+                Ses?.YaratikSesiCal(id, 1f, panV, arkV);
                 if (_saklanmaGoruldu)
                 {
                     Saklaniyor = false;
                     _saklanmaGoruldu = false;
                     if (YakinKule?.Gorsel != null) YakinKule.Gorsel.Saklaniyor = false;
                 }
-                Saldiri();
             }
+            var vurus = Aktor.VurusSonucu;
+            if (vurus == YaratikAktor.Vurus.Isabet) Saldiri();
+            else if (vurus == YaratikAktor.Vurus.Iska) { Sarsinti = Mathf.Max(Sarsinti, 0.22f); Olay("Saldırıdan kaçıldı"); }
         }
 
         void KopyalariTemizle()
@@ -1409,19 +1495,35 @@ namespace ARaki.Stillhouse
 
         void Saldiri()
         {
-            if (Ilerleme.DenemeModu || (Ayar != null && Ayar.HizliAlistirma)) return;
-            Robot.HasarAl(1);
-            _hasarKorumasi = 2.5f;
-            Ses?.HasarCal();
-            Ses?.YaratikSesiCal(Yaratik.Id, 1f);
-            Buzzer("EF_HASAR");
-            Parazit01 = 1f;
+            var id = Yaratik.Id;
+            if (Ayar.HizliAlistirma || Ilerleme.Olumsuz || _hasarKorumasi > 0f || Guvende) { Aktor.GeriCekil(1.6f, false); return; }
             Sarsinti = 1f;
+            Parazit01 = 1f;
             HaptikGuclu?.Invoke();
-            Olay("Saldırı: " + Yaratik.Ad);
-            if (!Robot.Bozuldu) Bildir(Yaratik.Id == YaratikId.Gremlin ? "Bir şey robotun üstüne atladı!" : "Robot darbe aldı!");
-            if (Yaratik.Id == YaratikId.Gremlin && Robot.FarAcik && _rng.NextDouble() < 0.6) { Robot.FarAcik = false; if (Link != null) Link.State.Led = false; }
-            Aktor.Kac(11f);
+            Ses?.YaratikSesiCal(id, 1f);
+            if (id == YaratikId.Wisp)
+            {
+                // Wisp gövdeye değil pile dokunur
+                Robot.EkTuket(45f);
+                Ses?.BataryaDusukCal();
+                Buzzer("EF_EMIS");
+                Olay("Wisp pile dokundu");
+                Bildir("Soğuk bir ışık değdi, pil bir anda düştü!");
+            }
+            else
+            {
+                Robot.HasarAl(1);
+                Ses?.HasarCal();
+                Buzzer("EF_HASAR");
+                Olay("Saldırı: " + Yaratik.Ad);
+                if (!Robot.Bozuldu) Bildir(id == YaratikId.Gremlin ? "Bir şey robotun üstüne atladı!" : "Robot darbe aldı!");
+                if (id == YaratikId.Gremlin && Robot.FarAcik && _rng.NextDouble() < 0.6) { Robot.FarAcik = false; if (Link != null) Link.State.Led = false; }
+            }
+            // Art arda darbe yok: uzun koruma payı. İnatçı türler zor turlarda geri çekilip bir kez daha kovalar
+            _hasarKorumasi = 6f;
+            bool sonCan = Robot.Hasar >= Robot.EfektifMaksHasar - 1;
+            bool tekrar = !Aktor.VurKacHuylu && !sonCan && (UyanikTur || Ayar.Zorluk >= 3) && _rng.NextDouble() < 0.55;
+            Aktor.GeriCekil(tekrar ? 3.2f : 1.2f, tekrar, 11f);
             _ilgi = 0.22f;
             _bekleme = 12f;
             // Saldırı sonrası nefes arası: zorluğa ve kalan cana göre dengeli gerilim-rahatlama ritmi
@@ -1431,7 +1533,6 @@ namespace ARaki.Stillhouse
 
         void KuleKir()
         {
-            if (Ilerleme.DenemeModu) return;
             var adaylar = Kuleler.FindAll(k => !k.Kapi && !k.Kirik);
             if (adaylar.Count == 0) return;
             var k = adaylar[_rng.Next(adaylar.Count)];
@@ -1457,7 +1558,6 @@ namespace ARaki.Stillhouse
                 if (YakalamaSoguma <= 0f)
                 {
                     YenidenHazirla();
-                    if (SeciliYakalama >= 0 && y.Zayifladi) Bildir("Yakalama aleti hazır. Zayıflayan varlığı bitir!", 3.5f);
                 }
                 _yakalamaBasiliOnceki = YakalamaBasili;
                 return;
@@ -1496,24 +1596,10 @@ namespace ARaki.Stillhouse
             });
             if (etki.Kurtuldu)
             {
-                _cagriBekliyor = false;
-                CancelInvoke(nameof(YenidenHazirla));
-                YakalamaSoguma = 8.5f;
-                Sarsinti = 0.85f;
-                Parazit01 = Mathf.Max(Parazit01, 0.78f);
-                HaptikGuclu?.Invoke();
-                Ses?.YakalamaBasarisizCal();
-                Ses?.YaratikSesiCal(Yaratik.Id, 1f);
-                Buzzer("EF_ALARM");
-                Olay("Yaratık kilitten kurtuldu ve kovalamaca başladı");
-                Bildir("Kilitten kurtuldu! Kaç ve kulede saklan!", 4.5f);
-                _ilgi = 1.15f;
-                _nefesArasi = 0f;
-                _bekleme = 0f;
+                Olay("Varlık kilitten kurtuldu");
                 // İlk Taşma görevindeysek veya uyanık turdaysak kurtulma kovalamacası uyanık olayı ateşler!
-                if (_tasmaZamani > 0f && !_tasmaOldu) _tasmaZamani = Mathf.Min(_tasmaZamani, TurSuresi + 1.5f);
-                if (UyanikTur && !_uyanikOldu) _uyanikZamani = Mathf.Min(_uyanikZamani > 0f ? _uyanikZamani : 999f, TurSuresi + 2.5f);
-                Aktor?.OfkeyleKovala();
+                if (_tasmaZamani > 0f && !_tasmaOldu) _tasmaZamani = Mathf.Min(_tasmaZamani, TurSuresi + 4f);
+                ElindenKacti("Kilitten kurtuldu!", true);
                 return;
             }
             if (etki.FariZorlaAc) { Robot.FarAcik = true; if (Link != null) Link.State.Led = true; Bildir("Far kendi kendine yandı! Hemen kapat."); }
@@ -1535,7 +1621,7 @@ namespace ARaki.Stillhouse
                 Bildir("Aynada kendi yüzünü gördü, bir an dondu!");
             }
             // Karakoncolos: karanlıktan adınla seslenir, o an bilerek kıpırdarsan kaçar (oyun-wiki.md)
-            if (Yaratik.Id == YaratikId.Karakoncolos && y.Durum == YakalamaDurumu.Aktif)
+            if (Yaratik.Id == YaratikId.Karakoncolos && y.Durum == YakalamaDurumu.Aktif && !y.YanlisAlet)
             {
                 _cagriSaat -= dt;
                 if (!_cagriBekliyor && _cagriSaat <= 0f)
@@ -1554,7 +1640,7 @@ namespace ARaki.Stillhouse
                     {
                         _cagriBekliyor = false;
                         y.BasarisizYap("Karakoncolos kacti");
-                        YakalamaBitti(false, "Kıpırdadın. Karakoncolos termostan kaçtı.");
+                        ElindenKacti("Kıpırdadın, termostan kaçtı!", true);
                         return;
                     }
                     if (_cagriSaat <= 0f) { _cagriBekliyor = false; _cagriSaat = 6f; }
@@ -1579,44 +1665,62 @@ namespace ARaki.Stillhouse
                     if (y.SeciliAlet == YakalamaAleti.CamFanus) Ses?.FanusKapandi();
                     else if (y.SeciliAlet == YakalamaAleti.Termos) Ses?.TermosKapandi();
                     else if (y.SeciliAlet == YakalamaAleti.Ayna) Ses?.AynaParladi();
-                    YakalamaBitti(true, Yaratik.Ad + " yakalandı. Kapı'dan teslim et.");
+                    YakalamaBitti(Yaratik.Ad + " yakalandı. Kapı'dan teslim et.");
                 }
-                else if (y.Durum == YakalamaDurumu.Basarisiz) YakalamaBitti(false, y.SonMesaj == "Yanlis yakalama aleti" ? "Alet çalışmadı, robot hasar aldı." : "Yaratık kaçtı. Tekrar dene.");
+                else if (y.Durum == YakalamaDurumu.Basarisiz)
+                {
+                    bool yanlis = y.YanlisAlet;
+                    if (y.SeciliAlet == YakalamaAleti.LeydenSisesi && y.TasmaylaBitti) { Parazit01 = 1f; Ses?.AmpulPatladi(); }
+                    ElindenKacti(yanlis ? "Bu alet onu tutmadı!"
+                        : y.SeciliAlet == YakalamaAleti.LeydenSisesi ? "Şişe aşırı yüklendi!" : "Geç kaldın, alet dayanmadı!", !yanlis);
+                }
             }
         }
 
-        void YakalamaBitti(bool basari, string mesaj)
+        void YakalamaBitti(string mesaj)
         {
             _cagriBekliyor = false;
             Bildir(mesaj, 4f);
-            if (basari)
-            {
-                CancelInvoke(nameof(YenidenHazirla));
-                _yakalandi = true;
-                Ses?.YakalamaBasariliCal();
-                Buzzer("EF_YAKALANDI");
-                Aktor?.Yakalandi();
-                KopyalariTemizle();
-                Olay("Yakalandı: " + Yaratik.Ad);
-                if (UyanikTur) Ilerleme.V.UyanikYakalanan++;
-                if (SeciliYakalama >= 0 && SeciliYakalama < 3) Slotlar[SeciliYakalama] = default;
-                SeciliYakalama = -1;
-            }
-            else
-            {
-                Ses?.YakalamaBasarisizCal();
-                Buzzer("EF_KAYIT_BITTI");
-                Olay("Yakalama başarısız");
-                var alet = Cekirdek.Yakalama.SeciliAlet;
-                CancelInvoke(nameof(YenidenHazirla));
-                Invoke(nameof(YenidenHazirla), 2f);
-                if (Aktor != null && Aktor.Gorunur && Yaratik.YakalamaAleti == alet)
-                {
-                    _ilgi = 1f;
-                    // Doğru yakalama aletiyle temas edip kaçırdıysa uyanık olay devreye girer (teşhisi asla bozmaz!)
-                    if (UyanikTur && !_uyanikOldu) _uyanikZamani = Mathf.Min(_uyanikZamani > 0f ? _uyanikZamani : 999f, TurSuresi + 1.8f);
-                }
-            }
+            CancelInvoke(nameof(YenidenHazirla));
+            _yakalandi = true;
+            Ses?.YakalamaBasariliCal();
+            Buzzer("EF_YAKALANDI");
+            Aktor?.Yakalandi();
+            KopyalariTemizle();
+            Olay("Yakalandı: " + Yaratik.Ad);
+            if (UyanikTur) Ilerleme.V.UyanikYakalanan++;
+            if (SeciliYakalama >= 0 && SeciliYakalama < 3) Slotlar[SeciliYakalama] = default;
+            SeciliYakalama = -1;
+        }
+
+        /// <summary>
+        /// Yakalama tutmadı: alet elden fırlayıp öne düşer, varlık önce geri çekilir. Kovalayan türler sonra üstüne gelir,
+        /// ürkek türler gözden kaybolup bir süre sonra döner. Robot burada hasar almaz, hasarı yalnız vuruş verir.
+        /// </summary>
+        void ElindenKacti(string mesaj, bool dogruAlet)
+        {
+            _cagriBekliyor = false;
+            CancelInvoke(nameof(YenidenHazirla));
+            YakalamaSoguma = 0.8f;
+            Sarsinti = Mathf.Max(Sarsinti, 0.85f);
+            Parazit01 = Mathf.Max(Parazit01, 0.6f);
+            HaptikGuclu?.Invoke();
+            Ses?.YakalamaBasarisizCal();
+            Ses?.YaratikSesiCal(Yaratik.Id, 1f);
+            Buzzer("EF_ALARM");
+            AletDusur();
+            Bildir(mesaj + " Alet elinden fırladı.", 4f);
+            if (Aktor == null) return;
+            bool kovala = !Aktor.KacakHuylu || (Ayar.Zorluk >= 4 && _rng.NextDouble() < 0.35);
+            _hasarKorumasi = Mathf.Max(_hasarKorumasi, 2f);
+            Aktor.GeriCekil(kovala ? (dogruAlet ? 2.4f : 3.2f) : 1.3f, kovala, 8f);
+            _ilgi = kovala ? 1f : 0.5f;
+            _nefesArasi = 0f;
+            _bekleme = 5f;
+            _gorunmeSayaci = 7f;
+            _sonGorunme = TurSuresi - 8f;
+            // Doğru yakalama aletiyle temas edip kaçırdıysa uyanık olay devreye girer (teşhisi asla bozmaz!)
+            if (dogruAlet && UyanikTur && !_uyanikOldu) _uyanikZamani = Mathf.Min(_uyanikZamani > 0f ? _uyanikZamani : 999f, TurSuresi + 5f);
         }
 
         void YenidenHazirla()
@@ -1638,15 +1742,13 @@ namespace ARaki.Stillhouse
             {
                 if (SeciliYakalama < 0 || Cekirdek == null) return "";
                 var y = Cekirdek.Yakalama;
-                if (YakalamaSoguma > 0f)
-                    return $"KİLİTTEN KURTULDU ({Mathf.CeilToInt(YakalamaSoguma)} sn) — KAÇ VE SAKLAN!";
                 float mesafe = Aktor != null && Aktor.Gorunur && !Aktor.Kopya ? Aktor.Mesafe : 9f;
                 if (y.Durum == YakalamaDurumu.KapatmaPenceresi)
                     return "ŞİMDİ BIRAK VE KAPAT!";
                 if (y.Durum == YakalamaDurumu.Yakalandi)
                     return "YAKALANDI — KAPI'YA DÖN";
                 if (y.Durum == YakalamaDurumu.Basarisiz)
-                    return "KAÇTI — YENİDEN HAZIRLANIYOR...";
+                    return "";
                 if (y.Durum == YakalamaDurumu.Aktif)
                 {
                     if (y.Doluyor) return "KİLİTLENDİ — BASILI TUT!";
@@ -1661,7 +1763,7 @@ namespace ARaki.Stillhouse
                     };
                     if (mesafe > menzil) return "MESAFE UZAK — BİRAZ YAKLAŞ";
                     if (y.SeciliAlet == YakalamaAleti.Gramofon && Hareket) return "KAYIT İÇİN ROBOTU DURDUR";
-                    return "ÇEKİM TUTMUYOR — VARLIK DİRENİYOR...";
+                    return "ÇEKİM TUTMUYOR — BIRAK YA DA KONUMUNU DEĞİŞTİR";
                 }
                 if (y.Zayifladi)
                     return mesafe <= 1.95f ? "ZAYIFLADI — BASILI TUT VE BİTİR!" : "VARLIK ZAYIFLADI — YAKLAŞIP BİTİR";
@@ -1707,7 +1809,7 @@ namespace ARaki.Stillhouse
             {
                 case "KorUcus":
                     Statik01 = 1f;
-                    if (Hareket && Aktor != null && Aktor.Durum != YaratikAktor.Hal.Yaklasiyor) Aktor.ArkadanGel(p, Kaynak.Yaw);
+                    if (Hareket && Aktor != null && !Aktor.Tehlikeli) Aktor.ArkadanGel(p, Kaynak.Yaw);
                     break;
                 case "GozKamastirma":
                     if (Aktor != null && Aktor.Gorunur)
@@ -1732,11 +1834,11 @@ namespace ARaki.Stillhouse
                     break;
                 case "KesikBas":
                     _kesikBasSure -= dt;
-                    if (_kesikBasSure <= 0f && Aktor != null && Aktor.Durum != YaratikAktor.Hal.Yaklasiyor && Vector2.Distance(p, Aktor.BasKonum) < 1.1f && Hareket && Robot.AktifVites != Vites.Yavas)
+                    if (_kesikBasSure <= 0f && Aktor != null && !Aktor.Tehlikeli && Vector2.Distance(p, Aktor.BasKonum) < 1.1f && Hareket && Robot.AktifVites != Vites.Yavas)
                     { Aktor.ArkadanGel(p, Kaynak.Yaw); _ilgi = 1.2f; }
                     break;
                 case "AlevDuvari":
-                    if (!Ilerleme.DenemeModu && Aktor != null && Aktor.AlevDuvariCarptiMi(p, Robot.FarAcik) && Hareket && _hasarKorumasi <= 0f && TurSuresi - _sonAlevHasar > 2f)
+                    if (!Ilerleme.Olumsuz && Aktor != null && Aktor.AlevDuvariCarptiMi(p, Robot.FarAcik) && Hareket && _hasarKorumasi <= 0f && TurSuresi - _sonAlevHasar > 2f)
                     { _sonAlevHasar = TurSuresi; _hasarKorumasi = 2.0f; Robot.HasarAl(1); Ses?.HasarCal(); Parazit01 = 1f; Bildir("Alevlerin içinden geçtin!"); }
                     break;
             }
@@ -1824,7 +1926,7 @@ namespace ARaki.Stillhouse
             float parazitHedef = 0f;
             if (Sinyal01 < 0.35f) parazitHedef = (0.35f - Sinyal01) * 2f;
             if (YakinKule != null && YakinKule.Kirik) parazitHedef = Mathf.Max(parazitHedef, 0.45f);
-            if (Robot.Bozuldu) parazitHedef = Mathf.Max(parazitHedef, 0.55f);
+            if (Robot.Bozuldu) { parazitHedef = 1f; Statik01 = Mathf.MoveTowards(Statik01, 0.9f, dt * 0.45f); }
             if (Aktor != null && Aktor.Gorunur && Aktor.Mesafe < 1.5f && (Yaratik.Id == YaratikId.Barghest || Yaratik.Id == YaratikId.Gremlin)) parazitHedef = Mathf.Max(parazitHedef, 0.3f);
             parazitHedef = Mathf.Max(parazitHedef, Robot.Hasar * 0.08f);
             Parazit01 = Mathf.MoveTowards(Parazit01, parazitHedef, dt * 0.8f);
@@ -1949,8 +2051,13 @@ namespace ARaki.Stillhouse
             if (Robot.Bozuldu) v.Bozulma++;
             int onarim = (!Robot.Bozuldu && Robot.Hasar > 0) ? Robot.Hasar * 15 : 0;
             if (onarim > 0) Olay($"Gövde onarımı ({Robot.Hasar} darbe): -{onarim} SK");
-            gider += sigorta + onarim;
-            int turSonuKesinti = _portalAvans + sigorta + onarim;
+            // Kapı'dan geri getirilmeyen her şeyin bedeli kesilir. Bozulan robotun üstündekiler de kaybolur
+            foreach (var y in Yerdekiler) KayipEkle(y);
+            if (Robot.Bozuldu) foreach (var sl in Slotlar) if (sl.Dolu && Ilerleme.SlotFiyati(sl) > 0) SarfEkle(sl.Ad + " (kayıp)", Ilerleme.SlotFiyati(sl));
+            int sarf = 0;
+            foreach (var kv in _sarf) sarf += kv.Value.tutar;
+            gider += sigorta + onarim + sarf;
+            int turSonuKesinti = _portalAvans + sigorta + onarim + sarf;
             v.Para = Mathf.Max(0, v.Para + kazanc - turSonuKesinti);
             v.TP += tp;
             v.ToplamFoto += _fotoSayisi;
@@ -1977,6 +2084,9 @@ namespace ARaki.Stillhouse
                 Tp = tp,
                 SirketNotu = Epostalar.SirketNotu(Ayar.Asama, dogru),
             };
+            r.SarfGideri = sarf;
+            foreach (var kv in _sarf) r.Sarf.Add($"{(kv.Value.adet > 1 ? kv.Value.adet + " x " : "")}{kv.Key}|{kv.Value.tutar}");
+            FotoArsivi.Sakla(r, Fotograflar);
             for (int i = 0; i < 5; i++) r.Isaretler[i] = (int)Cekirdek.Defter.IsaretGetir((Enerji)i);
             // Tüm ölçüm kayıtlarını (geri alınan aletler dâhil) çekirdek kaydından özetle
             var yokSayilar = new int[5];
@@ -1993,6 +2103,7 @@ namespace ARaki.Stillhouse
             r.Olaylar.AddRange(_olaylar);
             if (Yaratik.Id == YaratikId.Changeling) r.Olaylar.Add("Not: Changeling sahte kopyasıyla şaşırtır, gölgesi olan gerçektir");
             v.Raporlar.Insert(0, r);
+            FotoArsivi.EskileriSil(v.Raporlar);
             v.IsNo++;
             Ilerleme.Kaydet();
             Rapor = r;

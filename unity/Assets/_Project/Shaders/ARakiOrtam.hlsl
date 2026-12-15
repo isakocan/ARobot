@@ -15,43 +15,48 @@ float _ARakiKareNo;
 // Ufuk çizgisinin ekrandaki yüksekliği (0 alt, 1 üst). KayitOynatici kamera eğimi ve görüş açısından hesaplar.
 float _ARakiUfuk;
 
+// Far ayarı (DerinlikGorunurlukSistemi.FarAyarla): x hüzme genişliği, y parlaklık, z menzil (1 = standart far).
+// Marketteki güçlü far bu üç değeri büyütür, titreme de parlaklığa yansır.
+float4 _ARakiFarAyar;
+
 // Fener sabitleri: arka plan ile nesne aynı değerleri kullanmalı
-// Hüzme geniş ve kenarı belli olmayan tek bir ışık gibi düşer: gerçek LED farın lekesiyle yarışmaz
-#define FENER_MERKEZ float2(0.50, 0.42)
-#define FENER_YARICAP float2(0.46, 0.50)
-#define FENER_RENK float3(1.06, 0.98, 0.88)
-#define ORTAM_RENK float3(0.86, 0.96, 1.08)
+#define FENER_MERKEZ float2(0.50, 0.40)
+#define FENER_RENK float3(1.10, 0.99, 0.84)
+#define ORTAM_RENK float3(0.80, 0.95, 1.15)
 // Proje doğrusal renk uzayında: 0,05 ekranda %25 gri görünüyordu (uzak bölgelerde gri perde). Bu değer ekranda ~%6.
 #define SIS_RENK float3(0.004, 0.0045, 0.006)
-// 14 Ara turu: gerçek LED far zaten aydınlatıyor, yapay hüzme sadece yumuşak kontrast desteği verir
-#define FENER_GUCU 0.34
-#define SIS_GUCU 0.80
+#define SIS_GUCU 0.55
 
 // Ekrandaki konum (0-1) ve kameraya uzaklık (m) -> ışık çarpanı (rgb).
-// Ortam parlaklığına (_ARakiKamUyum.x) göre dinamik ayarlanır: gündüz karartır, karanlıkta gerçek farı boğmaz.
+// 15 Ara: oda farsız oynanamayacak kadar karanlık. Far, el feneri gibi ortası parlak, kenarı yumuşak ama belli olan
+// yuvarlak bir hüzme verir. Robotun gerçek LED'i görüntünün tamamını aydınlattığı için far açıkken çevre biraz daha kısılır.
 float3 ARakiFenerIsik(float2 suv, float z)
 {
     float poz = (_ARakiKamUyum.x > 0.01) ? _ARakiKamUyum.x : 0.85;
     float gunduz = saturate((poz - 0.50) / 0.70);
+    float3 far = (_ARakiFarAyar.x > 0.01) ? _ARakiFarAyar.xyz : float3(1.0, 1.0, 1.0);
 
-    float2 d = (suv - FENER_MERKEZ) / FENER_YARICAP;
+    float2 d = (suv - FENER_MERKEZ) * float2(_ScreenParams.x / max(_ScreenParams.y, 1.0), 1.12) / far.x;
     float r = length(d);
-    float koni = exp(-1.25 * r * r);
-    float vinyet = 1.0 - lerp(0.38, 0.56, gunduz) * smoothstep(0.62, 1.50, r);
-    float mesafeIsik = pow(saturate((2.65 - z) / 2.15), 1.20);
-    // Karanlık odada gerçek LED far ışığı yeterli; yalnız aydınlık/gündüz odada ortamı karartıp yumuşak far konisi verir
-    float ortamTaban = lerp(0.24, 0.07, gunduz);
-    float fenerGuc = lerp(0.10, 0.28, gunduz);
-    float3 ortam = (ortamTaban + 0.06 * saturate((1.80 - z) / 1.50)) * ORTAM_RENK;
-    float3 huzme = (fenerGuc * _ARakiFenerAcik * koni * (0.48 + 0.52 * mesafeIsik)) * FENER_RENK;
-    return min(ortam + huzme, lerp(0.88, 0.54, gunduz)) * vinyet;
+    float cekirdek = exp(-r * r / 0.040);
+    float r2 = r / 0.36;
+    float govde = 1.0 / (1.0 + r2 * r2 * r2 * r2 * r2);
+    float sacilim = exp(-r * r / 0.5625);
+    float koni = 0.50 * cekirdek + 0.62 * govde + 0.055 * sacilim;
+    float mesafe = 1.25 / (1.0 + pow(max(z, 0.05) / (1.60 * far.z), 2.2));
+
+    float3 ortam = (lerp(0.050, 0.028, gunduz) * (1.0 - 0.35 * _ARakiFenerAcik) * (0.45 + 0.55 * saturate((1.90 - z) / 1.50))) * ORTAM_RENK;
+    float3 huzme = (far.y * _ARakiFenerAcik * koni * mesafe * (1.02 - 0.30 * gunduz)) * FENER_RENK;
+    return ortam + huzme;
 }
 
 float ARakiSis(float z)
 {
     float sisBas = (_ARakiSisAralik.x > 0.01) ? _ARakiSisAralik.x : 1.45;
-    float sisBit = (_ARakiSisAralik.y > sisBas) ? _ARakiSisAralik.y : 2.55;
-    return smoothstep(sisBas, sisBit, z) * SIS_GUCU;
+    float sisBit = (_ARakiSisAralik.y > sisBas) ? _ARakiSisAralik.y : 2.90;
+    // Güçlü far sisi de deler
+    float itme = (_ARakiFarAyar.z > 0.01) ? lerp(1.0, _ARakiFarAyar.z, _ARakiFenerAcik) : 1.0;
+    return smoothstep(sisBas * itme, sisBit * itme, z) * SIS_GUCU;
 }
 
 // Arka plan ışığı için güvenilir uzaklık. Derinlik modeli yalnız ~2 m'ye kadar zeminde doğru (docs/2-ar-sabitlik.md),
@@ -67,6 +72,12 @@ float ARakiArkaPlanZ(float2 suv, float z)
     return lerp(zKarisim, max(zKarisim, 2.05), w * 0.65);
 }
 
+float3 ARakiLedTonu()
+{
+    float3 ton = (_ARakiKamTon.r + _ARakiKamTon.g + _ARakiKamTon.b > 0.1) ? _ARakiKamTon.rgb : float3(1, 1, 1);
+    return lerp(float3(1, 1, 1), 1.0 / max(ton, 0.5), 0.75 * _ARakiFenerAcik);
+}
+
 // Kamera görüntüsünün son rengi. Gerçek LED far yanınca görüntüde parlak, patlamış bir leke oluşuyor: parlak uç
 // yumuşakça sıkıştırılır, böylece ekranda iki ayrı far değil, gerçek farın verdiği tek ışık görünür.
 float3 ARakiKameraIsigi(float3 col, float2 suv, float z)
@@ -75,6 +86,8 @@ float3 ARakiKameraIsigi(float3 col, float2 suv, float z)
     const float diz = 0.38;
     float lk = l > diz ? diz + (1.0 - diz) * 0.52 * (1.0 - exp(-(l - diz) / ((1.0 - diz) * 0.52))) : l;
     col *= lerp(1.0, lk / max(l, 1e-3), _ARakiFenerAcik);
+    // Robotun LED'i mavi: far açıkken kameranın renk kayması geri alınır, hüzme sıcak görünür
+    col *= ARakiLedTonu();
     col *= ARakiFenerIsik(suv, z);
     return lerp(col, SIS_RENK, ARakiSis(z));
 }
@@ -88,7 +101,7 @@ float3 ARakiKameraRengi(float3 c)
     c *= poz;
     float l = dot(c, float3(0.299, 0.587, 0.114));
     c = lerp(l.xxx, c, doy);
-    return c * ton;
+    return c * ton * ARakiLedTonu();
 }
 
 // Kamera sensörü kumlanması: ekran pikseline ve kareye göre değişen, kameranınki kadar güçlü gürültü

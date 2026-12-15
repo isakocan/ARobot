@@ -10,7 +10,7 @@ using UnityEngine.Rendering;
 namespace ARaki.Stillhouse
 {
     /// <summary>
-    /// Turu doğrudan bilgisayara kaydeder (yalnız PC sürümü + deneme modu; telefonda hiç çalışmaz). Robottan gelen H.264
+    /// Turu doğrudan bilgisayara kaydeder (yalnız PC sürümü, Ayarlar'da tur kaydı açıkken; telefonda hiç çalışmaz). Robottan gelen H.264
     /// paketleri çözülmeden yazılır: robotta kayıt başlatmaya, sonradan dosya çekmeye gerek kalmaz, ağda ek yük oluşmaz.
     /// Klasör: veri_setleri/turlar/&lt;tarih&gt; (video.h264, kareler.csv, durum.csv, olaylar.jsonl, ekran/*.jpg).
     /// Aynı klasör tools/sahte_robot.py ile yeniden oynatılabilir. Dosya yazma ayrı iş parçacığındadır, oyunu bekletmez.

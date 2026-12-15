@@ -1,6 +1,6 @@
 # Stillhouse Saha Kitabı (oyun wikisi)
 
-Son güncelleme: 13 Aralık 2026. Kararlar `oyun-kararlar.md` dosyasından gelir, çelişirse o geçerli.
+Son güncelleme: 15 Aralık 2026. Kararlar `oyun-kararlar.md` dosyasından gelir, çelişirse o geçerli.
 
 > **Not:** Kitap oyunun başından **tam dolu** gelir. Aşağıdaki 10 yaratık sayfası oyundaki Saha Kitabı'na doğrudan aktarılır ve yalnızca oyunda gerçekten çalışan mekaniklere göre tek tip hikâyesel anlatımla yazılmıştır.
 
@@ -31,7 +31,10 @@ Oyuncu robotu uzaktan yöneten saha operatörüdür. Tılsım ile varlığın sa
 - Robot en fazla **3 eşya** taşır.
 - Robotun **3 vitesi** var: yavaş, normal, hızlı. Hızlı sürüş pili daha çok yer ve motor sesini artırır. Sese duyarlı yaratıklar bunu daha çabuk fark eder.
 - Kulede saklanırken far otomatik kapanır ve saklanma boyunca yeniden açılamaz.
-- Hiç darbe almadan doğru teşhis koyan operatör **temiz tespit bonusu** alır. Hasarlı dönen robottan onarım kesintisi, bozulan robottan sigorta kesilir.
+- Hiç darbe almadan doğru teşhis koyan operatör **temiz tespit bonusu** alır. Hasarlı dönen robottan onarım kesintisi, içeride kalan robottan sigorta primi kesilir.
+- Robot son darbesini aldığında ya da pili bittiğinde bağlantı kopar ve iş orada biter.
+- **Kullandığın kadar ödersin.** Dökülen her tuz, biten mum ve patlayan ampul rapordan düşer. Kapı'ya geri getirmediğin alet de kayıp sayılır. Sağlam getirilen alet için ücret alınmaz.
+- Çektiğin fotoğraflar saha fişinin altına iğnelenir, arşivden yeniden bakılabilir.
 - Fotoğraf çekmek tur başına en fazla 3 kez ekstra kredi kazandırır, tehlike anında çekilen fotoğraf daha yüksek öder.
 
 ---
@@ -76,7 +79,7 @@ Oyuncu robotu uzaktan yöneten saha operatörüdür. Tılsım ile varlığın sa
 
 ## 8. Yakalama aletleri
 
-Her yaratığın Saha Kitabı'nda yazılı bir yakalama aracı vardır. Yanlış araçla denemek işe yaramaz ve robot darbe alır. Yakalama sırasında varlığın taşıdığı diğer enerjiler çekimi zorlaştırır: kimi robotu iter veya çeker, kimi aleti hızla ısıtır ya da dondurur, kimi kamerayı parazitlendirir ya da farla oynar.
+Her yaratığın Saha Kitabı'nda yazılı bir yakalama aracı vardır. Yanlış araç varlığı tutmaz: ısrar edersen elinden fırlar ve varlığı kızdırır. Kaçırdığın araç robotun önüne düşer, yerden geri alabilirsin. Kızan varlık önce geri çekilir, sonra huyuna göre üstüne gelir ya da gözden kaybolur. Vurmadan önce gerilir, o an geri çekilen robot darbeden kurtulur. Yakalama sırasında varlığın taşıdığı diğer enerjiler çekimi zorlaştırır: kimi robotu iter veya çeker, kimi aleti hızla ısıtır ya da dondurur, kimi kamerayı parazitlendirir ya da farla oynar.
 
 | Alet | Nasıl kullanılır |
 |---|---|
@@ -84,7 +87,7 @@ Her yaratığın Saha Kitabı'nda yazılı bir yakalama aracı vardır. Yanlış
 | **Gramofon** | Robot tamamen dururken varlığın sesini plağa kaydeder. |
 | **Termos** | Varlığın sıcağını ya da soğuğunu içine çeker, dolunca kapağı zamanında bırakmak gerekir. |
 | **Ayna** | Varlığı karşılıklı yansımaya hapseder. Kimi tür için far açık olmalıdır. |
-| **Leyden Şişesi** | Elektrik yükünü kavanoza çeker. Dolduğu an bırakılmazsa patlar ve robot hasar alır. |
+| **Leyden Şişesi** | Elektrik yükünü kavanoza çeker. Dolduğu an bırakılmazsa aşırı yüklenir, elinden fırlar ve varlık serbest kalır. |
 
 ---
 

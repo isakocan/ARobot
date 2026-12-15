@@ -130,8 +130,7 @@ namespace ARaki.Stillhouse
 
         public YakalamaEtkiCiktisi YakalamaGuncelle(YakalamaGirdisi girdi)
         {
-            var etki = Yakalama.Guncelle(girdi, out bool hasar);
-            if (hasar) Robot.HasarAl(1);
+            var etki = Yakalama.Guncelle(girdi);
             if (etki.FariZorlaAc) Robot.FarAcik = true;
             return etki;
         }

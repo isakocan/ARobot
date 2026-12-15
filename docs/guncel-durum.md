@@ -1,24 +1,24 @@
 # Güncel durum (dizin)
 
-Son güncelleme: 14 Aralık 2026.
+Son güncelleme: 15 Aralık 2026.
 
 Yeni bir oturum önce bunu okur. Neredeyiz, ne yaptık, ne araştırdık burada. Ayrıntı parça belgelerinde.
 
 Etiketler (bütün belgelerde aynı): **karar** = verildi · **çalışıyor/deneniyor** = kodda var, değişebilir · **öneri** = araştırmadan (çoğu Gemini) geldi, karar değil · **açık** = seçilmedi · **bırakıldı**
 
-## DEVİR: Claude'un kaldığı yer (14 Ara 2026)
+## DEVİR: Claude'un kaldığı yer (15 Ara 2026)
 
 Kullanıcı "Claude'un kaldığı yerden devam et" derse **bu bölüm** uygulanır. Biten adım işaretlenir, hepsi bitince bölüm silinir.
 
-**Nerede çalışılır:** dal `claude/arobot-game-phase-3-4be124`, klasör `ARobot/.claude/worktrees/arobot-game-phase-3-4be124`. Her anlamlı adımda commit + push, `main`'e asla. `scratch_realsense/`, `veri_setleri/` ve şifreler commit edilmez.
+**Nerede çalışılır:** en yeni iş (15 Ara istekleri) dal `claude/antigravity-test-issues-c5a7e6`, klasör `ARobot/.claude/worktrees/antigravity-test-issues-c5a7e6`. Bu dal `claude/arobot-game-phase-3-4be124` dalının `1c0d801` sürümünün devamıdır, oraya birleştirilmedi. Her anlamlı adımda commit + push, `main`'e asla. `scratch_realsense/`, `veri_setleri/` ve şifreler commit edilmez.
 
-**Önce oku:** `CLAUDE.md`, bu belge, `revize-notlari.md` B4 (kullanıcının bütün istekleri ve bulunan nedenler), `1-konum-harita.md`, `2-ar-sabitlik.md` 2.6, `oyun-kararlar.md`.
+**Önce oku:** `CLAUDE.md`, bu belge, `revize-notlari.md` B4 ve B5 (kullanıcının bütün istekleri ve bulunan nedenler), `1-konum-harita.md`, `2-ar-sabitlik.md` 2.6, `oyun-kararlar.md`.
 
 **Değişmez kurallar:** robot konumu motor komutundan tahmin edilmez. Robot yalnız kullanıcının o anki açık onayıyla hareket eder. Robot Wi-Fi'da hep 2,4 GHz. Bir şeye "oldu" demeden önce aynı kayıtta önce/sonra ölç. Kullanıcıyla Türkçe, kısa, jargonsuz konuş.
 
-**Test verisi:** `veri_setleri/turlar/2026-12-14_13-55-56` (13,5 dk gerçek tur). Robot gerekmez: `python tools/sahte_robot.py <kayıt klasörü>` kaydı canlı robot gibi yayınlar, oyun `ARAKI_ROBOT=127.0.0.1 ARAKI_PANEL_PORT=8090 ARAKI_OTOTUR=1 ARAKI_KAYIT_YERI=<klasör>` ile açılır. Bu tur h264'tür, sahte robotun h264 okuması eklenmeli (kayıt okuyucu hazır: `tools/konum_olcum/oku.py`).
+**Test verisi:** `veri_setleri/turlar/2026-12-14_13-55-56` (13,5 dk gerçek tur). Robot gerekmez: `python tools/sahte_robot.py <kayıt klasörü>` kaydı canlı robot gibi yayınlar, oyun `ARAKI_ROBOT=127.0.0.1 ARAKI_PANEL_PORT=8090 ARAKI_OTOTUR=1 ARAKI_KAYIT_YERI=<klasör>` ile açılır. Ek değişkenler: `AROBOT_OLUMSUZ=1` (tekrarda hasar ve pil bitmesi yok), `AROBOT_FAR=0` (far kapalı), `AROBOT_SEVIYE`. Yaratık denemesi (robotsuz, kayıtsız): `AROBOT_SHOT_DIR=<klasör> AROBOT_SHOT_MOD=yaratik`, 10 türün kovalama, vuruş, kaçınma ve yanlış alet sonucunu `yaratik.txt` dosyasına yazar.
 
-**Derleme:** konum motoru `native/araki_konum/derle_windows.bat`. Oyun: `Unity.exe -batchmode -quit -projectPath unity -executeMethod ARaki.EditorTools.StillhouseSahneKurucu.Windows -logFile <dosya>` (Unity 6000.3.26f1), çıktı `build/Stillhouse/Stillhouse.exe`. Derlerken oyun kapalı olmalı.
+**Derleme:** konum motoru `native/araki_konum/derle_windows.bat`. Oyun: `Unity.exe -batchmode -quit -projectPath unity -executeMethod ARaki.EditorTools.StillhouseSahneKurucu.Windows -logFile <dosya>` (Unity 6000.3.26f1), çıktı `build/Stillhouse/Stillhouse.exe`. Derlerken oyun kapalı olmalı. Yeni bir worktree'de `opencv_world4110.dll` (git dışı, 65 MB) `unity/Assets/Plugins/x86_64` içine elle kopyalanmalı, yoksa oyun açılır ama işaretleri okumaz ve robot hep Kapı'da görünür.
 
 **Konum ölçümü (önce/sonra):**
 1. `python tools/konum_olcum/ham.py <kayıt> ham.npz` (işaretlerin görüntüdeki yeri)
@@ -37,6 +37,7 @@ Kullanıcı "Claude'un kaldığı yerden devam et" derse **bu bölüm** uygulan�
 - [x] **7.** `sahte_robot.py` H.264 + sabit 15 fps (`--duz`, `--hiz`, `--cik`) eklendi, Windows `Stillhouse.exe` derlendi, 14 Ara turunun ilk 5 dk'sı 15 fps canlı tekrar oynatıldı (5 kule kilitlendi, `poz_sicrama` 1 → 0, `koy` %100, `yar=1` takılmasız, önce/sonra yan yana video üretildi). Sıradaki: robotla yeni tur.
 - [x] **8.** Robot güçlü 2,4 GHz Wi-Fi noktasına kendisi geçsin (`robot_paneli.py`, 15/15 birim testi geçti, Python 3.6 uyumlu, yalnız 2,4 GHz, motor çalışırken geçmez, başarısızda eskiye döner). Robota kurulum sudo şifresi ister, tek satır komut kullanıcıya verildi.
 - [ ] **9.** Geliştirici modu (ayrıntı B4'te) ve Gamepad/Tılsım güncellemeleri: `origin/feat/gamepad` (Bilal'in 3B kabartma Tılsım madalyonu + Gamepad sürüş/menü gezinme) dala eklendi ve Unity sahnesine bağlandı (`StillhouseSahneKurucu.Kur`). Tılsım her zaman mavi alevle yanar (yaklaşınca turuncu/kızıl, saklanırken turkuaz, parazitte mor-beyaz, tehlikede kızıl). Tam ekran çözünürlüğü korundu (`renderScale=1`), MiDaS hareketliyken ~3 Hz'e indirildi (`ModelSureMs` + `SonSureMs` loglu), dinamik ortam-duyarlı far/ufuk açısı (`_ARakiUfuk` + `_ARakiKamUyum.x`) eklendi. Ofise `?` tuşu kondu, gerçek robotta yapay motor sesi kapatıldı, `SAKLAN`/`AL` mesafeleri `0,30`/`0,32 m` daraltıldı, kulenin dibine eşya dökme engellendi, Kapı otomatik güvenli alan oldu, ön engel uyarısından cm kaldırıldı, yakın net ArUco kilidi hızlandı (14 Ara tekrar ölçümü: `kule` 8,5/99,6 px, `esya` 17,6/80,9 px). Sıradaki: `Stillhouse.apk` telefona kurulup test edilecek.
+- [ ] **10. 15 Ara istekleri** (`revize-notlari.md` B5): kodda bitti, Windows sürümü derlendi, gece turu kaydıyla ve yaratık denemesiyle denendi. Kalan: gerçek robotla tur, gerçek gamepad ile deneme, Android sürümü (APK henüz bu değişiklikleri içermiyor).
 
 ## Şu an (13 Ara 2026)
 
@@ -44,7 +45,7 @@ Kullanıcı "Claude'un kaldığı yerden devam et" derse **bu bölüm** uygulan�
 - **Gecikme (LED ile uçtan uca, robot dururken, aynı gün aynı ağ):** eski köprü 240 ms, yeni köprü 152-163 ms. Yeni köprü robotta yüklü. Daha önceki sayılar yalnız ağın gidip gelme süresiydi, uçtan uca ilk kez ölçüldü. Ölçüm aracı `tools/goruntu_gecikmesi_olc.py` (eski ağ ölçümü `tools/gecikme_olc.py`).
 - **Siyah ekran (çözüldü):** robot, oyun açılışı bitmeden bulunursa saha kamerası gizliyken maskesi saklanıyor, tur simsiyah kalıyordu. Yalnız panel (port 80) cevap verince oluyordu.
 - **Robotsuz deneme:** `tools/sahte_robot.py <kayıt klasörü>` kaydı canlı robot gibi yayınlar (`--dbm`, `--dalga`, `--bant`). Oyun `ARAKI_ROBOT=127.0.0.1 ARAKI_PANEL_PORT=8090 ARAKI_OTOTUR=1` ile açılır. Otomatik turda motor komutu hep sıfırdır.
-- **PC kaydı:** PC + robot + deneme modunda tur doğrudan `veri_setleri/turlar/<tarih>` içine yazılır (video, kareler, durum, olaylar, ekran). Telefonda kayıt birikmez.
+- **PC kaydı:** Ayarlar'daki "TUR KAYDI" açıkken PC + robot turu doğrudan `veri_setleri/turlar/<tarih>` içine yazılır (video, kareler, durum, olaylar, ekran). Telefonda kayıt birikmez. Bu ayar yalnız kaydı açar, oyunun kurallarını değiştirmez (15 Ara).
 - **Android sürümü (14 Ara):** `native/araki_konum/derle_android.bat` ile OpenCV 4.11 statik `arm64-v8a` (`libaraki_konum.so`, 5 MB, 16 KB hizalı) derlendi ve `build/Stillhouse.apk` Samsung S21+'a yüklendi. `robot_paneli.py` (yalnız 2,4 GHz + güçlü erişim noktasına güvenli geçiş) robota yüklendi. Yeni Arduino yazılımı 13 Ara 18:31'de robotta derlenmiş, yüklendiği sesle doğrulanacak.
 
 ## İş üç parçaya bölündü
