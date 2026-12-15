@@ -80,14 +80,19 @@ Bulunan nedenler ve yapılanlar:
 - **Yaratık huyları:** hız, sabır, hazırlık süresi ve vuruş hareketi 10 türde ayrı (`TurNesneleri.cs` `Huylar`).
 - **Soluk hâl:** her yaratık kendi modelinin soluk hayaletiyle görünür.
 - **Ölüm:** robot bozulunca sürülemez, "BAĞLANTI KOPTU" gelir, rapor kendiliğinden açılır.
-- **Pilin dolması:** deneme modundaki kural %30 altında pili dolduruyordu, kaldırıldı. Kapı portalı hâlâ yeni pil takar (oyun kuralı).
+- **Pilin dolması:** pil %85'in altına inince kendini %100 yapan eski bir test kuralı vardı. Deneme modu açılmasa da, kayıt dosyasında eskiden açık kalmış bir anahtar yüzünden dört gece turunda da çalıştı ve bu sırada saldırıları da kapattı. Kural ve anahtar kaldırıldı. Kapı portalı hâlâ yeni pil takar (oyun kuralı).
+- **Pil dengesi:** pil artık gerçekten bittiği için tüketim düşürüldü. Gece turlarının gerçek sürüşüyle hesap: eski sayılarla turlar pilin 0,77 / 1,51 / 1,01 / 0,89'unu yerdi, yeni sayılarla yaklaşık 0,58 / 1,15 / 0,75 / 0,69. Pil azalınca Kapı'nın yönü ve uzaklığı yazılır.
 - **Ekonomi:** kullanılan tuz ve mum, geri getirilmeyen her alet rapordan düşer. Raporda tek tek yazar.
 - **Market:** ROBOT ve EKİPMAN GELİŞTİRME bölümleri (uzun fitilli mum, parlak ampul, beş yakalama aletine kısa basılı tutma).
 - **Rapor:** yazılırken kaydırılır, turun fotoğrafları altta durur, dokununca büyür (son 20 rapor).
 - **Gamepad:** yukarı/aşağı bakış düzeltildi, çubuk ortası yumuşadı, tuşların üstünde X / Y / A yazar, sağ çubuk listeleri kaydırır.
 - **Temizlik:** "Kanca boşaltıldı", ayarlardaki hikâye ve ofis eğitimi ile kullanılmayan yazılar kalktı.
 
-Ölçüm (15 Ara 00:17 turunun ilk 192 saniyesi, PC): kare süresi medyan 14 ms, p95 28 ms, en uzun 76 ms. Gece turlarındaki takılma hissinin kalan adayı ağ: tur başına 4-14 kez 150 ms üstü görüntü boşluğu var, 300 ms üstü yok.
+Ölçüm (15 Ara 00:17 turunun ilk 192 saniyesi, PC): kare süresi medyan 14 ms, p95 28 ms, en uzun 76 ms. Gece turlarında tur başına 4-14 kez 150 ms üstü görüntü boşluğu var, 300 ms üstü yok ve çoğu robot dururken. Sürerken kare kaybı bulunmadı. Takılma hissinin nedeni bu kayıtlardan kesinleşmedi, otomatik tur günlüğü bir sonraki turda bunu yakalamak için kondu.
+
+Titreşim ölçümü (15 Ara, iki gece kaydı, 1920 genişlikte): kule ekranda dururken 0,7-1,3 piksel, sürerken 1,7-1,9 piksel oynuyor (rms). Robot kamerasının bir pikseli ekranda 4,4 piksel, yani oynama kameranın çözünürlük sınırında. Sekiz ayar denendi, anlamlı kazanç vermedi, motor değiştirilmedi. Yalnız kulenin çizimi yumuşatıldı (bir kayıtta 1,25 → 0,94, diğerinde 0,66 → 0,64). Araç: `tools/konum_olcum/titreme.py`.
+
+Aynı gün eklenenler: yazı renkleri ekranda fazladan koyulaşıyordu, düzeltildi. Yakalanan yaratık teslim edilmeden robot bozulursa ücreti ödenmez. Raporda "TEŞHİS YOK" damgası, yeni e-postalar, Saha Kitabı'nda 7 numaranın el yazısı notları.
 
 ## C) Sıradaki Fiziksel Robot Testi (Robot Yanına Gelince)
 - [ ] Yeni `robot_paneli.py` dosyasını Jetson'a aktar (çoklu Wi-Fi kaydetme için).

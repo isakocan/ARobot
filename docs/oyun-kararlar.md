@@ -64,7 +64,7 @@ Son güncelleme: 9 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - Pil azalınca yeni pil portaldan istenir, yani yine para gider.
 - **Teşhis bildirmek ücretsiz**, kule üzerinden sinyalle gider. Portal yalnız fiziksel işler içindir: eşya, pil, teslim.
 - **Hasar ve ölüm (7 Ara):** Robot vuruş aldıkça hasar birikir, yavaşlar, kamerası karıncalanır. Hasar dolunca ya da batarya bitince robot bozulur, tur biter.
-- **Bozulunca (değişti, 15 Ara):** Robot bozulunca sürülemez. Ekran kararır, kısa çöküşten sonra tur biter ve rapor gelir. Üstündeki aletler kayıp sayılır. *Eski karar, geçersiz:* Ekranda "robot bozuldu, Kapı'ya sür" yazar. Oyuncu bozuk robotu kendisi Kapı'ya sürer (yavaş, görüntü bozuk, sensörler kapalı, yaratık saldırmaz), sonra tur sonu raporu gelir. Kapı'ya yapay bir yol çizilmesi istenir: Kapı yönünü gösteren ok kolay (kule koordinatları biliniyor), duvarları dolaşan yol harita ister, zor olursa yapılmaz.
+- **Bozulunca (değişti, 15 Ara):** Robot bozulunca sürülemez. Ekran kararır, kısa çöküşten sonra tur biter ve rapor gelir. Üstündeki aletler kayıp sayılır. *Eski karar, geçersiz:* Ekranda "robot bozuldu, Kapı'ya sür" yazar. Oyuncu bozuk robotu kendisi Kapı'ya sürer (yavaş, görüntü bozuk, sensörler kapalı, yaratık saldırmaz), sonra tur sonu raporu gelir. Kapı'ya yapay bir yol çizilmesi istenir: Kapı yönünü gösteren ok kolay (kule koordinatları biliniyor), duvarları dolaşan yol harita ister, zor olursa yapılmaz. Yakalanmış ama Kapı'ya teslim edilmemiş yaratık da robotla birlikte kaybolur, ücreti ödenmez.
 - **Kullanılan ve geri gelmeyen ekipman ücretli (15 Ara):** Dökülen her tuz 4 SK, biten mum 8, patlayan ampul 12. Kapı'dan geri getirilmeyen diyapazon 20, prizma 25, yakalama aletleri 35–50 SK. Raporda tek tek yazılır, eğitimde kesilmez. Sayılar denemede ayarlanır.
 - **Enkaz yok.** Şirket arka planda halleder, eşyalar geri alınmaz, aynı işi yeniden deneme de yok.
 - **Sigorta otomatik:** Şirket kendisi keser, gün sonu hesabında "otomatik robot sigortası" kalemi olarak düşer. Robot her bozulduğunda prim biraz artar.
@@ -226,12 +226,12 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 
 | Vites | Gerçek hız | Ses yarıçapı (oyun) | Pil tüketimi |
 |---|---|---|---|
-| Duruyor | 0 | 0 | ×0,5 |
-| Yavaş | ~0,15 m/sn | ~0,5 m | ×0,8 |
-| Normal | ~0,30 m/sn | ~1,5 m | ×1 |
-| Hızlı | ~0,45 m/sn (robotun en yükseği) | ~3 m | ×1,5 |
+| Duruyor | 0 | 0 | ×0,4 |
+| Yavaş | ~0,15 m/sn | ~0,5 m | ×0,65 |
+| Normal | ~0,30 m/sn | ~1,5 m | ×0,85 |
+| Hızlı | ~0,45 m/sn (robotun en yükseği) | ~3 m | ×1,25 |
 
-  - Far açıkken pil tüketimine +0,3 eklenir. Başlangıç bataryası normal sürüşte ~8 dakikalık tur. Dullahan uyanıkken ses yarıçapları ×1,5 sayılır.
+  - Far açıkken pil tüketimine +0,15 eklenir (güçlü far +0,25, zırhlı tampon +0,10). Sayılar 15 Ara'da gerçek gece turlarının sürüşüne göre düşürüldü. Başlangıç bataryası normal sürüşte ~8 dakikalık tur. Dullahan uyanıkken ses yarıçapları ×1,5 sayılır.
 - **360° görüntü iki mod:** (1) sabit öne bakan geniş pencere, kaydırarak etrafa bakılır, tek dokunuşla öne döner. (2) Telefonu çevirerek bakma (jiroskop), isteyen açar.
 - **Sade ekran:** Her şey ekrana yığılmaz. Aletler ve araçlar "Kullan" tuşuyla ortaya çıkar. Sensörlere bakmak için tıklamak gerekir.
 - **Dikiz şeridi yok.** Arkada ne olduğunu görmek için oyuncu görüntüyü kendisi çevirip bakar, bu daha heyecanlı.
