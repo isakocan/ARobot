@@ -213,6 +213,7 @@ namespace ARaki.Stillhouse
             _kam.transform.SetPositionAndRotation(
                 new Vector3(k.x, CanliOnKamera.KameraYukseklik, k.y),
                 Quaternion.Euler(CanliOnKamera.Egim + BakisPitch + sPitch, y + BakisYaw + sYaw, sRoll));
+            FarYonu.Gonder(_kam, CanliOnKamera.Egim, BakisYaw, BakisPitch);
         }
 
         public void Durdur()
@@ -471,6 +472,7 @@ namespace ARaki.Stillhouse
             float dikey = _anaKamera.fieldOfView * Mathf.Deg2Rad;
             float ufuk = 0.5f + 0.5f * Mathf.Tan((Egim + BakisPitch) * Mathf.Deg2Rad) / Mathf.Max(0.05f, Mathf.Tan(dikey * 0.5f));
             Shader.SetGlobalFloat("_ARakiUfuk", ufuk);
+            FarYonu.Gonder(_anaKamera, Egim, BakisYaw, BakisPitch);
         }
 
         float _sonVoPitch;
@@ -505,13 +507,15 @@ namespace ARaki.Stillhouse
             _sonGelen = Time.unscaledTime;
             if (!_rt.IsCreated()) return;
 
-            // 1) Derinlik modeli (docs/1-konum-harita.md): hareketliyken ~3 Hz, dururken ~1 Hz (GPU/CPU rahatlar)
-            if (_midas != null && Mathf.Abs(BakisPitch) < 10f && _anaKamera != null)
+            // 1) Derinlik modeli (docs/1-konum-harita.md 1.5): hareketliyken PC'de ~7, telefonda ~5 Hz, dururken 3 ve 2 Hz.
+            //    3 ve 1 Hz'de duvar arkasında kalan eşya saniyelerce görünüyordu.
+            if (_midas != null && BakisPitch > -8f && BakisPitch < 16f && _anaKamera != null)
             {
                 var kp = new Vector2(_cizilenPoz.position.x, _cizilenPoz.position.z);
                 float ky = _cizilenPoz.rotation.eulerAngles.y;
                 bool hareketli = !_midasPozHazir || Vector2.Distance(kp, _sonMidasKonum) > 0.015f || Mathf.Abs(Mathf.DeltaAngle(ky, _sonMidasYaw)) > 1.2f;
-                float aralik = hareketli ? 0.33f : 1.0f;
+                bool telefon = Application.isMobilePlatform;
+                float aralik = hareketli ? (telefon ? 0.19f : 0.13f) : (telefon ? 0.48f : 0.32f);
                 if (!_midasPozHazir || Time.unscaledTime - _sonMidasZaman >= aralik)
                 {
                     _midasPozHazir = true;

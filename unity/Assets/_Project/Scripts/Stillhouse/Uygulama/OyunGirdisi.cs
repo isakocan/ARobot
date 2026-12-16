@@ -10,8 +10,8 @@ namespace ARaki.Stillhouse
     /// Tuş eşlemesi:
     ///   R2 gaz (ileri), L2 geri: ne kadar basılırsa o kadar hız. İkisi birden basılıysa robot durur.
     ///   Sol çubuk: yalnız sağa/sola dönüş, ne kadar itilirse o kadar keskin.
-    ///   Sağ çubuk: 360° etrafa bakma. Sağ çubuğa basmak (R3): bakışı ortaya döndür.
-    ///   A: KULLAN / bağlam tuşu (tamir ve yakalamada basılı tut). B: açık pencereyi kapat.
+    ///   Sağ çubuk: 360° etrafa bakma. B ya da sağ çubuğa basmak (R3): bakışı ortaya döndür.
+    ///   A: KULLAN / bağlam tuşu (tamir ve yakalamada basılı tut). B: pencere açıksa onu kapatır.
     ///   X: Far. Y: Foto. LB / RB: önceki / sonraki eşya yuvası. D-pad ← ↑ →: 1. / 2. / 3. yuva.
     ///   Back (iki kare): Defter. Start (üç çizgi): Menü.
     ///
@@ -89,7 +89,7 @@ namespace ARaki.Stillhouse
         public static bool KapatBasti => Pad != null && Bas(Pad.buttonEast);
         public static bool FarBasti => Pad != null && Bas(Pad.buttonWest);
         public static bool FotoBasti => Pad != null && Bas(Pad.buttonNorth);
-        public static bool OrtayaDonBasti => Pad != null && Bas(Pad.rightStickButton);
+        public static bool OrtayaDonBasti => Pad != null && (Bas(Pad.rightStickButton) || Bas(Pad.buttonEast));
         public static bool DefterBasti => Pad != null && Bas(Pad.selectButton);
         public static bool MenuBasti => Pad != null && Bas(Pad.startButton);
 

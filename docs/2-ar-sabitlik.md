@@ -54,6 +54,13 @@ Parça 1'de kanıtlanan hattı (15 fps ArUco + boşlukta ucuz CPU odometri + mes
   - Yaratık eşyaya yaklaştıkça son 20 cm'de yumuşakça erir, içine girip kaybolur.
   - Robottan 1,6 m'den uzaklaşan nesne karanlıkta solar, 2 m'de yok olur.
   - **Çarpışma freni ve eşya bırakma (10 Ara 2026):** Aynı 4 cm haritanın robotun hemen önündeki `28–58 cm` şeridinde (genişlik `±16 cm`) ≥3 dolu hücre üst üste 2 kare görülünce çarpışma freni tetiklenir. Yere alet bırakılırken de hedefin açık ve çevresi temiz zemin olduğu aynı haritadan doğrulanır.
+- **Gizleme dengesi (16 Ara, üç gerçek turun görüntüsünde tarandı):** duvar arkasında kalan eşya ya hiç gizlenmiyor ya saniyelerce geç gizleniyordu. Artık iki kanıttan biri yeter: birikmiş harita ya da üst üste 3 karede önünde belirgin yakın yüzey gören anlık derinlik. Harita kapalı, anlık derinlik açık diyorsa gizlenmez. Ölçüt: turun sonundaki oda haritası, hesap `AcikZeminHaritasi` kodunun kendisiyle PC'de.
+  | Kayıt | Gizlenmede gecikme (%90) | Kapalıyken görünen süre | Açıkken yanlış gizlenen süre |
+  |---|---|---|---|
+  | 00:05 | 10,1 → 0,24 sn | %70 → %32 | %0,0 → %0,2 |
+  | 00:17 | 15,4 → 0,80 sn | %77 → %32 | %0,0 → %0,1 |
+  | 22:49 | değişmedi (0 → 0,6 sn) | %61 → %48 | %1,7 → %6,4 |
+  Kalan sınır: MiDaS bazı engelleri hiç görmüyor ve 22:49 turunda yanlış gizlemeyi artırdı. Bu bir dengedir, gerçek turda gözle denetlenecek.
 - **Oyundaki karşılığı (karar):** Yaratık yalnız açık zeminde dolaşır, eşyaya ya da duvara girip çıkar. Eşya yalnız açık zemine bırakılır, robot 2 m uzaklaşınca kaybolur ("yaratık almış"). Sinyal kulesi ArUco işareti açıkça görünürken konur. Ayrıntı `oyun-kararlar.md`.
 - **Görsel doğrulama ve ölçüm (10 Ara 2026):**
   - Önizleme kodu: `tools/sim_ortme/recete_onizleme.py`, 4'lü özet kart: `tools/sim_ortme/sonuc/recete_ozet.png`, videolar: `recete_gercek.mp4` ve `recete_sim.mp4`.

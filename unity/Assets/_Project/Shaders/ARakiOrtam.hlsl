@@ -19,8 +19,22 @@ float _ARakiUfuk;
 // Marketteki güçlü far bu üç değeri büyütür, titreme de parlaklığa yansır.
 float4 _ARakiFarAyar;
 
+// Far robota sabittir, bakışla dönmez. Bakış kamerasının eksenleri, robotun düz ileri bakan kamerasına göre (FarYonu.cs).
+// x.w ve y.w: ekranın yatay ve dikey yarı açıklığı (tan). 0 ise bakış düz sayılır.
+float4 _ARakiFarX, _ARakiFarY, _ARakiFarZ;
+
+// Ekrandaki noktanın, robot düz ileri bakarken ekranda düşeceği yer. Işın robotun arkasına gidiyorsa hüzmeden çok uzak.
+float2 ARakiFarEkrani(float2 suv)
+{
+    if (_ARakiFarY.w < 0.01) return suv;
+    float2 yari = float2(_ARakiFarX.w, _ARakiFarY.w);
+    float2 k = (suv * 2.0 - 1.0) * yari;
+    float3 p = _ARakiFarX.xyz * k.x + _ARakiFarY.xyz * k.y + _ARakiFarZ.xyz;
+    return p.z > 0.05 ? p.xy / p.z / yari * 0.5 + 0.5 : float2(9.0, 9.0);
+}
+
 // Fener sabitleri: arka plan ile nesne aynı değerleri kullanmalı
-#define FENER_MERKEZ float2(0.50, 0.40)
+#define FENER_MERKEZ float2(0.50, 0.38)
 #define FENER_RENK float3(1.10, 0.99, 0.84)
 #define ORTAM_RENK float3(0.80, 0.95, 1.15)
 // Proje doğrusal renk uzayında: 0,05 ekranda %25 gri görünüyordu (uzak bölgelerde gri perde). Bu değer ekranda ~%6.
@@ -28,24 +42,24 @@ float4 _ARakiFarAyar;
 #define SIS_GUCU 0.55
 
 // Ekrandaki konum (0-1) ve kameraya uzaklık (m) -> ışık çarpanı (rgb).
-// 15 Ara: oda farsız oynanamayacak kadar karanlık. Far, el feneri gibi ortası parlak, kenarı yumuşak ama belli olan
-// yuvarlak bir hüzme verir. Robotun gerçek LED'i görüntünün tamamını aydınlattığı için far açıkken çevre biraz daha kısılır.
+// Oda farsız oynanamayacak kadar karanlık. Far, el feneri gibi ortası parlak, kenarı belli yuvarlak bir daire verir,
+// dairenin dışı karanlık kalır. Robotun gerçek LED'i görüntünün tamamını aydınlattığı için far açıkken çevre iyice kısılır.
 float3 ARakiFenerIsik(float2 suv, float z)
 {
     float poz = (_ARakiKamUyum.x > 0.01) ? _ARakiKamUyum.x : 0.85;
     float gunduz = saturate((poz - 0.50) / 0.70);
     float3 far = (_ARakiFarAyar.x > 0.01) ? _ARakiFarAyar.xyz : float3(1.0, 1.0, 1.0);
 
-    float2 d = (suv - FENER_MERKEZ) * float2(_ScreenParams.x / max(_ScreenParams.y, 1.0), 1.12) / far.x;
+    float2 d = (ARakiFarEkrani(suv) - FENER_MERKEZ) * float2(_ScreenParams.x / max(_ScreenParams.y, 1.0), 1.12) / far.x;
     float r = length(d);
     float cekirdek = exp(-r * r / 0.040);
-    float r2 = r / 0.36;
-    float govde = 1.0 / (1.0 + r2 * r2 * r2 * r2 * r2);
-    float sacilim = exp(-r * r / 0.5625);
-    float koni = 0.50 * cekirdek + 0.62 * govde + 0.055 * sacilim;
+    float r2 = r / 0.345, r4 = r2 * r2 * r2 * r2;
+    float govde = 1.0 / (1.0 + r4 * r4 * r4);
+    float sacilim = exp(-r * r / 0.20);
+    float koni = 0.50 * cekirdek + 0.60 * govde + 0.030 * sacilim;
     float mesafe = 1.25 / (1.0 + pow(max(z, 0.05) / (1.60 * far.z), 2.2));
 
-    float3 ortam = (lerp(0.050, 0.028, gunduz) * (1.0 - 0.35 * _ARakiFenerAcik) * (0.45 + 0.55 * saturate((1.90 - z) / 1.50))) * ORTAM_RENK;
+    float3 ortam = (lerp(0.050, 0.028, gunduz) * (1.0 - 0.62 * _ARakiFenerAcik) * (0.45 + 0.55 * saturate((1.90 - z) / 1.50))) * ORTAM_RENK;
     float3 huzme = (far.y * _ARakiFenerAcik * koni * mesafe * (1.02 - 0.30 * gunduz)) * FENER_RENK;
     return ortam + huzme;
 }

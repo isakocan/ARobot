@@ -99,6 +99,19 @@ Titreşim ölçümü (15 Ara, iki gece kaydı, 1920 genişlikte): kule ekranda d
 
 Aynı gün eklenenler: yazı renkleri ekranda fazladan koyulaşıyordu, düzeltildi. Yakalanan yaratık teslim edilmeden robot bozulursa ücreti ödenmez. Raporda "TEŞHİS YOK" damgası, yeni e-postalar, Saha Kitabı'nda 7 numaranın el yazısı notları.
 
+## B6) 15 Ara akşam robotlu tur (22:49): istekler ve bulunan nedenler (16 Ara'da kodda bitti)
+
+- [x] **Pil 8 dk çok:** gerçek sürüşle 4,4-5,9 dakika.
+- [x] **Far öne sabit, karanlık gerçek:** `FarYonu.cs` + `ARakiOrtam.hlsl`. Hüzme ekrana değil robota bağlı.
+- [x] **Kule başta havada, ileri geri gidince oynuyor:** kamera eğimi tur başında yanlış başlıyordu, gövde sallanması da tam izlenmiyordu (`1-konum-harita.md`). Ayrıca robotun yeri hiç bilinmeden Kapı ve kule varsayılan yerde çiziliyordu, artık ilk konum gelene kadar çizilmez.
+- [x] **Derinlik geç kalıyor:** `2-ar-sabitlik.md` 2.6 tablosu.
+- [x] **Bölgesinde dururken yaratık çıkmıyor:** far açıkken bazı türlerin ilgisi hiç yükselmiyordu ve yalnız dar bir halkada yer aranıyordu.
+- [x] **Mum sönünce yanıyor gibi:** modelin içindeki küçük alev parçası kalıyordu, duman da ışık saçıyordu.
+- [x] **Boş kanca, gamepad B ile ortaya dönme.** Boş kanca oyunda tuşla denendi. B tuşu gerçek gamepad ile denenmedi.
+- [ ] Hepsi kayıtla denendi, gerçek robotla turda doğrulanacak.
+
+Deneme notu: 16 Ara'da pencere modunda oyun bir süre 9,5 sn'lik donmalar yaptı. 14 Aralık sürümü de aynı anda aynı şekilde dondu, yani kod değişikliğinden değil. Bir süre sonra kendiliğinden geçti, nedeni kesinleşmedi (Windows yeniden başlatma bekliyordu). Yana bakışı kayıtla deneme: `AROBOT_BAKIS=60`.
+
 ## C) Sıradaki Fiziksel Robot Testi (Robot Yanına Gelince)
 - [ ] Yeni `robot_paneli.py` dosyasını Jetson'a aktar (çoklu Wi-Fi kaydetme için).
 - [ ] Android APK derle, onay alarak telefona kur ve gerçek robotla saha turu test et.

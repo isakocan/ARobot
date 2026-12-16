@@ -24,9 +24,13 @@ namespace ARaki.AR
         [Header("Yumuşak Erime ve Menzil")]
         [SerializeField, Range(0.2f, 0.9f)] float gizlenmeEsigi = 0.60f;
         [SerializeField, Range(0.1f, 0.6f)] float gorunmeEsigi = 0.30f;
-        // 15 Ara: derinlik tahmini tek karede çok yanılıyor. Gizleme kararı yalnız birikmiş zemin haritasından ve süreyle verilir.
-        const float YaratikKanit = 1.1f, AletKanit = 2.2f;
-        const float YaratikGizlenmeSn = 0.35f, AletGizlenmeSn = 1.2f, GeriGelmeSn = 0.10f;
+        // 16 Ara: değerler üç gerçek turun görüntüsünde, biten turun oda haritasına karşı tarandı (docs/2-ar-sabitlik.md 2.6).
+        // Tek derinlik karesi çok yanıldığı için karar iki kanıttan çıkar: birikmiş zemin haritası ya da üst üste en az
+        // CanliOy karede "önünde belirgin yakın bir yüzey var" diyen anlık derinlik.
+        const float YaratikKanit = 1.1f, AletKanit = 1.6f;
+        const float YaratikGizlenmeSn = 0.25f, AletGizlenmeSn = 0.20f, GeriGelmeSn = 0.10f;
+        const float CanliOran = 0.75f, CanliAcikOran = 0.88f, CanliMenzil = 2.6f;
+        const int CanliOy = 3;
         [SerializeField] float erimeSuresiSn = 0.24f;
         [SerializeField] float esyaGirisBandiM = 0.12f;
         [SerializeField] float menzilSolmaBaslangicM = 1.60f;
@@ -96,6 +100,7 @@ namespace ARaki.AR
             public bool Gizli;
             public float Sure;
             public float Alfa = 1f;
+            public int Canli;      // anlık derinlik oyu: + önü kapalı, - önü açık (-3..3)
         }
 
         void Awake()
@@ -183,6 +188,7 @@ namespace ARaki.AR
             _sonEnBoy = _enBoy;
 
             _islenenKare++;
+            CanliOylariGuncelle(kamKonum);
             YumusakDerinlikDokusuGuncelle(derinlikMetre, genislik, yukseklik);
             AnlikOnEngelHesapla(derinlikMetre, genislik, yukseklik);
             FrenDurumunuGuncelle(kamKonum, kamIleri);
@@ -272,6 +278,48 @@ namespace ARaki.AR
             return dReal >= loc.z + minBoslukM;
         }
 
+        void CanliOylariGuncelle(Vector3 kamKonum)
+        {
+            if (_islenenKare < 4) return;      // ölçek ilk karelerde oturur
+            for (int i = 0; i < _nesneler.Count; i++)
+            {
+                var nesne = _nesneler[i];
+                if (nesne == null || nesne.DuvarSabiti) continue;
+                var st = _durumlar[nesne];
+                // Henüz sahnede olmayan (gizli) yaratığın eski yerinden kalan oy yeni yerine taşınmaz
+                if (nesne.SenaryoAlfa < 0.02f) { st.Canli = 0; continue; }
+                Vector3 p = nesne.transform.position;
+                float dx = p.x - kamKonum.x, dz = p.z - kamKonum.z;
+                if (dx * dx + dz * dz > CanliMenzil * CanliMenzil) continue;
+                st.Canli = Mathf.Clamp(st.Canli + CanliOyVer(p), -CanliOy, CanliOy);
+            }
+        }
+
+        /// <summary>Son derinlik karesine göre nesnenin önü: 1 kapalı, -1 açık, 0 belirsiz ya da görüş dışında. 9 noktanın çoğunluğu.</summary>
+        int CanliOyVer(Vector3 taban)
+        {
+            float t = Mathf.Tan(yatayFovDerece * 0.5f * Mathf.Deg2Rad);
+            float fx = _sonW * 0.5f / t, fy = _sonH * 0.5f * _sonEnBoy / t;
+            Quaternion ters = Quaternion.Inverse(_sonKamRot);
+            int kapali = 0, acik = 0;
+            for (int h = 0; h < 3; h++)
+            {
+                Vector3 l = ters * (new Vector3(taban.x, h == 0 ? 0.06f : h == 1 ? 0.12f : 0.20f, taban.z) - _sonKamPos);
+                if (l.z < 0.30f) continue;
+                int v = (int)(_sonH * 0.5f - l.y / l.z * fy);
+                if (v < 2 || v > _sonH - 3) continue;
+                for (int y = -1; y <= 1; y++)
+                {
+                    int u = (int)(_sonW * 0.5f + (l.x + y * 0.05f) / l.z * fx);
+                    if (u < 2 || u > _sonW - 3) continue;
+                    float d = _sonDerinlik[v * _sonW + u];
+                    if (d < l.z * CanliOran) kapali++;
+                    else if (d > l.z * CanliAcikOran) acik++;
+                }
+            }
+            return kapali >= 6 ? 1 : acik >= 6 ? -1 : 0;
+        }
+
         /// <summary>Zemindeki noktanın üstü de boş mu: masa ve sandalye altı açık zemin sayılmaz. Görüş dışında bilinmez, açık kabul edilir.</summary>
         public bool UstuAcikMi(Vector3 zeminNokta)
         {
@@ -356,8 +404,11 @@ namespace ARaki.AR
                 bool alet = nesne.ZemindeDogrulandi;
                 float engelOran = nesne.DuvarSabiti ? 0f
                     : Harita.EngelOrani(pos, kamKonum, nesne.IsinYaricapi, alet ? 0.16f : 0.08f, alet ? AletKanit : YaratikKanit);
-                float gizleEsik = alet ? 0.92f : gizlenmeEsigi;
-                bool istek = !st.Gizli ? engelOran > gizleEsik : engelOran >= (alet ? 0.70f : gorunmeEsigi);
+                float gizleEsik = alet ? 0.85f : gizlenmeEsigi;
+                // Harita kapalı dese de anlık derinlik önünü açık görüyorsa gizlenmez: iki kanıt çelişirken yanıp sönmez
+                bool istek = nesne.DuvarSabiti ? false
+                    : !st.Gizli ? (engelOran > gizleEsik && st.Canli > -1) || st.Canli >= CanliOy
+                    : engelOran >= (alet ? 0.60f : gorunmeEsigi) || st.Canli >= 1;
                 if (istek != st.Gizli)
                 {
                     st.Sure += dt;

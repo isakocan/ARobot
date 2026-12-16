@@ -80,6 +80,39 @@ namespace ARaki.Stillhouse
         [DllImport("araki_konum", CallingConvention = CallingConvention.Cdecl)]
         static extern int araki_adim(byte[] yData, int w, int h, int stride, int stationary, out ArakiPozSonuc sonuc);
 
+        [DllImport("araki_konum", CallingConvention = CallingConvention.Cdecl)]
+        static extern void araki_egim_baslat(float yanDeg, float ileriDeg);
+
+        [DllImport("araki_konum", CallingConvention = CallingConvention.Cdecl)]
+        static extern float araki_egim_oku(out float yanDeg, out float ileriDeg);
+
+        // Kameranın oturmuş eğimi turlar arasında aynı kalıyor (altı turda 0,3 derece içinde). Son turlarda öğrenilen
+        // değer saklanır ve sonraki tur onunla başlar: kuleler ilk saniyelerde havada durmaz.
+        const string EgimYanAnahtar = "kamera_egim_yan", EgimIleriAnahtar = "kamera_egim_ileri";
+        const float EgimSapmaSiniri = 1.2f;
+        const int EgimOturmaKaresi = 900;        // işaret görülen ~60 saniye
+        int _egimKare;
+        float _ogrenilenYan, _ogrenilenIleri;
+
+        public static Vector2 KayitliEgim()
+        {
+            float yan0 = ARaki.Video.RobotCameraMount.VarsayilanYan, ileri0 = ARaki.Video.RobotCameraMount.VarsayilanIleri;
+            return new Vector2(
+                Mathf.Clamp(PlayerPrefs.GetFloat(EgimYanAnahtar, yan0), yan0 - EgimSapmaSiniri, yan0 + EgimSapmaSiniri),
+                Mathf.Clamp(PlayerPrefs.GetFloat(EgimIleriAnahtar, ileri0), ileri0 - EgimSapmaSiniri, ileri0 + EgimSapmaSiniri));
+        }
+
+        /// <summary>Biten turda öğrenilen eğimi eskisiyle ortalayıp saklar (tek bozuk tur değeri savurmaz).</summary>
+        public void EgimiSakla()
+        {
+            if (_egimKare < EgimOturmaKaresi) return;
+            _egimKare = 0;
+            var e = Vector2.Lerp(KayitliEgim(), new Vector2(_ogrenilenYan, _ogrenilenIleri), 0.5f);
+            PlayerPrefs.SetFloat(EgimYanAnahtar, e.x);
+            PlayerPrefs.SetFloat(EgimIleriAnahtar, e.y);
+            PlayerPrefs.Save();
+        }
+
         static bool _yerelDllBozuk;
         readonly float[] _sonIsaretZamani = { -999f, -999f, -999f, -999f, -999f, -999f, -999f, -999f };
         float _sonKapiZaman = -999f;
@@ -190,7 +223,10 @@ namespace ARaki.Stillhouse
             SonGorulenOzet = "";
             if (!_yerelDllBozuk)
             {
-                try { araki_sifirla(); _nesil++; }
+                EgimiSakla();
+                _egimKare = 0;
+                var egim = KayitliEgim();
+                try { araki_egim_baslat(egim.x, egim.y); araki_sifirla(); _nesil++; }
                 catch (Exception) { _yerelDllBozuk = true; }
             }
         }
@@ -202,6 +238,7 @@ namespace ARaki.Stillhouse
             internal ArakiIsaret[] Harita;
             internal int HaritaN, Nesil;
             internal bool Duruyor;
+            internal float EgimYan, EgimIleri;
         }
 
         volatile int _nesil;
@@ -222,6 +259,7 @@ namespace ARaki.Stillhouse
                 if (araki_adim(yData, w, h, stride, duruyor ? 1 : 0, out var s) == 0) return null;
                 var k = new KareSonucu { S = s, Nesil = nesil, Duruyor = duruyor, Harita = new ArakiIsaret[8] };
                 k.HaritaN = araki_harita_oku(k.Harita, k.Harita.Length);
+                araki_egim_oku(out k.EgimYan, out k.EgimIleri);
                 return k;
             }
             catch (DllNotFoundException) { _yerelDllBozuk = true; return null; }
@@ -239,6 +277,13 @@ namespace ARaki.Stillhouse
             GorenBilinen = s.goren_bilinen;
             GorenToplam = s.goren_toplam;
             _yerelPozGuven = Mathf.Clamp01(s.poz_guven);
+            if (s.goren_bilinen > 0)
+            {
+                _egimKare++;
+                float pay = Mathf.Max(1f / _egimKare, 0.003f);   // ~20 saniyelik ortalama
+                _ogrenilenYan = Mathf.Lerp(_ogrenilenYan, k.EgimYan, pay);
+                _ogrenilenIleri = Mathf.Lerp(_ogrenilenIleri, k.EgimIleri, pay);
+            }
             // Kamera eğimi (anlık ileri/yan sarsıntı dahil) her karede küreye uygulanır
             if (s.egim_kalibre != 0 && (!_egimKalibreBildirildi
                 || Mathf.Abs(s.egim_yan_deg - _sonEgimYan) > 0.004f || Mathf.Abs(s.egim_ileri_deg - _sonEgimIleri) > 0.004f))

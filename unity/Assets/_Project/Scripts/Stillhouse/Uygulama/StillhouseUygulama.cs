@@ -132,7 +132,8 @@ namespace ARaki.Stillhouse
             _simAruco.HaritaDegisti += isr => KuleHaritadanGuncelle(KaynakModu.Simulasyon, isr);
             _simAruco.IsaretKilitlendi += id => KuleSinyalAnimasyonu(KaynakModu.Simulasyon, id);
             KuleGorseli.PozGuvenKaynagi = () => _mod == KaynakModu.Robot && _aruco != null ? _aruco.PozGuveni01 : 1f;
-            KuleGorseli.IsaretYasiKaynagi = id => _mod != KaynakModu.Robot || _aruco == null || !_aruco.YerelAktif ? 0f : _aruco.IsaretYasi(id);
+            // Robotun yeri ilk kez bulunana kadar kule ve Kapı çizilmez, yoksa varsayılan yerde havada durur
+            KuleGorseli.IsaretYasiKaynagi = id => _mod != KaynakModu.Robot || _aruco == null ? 0f : !_aruco.KonumKilitli ? 999f : !_aruco.YerelAktif ? 0f : _aruco.IsaretYasi(id);
             if (video != null)
             {
                 video.ArkaKareIsleyici = _aruco.ArkaKareIsle;
@@ -730,6 +731,7 @@ namespace ARaki.Stillhouse
             }
             _otoIzleme = false;
             _seciliSlot = 0;
+            _seciliDoluydu = true;
             var ayar = ozelAyar ?? _isAyari ?? SiradakiIs();
             if (!ayar.KuleKurulum)
                 for (int i = 0; i < 3; i++) ayar.Yukleme[i] = _yukleme[i];
@@ -1135,12 +1137,11 @@ namespace ARaki.Stillhouse
                 }
                 int istenen = tur.IstenenSlot;
                 if (istenen >= 0) _seciliSlot = istenen;
-                // Seçili slot boşaldıysa bir sonraki dolu slota geç
-                if (_seciliSlot < 0 || _seciliSlot >= 3 || !tur.Slotlar[_seciliSlot].Dolu)
-                {
-                    _seciliSlot = -1;
-                    for (int i = 0; i < 3; i++) if (tur.Slotlar[i].Dolu) { _seciliSlot = i; break; }
-                }
+                // Eldeki eşya bitince sıradaki dolu yuvaya geçilir. Oyuncu boş yuvayı kendi seçtiyse kanca boş kalır.
+                bool seciliDolu = _seciliSlot >= 0 && _seciliSlot < 3 && tur.Slotlar[_seciliSlot].Dolu;
+                if (!seciliDolu && _seciliDoluydu)
+                    for (int i = 0; i < 3; i++) if (tur.Slotlar[i].Dolu) { _seciliSlot = i; seciliDolu = true; break; }
+                _seciliDoluydu = seciliDolu;
                 int kancaSlot = tur.SeciliYakalama >= 0 && tur.Slotlar[tur.SeciliYakalama].Dolu ? tur.SeciliYakalama : _seciliSlot;
                 float bYaw = _mod == KaynakModu.Robot && _canli != null ? _canli.BakisYaw : (_mod == KaynakModu.Simulasyon && _simKaynak != null ? _simKaynak.BakisYaw : 0f);
                 float bPitch = _mod == KaynakModu.Robot && _canli != null ? _canli.BakisPitch : (_mod == KaynakModu.Simulasyon && _simKaynak != null ? _simKaynak.BakisPitch : 0f);

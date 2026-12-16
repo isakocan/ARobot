@@ -2024,6 +2024,8 @@ namespace ARaki.Stillhouse
         Vector2 _joyMerkez, _joy;
         Rect _vitesRect;
         int _seciliSlot;
+        static readonly float BakisDeneme = float.TryParse(ARaki.AR.Ayar.Ortam("BAKIS"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float bd) ? bd : 0f;
+        bool _seciliDoluydu = true;   // seçili yuva az önce doluydu: boşalınca sıradaki eşyaya geçilir
 
         void TurEkrani()
         {
@@ -2397,6 +2399,7 @@ namespace ARaki.Stillhouse
                                 tur.YakalamaSifirla();
                             }
                         }
+                        _seciliDoluydu = _seciliSlot >= 0 && tur.Slotlar[_seciliSlot].Dolu;
                         ses?.CemberSecildi();
                     }
                 }
@@ -2676,7 +2679,7 @@ namespace ARaki.Stillhouse
                 if (kb.rKey.wasPressedThisFrame) _bakisMerkezle = true;
             }
 
-            // Kumanda: sağ çubuk ne kadar itilirse o kadar hızlı bakar, R3 ortaya döndürür
+            // Kumanda: sağ çubuk ne kadar itilirse o kadar hızlı bakar, B ya da R3 ortaya döndürür
             if (_girdi && _alanId == "")
             {
                 var pb = OyunGirdisi.Bakis();
@@ -2702,6 +2705,8 @@ namespace ARaki.Stillhouse
                 }
             }
 
+            // Kayıtla deneme: AROBOT_BAKIS=60 turun ikinci yarım dakikalarında 60 derece yana bakar
+            if (BakisDeneme != 0f) yaw = Mathf.Repeat(Time.unscaledTime, 30f) > 20f ? BakisDeneme : 0f;
             if (_mod == KaynakModu.Robot && _canli != null) { _canli.BakisYaw = yaw; _canli.BakisPitch = pitch; }
             else if (_simKaynak != null) { _simKaynak.BakisYaw = yaw; _simKaynak.BakisPitch = pitch; }
 
@@ -2711,6 +2716,7 @@ namespace ARaki.Stillhouse
                 Kutu(orBtn, new Color(0.04f, 0.05f, 0.06f, 0.90f), orH * 0.5f);
                 Cerceve(orBtn, Kehribar, orH * 0.5f, 2.0f);
                 Yaz(orBtn, "ORTAYA DÖN", mobil ? 24 : 21, Kehribar, TextAnchor.MiddleCenter, _baslik);
+                PadHarfi(orBtn, "B");
                 if (Tik(orBtn)) _bakisMerkezle = true;
             }
             return kaydi;

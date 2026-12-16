@@ -41,7 +41,7 @@ namespace ARaki.AR
         public float HaritaMenzili = 2.5f;
         public float ZeminToleransi = 0.20f;
         public float DoluKanit = 0.35f;
-        public float BosKanit = 0.15f;
+        public float BosKanit = 0.25f;   // yanlış engel daha çabuk silinir, açığa çıkan eşya beklemeden görünür
         public float DoluEsik = 0.50f;
         public float LoAltSinir = -3.0f;
         public float LoUstSinir = 4.0f;

@@ -57,7 +57,8 @@ namespace ARaki.Stillhouse
                 case TurAleti.Mum:
                     y._alevMat = StillhouseGorsel.Efekt(new Color(1f, 0.62f, 0.22f, 1f), true, StillhouseGorsel.Yuvarlak, 0.6f);
                     y._alev = StillhouseGorsel.Parilti(k, "alev", new Vector3(0f, y._boy * 1.04f, 0f), 0.020f, y._alevMat);
-                    y._dumanMat = StillhouseGorsel.Efekt(new Color(0.70f, 0.88f, 1f, 0f), true, StillhouseGorsel.Yuvarlak, 0.4f);
+                    y._dumanMat = StillhouseGorsel.Efekt(new Color(0.46f, 0.45f, 0.44f, 0f), false, StillhouseGorsel.Yuvarlak);
+                    y._dumanMat.SetFloat("_OrtamIsigi", 1f);
                     y._duman = StillhouseGorsel.Parilti(k, "duman", new Vector3(0f, y._boy * 1.1f, 0f), 0f, y._dumanMat);
                     break;
                 case TurAleti.Tuz:
@@ -111,6 +112,16 @@ namespace ARaki.Stillhouse
             y._dusT = 0f;
             y.Kok.transform.position = elden;
             return y;
+        }
+
+        bool _modelAlevSondu;
+        /// <summary>Mum modelinin kendi içinde de küçük bir alev parçası var: sönünce o da çizilmez.</summary>
+        void ModelAleviniSondur()
+        {
+            if (_modelAlevSondu || _model == null) return;
+            foreach (var r in _model.GetComponentsInChildren<Renderer>(true))
+                foreach (var m in r.sharedMaterials)
+                    if (m != null && m.name.Contains("Alev") && m.HasProperty("_KesYukseklik")) { m.SetFloat("_KesYukseklik", -1f); _modelAlevSondu = true; }
         }
 
         public void Harla(float guc) { _harla = 1.2f + guc; }
@@ -187,11 +198,12 @@ namespace ARaki.Stillhouse
                 float s = Sondu ? 0f : (0.020f + 0.042f * _harla) * (1f + 0.15f * Mathf.PerlinNoise(z * 8f, 0f)) * (_titre > 0f ? (Mathf.PerlinNoise(z * 25f, 1f) > 0.5f ? 0.22f : 1.05f) : 1f);
                 _alev.localScale = new Vector3(s * 0.78f, s * 1.48f, s);
                 _alev.localPosition = new Vector3(0f, _boy * 1.04f, 0f);
+                if (Sondu) ModelAleviniSondur();
                 // ModelGorunum'un _model.localScale'ını ASLA ezme — erimeyi kök üzerinden uygula!
                 Kok.transform.localScale = new Vector3(1f, Mathf.Lerp(0.55f, 1f, erime), 1f);
                 _alevMat.SetColor("_BaseColor", Color.Lerp(new Color(1f, 0.62f, 0.22f), new Color(1f, 0.88f, 0.45f), _harla * 0.5f) * (1.25f + _harla * 1.2f));
-                _isik.localScale = Vector3.one * (Sondu ? (_dumanSure > 0f && _sogukDuman ? 0.14f * (_dumanSure / 2.6f) : 0f) : 0.075f + 0.060f * _harla);
-                _isikMat.SetColor("_BaseColor", Sondu && _sogukDuman ? new Color(0.55f, 0.85f, 1f, 0.55f) : new Color(1f, 0.62f, 0.24f, 0.36f + _harla * 0.18f));
+                _isik.localScale = Vector3.one * (Sondu ? 0f : 0.075f + 0.060f * _harla);
+                _isikMat.SetColor("_BaseColor", new Color(1f, 0.62f, 0.24f, 0.36f + _harla * 0.18f));
                 ZeminIsigi(Sondu ? 0f : (0.15f + 0.22f * _harla) * (0.86f + 0.14f * Mathf.PerlinNoise(z * 7f, 3f)) * (_titre > 0f ? 0.6f : 1f), new Color(1f, 0.55f, 0.22f));
                 if (_duman != null && _dumanMat != null)
                 {
@@ -199,7 +211,8 @@ namespace ARaki.Stillhouse
                     float yuksel = 1f - d01;
                     _duman.localPosition = new Vector3(Mathf.Sin(z * 3.5f) * 0.014f * yuksel, _boy * 1.05f + yuksel * 0.16f, 0f);
                     _duman.localScale = Vector3.one * (d01 > 0.01f ? Mathf.Lerp(0.04f, 0.14f, yuksel) : 0f);
-                    Color dr = _sogukDuman ? new Color(0.68f, 0.90f, 1f, d01 * 0.72f) : new Color(0.75f, 0.74f, 0.72f, d01 * 0.45f);
+                    // Duman ışık saçmaz: sönmüş mum yeniden yanıyor gibi görünmesin
+                    Color dr = _sogukDuman ? new Color(0.46f, 0.56f, 0.62f, d01 * 0.34f) : new Color(0.46f, 0.45f, 0.44f, d01 * 0.28f);
                     _dumanMat.SetColor("_BaseColor", dr);
                 }
             }
@@ -502,14 +515,14 @@ namespace ARaki.Stillhouse
             return false;
         }
 
-        bool AcikYerMi(Vector2 c, Vector2 robot, bool gorusDisi = false)
+        bool AcikYerMi(Vector2 c, Vector2 robot, bool gorusDisi = false, float bosluk = 0.30f)
         {
             if (_t.Ev != null && !_t.Ev.AcikZeminMi(c)) return false;
             if (_t.Derinlik != null && !_t.Derinlik.CanliDerinlikAcikMi(new Vector3(c.x, 0f, c.y), 0.16f)) return false;
             var harita = _t.Derinlik != null ? _t.Derinlik.Harita : null;
             if (harita == null) return _t.Ev != null;
             if (!harita.EsyaBirakilabilirMi(new Vector3(c.x, 0f, c.y), 0.14f)) return false;
-            if (harita.EnYakinEngelMesafesi(c.x, c.y, 0.36f) < 0.30f) return false;
+            if (harita.EnYakinEngelMesafesi(c.x, c.y, 0.36f) < bosluk) return false;
             var d = c - robot;
             float uz = d.magnitude;
             d /= Mathf.Max(uz, 1e-4f);
@@ -527,9 +540,15 @@ namespace ARaki.Stillhouse
         /// Yaratığı açık zeminde belirtir. Yön serbesttir: merkez robotun bakışına göre açı (180 = tam arka), yelpaze
         /// aranan toplam genişlik. Görüş dışındaki yerler yalnız haritada daha önce açık zemin olarak görüldüyse kullanılır.
         /// </summary>
-        public bool Belir(Vector2 robot, float robotYaw, Vector2 bolge, bool saldir, float merkez = 0f, float yelpaze = 76f)
+        public bool Belir(Vector2 robot, float robotYaw, Vector2 bolge, bool saldir, float merkez = 0f, float yelpaze = 76f) =>
+            BelirAra(robot, robotYaw, bolge, saldir, merkez, yelpaze, false) || BelirAra(robot, robotYaw, bolge, saldir, merkez, yelpaze, true);
+
+        /// <summary>genis: olağan halkada yer çıkmadıysa biraz daha yakın, biraz daha uzak ve daha dar açıklıklar da denenir.</summary>
+        bool BelirAra(Vector2 robot, float robotYaw, Vector2 bolge, bool saldir, float merkez, float yelpaze, bool genis)
         {
             if (_yakalandi) return false;
+            // Robot bölgenin içindeyse yaratık bölgenin ortasına çekilmez, dışına biraz taşabilir
+            float bolgeCekimi = 0.8f * Mathf.InverseLerp(0.8f, 1.8f, Vector2.Distance(robot, bolge));
             Vector2? enIyi = null;
             float enIyiPuan = float.MinValue;
             for (int i = 0; i < 48; i++)
@@ -537,13 +556,13 @@ namespace ARaki.Stillhouse
                 float sapma = ((float)_t.Rng.NextDouble() - 0.5f) * yelpaze;
                 bool disarida = Mathf.Abs(Mathf.DeltaAngle(0f, merkez + sapma)) > 45f;
                 // 1.6-2.0 m AR derinlik bandı içinde net belirmesi için 1.10-1.75 m arası
-                float d = (saldir ? 1.30f : 1.10f) + (float)_t.Rng.NextDouble() * 0.45f;
+                float d = genis ? 0.90f + (float)_t.Rng.NextDouble() * 1.00f : (saldir ? 1.30f : 1.10f) + (float)_t.Rng.NextDouble() * 0.45f;
                 float yr = (robotYaw + merkez + sapma) * Mathf.Deg2Rad;
                 var c = robot + new Vector2(Mathf.Sin(yr), Mathf.Cos(yr)) * d;
                 if (KuleyeYakin(c) || (_t.Derinlik != null && !_t.Derinlik.UstuAcikMi(new Vector3(c.x, 0f, c.y)))) continue;
-                if (!AcikYerMi(c, robot, disarida)) continue;
+                if (!AcikYerMi(c, robot, disarida, genis ? 0.22f : 0.30f)) continue;
                 float puan = merkez == 0f && yelpaze < 90f ? -Mathf.Abs(sapma) * 0.01f : (float)_t.Rng.NextDouble() * 0.6f;
-                if (!saldir) puan -= Vector2.Distance(c, bolge) * 0.8f;
+                if (!saldir) puan -= Vector2.Distance(c, bolge) * bolgeCekimi;
                 if (puan > enIyiPuan) { enIyiPuan = puan; enIyi = c; }
             }
             if (!enIyi.HasValue) return false;
@@ -552,13 +571,25 @@ namespace ARaki.Stillhouse
             Durum = Hal.Geziyor;
             _egim = _ziplama = _duvarda = 0f;
             if (saldir) KovalamayaBasla();
-            _hedef = bolge;
+            _hedef = GezmeHedefi(robot, bolge);
             _gezSure = 9.5f;
             _hedefAlfa = 1f;
             _takili = 0f;
             Sondu = false;
             Yerlestir(0f);
             return true;
+        }
+
+        /// <summary>
+        /// Gezinirken robotun üstüne yürümez: hedef robota 1 m'den yakınsa robotun çevresinde, yaratığın bulunduğu tarafta
+        /// bir noktaya kayar. Robot bölgenin tam ortasında dursa da yaratık çevresinde dolanır.
+        /// </summary>
+        Vector2 GezmeHedefi(Vector2 robot, Vector2 istenen)
+        {
+            if (Vector2.Distance(istenen, robot) >= 1.0f) return istenen;
+            var d = _p - robot;
+            float aci = Mathf.Atan2(d.x, d.y) + ((float)_t.Rng.NextDouble() - 0.5f) * 1.4f;
+            return robot + new Vector2(Mathf.Sin(aci), Mathf.Cos(aci)) * (1.05f + 0.35f * (float)_t.Rng.NextDouble());
         }
 
         public bool ArkadanGel(Vector2 robot, float robotYaw) => Belir(robot, robotYaw, robot, true, 180f, 170f);
@@ -684,7 +715,7 @@ namespace ARaki.Stillhouse
                     if (Vector2.Distance(_p, _hedef) < 0.2f)
                     {
                         float a = (float)_t.Rng.NextDouble() * Mathf.PI * 2f;
-                        _hedef = _t.BolgeMerkezi + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 0.8f;
+                        _hedef = GezmeHedefi(robot, _t.BolgeMerkezi + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 0.8f);
                     }
                     hiz = _donmaSure > 0f ? 0f : tb.hiz * _zorlukHiz * (_merakSure > 0f ? 0.35f : 0.6f);
                     if (hiz > 0f && Yuru(_merakSure > 0f ? robot : _hedef, hiz, dt) == false) _takili += dt;

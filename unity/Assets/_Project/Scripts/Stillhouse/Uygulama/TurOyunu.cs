@@ -274,7 +274,7 @@ namespace ARaki.Stillhouse
             Cekirdek.Ayarla(ayar.Asama, ayar.Zorluk, (ayar.Egitim || ayar.HizliAlistirma) ? YaratikId.Karakoncolos : ayar.Sabit, 1.75f, ayar.Egitim, Ilerleme.Var("kapak"), UyanikTur);
             Cekirdek.YeniTurBaslat(_bolge, null, ayar.Egitim || ayar.HizliAlistirma || ayar.Sabit.HasValue ? null : _sonYaratik);
             if (!ayar.KuleKurulum && !ayar.Egitim && !ayar.HizliAlistirma) _sonYaratik = Cekirdek.AktifYaratik.Id;
-            Robot.MaksBataryaSaniye = Ilerleme.Var("batarya") ? 660f : 480f;
+            Robot.MaksBataryaSaniye = Ilerleme.Var("batarya") ? 330f : 240f;   // far açık normal sürüşte ~4 dakika
             Robot.SessizDisli = Ilerleme.Var("sessiz");
             Robot.GucluFar = Ilerleme.Var("far");
             Robot.ZirhliTampon = Ilerleme.Var("tampon");
@@ -1433,6 +1433,9 @@ namespace ARaki.Stillhouse
             // İlk sakin gözlem evresinde yaratık gözüküp ürkütür ama öfke tavanına fırlamaz
             float ilgiTavan = _nefesArasi > 12f ? 0.68f : 1.3f;
             _ilgi = Mathf.Clamp(_ilgi + kazanc * IlgiCarpani * dt, 0f, ilgiTavan);
+            // Robot bölgesinde durdukça her tür merak edip bir kez görünür. Huyu (fardan, hareketsizlikten hoşlanmamak)
+            // yalnız kızmasını yavaşlatır, görünmesini engellemez.
+            if (bolgede && !Guvende && !KapiAcik && !Robot.Bozuldu && !_sonIsKalibre) _ilgi = Mathf.MoveTowards(_ilgi, Mathf.Max(_ilgi, 0.12f), 0.02f * dt + Mathf.Max(0f, -kazanc * IlgiCarpani * dt));
 
             // Karakoncolos: kıpırdamayan robotun kamerasında soğuk nefesi buğu yapar
             if (id == YaratikId.Karakoncolos && bolgede && _hareketsiz > 7.5f) Buz01 = Mathf.Max(Buz01, Mathf.Clamp01((_hareketsiz - 7.5f) / 4f) * 0.6f);
@@ -1542,7 +1545,7 @@ namespace ARaki.Stillhouse
             if (id == YaratikId.Wisp)
             {
                 // Wisp gövdeye değil pile dokunur
-                Robot.EkTuket(45f);
+                Robot.EkTuket(25f);
                 Ses?.BataryaDusukCal();
                 Buzzer("EF_EMIS");
                 Olay("Wisp pile dokundu");
@@ -1860,11 +1863,11 @@ namespace ARaki.Stillhouse
                     else Kamasma01 = Mathf.MoveTowards(Kamasma01, 0f, dt * 2f);
                     break;
                 case "Kabus":
-                    if (_hareketsiz > 5f) { Karanlik01 = Mathf.MoveTowards(Karanlik01, 0.9f, dt * 0.5f); Robot.EkTuket(dt * 1.5f); }
+                    if (_hareketsiz > 5f) { Karanlik01 = Mathf.MoveTowards(Karanlik01, 0.9f, dt * 0.5f); Robot.EkTuket(dt * 0.8f); }
                     else { Karanlik01 = Mathf.MoveTowards(Karanlik01, 0f, dt); if (Hareket && Karanlik01 <= 0.01f && _hareketsiz < 0.1f && TurSuresi > _olayBitis - 18f) UyanikOlayBitir(); }
                     break;
                 case "Emis":
-                    Robot.EkTuket(dt * 6f);
+                    Robot.EkTuket(dt * 3f);
                     Parazit01 = Mathf.Max(Parazit01, 0.25f);
                     if (Robot.FarAcik) { UyanikOlayBitir(); Bildir("Far ışığı onu ürküttü, bir şey robottan koptu."); Aktor?.Kac(15f); }
                     break;

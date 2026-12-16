@@ -28,7 +28,12 @@ namespace ARaki.Video
         float _egimIleri = VarsayilanIleri;
         float _egimYan = VarsayilanYan;
 
-        public void VarsayilanEgim() => DinamikEgimAyarla(VarsayilanYan, VarsayilanIleri);
+        /// <summary>Tur başı: son turlarda öğrenilen eğim (yoksa fabrika değeri).</summary>
+        public void VarsayilanEgim()
+        {
+            var e = ARaki.Stillhouse.ArucoKonumlayici.KayitliEgim();
+            DinamikEgimAyarla(e.x, e.y);
+        }
 
         /// <summary>Native konum motorunun Kapı (ID 0) işaretinden ölçtüğü gerçek kamera eğimini 360° küreye uygular.</summary>
         public void DinamikEgimAyarla(float yanDeg, float ileriDeg)

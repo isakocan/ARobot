@@ -193,6 +193,11 @@ struct Ayarlar {
     double ayni_bakis = 1.0;           // ayni yerden ust uste gorulen isaretin yeni bilgi sayilmama derecesi (0: hepsi yeni)
     double paralaks = 0.8;             // yandaki esyalarin tipik yakinligi (1/m)
     double egim_gezinme = 0.004;       // kamera elle oynayabilir: egim tahmini hep biraz aciktir (derece / kare)
+    double egim_sigma = 0.20;          // tur basinda egimin belirsizligi (derece): kamera sabit, alti turda ayni deger cikti
+    double sarsinti_olcek = 0.9;       // ufuktan olculen anlik sarsintinin isaretlerle uyusan payi
+    double sarsinti_sonum = 0.95;      // olcum gelmezse sarsinti bu oranda soner (kare basina)
+    double sarsinti_gurultu = 0.10;    // hareket ederken sarsintinin kare basina belirsizligi (derece)
+    double sarsinti_olcum = 0.20;      // tek isaretin dikey yerinden okunan sarsintinin gurultusu (derece)
     double kor_sinir_kare = 1e9;       // isaretsizken zemin odometrisi surer (29 sn isaretsiz turda donuste ~12 cm hata)
 } A;
 
@@ -244,6 +249,9 @@ struct KonumMotoru {
     cv::aruco::ArucoDetector detector;
     cv::Mat nesne_pts;
 
+    // Tur basindaki egim (montaj egimine gore artik, rad): onceki turda ogrenilen deger buradan verilir
+    double bas_yan = 0.0, bas_ileri = 0.0;
+
     cv::Mat bev_m1, bev_m2, halka;
     cv::Mat pan_m1, pan_m2;
     cv::Mat hor_m1, hor_m2;
@@ -261,9 +269,10 @@ struct KonumMotoru {
     double poz_guven = 0.0;
     // Gosterilen poz: suzgecle ayni odometriyle gider, aradaki farki yumusakca eritir
     double gx = 0.0, gz = 0.0, gyaw = 0.0;
-    // Anlik sasi/hali egim sarsintisi (yuksek geciren tamamlayici suzgec): fren/kalkis/dalga sarsintisini
-    // aninda yakalar, ~1.3 sn icinde sifira soner (kor bolgede hic kaymaz, EKF X[3..4]'u bozmaz).
+    // Anlik sasi/hali egim sarsintisi: ufuk hareketiyle aninda izlenir, gorunen isaretlerin dikey yeriyle duzeltilir,
+    // olcum yoksa sifira soner (EKF X[3..4]'u bozmaz). Yalniz ufukla izlemek hatayi 0,29, isaretle birlikte 0,13 derece birakti.
     double sarsinti_yan = 0.0, sarsinti_ileri = 0.0;
+    double sars_p[3] = { 0.0, 0.0, 0.0 };   // belirsizlik (yan-yan, yan-ileri, ileri-ileri, rad^2)
 
     // Son karenin ham bilgisi (olcum duzenegi icin)
     double son_dx = 0, son_dz = 0, son_dyaw = 0, son_yay = 0;
@@ -295,13 +304,17 @@ struct KonumMotoru {
         isaret[0].var = true;
         X[mi(0) + 3] = 0.30;
         P(mi(0) + 3, mi(0) + 3) = 0.30 * 0.30;
-        P(3, 3) = P(4, 4) = std::pow(2.0 * DEG2RAD, 2);
+        X[3] = bas_yan;
+        X[4] = bas_ileri;
+        P(3, 3) = P(4, 4) = std::pow(A.egim_sigma * DEG2RAD, 2);
         inited = false;
         gap_frames = 0;
         kayip_kare = 0;
         poz_guven = 0.0;
         gx = gz = gyaw = 0.0;
         sarsinti_yan = sarsinti_ileri = 0.0;
+        sars_p[0] = sars_p[2] = std::pow(0.2 * DEG2RAD, 2);
+        sars_p[1] = 0.0;
         son_droll = son_dpitch = 0.0;
         prev_bev.release();
         prev_pan.release();
@@ -671,6 +684,34 @@ struct KonumMotoru {
         return 1.0 + A.ayni_bakis * d.bakis_n++;
     }
 
+    // ------------------------------------------------------------ sarsinti
+    void sarsinti_ongor(double droll_deg, double dpitch_deg, double sonum, double q) {
+        constexpr double MAKS_SARS = 2.0 * DEG2RAD;
+        double g = A.sarsinti_olcek * DEG2RAD;
+        sarsinti_yan = std::max(-MAKS_SARS, std::min(MAKS_SARS, sonum * (sarsinti_yan + g * droll_deg)));
+        sarsinti_ileri = std::max(-MAKS_SARS, std::min(MAKS_SARS, sonum * (sarsinti_ileri + g * dpitch_deg)));
+        for (double& p : sars_p) p *= sonum * sonum;
+        sars_p[0] += q * q;
+        sars_p[2] += q * q;
+    }
+
+    /// Haritadaki isaret, yavas egimle beklenenden ne kadar yukarida ya da asagida gorunuyor? Fark anlik sarsintidir.
+    void sarsinti_duzelt(const Tespit& t) {
+        double r[8];
+        artik(&X[0], &X[mi(t.id)], &X[3], t, r);
+        double v = 0.25 * (r[4] + r[5] + r[6] + r[7]);
+        if (std::abs(v) > 3.0 * DEG2RAD) return;           // yanlis okuma
+        double b = std::atan2(t.tx, t.tz), hy = std::sin(b), hi = std::cos(b);
+        double py = sars_p[0] * hy + sars_p[1] * hi, pi = sars_p[1] * hy + sars_p[2] * hi;
+        double s = hy * py + hi * pi + std::pow(A.sarsinti_olcum * DEG2RAD, 2);
+        double fark = v - hy * sarsinti_yan - hi * sarsinti_ileri;
+        sarsinti_yan += py / s * fark;
+        sarsinti_ileri += pi / s * fark;
+        sars_p[0] -= py * py / s;
+        sars_p[1] -= py * pi / s;
+        sars_p[2] -= pi * pi / s;
+    }
+
     // ------------------------------------------------------------ odometri
     void ongor(double dx, double dz, double dy_deg, double droll_deg, double dpitch_deg, double guc, bool duruyor) {
         dx *= A.odo_olcek;
@@ -684,15 +725,12 @@ struct KonumMotoru {
             dx = dz = dy = 0.0;
             sp = A.duran_yer;
             sy = A.duran_yaw * DEG2RAD;
-            sarsinti_yan *= 0.90;
-            sarsinti_ileri *= 0.90;
+            sarsinti_ongor(0.0, 0.0, 0.97, 0.01 * DEG2RAD);
         } else {
             sp = std::hypot(A.odo_yer_taban, A.odo_yer_oran * d);
             sy = std::sqrt(A.odo_yaw_taban * A.odo_yaw_taban + std::pow(A.odo_yaw_oran * dy_deg, 2) + std::pow(A.odo_yaw_yol * d, 2)) * DEG2RAD;
             if (guc < 0.25) sp = std::max(sp, 0.03);          // zemin dokusu okunamadi
-            constexpr double MAKS_SARS = 2.0 * DEG2RAD;
-            sarsinti_yan = std::max(-MAKS_SARS, std::min(MAKS_SARS, 0.88 * (sarsinti_yan + droll_deg * DEG2RAD)));
-            sarsinti_ileri = std::max(-MAKS_SARS, std::min(MAKS_SARS, 0.88 * (sarsinti_ileri + dpitch_deg * DEG2RAD)));
+            sarsinti_ongor(droll_deg, dpitch_deg, A.sarsinti_sonum, A.sarsinti_gurultu * DEG2RAD);
         }
         if (gap_frames > A.kor_sinir_kare) dx = dz = 0.0;
         double ym = X[2] + 0.5 * dy, c = std::cos(ym), s = std::sin(ym);
@@ -753,7 +791,7 @@ struct KonumMotoru {
         }
         int uyumsuz = 0;
         const Tespit* yakin_uyumsuz = nullptr;
-        std::vector<const Tespit*> yeni;
+        std::vector<const Tespit*> yeni, islenen;
         for (const auto& t : gor) {
             auto& d = isaret[t.id];
             if (!d.var) { yeni.push_back(&t); continue; }
@@ -765,6 +803,7 @@ struct KonumMotoru {
                 d.gozlem++;
                 d.catisma = 0;
                 if (min_d < 0.0 || t.mesafe < min_d) min_d = t.mesafe;
+                islenen.push_back(&t);
             } else {
                 d.catisma++;
                 uyumsuz++;
@@ -792,6 +831,7 @@ struct KonumMotoru {
             }
         }
         gap_frames = bilinen > 0 ? 0 : gap_frames + 1;
+        for (const auto* t : islenen) if (isaret_net(t->id)) sarsinti_duzelt(*t);
 
         // Yeni isaret: poz taze bir isaretle biliniyorken gozlemleri biriktirilir
         bool poz_net = std::sqrt(std::max(P(0, 0), P(1, 1))) < 0.15 && std::sqrt(P(2, 2)) < 6.0 * DEG2RAD;
@@ -1153,6 +1193,7 @@ struct ArakiHam {
     float fx, fz, fyaw;                // suzgecin kendi pozu (gosterilen degil)
     float yon[8][12];                  // kose yonleri (robot ekseni)
     int belirsiz[8];
+    float droll, dpitch;               // ufuktan olculen anlik egim (derece)
 };
 
 ARAKI_API void araki_sifirla() {
@@ -1160,11 +1201,29 @@ ARAKI_API void araki_sifirla() {
     motor().sifirla();
 }
 
+/// Onceki turda ogrenilen kamera egimi (derece, montaj dahil). Bir sonraki araki_sifirla ile gecerli olur.
+ARAKI_API void araki_egim_baslat(float yan_deg, float ileri_deg) {
+    std::lock_guard<std::mutex> k(g_kilit);
+    auto& m = motor();
+    m.bas_yan = (yan_deg - m.egim_yan_deg) * DEG2RAD;
+    m.bas_ileri = (ileri_deg - m.egim_ileri_deg) * DEG2RAD;
+}
+
+/// Sarsintisiz, oturmus kamera egimi (derece, montaj dahil). Doner: kac derece belirsiz (kucukse ogrenilmis).
+ARAKI_API float araki_egim_oku(float* yan_deg, float* ileri_deg) {
+    std::lock_guard<std::mutex> k(g_kilit);
+    auto& m = motor();
+    if (yan_deg) *yan_deg = static_cast<float>(m.egim_yan_deg + m.X[3] * RAD2DEG);
+    if (ileri_deg) *ileri_deg = static_cast<float>(m.egim_ileri_deg + m.X[4] * RAD2DEG);
+    return static_cast<float>(std::sqrt(std::max(m.P(3, 3), m.P(4, 4))) * RAD2DEG);
+}
+
 /// Olcum duzenegi icin ayar degistirme (oyun kullanmaz).
 ARAKI_API void araki_ayar(int hangi, double deger) {
     std::lock_guard<std::mutex> k(g_kilit);
     double* d[] = { &A.kose_sigma, &A.ortak_sigma, &A.odo_yer_taban, &A.odo_yer_oran, &A.odo_yaw_taban, &A.odo_yaw_oran,
-                    &A.duran_yer, &A.duran_yaw, &A.goster_hareketli, &A.goster_duran, &A.min_kenar_px, &A.kor_sinir_kare, &A.red, &A.odo_olcek, &A.satir_okuma, &A.guven_bas, &A.guven_son, &A.ayni_bakis, &A.paralaks, &A.egim_gezinme, &A.odo_yaw_yol };
+                    &A.duran_yer, &A.duran_yaw, &A.goster_hareketli, &A.goster_duran, &A.min_kenar_px, &A.kor_sinir_kare, &A.red, &A.odo_olcek, &A.satir_okuma, &A.guven_bas, &A.guven_son, &A.ayni_bakis, &A.paralaks, &A.egim_gezinme, &A.odo_yaw_yol, &A.egim_sigma,
+                    &A.sarsinti_olcek, &A.sarsinti_sonum, &A.sarsinti_gurultu, &A.sarsinti_olcum };
     if (hangi >= 0 && hangi < static_cast<int>(sizeof(d) / sizeof(d[0]))) *d[hangi] = deger;
 }
 
@@ -1194,6 +1253,7 @@ ARAKI_API void araki_ham_oku(ArakiHam* h) {
     std::memset(h, 0, sizeof(*h));
     h->dx = static_cast<float>(m.son_dx); h->dz = static_cast<float>(m.son_dz); h->dyaw = static_cast<float>(m.son_dyaw);
     h->odo_yay = static_cast<float>(m.son_yay);
+    h->droll = static_cast<float>(m.son_droll); h->dpitch = static_cast<float>(m.son_dpitch);
     for (const auto& t : m.son_tespit) {
         if (h->n >= 8) break;
         int i = h->n++;
@@ -1227,7 +1287,7 @@ static void suzgec_ve_sonuc(KonumMotoru& m, ArakiPozSonuc* out) {
     out->min_mesafe = static_cast<float>(min_d);
     out->gorunen_maske = maske;
     out->poz_guven = static_cast<float>(m.inited ? m.poz_guven : 0.0);
-    // Olculen gercek kamera egimi: montaj + yavas EKF artigi + anlik yuksek-geciren sasi sarsintisi
+    // Olculen gercek kamera egimi: montaj + yavas EKF artigi + anlik sasi sarsintisi
     out->egim_yan_deg = static_cast<float>(m.egim_yan_deg + (m.X[3] + m.sarsinti_yan) * RAD2DEG);
     out->egim_ileri_deg = static_cast<float>(m.egim_ileri_deg + (m.X[4] + m.sarsinti_ileri) * RAD2DEG);
     out->egim_kalibre = (m.inited || std::sqrt(std::max(m.P(3, 3), m.P(4, 4))) < 0.25 * DEG2RAD) ? 1 : 0;
@@ -1238,8 +1298,8 @@ ARAKI_API void araki_tekrar(const ArakiHam* h, int stationary, ArakiPozSonuc* ou
     std::lock_guard<std::mutex> kl(g_kilit);
     auto& m = motor();
     m.son_dx = h->dx; m.son_dz = h->dz; m.son_dyaw = h->dyaw; m.son_yay = h->odo_yay;
-    m.son_droll = 0.0; m.son_dpitch = 0.0;
-    if (m.inited) m.ongor(h->dx, h->dz, h->dyaw, 0.0, 0.0, h->odo_yay, stationary != 0);
+    m.son_droll = h->droll; m.son_dpitch = h->dpitch;
+    if (m.inited) m.ongor(h->dx, h->dz, h->dyaw, h->droll, h->dpitch, h->odo_yay, stationary != 0);
     m.son_tespit.clear();
     for (int i = 0; i < h->n; ++i) {
         Tespit t;

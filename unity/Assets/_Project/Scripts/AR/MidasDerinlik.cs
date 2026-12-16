@@ -102,6 +102,9 @@ namespace ARaki.AR
                 if (Mathf.Abs(eb - _enBoy) > 0.01f) { _enBoy = eb; ZeminTablosu(); _abVar = false; }
             }
             if (_bekliyor) return false;
+            // Zemin tablosu bakışın gerçek eğimine göre kurulur: yukarı aşağı bakınca uzaklık ölçeği kaymaz
+            float egim = -Mathf.Asin(Mathf.Clamp((poz.rotation * Vector3.forward).y, -0.9f, 0.9f)) * Mathf.Rad2Deg;
+            if (Mathf.Abs(egim - egimAsagiDerece) > 1f) { egimAsagiDerece = egim; ZeminTablosu(); }
             _gonderimPozu = poz;
             _gonderimEnBoy = _enBoy;
             return Isle(kaynak);
