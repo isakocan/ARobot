@@ -290,7 +290,7 @@ namespace ARaki.Stillhouse
         {
             _mod = Mathf.Clamp(mod, 0, 2);
             if (_robot != null) _robot.gameObject.SetActive(_mod == 0);
-            if (_kanca != null) _kanca.gameObject.SetActive(_aletModeli != null && _mod != 1);
+            if (_kanca != null) _kanca.gameObject.SetActive(_mod != 1);
             if (_aletYeri != null) _aletYeri.gameObject.SetActive(_aletModeli != null && _mod != 1);
             for (int i = 0; i < 3; i++)
                 if (_rafYerleri[i] != null) _rafYerleri[i].gameObject.SetActive(_mod == 0);
@@ -333,9 +333,9 @@ namespace ARaki.Stillhouse
             }
 
             // Tam ortadaki K4 3 pençeli pirinç kavrayıcı + içindeki seçili 3B eşya (asla havada durmaz!)
-            bool kancaGoster = _aletModeli != null && _mod != 1;
-            if (_kanca != null) _kanca.gameObject.SetActive(kancaGoster);
-            if (_aletYeri != null) _aletYeri.gameObject.SetActive(kancaGoster);
+            // Seçili yuva boşsa kanca boş hâliyle görünür
+            if (_kanca != null) _kanca.gameObject.SetActive(_mod != 1);
+            if (_aletYeri != null) _aletYeri.gameObject.SetActive(_aletModeli != null && _mod != 1);
             if (_aletModeli != null)
             {
                 _sallanma += Time.deltaTime * (1.6f + 8f * tehlike);

@@ -114,6 +114,23 @@ namespace ARaki.Stillhouse
             return y;
         }
 
+        Renderer _fitilR;
+        Vector3 _fitilYerel;
+        /// <summary>Mumun parıltısı, modelin kendi alev parçasının ortasında durur (şamdanın kulpu yüzünden fitil modelin ortasında değildir).</summary>
+        Vector3 FitilUcu()
+        {
+            if (_fitilR == null && _model != null)
+                foreach (var f in _model.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    var r = f.GetComponent<Renderer>();
+                    if (r == null || f.sharedMesh == null) continue;
+                    var ms = r.sharedMaterials;
+                    for (int i = 0; i < ms.Length && i < f.sharedMesh.subMeshCount; i++)
+                        if (ms[i] != null && ms[i].name.Contains("Alev")) { _fitilR = r; _fitilYerel = f.sharedMesh.GetSubMesh(i).bounds.center; }
+                }
+            return _fitilR != null ? Kok.transform.InverseTransformPoint(_fitilR.transform.TransformPoint(_fitilYerel)) : new Vector3(0f, _boy * 1.04f, 0f);
+        }
+
         bool _modelAlevSondu;
         /// <summary>Mum modelinin kendi içinde de küçük bir alev parçası var: sönünce o da çizilmez.</summary>
         void ModelAleviniSondur()
@@ -197,7 +214,7 @@ namespace ARaki.Stillhouse
                 float erime = Mathf.Clamp01(Omur / _omurTam);
                 float s = Sondu ? 0f : (0.020f + 0.042f * _harla) * (1f + 0.15f * Mathf.PerlinNoise(z * 8f, 0f)) * (_titre > 0f ? (Mathf.PerlinNoise(z * 25f, 1f) > 0.5f ? 0.22f : 1.05f) : 1f);
                 _alev.localScale = new Vector3(s * 0.78f, s * 1.48f, s);
-                _alev.localPosition = new Vector3(0f, _boy * 1.04f, 0f);
+                _alev.localPosition = FitilUcu();
                 if (Sondu) ModelAleviniSondur();
                 // ModelGorunum'un _model.localScale'ını ASLA ezme — erimeyi kök üzerinden uygula!
                 Kok.transform.localScale = new Vector3(1f, Mathf.Lerp(0.55f, 1f, erime), 1f);
@@ -487,7 +504,7 @@ namespace ARaki.Stillhouse
                     rd.sharedMaterials = dizi;
                 }
                 foreach (var tr in _golgeKok.GetComponentsInChildren<Transform>(true))
-                    if (tr.name == "Head" || tr.name == "head") { _golgeBas = tr; break; }
+                    if (_id == YaratikId.Dullahan ? tr.name == "Dullahan_Bas" : tr.name == "Head" || tr.name == "head") { _golgeBas = tr; break; }
                 _golgeHazir = true;
             }
         }
@@ -960,10 +977,15 @@ namespace ARaki.Stillhouse
             float aralik = (_aile == Aile.Dik ? 0.011f : _aile == Aile.Suzulen ? 0.013f : 0.015f) * olcek;
             // Başı alın hizasında modellenmiş türlerde gözler aşağı, yüzün ortasına iner
             if (_id == YaratikId.Ifrit) yukari = -0.010f;
-            else if (_id == YaratikId.Dullahan) yukari = -0.008f;
             Vector3 merkez = bas + new Vector3(0f, yukari, ileri);
             _gozSol.localPosition = merkez + new Vector3(-aralik, 0f, 0f);
             _gozSag.localPosition = merkez + new Vector3(aralik, 0f, 0f);
+            if (_id == YaratikId.Dullahan)
+            {
+                // Gözler atta ya da boş yakada değil, kucaktaki kesik başın yüzündedir ve başla birlikte döner
+                _gozSol.position = _golgeBas.TransformPoint(new Vector3(-0.10f, 0.07f, 0.37f));
+                _gozSag.position = _golgeBas.TransformPoint(new Vector3(0.10f, 0.07f, 0.37f));
+            }
             // Arada bir göz kırpar
             float kirp = Mathf.Repeat(Time.time + _p.x * 3f, 4.3f) < 0.13f ? 0.15f : 1f;
             float boyut = Mathf.Lerp(0.014f, 0.018f, _ofke01);

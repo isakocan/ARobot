@@ -82,6 +82,6 @@ Wikiden çıkan hareket listesi (öneri, onay bekliyor). Hepsinde ortak: bekle, 
 - Barghest: kovalama koşusu, hırlama, koklayarak iz sürme, üstüne atılma.
 - Changeling: sinsi yürüyüş, arkadan saldırı, aynada donma.
 - Lampad: meşale havada süzülme, el sallayıp çağırma, şarkı söyleme.
-- Dullahan: at (bekle, yürü, tırıs, dörtnal, şaha kalkma), binici (eyerde oturma, baş kucakta, kırbaç şaklatma, sese dönme).
+- Dullahan: at (bekle, yürü, tırıs, dörtnal, şaha kalkma), binici (eyerde oturma, baş kucakta (16 Ara düzeltildi: `dullahan_monte.py` içinde `KUCAK_*` hedefleri), kırbaç şaklatma, sese dönme).
 - Kikimora: sinsi yaklaşma, olduğu yerde donma, parmakla tıkırdatma, ip eğirme.
 - Wisp: iskeletsiz, Unity'de kodla süzülme ve kaçış.

@@ -1261,6 +1261,31 @@ namespace ARaki.Stillhouse
                     if (tur.Aktor.Belir(p, _simKaynak.Yaw, p + new Vector2(Mathf.Sin(r), Mathf.Cos(r)) * 1.2f, saldir)) return true;
                 return false;
             }
+            // Kısa deneme (~40 sn): SHOT_TEK=Dullahan yalnız o yaratığı, boş kancayı ve yanan mumu çeker
+            if (Enum.TryParse(Ayar.Ortam("SHOT_TEK"), out YaratikId tek))
+            {
+                yield return Basla(tek, StillhouseKatalog.Getir(tek).YakalamaAleti);
+                tur.YakalamaSifirla();
+                _seciliSlot = -1;
+                tur.FarDegistir();
+                yield return cek("bos_kanca", 30);
+                Cagir(false);
+                for (int i = 0; i < 4; i++) { yield return new WaitForSeconds(1.2f); yield return cek("gezerken_" + i, 0); }
+                Cagir(true);
+                for (int i = 0; i < 12; i++) { yield return new WaitForSeconds(0.5f); yield return cek("saldirirken_" + i.ToString("00"), 0); }
+                tur.Aktor.GeriCekil(0f, false);
+                tur.SlotKullan(1);
+                yield return new WaitForSeconds(1f);
+                _demoJoy = new Vector2(0f, -0.4f);
+                yield return new WaitForSeconds(1f);
+                _demoJoy = null;
+                yield return cek("mum", 4);
+                yaz.WriteLine("BITTI");
+                yaz.Dispose();
+                Ilerleme.GercekKaydaDon();
+                Application.Quit();
+                yield break;
+            }
             for (int n = Ayar.Ortam("SHOT_OLUM") == "1" ? 10 : 0; n < 10; n++)
             {
                 var id = (YaratikId)n;

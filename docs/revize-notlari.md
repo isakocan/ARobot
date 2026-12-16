@@ -108,7 +108,10 @@ Aynı gün eklenenler: yazı renkleri ekranda fazladan koyulaşıyordu, düzelti
 - [x] **Bölgesinde dururken yaratık çıkmıyor:** far açıkken bazı türlerin ilgisi hiç yükselmiyordu ve yalnız dar bir halkada yer aranıyordu.
 - [x] **Mum sönünce yanıyor gibi:** modelin içindeki küçük alev parçası kalıyordu, duman da ışık saçıyordu.
 - [x] **Boş kanca, gamepad B ile ortaya dönme.** Boş kanca oyunda tuşla denendi. B tuşu gerçek gamepad ile denenmedi.
+- [x] **Dullahan başını elinde tutmuyor:** baş artık kucakta, sol kol sarıyor, göz parıltısı da boş yakada değil o başta. Simülasyonda görüldü. Mum parıltısı da fitile bağlandı.
+- [ ] **Boş kancanın görüntüsü:** yuva boşken içi boş kanca çizilir. Derlendi ama ekranda henüz görülmedi.
 - [ ] Hepsi kayıtla denendi, gerçek robotla turda doğrulanacak.
+- [ ] **Saha Kitabı ile oynanış farkları (16 Ara kontrolü, kod okunarak, karar kullanıcıda):** Ifrit'in karanlıkta seçilen kor parıltısı keşifte yok, yalnız yakalamada çıkıyor. Kobold tuzun başında oyalanmıyor, yalnız ilgisi artıyor. Barghest fark edilir edilmez saldırmıyor, önce diğerleri gibi geziniyor. Kikimora yalnız kovalarken robot hareket edince donuyor, gezinirken donmuyor. Dullahan kaydında ekran kararmıyor, yalnız karıncalanıyor.
 
 Deneme notu: 16 Ara'da pencere modunda oyun bir süre 9,5 sn'lik donmalar yaptı. 14 Aralık sürümü de aynı anda aynı şekilde dondu, yani kod değişikliğinden değil. Bir süre sonra kendiliğinden geçti, nedeni kesinleşmedi (Windows yeniden başlatma bekliyordu). Yana bakışı kayıtla deneme: `AROBOT_BAKIS=60`.
 
