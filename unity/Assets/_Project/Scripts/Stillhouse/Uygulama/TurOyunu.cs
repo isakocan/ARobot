@@ -165,6 +165,9 @@ namespace ARaki.Stillhouse
         int _beklenenKuleSayisi;
         float _sonKesif;
         static readonly Vector2 BolgeYok = new Vector2(999f, 999f);
+        /// <summary>Yaratık gözden kaybolunca en az bu kadar saniye pusuya dönmez (16 Ara turunda 0,1 sn sonra dibinde belirip vurmuştu).</summary>
+        const float PusuArasi = 5f;
+        float _gizliGecen = 99f;
         float _ilgi, _bekleme, _hareketsiz, _sonCizirti, _sonGorunme, _foto, _tasmaZamani = -1f, _uyanikZamani = -1f;
         float _nefesArasi, _gorunmeSayaci, _hasarKorumasi, _farAcikSure, _sonFarAcmaZamani = -10f, _sonFotoZamani = -10f, _yakalamaItme;
         bool _tasmaOldu, _uyanikOldu, _kuleKirildi, _sonIsKalibre, _kopyaYakin, _yakalamaBasiliOnceki, _cagriBekliyor;
@@ -305,6 +308,7 @@ namespace ARaki.Stillhouse
             TurSuresi = 0f;
             _ilgi = 0f;
             _bekleme = 8f;
+            _gizliGecen = 99f;
             // İlk dakikalar sakin gözlem ve kanıt toplama evresi: yaratık görünür ama hemen saldırmaz
             int zBas = Mathf.Clamp(ayar.Zorluk, 1, 5);
             float ilkSakin = ayar.Egitim ? 100f : Mathf.Clamp(55f - (zBas - 1) * 6f, 32f, 55f);
@@ -1454,10 +1458,11 @@ namespace ARaki.Stillhouse
             if (id == YaratikId.Karakoncolos && bolgede && _hareketsiz > 7.5f) Buz01 = Mathf.Max(Buz01, Mathf.Clamp01((_hareketsiz - 7.5f) / 4f) * 0.6f);
 
             _bekleme -= dt;
+            _gizliGecen = Aktor.Durum == YaratikAktor.Hal.Gizli ? _gizliGecen + dt : 0f;
             if (bolgede && _ilgi >= 0.05f && Aktor.Durum == YaratikAktor.Hal.Gizli && _kopyalar.Count == 0) _gorunmeSayaci -= dt;
             if (Aktor.Durum == YaratikAktor.Hal.Gizli && _kopyalar.Count == 0 && _bekleme <= 0f && !Robot.Bozuldu && !_sonIsKalibre && !_yakalandi && !KapiAcik)
             {
-                bool saldir = !Ayar.HizliAlistirma && _ilgi >= 0.85f && _nefesArasi <= 0f;
+                bool saldir = !Ayar.HizliAlistirma && _ilgi >= 0.85f && _nefesArasi <= 0f && _gizliGecen >= PusuArasi;
                 bool gorun = bolgede && _ilgi >= 0.08f && _gorunmeSayaci <= 0f && (TurSuresi - _sonGorunme > 13f);
                 // Barghest saklanarak dolaşmaz: sakin dönemde hiç görünmez, görününce de üstüne yürür (oyun-wiki.md)
                 if (id == YaratikId.Barghest && !Ayar.Egitim && !Ayar.HizliAlistirma && _nefesArasi > 0f) gorun = false;

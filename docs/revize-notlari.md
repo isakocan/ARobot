@@ -123,6 +123,8 @@ Deneme notu: 16 Ara'da pencere modunda oyun bir süre 9,5 sn'lik donmalar yaptı
 - [x] **Bildirimler üstte**, görev satırının altında. Ortadaki kutu yaratığı kapatmaz. Alet şeridinde ne işe yaradığı ikinci satırda yazar.
 - [x] **Ofis:** saha kitabının ve şarj standının yırtık kenarları temizlendi, kupa kitabın etiketini kapatmaz, market noktaları parçaların gerçek yerinde. Pil yazısı gerçek süreyle uyumlu (yaklaşık 5 dakikadan 7 dakikaya).
 - [x] **Gerçek robotlu tur (16 Ara 19:16, 11 dk, bu düzeltmelerden önceki sürüm):** konum sıçraması 0, kare süresi ortancası 6,9 ms, işaret görülen kare %94. Görüntü 37 kez 150 ms'den uzun durdu, en uzunu 340 ms. Yaratık turun %9,7'sinde göründü, iki görünme arası ilk yarıda 2 dakikayı aştı.
+- [x] **Kaybolur kaybolmaz dibinde belirip vurma:** 16 Ara 19:42 turunda Dullahan gizlendikten 0,1 sn sonra yeniden çıkıp robotu bozdu. Yaratık artık gizlendikten sonra en az 5 sn pusuya dönmez.
+- [ ] **Konum bir kez 22 cm düzeldi** (16 Ara 19:47 turu, 174. sn): robot uzun süre tek işaret görürken yeri kaymış, ikinci işaret görününce yerine oturmuş. O turda görüntü kaydı yok, neden kesinleşmedi. Tekrarlarsa görüntü kaydıyla bakılacak.
 - [ ] Gerçek robotla, gamepad ile ve telefonda doğrulanacak.
 
 ## C) Sıradaki Fiziksel Robot Testi (Robot Yanına Gelince)
