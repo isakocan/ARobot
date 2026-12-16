@@ -335,8 +335,8 @@ namespace ARaki.Stillhouse
             OgeKaydet("Posta", "Posta", transform.Find("PostaKutusu"), postaB,
                 KokYer + new Vector3(0.50f, masaUstY + 0.35f, -0.45f), KokYer + new Vector3(0.50f, masaUstY + 0.14f, 0.22f));
 
-            // Kahve kupası (dekor, masanın sol arkası)
-            Yerlestir(OfisModel(1), "Kupa", new Vector3(-0.56f, masaUstY, 0.38f), 0.115f, false, 140f, false);
+            // Kahve kupası (dekor, kitapla bilgisayarın arası: Saha Kitabı etiketinin arkasında kalmaz)
+            Yerlestir(OfisModel(1), "Kupa", new Vector3(-0.27f, masaUstY, 0.38f), 0.115f, false, 140f, false);
 
             // 5) ODADAKİ BÜYÜK EŞYALAR
             // Sol yan sehpada 3B Robot Standı -> doğrudan MARKET (tıklayınca robot döner ve parçalar seçilir!)

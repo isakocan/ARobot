@@ -57,7 +57,9 @@ namespace ARaki.EditorTools
         // StillhouseVarliklar.ofisModelleri sırasıyla
         static readonly string[] OfisModelleri = { "bitki", "kupa", "posta_kutusu", "saat", "tilsim", "termometre" };
 
-        static string BuildKoku => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "build"));
+        /// <summary>AROBOT_DERLEME_KLASORU verilirse oraya derler (oyun açıkken build/ üstüne yazılamaz).</summary>
+        static string BuildKoku => System.Environment.GetEnvironmentVariable("AROBOT_DERLEME_KLASORU") is { Length: > 0 } k
+            ? Path.GetFullPath(k) : Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "build"));
 
         [MenuItem("ARaki/Sahne/Stillhouse")]
         public static void Kur()
@@ -283,40 +285,27 @@ namespace ARaki.EditorTools
             // Tılsım HUD madalyonu
             v.FindPropertyRelative("tilsimHudModel").objectReferenceValue = Model("Esyalar/tilsim_madalyon");
             v.FindPropertyRelative("tilsimMalzeme").objectReferenceValue = TilsimMalzemesi();
-            v.FindPropertyRelative("tilsimHale").objectReferenceValue = TilsimDoku(TilsimYolu + "_hale.png", TextureImporterType.Default, false);
-            v.FindPropertyRelative("tilsimIsi").objectReferenceValue = TilsimDoku(TilsimYolu + "_isi.png", TextureImporterType.Default, false);
-            v.FindPropertyRelative("tilsimKenar").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>(TilsimYolu + "_kenar.json");
             v.FindPropertyRelative("tilsimEfekt").objectReferenceValue = ShaderBul("ARaki/TilsimEfekt");
         }
 
         const string TilsimYolu = Modeller + "Esyalar/tilsim_madalyon";
 
-        /// <summary>Tılsım madalyonunun URP Lit malzemesi: albedo + normal + ışıma haritası, alfa kesimli.
-        /// Anahtar kelimeler burada (editörde) açılır ki derlemede shader varyantları atılmasın.</summary>
+        /// <summary>Tılsım madalyonunun malzemesi: stüdyo ışığı işlenmiş görünüm + dört ayrı ışık kanalı.</summary>
         static Material TilsimMalzemesi()
         {
             string yol = TilsimYolu + ".mat";
+            var sh = ShaderBul("ARaki/TilsimMadalyon");
             var m = AssetDatabase.LoadAssetAtPath<Material>(yol);
             if (m == null)
             {
-                m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "tilsim_madalyon" };
+                m = new Material(sh) { name = "tilsim_madalyon" };
                 AssetDatabase.CreateAsset(m, yol);
             }
+            m.shader = sh;
+            m.shaderKeywords = System.Array.Empty<string>();
+            m.renderQueue = -1;
             m.SetTexture("_BaseMap", TilsimDoku(TilsimYolu + "_albedo.png", TextureImporterType.Default, true));
-            m.SetColor("_BaseColor", Color.white);
-            m.SetFloat("_AlphaClip", 1f);
-            m.SetFloat("_Cutoff", 0.5f);
-            m.EnableKeyword("_ALPHATEST_ON");
-            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
-            m.SetTexture("_BumpMap", TilsimDoku(TilsimYolu + "_normal.png", TextureImporterType.NormalMap, false));
-            m.SetFloat("_BumpScale", 1f);
-            m.EnableKeyword("_NORMALMAP");
-            m.SetTexture("_EmissionMap", TilsimDoku(TilsimYolu + "_isima.png", TextureImporterType.Default, true));
-            m.SetColor("_EmissionColor", new Color(0.02f, 0.04f, 0.06f));
-            m.EnableKeyword("_EMISSION");
-            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
-            m.SetFloat("_Metallic", 0.6f);      // HUD'da yansıyacak ortam az: tam metal kararır
-            m.SetFloat("_Smoothness", 0.55f);
+            m.SetTexture("_IsimaMap", TilsimDoku(TilsimYolu + "_isima.png", TextureImporterType.Default, false));
             EditorUtility.SetDirty(m);
             return m;
         }
@@ -331,7 +320,7 @@ namespace ARaki.EditorTools
                 if (imp.textureType != tur) { imp.textureType = tur; degisti = true; }
                 if (tur == TextureImporterType.Default && imp.sRGBTexture != srgb) { imp.sRGBTexture = srgb; degisti = true; }
                 if (imp.wrapMode != TextureWrapMode.Clamp) { imp.wrapMode = TextureWrapMode.Clamp; degisti = true; }
-                if (srgb && !imp.alphaIsTransparency) { imp.alphaIsTransparency = true; degisti = true; }
+                if (imp.alphaIsTransparency != srgb) { imp.alphaIsTransparency = srgb; degisti = true; }
                 if (degisti) imp.SaveAndReimport();
             }
             return Doku(yol);

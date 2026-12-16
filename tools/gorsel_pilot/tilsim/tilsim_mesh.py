@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from tilsim_efekt import efekt_yaz  # noqa: E402
 from tilsim_hazirla import KONSEPT, ceyrek, hazirla, siluet  # noqa: E402
 
-UNITY_ESYALAR = Path(__file__).resolve().parents[3] / "unity" / "Assets" / "_Project" / "Art" / "Modeller" / "Esyalar"
+UNITY_ESYALAR = Path(__file__).resolve().parent / "cikti" / "eski_gumus"   # eski gümüş madalyon: oyundaki pirinç madalyonun (pirinc/) üstüne yazmaz
 
 
 def kabartma(yuk: np.ndarray, maske: np.ndarray, izgara: int = 64, cap: float = 0.19,

@@ -131,6 +131,35 @@ namespace ARaki.Stillhouse
             return _fitilR != null ? Kok.transform.InverseTransformPoint(_fitilR.transform.TransformPoint(_fitilYerel)) : new Vector3(0f, _boy * 1.04f, 0f);
         }
 
+        readonly List<Material> _telMat = new List<Material>(), _camMat = new List<Material>();
+        Color _camRenk = Color.white;
+        /// <summary>Ampulün teli yalnız tepki verirken kızarır. Sönükken koyu durur, patlayınca camı ve teli çizilmez.</summary>
+        void AmpulModeli(float yanma, bool kirik)
+        {
+            if (_telMat.Count == 0 && _model != null)
+                foreach (var r in _model.GetComponentsInChildren<Renderer>(true))
+                    foreach (var m in r.sharedMaterials)
+                    {
+                        if (m == null || !m.HasProperty("_KesYukseklik")) continue;
+                        if (m.name.Contains("Filaman")) _telMat.Add(m);
+                        else if (m.name.Contains("Ampul_Cam")) { _camMat.Add(m); _camRenk = m.GetColor("_BaseColor"); }
+                    }
+            foreach (var m in _telMat)
+            {
+                m.SetColor("_BaseColor", Color.Lerp(new Color(0.16f, 0.12f, 0.09f), new Color(1.6f, 1.05f, 0.45f), yanma));
+                m.SetFloat("_FenerEtkisi", 1f - 0.9f * yanma);
+                if (kirik) m.SetFloat("_KesYukseklik", -1f);
+            }
+            foreach (var m in _camMat)
+            {
+                if (kirik) { m.SetFloat("_KesYukseklik", -1f); continue; }
+                // Yanarken cam da içinden aydınlanır, parıltının önünde koyu leke gibi durmaz
+                if (!m.HasProperty("_FenerEtkisi")) continue;
+                m.SetFloat("_FenerEtkisi", 1f - yanma);
+                m.SetColor("_BaseColor", Color.Lerp(_camRenk, new Color(2.6f, 2.15f, 1.4f, 1f), yanma));
+            }
+        }
+
         bool _modelAlevSondu;
         /// <summary>Mum modelinin kendi içinde de küçük bir alev parçası var: sönünce o da çizilmez.</summary>
         void ModelAleviniSondur()
@@ -277,10 +306,12 @@ namespace ARaki.Stillhouse
                 _ampul = Mathf.MoveTowards(_ampul, 0f, dt * (_parlakAmpul ? 0.38f : 0.55f));
                 float ampulGuc = _parlakAmpul ? 1.7f : 1f;
                 float yan = _patladi && _ampul < 1.2f ? 0f : _ampul > 0f ? (Mathf.PerlinNoise(z * 14f, 2f) > 0.36f ? Mathf.Clamp01(_ampul) : 0.18f) : 0f;
-                _isik.localScale = Vector3.one * 0.26f * yan * ampulGuc;
-                _isikMat.SetColor("_BaseColor", new Color(1f, 0.92f, 0.62f, 0.82f) * (1f + yan * 1.15f));
+                // Hale ampulün etrafında kalır: yere değip düz bir çizgiyle kesilmez
+                _isik.localPosition = new Vector3(0f, _boy * 0.85f, 0f);
+                _isik.localScale = Vector3.one * (_boy * 1.9f * yan * (_parlakAmpul ? 1.12f : 1f));
+                _isikMat.SetColor("_BaseColor", new Color(1f, 0.86f, 0.52f, 0.62f) * (1f + yan * (_parlakAmpul ? 0.7f : 0.25f)));
                 ZeminIsigi(Mathf.Min(0.30f * yan * ampulGuc, 0.6f), new Color(1f, 0.86f, 0.55f), ampulGuc);
-                if (_patladi && _ampul < 1.2f) Kok.transform.localScale = new Vector3(1f, 0.55f, 1f);
+                AmpulModeli(Mathf.Clamp01(yan), _patladi && _ampul < 1.2f);
             }
         }
     }
@@ -363,6 +394,17 @@ namespace ARaki.Stillhouse
         YaratikId _id;
         Aile _aile;
         GameObject _kok, _olayKok, _golgeKok, _gozKok, _gercekModelGo, _yemKok;
+        bool _yemYerVar;
+        float _yemKontrol, _yemGuc, _karanlikSure, _tuzSure, _tuzKikirdama;
+        float _donusHizi, _oncekiYaw;
+        YerAleti _tuz;
+        /// <summary>Lampad meşalesinin ya da Ifrit korunun o anki parlaklığı (0–1) ve yeri.</summary>
+        public float YemGucu => _yemGuc;
+        public Vector2 YemKonumu => _yemKonum;
+        /// <summary>Kobold tuzun başında oyalanıyor: robotun biraz daha yaklaşmasına izin verir.</summary>
+        public bool TuzBasinda { get; private set; }
+        /// <summary>Kobold'un bir tuz yığınında en çok oyalandığı süre (sn).</summary>
+        const float TuzOyalanma = 11f;
         Transform _yakalamaHalka, _karanlikIsik, _yemParilti, _golgeBas;
         Transform _gozSol, _gozSag;
         Material _gozMat, _yakalamaHalkaMat, _karanlikIsikMat, _yemMat, _golgeMat;
@@ -460,20 +502,16 @@ namespace ARaki.Stillhouse
                 a._karanlikIsik = StillhouseGorsel.Parilti(a._kok.transform, "KaranlikParilti", new Vector3(0f, id == YaratikId.Wisp ? 0.29f : 0.17f, 0f), 0f, a._karanlikIsikMat);
             }
             // Lampad: uzakta yanıp sönen yanıltıcı meşale ışığı, takip edeni bölgesinin dışına çeker (oyun-wiki.md)
-            if (!kopya && id == YaratikId.Lampad)
+            // Ifrit: far kapalıyken karanlıkta uzaktan seçilen soluk kor (oyun-wiki.md)
+            if (!kopya && (id == YaratikId.Lampad || id == YaratikId.Ifrit))
             {
-                a._yemKok = new GameObject("LampadYemIsik");
+                bool lampad = id == YaratikId.Lampad;
+                a._yemKok = new GameObject(lampad ? "LampadYemIsik" : "IfritKoru");
                 a._yemKok.transform.SetParent(t.EfektKok, false);
-                a._yemMat = StillhouseGorsel.Efekt(new Color(1f, 0.82f, 0.36f, 0f), true, StillhouseGorsel.Kivilcim, 0.6f);
-                a._yemParilti = StillhouseGorsel.Parilti(a._yemKok.transform, "mesale", new Vector3(0f, 0.26f, 0f), 0.18f, a._yemMat);
+                a._yemMat = lampad ? StillhouseGorsel.Efekt(new Color(1f, 0.82f, 0.36f, 0f), true, StillhouseGorsel.Kivilcim, 0.6f)
+                                   : StillhouseGorsel.Efekt(new Color(1f, 0.34f, 0.08f, 0f), true, StillhouseGorsel.Yuvarlak, 0.25f);
+                a._yemParilti = StillhouseGorsel.Parilti(a._yemKok.transform, lampad ? "mesale" : "kor", new Vector3(0f, lampad ? 0.26f : 0.16f, 0f), 0f, a._yemMat);
                 a._yemKonum = t.BolgeMerkezi;
-                for (int i = 0; i < 12; i++)
-                {
-                    float ac = i * (Mathf.PI * 2f / 12f) + 0.4f;
-                    var aday = t.BolgeMerkezi + new Vector2(Mathf.Cos(ac), Mathf.Sin(ac)) * 1.2f;
-                    if (t.Ev == null || t.Ev.AcikZeminMi(aday)) { a._yemKonum = aday; break; }
-                }
-                a._yemKok.transform.position = new Vector3(a._yemKonum.x, 0f, a._yemKonum.y);
             }
             a._kok.transform.position = new Vector3(0f, -50f, 0f);
             return a;
@@ -609,6 +647,71 @@ namespace ARaki.Stillhouse
             return robot + new Vector2(Mathf.Sin(aci), Mathf.Cos(aci)) * (1.05f + 0.35f * (float)_t.Rng.NextDouble());
         }
 
+        /// <summary>Kobold'un merak ettiği, henüz başında yeterince oyalanmadığı en yakın tuz. Yoksa null.</summary>
+        public YerAleti MerakliTuz(Vector2 nereden, float menzil)
+        {
+            if (_id != YaratikId.Kobold || Kopya) return null;
+            YerAleti en = null;
+            foreach (var y in _t.Yerdekiler)
+            {
+                if (y.Tur != TurAleti.Tuz || y.Calinti || y.Bitti || (y == _tuz && _tuzSure >= TuzOyalanma)) continue;
+                float d = Vector2.Distance(nereden, new Vector2(y.Konum.x, y.Konum.z));
+                if (d < menzil) { menzil = d; en = y; }
+            }
+            return en;
+        }
+
+        /// <summary>Kobold yeni dökülmüş tuzun başına gider, kıkırdayarak bir süre oyalanır (oyun-wiki.md). Yakalamak için iyi andır.</summary>
+        void TuzaGit(ref float hiz, float dt)
+        {
+            var tuz = MerakliTuz(_p, 2.4f);
+            if (tuz == null) return;
+            if (tuz != _tuz) { _tuz = tuz; _tuzSure = 0f; _tuzKikirdama = 0.4f; }
+            var yer = new Vector2(tuz.Konum.x, tuz.Konum.z);
+            _hedef = yer;
+            _merakSure = 0f;
+            _gezSure = Mathf.Max(_gezSure, 1.5f);
+            if (Vector2.Distance(_p, yer) > 0.20f) { hiz = Mathf.Max(hiz, 0.26f * _zorlukHiz); return; }
+            TuzBasinda = true;
+            hiz = 0f;
+            _takili = 0f;
+            _tuzSure += dt;
+            _tuzKikirdama -= dt;
+            if (_tuzKikirdama <= 0f)
+            {
+                _tuzKikirdama = 3.2f;
+                _mg?.KlipOynat("Giggle", 1.5f);
+                _golgeMg?.KlipOynat("Giggle", 1.5f);
+            }
+            if (_tuzSure >= TuzOyalanma) { _hedef = GezmeHedefi(KameraKonum, _t.BolgeMerkezi); _gezSure = 3f; }
+        }
+
+        /// <summary>Yem ışığı ya da kor yalnız gerçekten açık görülen zeminde durur, mobilyanın ya da duvarın içinde parlamaz.</summary>
+        bool YemYeriUygun(Vector2 c)
+        {
+            if (_t.Ev != null) return _t.Ev.AcikZeminMi(c);
+            var h = _t.Derinlik != null ? _t.Derinlik.Harita : null;
+            return h == null || (h.HucreDurumu(c.x, c.y) == 1 && h.EnYakinEngelMesafesi(c.x, c.y, 0.20f) >= 0.12f);
+        }
+
+        void YemYeriBul()
+        {
+            if (_yemYerVar && YemYeriUygun(_yemKonum)) return;
+            _yemYerVar = false;
+            float bas = (float)_t.Rng.NextDouble() * Mathf.PI * 2f;
+            foreach (float r in _id == YaratikId.Ifrit ? KorHalkalari : YemHalkalari)
+                for (int i = 0; i < 12; i++)
+                {
+                    float ac = bas + i * (Mathf.PI * 2f / 12f);
+                    var aday = _t.BolgeMerkezi + new Vector2(Mathf.Cos(ac), Mathf.Sin(ac)) * r;
+                    if (!YemYeriUygun(aday)) continue;
+                    _yemKonum = aday;
+                    _yemYerVar = true;
+                    return;
+                }
+        }
+        static readonly float[] YemHalkalari = { 1.2f, 0.9f, 0.6f }, KorHalkalari = { 0.3f, 0.6f, 0.9f };
+
         public bool ArkadanGel(Vector2 robot, float robotYaw) => Belir(robot, robotYaw, robot, true, 180f, 170f);
 
         public void GizliTakip(Vector2 robot, float robotYaw)
@@ -640,15 +743,26 @@ namespace ARaki.Stillhouse
             float yr = robotYaw * Mathf.Deg2Rad;
             _duvarIleri = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr));
             _duvarYan = new Vector2(_duvarIleri.y, -_duvarIleri.x);
-            DuvarKonum = robot + _duvarIleri * 1.15f;
+            float uzak = 1.15f;
+            while (uzak > 0.80f && !YemYeriUygun(robot + _duvarIleri * uzak)) uzak -= 0.10f;
+            DuvarKonum = robot + _duvarIleri * uzak;
             _olayKok = new GameObject("AlevDuvari");
             _olayKok.transform.SetParent(_t.EfektKok, false);
             for (int i = -3; i <= 3; i++)
             {
                 var c = DuvarKonum + _duvarYan * (i * 0.14f);
                 bool zayif = i == 0;
-                var m = StillhouseGorsel.Efekt(zayif ? new Color(1f, 0.45f, 0.15f, 0.45f) : new Color(1f, 0.5f, 0.15f, 1f), true, StillhouseGorsel.Yuvarlak, 1f);
-                var t = StillhouseGorsel.Parilti(_olayKok.transform, "alev" + i, new Vector3(c.x, 0.1f, c.y), zayif ? 0.14f : 0.22f, m);
+                // Alev dili duvarın ya da mobilyanın içinden çıkmaz
+                var hz = _t.Derinlik != null ? _t.Derinlik.Harita : null;
+                if (_t.Ev != null ? !_t.Ev.AcikZeminMi(c) : hz != null && hz.KesinEngel(c.x, c.y)) continue;
+                var m = StillhouseGorsel.Efekt(zayif ? new Color(1f, 0.45f, 0.15f, 0.45f) : new Color(1f, 0.52f, 0.16f, 0.95f), true, StillhouseGorsel.AlevDili, 0.35f);
+                var t = StillhouseGorsel.Parilti(_olayKok.transform, "alev" + i, new Vector3(c.x, 0f, c.y), 1f, m);
+                // Diller birbirine geçer, boyları ve yönleri farklıdır: kopya kopya dizilmiş görünmez
+                float fark = Mathf.PerlinNoise(i * 3.71f + 0.4f, 5.3f);
+                float en = zayif ? 0.14f : 0.24f + 0.10f * fark;
+                t.localScale = new Vector3(i % 2 == 0 ? en : -en, en * (zayif ? 1.4f : 1.25f + 0.75f * fark), 1f);
+                StillhouseGorsel.YerDortgeni(_olayKok.transform, "isik" + i, 0.42f, StillhouseGorsel.Efekt(new Color(1f, 0.42f, 0.12f, zayif ? 0.10f : 0.22f), true, StillhouseGorsel.Yuvarlak, 0.5f), 0.006f)
+                    .transform.position = new Vector3(c.x, 0.006f, c.y);
                 var tit = t.gameObject.AddComponent<AlevTitresim>();
                 tit.Zayif = zayif;
                 tit.Tur = _t;
@@ -673,15 +787,58 @@ namespace ARaki.Stillhouse
             float yr = robotYaw * Mathf.Deg2Rad;
             var ileri = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr));
             var aday = robot + ileri * 1.55f;
-            if (_t.Ev != null && !_t.Ev.AcikZeminMi(aday)) aday = robot + ileri * 1.15f;
+            for (float u = 1.55f; u > 0.9f; u -= 0.1f)
+            {
+                aday = robot + ileri * u;
+                if (YemYeriUygun(aday)) break;
+            }
             BasKonum = aday;
             _olayKok = new GameObject("KesikBas");
             _olayKok.transform.SetParent(_t.EfektKok, false);
             _olayKok.transform.position = new Vector3(BasKonum.x, 0f, BasKonum.y);
-            StillhouseGorsel.Parca(PrimitiveType.Sphere, _olayKok.transform, "bas", new Vector3(0, 0.04f, 0), Vector3.one * 0.08f, StillhouseGorsel.Hayalet(new Color(0.12f, 0.12f, 0.14f), new Color(0.5f, 0.7f, 1f), 1f, 0.9f));
-            var goz = StillhouseGorsel.Efekt(new Color(0.6f, 0.85f, 1f, 1f), true, StillhouseGorsel.Yuvarlak);
-            StillhouseGorsel.Parilti(_olayKok.transform, "goz", new Vector3(0, 0.05f, 0.03f), 0.05f, goz);
+            // Yerdeki baş, süvarinin kucağında taşıdığı başın ta kendisidir ve robota bakar
+            _olayKok.transform.rotation = Quaternion.Euler(0f, robotYaw + 180f, 0f);
+            var kaynakBas = BasMesh(out var basDoku);
+            var goz = StillhouseGorsel.Efekt(new Color(0.6f, 0.85f, 1f, 0.9f), true, StillhouseGorsel.Yuvarlak);
+            if (kaynakBas != null)
+            {
+                const float s = 0.135f;
+                var bg = new GameObject("bas");
+                bg.transform.SetParent(_olayKok.transform, false);
+                bg.transform.localScale = Vector3.one * s;
+                bg.transform.localPosition = new Vector3(0f, -kaynakBas.bounds.min.y * s, 0f);
+                bg.AddComponent<MeshFilter>().sharedMesh = kaynakBas;
+                var bm = StillhouseGorsel.Hayalet(Color.white, new Color(0.5f, 0.7f, 1f), 0.8f, 0.96f);
+                if (basDoku != null) bm.SetTexture("_BaseMap", basDoku);
+                bg.AddComponent<MeshRenderer>().sharedMaterial = bm;
+                foreach (float x in new[] { -0.10f, 0.10f })
+                    StillhouseGorsel.Parilti(bg.transform, "goz", new Vector3(x, 0.07f, 0.40f), 0.13f, goz);
+            }
+            else
+            {
+                StillhouseGorsel.Parca(PrimitiveType.Sphere, _olayKok.transform, "bas", new Vector3(0, 0.04f, 0), Vector3.one * 0.08f, StillhouseGorsel.Hayalet(new Color(0.12f, 0.12f, 0.14f), new Color(0.5f, 0.7f, 1f), 1f, 0.9f));
+                StillhouseGorsel.Parilti(_olayKok.transform, "goz", new Vector3(0, 0.05f, 0.03f), 0.05f, goz);
+            }
             StillhouseGorsel.YerDortgeni(_olayKok.transform, "alan", 2f, StillhouseGorsel.Efekt(new Color(0.4f, 0.6f, 1f, 0.12f), true, StillhouseGorsel.Halka));
+        }
+
+        /// <summary>Dullahan modelindeki kesik başın ağı ve dokusu.</summary>
+        static Mesh BasMesh(out Texture doku)
+        {
+            doku = null;
+            var model = StillhouseGorsel.V.yaratikModelleri[(int)YaratikId.Dullahan];
+            if (model == null) return null;
+            foreach (var f in model.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (f.name != "Dullahan_Bas") continue;
+                var mr = f.GetComponent<MeshRenderer>();
+                var m = mr != null ? mr.sharedMaterial : null;
+                if (m != null)
+                    foreach (var ad in new[] { "baseColorTexture", "_BaseMap", "_MainTex" })
+                        if (m.HasProperty(ad) && (doku = m.GetTexture(ad)) != null) break;
+                return f.sharedMesh;
+            }
+            return null;
         }
 
         public void OlayTemizle()
@@ -708,6 +865,15 @@ namespace ARaki.Stillhouse
                 if (g != null) { g.localScale = Vector3.zero; _golgeGizli = true; }
             }
             Mesafe = Vector2.Distance(_p, robot);
+            _karanlikSure = far ? 0f : _karanlikSure + dt;
+            TuzBasinda = false;
+            // Kikimora robot ilerlerken olduğu yerde taş kesilir, tekerlekler durunca çözülür
+            // Yerinde dönmek de tekerlek hareketidir
+            if (dt > 0f) _donusHizi = Mathf.Lerp(_donusHizi, Mathf.Abs(Mathf.DeltaAngle(_oncekiYaw, robotYaw)) / dt, 1f - Mathf.Exp(-8f * dt));
+            _oncekiYaw = robotYaw;
+            bool tas = _id == YaratikId.Kikimora && (hareket || _donusHizi > 14f) && !YakalamaDirenci && (Durum == Hal.Geziyor || Durum == Hal.Yaklasiyor);
+            if (_mg != null) _mg.Donuk = tas;
+            if (_golgeMg != null) _golgeMg.Donuk = tas;
             if (_donmaSure > 0f) _donmaSure = Mathf.Max(0f, _donmaSure - dt);
             if (_merakSure > 0f) _merakSure = Mathf.Max(0f, _merakSure - dt);
             var tb = Tablo[(int)_id];
@@ -734,7 +900,14 @@ namespace ARaki.Stillhouse
                         float a = (float)_t.Rng.NextDouble() * Mathf.PI * 2f;
                         _hedef = GezmeHedefi(robot, _t.BolgeMerkezi + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 0.8f);
                     }
-                    hiz = _donmaSure > 0f ? 0f : tb.hiz * _zorlukHiz * (_merakSure > 0f ? 0.35f : 0.6f);
+                    hiz = _donmaSure > 0f || tas ? 0f : tb.hiz * _zorlukHiz * (_merakSure > 0f ? 0.35f : 0.6f);
+                    if (_id == YaratikId.Kikimora)
+                    {
+                        // Robot durunca sessizce ona doğru süzülür, dibine kadar girmez
+                        _hedef = robot;
+                        if (Mesafe < 0.95f) hiz = 0f;
+                    }
+                    else if (_id == YaratikId.Kobold && !Kopya) TuzaGit(ref hiz, dt);
                     if (hiz > 0f && Yuru(_merakSure > 0f ? robot : _hedef, hiz, dt) == false) _takili += dt;
                     if (_gezSure <= 0f || _takili > 1.8f) Kac(12f);
                     break;
@@ -752,8 +925,8 @@ namespace ARaki.Stillhouse
                     if (_id == YaratikId.Wisp && far) { Kac(12f); break; }
                     _sabir -= dt;
                     if (saklan || Mesafe > 3.2f || _sabir <= 0f) { Kac(10f); break; }
-                    hiz = _donmaSure > 0f ? 0f : KovalamaHizi(hareket, far);                // Changeling aynada bir an donar
-                    if (!Kopya && Mesafe < VurMesafe && _vurBekle <= 0f && _donmaSure <= 0f && !(_id == YaratikId.Kikimora && hareket))
+                    hiz = _donmaSure > 0f || tas ? 0f : KovalamaHizi(hareket, far);                // Changeling aynada bir an donar
+                    if (!Kopya && Mesafe < VurMesafe && _vurBekle <= 0f && _donmaSure <= 0f && !tas)
                     {
                         var h = Huylar[(int)_id];
                         Durum = Hal.Vuruyor;
@@ -850,37 +1023,48 @@ namespace ARaki.Stillhouse
                     _yakalamaHalka.localScale = Vector3.zero;
                 }
             }
-            // Wisp karanlıkta soluk parlar (wiki huyu); Ifrit koru yalnız örtüsüzken seçilir ki gölgede türünü ele vermesin
+            // Wisp ve Ifrit karanlıkta soluk parlar (wiki huyu). Ifrit'in koru hayaletken sönük, örtüsüzken belirgindir
             if (_karanlikIsik != null && _karanlikIsikMat != null)
             {
-                bool goster = !_yakalandi && _alfa > 0.08f && !far && (_id == YaratikId.Wisp || hedefKademe == GorunumKademe.Tam3B);
+                bool goster = !_yakalandi && _alfa > 0.08f && !far;
                 float guc = goster ? _alfa * (0.62f + 0.28f * Mathf.Sin(Time.time * (_id == YaratikId.Wisp ? 3.8f : 7.2f))) : 0f;
+                if (_id == YaratikId.Ifrit && hedefKademe != GorunumKademe.Tam3B) guc *= 0.55f;
                 _karanlikIsik.localScale = Vector3.one * (guc > 0.02f ? (_id == YaratikId.Wisp ? 0.16f : 0.20f) * (0.85f + 0.22f * guc) : 0f);
                 Color kc = _id == YaratikId.Wisp ? new Color(0.55f, 0.85f, 1f, guc * 0.58f) : new Color(1f, 0.46f, 0.14f, guc * 0.56f);
                 _karanlikIsikMat.SetColor("_BaseColor", kc);
             }
-            // Lampad yanıltıcı meşalesi: robot peşinden geldikçe bölgesinin dışına doğru süzülür
+            // Lampad'ın yanıltıcı meşalesi robot peşinden geldikçe bölgesinin dışına doğru süzülür.
+            // Ifrit'in koru yerinde durur, yalnız far bir süredir kapalıyken uzaktan seçilir, yanına gelince söner.
             if (_yemKok != null && _yemMat != null)
             {
-                bool yemAktif = !_yakalandi && Durum == Hal.Gizli && Vector2.Distance(robot, _t.BolgeMerkezi) < 3.8f;
-                if (yemAktif)
+                bool kor = _id == YaratikId.Ifrit;
+                float yemD = Vector2.Distance(robot, _yemKonum);
+                bool yemAktif = !saklan && !_yakalandi && Durum == Hal.Gizli && Vector2.Distance(robot, _t.BolgeMerkezi) < (kor ? 6f : 3.8f) && (!kor || _karanlikSure > 1.2f);
+                _yemKontrol -= dt;
+                if (yemAktif && _yemKontrol <= 0f) { _yemKontrol = 1f; YemYeriBul(); yemD = Vector2.Distance(robot, _yemKonum); }
+                yemAktif &= _yemYerVar && (!kor || yemD > 0.95f);
+                _yemGuc = Mathf.MoveTowards(_yemGuc, yemAktif ? 1f : 0f, dt / (kor ? 1.4f : 0.5f));
+                if (!kor && yemAktif && yemD < 1.35f)
                 {
-                    float yemD = Vector2.Distance(robot, _yemKonum);
-                    if (yemD < 1.35f)
-                    {
-                        var kacYon = (_yemKonum - _t.BolgeMerkezi).normalized;
-                        if (kacYon.sqrMagnitude < 0.01f) kacYon = (robot - _t.BolgeMerkezi).normalized;
-                        var aday = _yemKonum + kacYon * (0.48f * dt);
-                        if (_t.Ev == null || _t.Ev.AcikZeminMi(aday)) _yemKonum = aday;
-                    }
-                    float nabiz = Mathf.Clamp01(0.35f + 0.65f * Mathf.Sin(Time.time * 2.6f));
-                    _yemKok.transform.position = new Vector3(_yemKonum.x, 0.04f * Mathf.Sin(Time.time * 2.1f), _yemKonum.y);
-                    _yemParilti.localScale = Vector3.one * (0.14f + 0.08f * nabiz);
-                    _yemMat.SetColor("_BaseColor", new Color(1f, 0.82f, 0.38f, nabiz * 0.82f));
+                    var kacYon = (_yemKonum - _t.BolgeMerkezi).normalized;
+                    if (kacYon.sqrMagnitude < 0.01f) kacYon = (robot - _t.BolgeMerkezi).normalized;
+                    var aday = _yemKonum + kacYon * (0.48f * dt);
+                    if (YemYeriUygun(aday)) _yemKonum = aday;
+                }
+                if (_yemGuc <= 0.01f) _yemParilti.localScale = Vector3.zero;
+                else if (kor)
+                {
+                    float nabiz = 0.45f + 0.55f * Mathf.PerlinNoise(Time.time * 1.7f, 4.2f);
+                    _yemKok.transform.position = new Vector3(_yemKonum.x, 0f, _yemKonum.y);
+                    _yemParilti.localScale = Vector3.one * (0.10f + 0.05f * nabiz);
+                    _yemMat.SetColor("_BaseColor", new Color(1f, 0.34f, 0.08f, nabiz * 0.62f * _yemGuc));
                 }
                 else
                 {
-                    _yemParilti.localScale = Vector3.zero;
+                    float nabiz = Mathf.Clamp01(0.35f + 0.65f * Mathf.Sin(Time.time * 2.6f));
+                    _yemKok.transform.position = new Vector3(_yemKonum.x, 0.04f * Mathf.Sin(Time.time * 2.1f), _yemKonum.y);
+                    _yemParilti.localScale = Vector3.one * (0.14f + 0.08f * nabiz);
+                    _yemMat.SetColor("_BaseColor", new Color(1f, 0.82f, 0.38f, nabiz * 0.82f * _yemGuc));
                 }
             }
             Yerlestir(hiz);
@@ -1000,7 +1184,8 @@ namespace ARaki.Stillhouse
             var harita = _t.Derinlik != null ? _t.Derinlik.Harita : null;
             var robot = KameraKonum;
             float istenen = Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
-            bool pesinde = Durum == Hal.Yaklasiyor || Durum == Hal.Cekiliyor;
+            // Kikimora gezinirken de robota süzülür, o yüzden yolu kovalama gibi aranır
+            bool pesinde = Durum == Hal.Yaklasiyor || Durum == Hal.Cekiliyor || (_id == YaratikId.Kikimora && Durum == Hal.Geziyor);
             foreach (float sap in pesinde ? GenisSapmalar : Sapmalar)
             {
                 float yr = (istenen + sap) * Mathf.Deg2Rad;
@@ -1050,7 +1235,11 @@ namespace ARaki.Stillhouse
         {
             float s = 0.8f + 0.4f * Mathf.PerlinNoise(Time.time * 6f, transform.position.x * 10f);
             bool zayifAcik = Zayif && Tur != null && Tur.Robot != null && !Tur.Robot.FarAcik;
-            transform.localScale = _o * s * (zayifAcik ? 0.28f : 1f);
+            s *= zayifAcik ? 0.28f : 1f;
+            // Yalnız boyu oynar, tabanı zeminde kalır
+            transform.localScale = new Vector3(_o.x * Mathf.Lerp(1f, s, 0.35f), _o.y * s, 1f);
+            var p = transform.position;
+            transform.position = new Vector3(p.x, _o.y * s * 0.48f, p.z);
         }
     }
 }

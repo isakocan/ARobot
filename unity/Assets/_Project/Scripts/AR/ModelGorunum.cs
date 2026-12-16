@@ -280,8 +280,21 @@ namespace ARaki.AR
             }
         }
 
+        bool _donuk;
+        /// <summary>Taş kesilme: hareket olduğu karede durur, kaldırılınca kaldığı yerden sürer.</summary>
+        public bool Donuk
+        {
+            set
+            {
+                if (_donuk == value) return;
+                _donuk = value;
+                if (_anim != null) _anim.enabled = !value;
+            }
+        }
+
         void LateUpdate()
         {
+            if (_donuk) return;
             // İnsansı modellerin GLB Walk/Run kliplerinde kollar A-pose sabit kalıyorsa doğal sallanma ve öne eğilme ekle
             // Yalnız model aktif ve Animation çalıyorken uygula — aksi hâlde *= her karede birikip kemikleri büker!
             if (_model != null && _model.gameObject.activeInHierarchy && _anim != null && _anim.isPlaying
@@ -452,6 +465,7 @@ namespace ARaki.AR
         {
             // Yaratık yerinde sabit durur, kameraya dönmez (sürekli dönmek zeminde kayma gibi görünüyordu).
             // Yönü konulduğu anda verilir (KayitSahnesiDuzeni.Olustur).
+            if (_donuk) return;
             var kam = Camera.main;
 
             if (_anim != null && _ozelKlip != null && _anim.gameObject.activeInHierarchy)

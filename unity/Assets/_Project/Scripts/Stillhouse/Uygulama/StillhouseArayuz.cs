@@ -1682,14 +1682,14 @@ namespace ARaki.Stillhouse
         // 8 farklı robot yükseltmesi (tam 2x4 düzenli ızgara) + 3B robot üstündeki konumları
         static readonly (string id, string parca, string ad, string aciklama, int fiyat, Vector3 ofset)[] MarketOgeleri =
         {
-            ("batarya",  "Batarya", "Uzun Ömürlü Batarya", "Saha süresini 8 dakikadan 11 dakikaya çıkarır.", Ilerleme.ParcaFiyati["batarya"], new Vector3(0.0f, 0.05f, -0.09f)),
-            ("sessiz",   "Dişli",   "Sessiz Dişli Takımı", "Motor sesi çok daha kısa mesafeden duyulur. Sese duyarlı yaratıklar seni geç fark eder.", Ilerleme.ParcaFiyati["sessiz"], new Vector3(-0.12f, -0.04f, 0.0f)),
-            ("far",      "Far",     "Güçlü Halojen Far",   "Hüzme belirgin biçimde genişler, parlar ve odanın daha uzağına ulaşır. Prizma izleri de daha uzaktan seçilir.", Ilerleme.ParcaFiyati["far"], new Vector3(0.0f, 0.03f, 0.13f)),
-            ("tampon",   "Tampon",  "Zırhlı Ön Tampon",    "Robot bir yaratık darbesine daha dayanır, hemen bozulmaz.", Ilerleme.ParcaFiyati["tampon"], new Vector3(0.0f, -0.05f, 0.14f)),
-            ("kapak",    "Kanca",   "Yalıtımlı Kapak",     "Yakalama aletlerinde kapanma penceresi uzar, kaçırma riski azalır.", Ilerleme.ParcaFiyati["kapak"], new Vector3(0.11f, -0.02f, 0.08f)),
-            ("lens",     "Kamera",  "Telefoto Lens",       "Yaratık fotoğrafları çok daha fazla kredi (45–75 SK) kazandırır.", Ilerleme.ParcaFiyati["lens"], new Vector3(0.0f, 0.14f, 0.02f)),
-            ("tuz_kese", "Kese",    "Büyük Tuz Kesesi",    "Tuz aleti 3 yerine 5 kez dökülebilir.", Ilerleme.ParcaFiyati["tuz_kese"], new Vector3(0.12f, 0.04f, -0.05f)),
-            ("anten",    "Anten",   "Güçlü Sinyal Anteni", "Sinyal kulelerinin kapsama alanını genişletir, uzak odalarda bağlantı daha geç zayıflar.", Ilerleme.ParcaFiyati["anten"], new Vector3(-0.11f, 0.13f, -0.06f)),
+            ("batarya",  "Batarya", "Uzun Ömürlü Batarya", "Saha süresini yaklaşık 5 dakikadan 7 dakikaya çıkarır.", Ilerleme.ParcaFiyati["batarya"], new Vector3(-0.062f, 0.021f, -0.070f)),
+            ("sessiz",   "Dişli",   "Sessiz Dişli Takımı", "Motor sesi çok daha kısa mesafeden duyulur. Sese duyarlı yaratıklar seni geç fark eder.", Ilerleme.ParcaFiyati["sessiz"], new Vector3(0.146f, -0.089f, 0.039f)),
+            ("far",      "Far",     "Güçlü Halojen Far",   "Hüzme belirgin biçimde genişler, parlar ve odanın daha uzağına ulaşır. Prizma izleri de daha uzaktan seçilir.", Ilerleme.ParcaFiyati["far"], new Vector3(-0.058f, -0.030f, 0.087f)),
+            ("tampon",   "Tampon",  "Zırhlı Ön Tampon",    "Robot bir yaratık darbesine daha dayanır, hemen bozulmaz.", Ilerleme.ParcaFiyati["tampon"], new Vector3(0.055f, -0.070f, 0.110f)),
+            ("kapak",    "Kanca",   "Yalıtımlı Kapak",     "Yakalama aletlerinde kapanma penceresi uzar, kaçırma riski azalır.", Ilerleme.ParcaFiyati["kapak"], new Vector3(0.0f, -0.074f, 0.154f)),
+            ("lens",     "Kamera",  "Telefoto Lens",       "Yaratık fotoğrafları çok daha fazla kredi (45–75 SK) kazandırır.", Ilerleme.ParcaFiyati["lens"], new Vector3(0.0f, 0.067f, -0.008f)),
+            ("tuz_kese", "Kese",    "Büyük Tuz Kesesi",    "Tuz aleti 3 yerine 5 kez dökülebilir.", Ilerleme.ParcaFiyati["tuz_kese"], new Vector3(0.095f, -0.016f, -0.050f)),
+            ("anten",    "Anten",   "Güçlü Sinyal Anteni", "Sinyal kulelerinin kapsama alanını genişletir, uzak odalarda bağlantı daha geç zayıflar.", Ilerleme.ParcaFiyati["anten"], new Vector3(0.072f, 0.133f, -0.111f)),
         };
 
         // Saha aletlerinin yükseltmeleri: her alet ayrı geliştirilir
@@ -2090,8 +2090,11 @@ namespace ARaki.Stillhouse
             }
             if (_robotOnu != null && _robotOnu.TilsimDoku != null)
             {
-                float dokuBoy = medYari * 2.16f;
-                GUI.DrawTexture(new Rect(medMerkez.x - dokuBoy * 0.5f, medMerkez.y - dokuBoy * 0.5f, dokuBoy, dokuBoy), _robotOnu.TilsimDoku, ScaleMode.ScaleToFit, true);
+                // Yeni madalyonda disk yuvaya tam oturur, zinciri ve halesi dışarı taşar
+                bool yeniT = _robotOnu.YeniTilsim;
+                float dokuBoy = medYari * (yeniT ? 2f * TilsimMadalyon.KadrajYari / TilsimMadalyon.DiskYari : 2.16f);
+                float kay = yeniT ? dokuBoy * TilsimMadalyon.KadrajMerkezY / (2f * TilsimMadalyon.KadrajYari) : 0f;
+                GUI.DrawTexture(new Rect(medMerkez.x - dokuBoy * 0.5f, medMerkez.y - dokuBoy * 0.5f - kay, dokuBoy, dokuBoy), _robotOnu.TilsimDoku, ScaleMode.ScaleToFit, true);
             }
 
             bool alistirma = tur.Ayar != null && tur.Ayar.HizliAlistirma;
@@ -2213,7 +2216,7 @@ namespace ARaki.Stillhouse
             {
                 float ew = mobil ? 640f : 540f;
                 float eh = mobil ? 56f : 44f;
-                float ey = tur.SeciliYakalama >= 0 ? H - (mobil ? 388f : 356f) : (bakisKaydi ? H - (mobil ? 268f : 238f) : H - (mobil ? 204f : 178f));
+                float ey = AltYiginUst(bakisKaydi) - eh;
                 var er = new Rect((W - ew) * 0.5f, ey, ew, eh);
                 Kutu(er, new Color(0.10f, 0.08f, 0.05f, 0.90f), eh * 0.5f);
                 Cerceve(er, PirincSoluk, eh * 0.5f, 1.6f);
@@ -2248,13 +2251,15 @@ namespace ARaki.Stillhouse
             // --- yakalama dolum çubuğu
             if (tur.SeciliYakalama >= 0) YakalamaCiz();
 
-            // --- bildirim
-            if (Time.time < tur.BildirimZamani && !string.IsNullOrEmpty(tur.Bildirim))
+            // --- bildirim: üstte, görev satırının ve uyarı şeritlerinin altında. Kancadaki aleti ve yerdeki izleri örtmez
+            if (BildirimAcik)
             {
                 float a = Mathf.Clamp01((tur.BildirimZamani - Time.time) * 2f);
                 float en = Mathf.Min(mobil ? 960f : 860f, W - (mobil ? 820f : 900f));
-                float bh = mobil ? 74f : 60f;
-                float by = tur.SeciliYakalama >= 0 ? H - (mobil ? 388f : 356f) : (bakisKaydi ? H - (mobil ? 276f : 256f) : H - (mobil ? 222f : 208f));
+                float bh = mobil ? 66f : 52f;
+                float by = alistirma ? (mobil ? 106f : 92f) : (mobil ? 88f : 76f);
+                if (tur.Saklaniyor || tur.KapiGuvenli || zayifSinyal) by = mobil ? 146f : 132f;
+                if (surucuAriza || (zayifSinyal && tur.Guvende)) by = mobil ? 206f : 188f;
                 var r = new Rect((W - en) * 0.5f, by, en, bh);
                 Kutu(r, new Color(0.05f, 0.06f, 0.08f, (mobil ? 0.90f : 0.84f) * a), bh * 0.5f);
                 Cerceve(r, new Color(Pirinc.r, Pirinc.g, Pirinc.b, 0.45f * a), bh * 0.5f, 1.8f);
@@ -2278,6 +2283,20 @@ namespace ARaki.Stillhouse
                 Kutu(r, new Color(0.3f, 0.08f, 0.05f, 0.88f), 20f);
                 Yaz(r, "Robotla bağlantı koptu\n<size=24>Robot durdu. Bağlantı dönünce devam edebilirsin.</size>", 36, Metin, TextAnchor.MiddleCenter, _baslik);
             }
+        }
+
+        bool BildirimAcik => Time.time < tur.BildirimZamani && !string.IsNullOrEmpty(tur.Bildirim);
+        /// <summary>Yakalama çubukları yalnız alet çalışırken görünür, beklerken tek satır ipucu yeter.</summary>
+        bool YakalamaCubuklu => tur.YakalamaDurum == YakalamaDurumu.Aktif || tur.YakalamaDurum == YakalamaDurumu.KapatmaPenceresi || tur.YakalamaDolum > 0.01f;
+        /// <summary>Yakalama panelinin alt kenarı kancadaki aletin üstünde biter.</summary>
+        float YakalamaPanelAlt => H - (MobilGorunum ? 276f : 262f);
+        float YakalamaPanelBoy => MobilGorunum ? 132f : 114f;
+        /// <summary>Alt ortadaki bildirim ve uyarıların oturduğu çizgi: altındaki panel ya da tuşla çakışmaz.</summary>
+        float AltYiginUst(bool bakisKaydi)
+        {
+            bool mobil = MobilGorunum;
+            if (tur.SeciliYakalama >= 0 && YakalamaCubuklu) return YakalamaPanelAlt - YakalamaPanelBoy - 12f;
+            return H - (bakisKaydi ? (mobil ? 202f : 190f) : (mobil ? 148f : 148f));
         }
 
         Rect _padKullan;
@@ -2420,11 +2439,13 @@ namespace ARaki.Stillhouse
                         TurAleti.Prizma => "Yere koy, far tut (Işık)",
                         _ => "Yere koy (Elektrik)",
                     };
-                float etH = mobil ? 38f : 30f;
+                // Ad ve ne yaptığı ayrı satırda: uzun alet adları şeride sığar, kesilmez
+                float etH = mobil ? 60f : 46f;
                 var etR = new Rect(x0, sy - etH - 8f, topEn, etH);
-                Kutu(etR, new Color(0.03f, 0.04f, 0.05f, 0.84f), etH * 0.5f);
-                Cerceve(etR, PirincSoluk, etH * 0.5f, 1.2f);
-                Yaz(etR, $"{secSlot.Ad}  ·  {ipucuKisa}", mobil ? 17 : 13, Kehribar, TextAnchor.MiddleCenter, _mono);
+                Kutu(etR, new Color(0.03f, 0.04f, 0.05f, 0.84f), 12f);
+                Cerceve(etR, PirincSoluk, 12f, 1.2f);
+                Yaz(new Rect(etR.x, etR.y + 4f, etR.width, etH * 0.5f), Buyuk(secSlot.Ad), mobil ? 20 : 15, Kehribar, TextAnchor.MiddleCenter, _baslik);
+                Yaz(new Rect(etR.x, etR.y + etH * 0.48f, etR.width, etH * 0.46f), ipucuKisa, mobil ? 17 : 13, Metin, TextAnchor.MiddleCenter, _govde);
             }
 
             // 3) TEK BİRLEŞİK AKILLI EYLEM TUŞU: Yakalama aleti kancadayken ve varlık öndeyse (alet de hazırsa) yakalama öncelikli;
@@ -2819,8 +2840,10 @@ namespace ARaki.Stillhouse
             bool mobil = MobilGorunum;
             var s = tur.Slotlar[tur.SeciliYakalama];
             float en = mobil ? 600f : 520f;
-            float yh = mobil ? 132f : 114f;
-            var r = new Rect((W - en) * 0.5f, H - (mobil ? 326f : 302f), en, yh);
+            float yh = YakalamaPanelBoy;
+            // Beklerken ne yapılacağı zaten sağ alttaki alet şeridinde yazar, ikinci kez yazılmaz
+            if (!YakalamaCubuklu) return;
+            var r = new Rect((W - en) * 0.5f, YakalamaPanelAlt - yh, en, yh);
             bool pencere = tur.YakalamaDurum == YakalamaDurumu.KapatmaPenceresi;
             bool doluyor = tur.YakalamaDoluyor;
             Kutu(r, pencere ? new Color(0.18f, 0.13f, 0.04f, 0.92f) : new Color(0.05f, 0.06f, 0.08f, 0.88f), 18f);
@@ -2847,11 +2870,36 @@ namespace ARaki.Stillhouse
             _ => "BEKLİYOR",
         };
 
+        Texture2D _kiragi;
+        /// <summary>Kamera camında kenardan içeri büyüyen kırağı: ince dallı buz damarları.</summary>
+        static Texture2D KiragiYap()
+        {
+            const int en = 512, boy = 256;
+            var t = new Texture2D(en, boy, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Kiragi" };
+            var px = new Color32[en * boy];
+            float Damar(float x, float y) { float r = 1f - Mathf.Abs(2f * Mathf.PerlinNoise(x, y) - 1f); return r * r * r; }
+            for (int j = 0; j < boy; j++)
+                for (int i = 0; i < en; i++)
+                {
+                    float x = i / (float)en * 2f, y = j / (float)boy;
+                    float dx = x - 1f, dy = (y - 0.5f) * 2f;
+                    float kenar = Mathf.InverseLerp(0.62f, 1.25f, Mathf.Sqrt(dx * dx * 0.85f + dy * dy * 0.75f));
+                    float bx = x + 0.10f * Mathf.PerlinNoise(x * 5f + 7f, y * 5f), by = y + 0.10f * Mathf.PerlinNoise(x * 5f, y * 5f + 31f);
+                    float d = Mathf.Max(Damar(bx * 7f, by * 7f + 3f), 0.85f * Mathf.Max(Damar(bx * 17f + 5f, by * 17f), Damar(bx * 34f, by * 34f + 9f)));
+                    float a = Mathf.Clamp01(kenar * 1.15f - 0.38f * (1f - d)) * Mathf.Lerp(0.55f, 1f, d);
+                    px[j * en + i] = new Color(1f, 1f, 1f, a);
+                }
+            t.SetPixels32(px);
+            t.Apply();
+            return t;
+        }
+
         void EkranEtkileri()
         {
             var tam = new Rect(-40, -40, W + 80, H + 80);
             if (tur.Karanlik01 > 0.01f) Kutu(tam, new Color(0, 0, 0, tur.Karanlik01 * 0.92f));
-            if (tur.Buz01 > 0.01f) GUI.DrawTexture(tam, _vinyet, ScaleMode.StretchToFill, true, 0f, new Color(0.7f, 0.88f, 1f, tur.Buz01 * 0.9f), 0f, 0f);
+            if (tur.KayitKarartma01 > 0.01f) Kutu(tam, new Color(0.008f, 0.012f, 0.018f, tur.KayitKarartma01));
+            if (tur.Buz01 > 0.01f) GUI.DrawTexture(tam, _kiragi != null ? _kiragi : _kiragi = KiragiYap(), ScaleMode.StretchToFill, true, 0f, new Color(0.80f, 0.91f, 0.98f, tur.Buz01 * 0.88f), 0f, 0f);
             float hasar = tur.Sarsinti;
             if (hasar > 0.05f) GUI.DrawTexture(tam, _vinyet, ScaleMode.StretchToFill, true, 0f, new Color(0.8f, 0.1f, 0.05f, hasar * 0.7f), 0f, 0f);
             // Gerçek analog RF kamera karıncalanması ve parazit (sinyal zayıfladıkça karıncalanma artar!)
@@ -2877,8 +2925,23 @@ namespace ARaki.Stillhouse
                 }
                 if (tur.Statik01 > 0.5f) Kutu(tam, new Color(0.5f, 0.5f, 0.5f, 0.25f * tur.Statik01));
             }
-            float beyaz = Mathf.Max(tur.Kamasma01 * 0.85f, tur.FotoFlas * 0.9f);
-            if (beyaz > 0.01f) Kutu(tam, new Color(1, 1, 1, beyaz));
+            if (tur.FotoFlas > 0.01f) Kutu(tam, new Color(1, 1, 1, tur.FotoFlas * 0.9f));
+            if (tur.Kamasma01 > 0.01f)
+            {
+                // Göz kamaşması meşalenin durduğu yerden yayılır, düz gri perde değil
+                Kutu(tam, new Color(1f, 0.90f, 0.70f, tur.Kamasma01 * 0.34f));
+                var km = new Vector2(W * 0.5f, H * 0.42f);
+                if (kamera != null && tur.Aktor != null)
+                {
+                    var ep = kamera.WorldToScreenPoint(new Vector3(tur.Aktor.Konum2.x, 0.30f, tur.Aktor.Konum2.y));
+                    if (ep.z > 0f) km = new Vector2(ep.x / _s, (Screen.height - ep.y) / _s);
+                }
+                foreach (float b in new[] { 2.6f, 1.3f, 0.55f })
+                {
+                    float kb = H * b * (0.94f + 0.06f * Mathf.Sin(Time.unscaledTime * 9f + b * 5f));
+                    GUI.DrawTexture(new Rect(km.x - kb * 0.5f, km.y - kb * 0.5f, kb, kb), StillhouseGorsel.Yuvarlak, ScaleMode.StretchToFill, true, 0f, new Color(1f, 0.94f, 0.80f, tur.Kamasma01 * 0.80f), 0f, 0f);
+                }
+            }
             if (tur.Saklaniyor)
             {
                 // Seçenek 2 (dengeli yumuşak doz): saklandığını anında hissettiren ama göz yormayan camgöbeği sinyal örtüsü

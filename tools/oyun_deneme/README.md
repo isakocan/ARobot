@@ -1,0 +1,17 @@
+# Oyunu derleme ve robotsuz deneme
+
+Proje kökünden çalışır. İki derleme aynı anda çalışmaz. Çıktılar `build/` altına gider (git dışı).
+
+| İş | Komut | Süre |
+|---|---|---|
+| Deneme derlemesi (açık oyuna dokunmaz) | `bash tools/oyun_deneme/derle.sh windows deneme` | ~2 dk |
+| Asıl Windows sürümü (oyun kapalı olmalı) | `bash tools/oyun_deneme/derle.sh windows` | ~2 dk |
+| Telefon sürümü | `bash tools/oyun_deneme/derle.sh android` | ~5-9 dk |
+| Bütün ekranların görüntüsü | `pwsh -NoProfile -File tools/oyun_deneme/oyna.ps1 -mod tur` | ~1,5 dk |
+| Türlere özel davranışlar, madalyon | `... oyna.ps1 -mod huylar` | ~4 dk |
+| 10 yaratığın kovalama ve vuruşu | `... oyna.ps1 -mod yaratik` (tek tür: `-tek Dullahan`) | ~8 dk |
+| Kayıtlı gerçek tur | `... tekrar.ps1 -kayit <kayıt klasörü>` | seçilen süre |
+| Görüntüleri tek resme dizme | `python tools/oyun_deneme/kolaj.py <klasör> çıktı.png <en> <sütun> ad1 ad2` | |
+| Tur günlüğü özeti | `python tools/oyun_deneme/tur_ozeti.py <kayıt klasörü>` | |
+
+Deneme penceresi ekranın dışında açılır. Ayrı klasöre derlenen sürüm denenip beğenilince `build/Stillhouse` içine kopyalanır, masaüstündeki `.bat` onu açar.

@@ -1,6 +1,6 @@
 # Oyun kararları (konuşma günlüğü)
 
-Son güncelleme: 9 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `oyun-wiki.md` bu kararlara göre yazıldı. Çelişirse **bu dosya geçerli**.
+Son güncelleme: 16 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `oyun-wiki.md` bu kararlara göre yazıldı. Çelişirse **bu dosya geçerli**.
 
 ## Oyun türü
 - **Tek oyunculu** (7 Ara). Çok oyunculu yok.
@@ -174,7 +174,7 @@ Hiçbir şey hemen kesin değil, ama dikkatli oynayan her zaman çözebilir.
 ## Konum bulma: robotun üstündeki sensörler (slot kaplamaz)
 - **Bölge:** Her yaratığın küçük bir bölgesi var. İpuçları yalnız orada çıkar. Bölge her tur rastgele bir kulenin çevresine düşer, oda haritası gerekmez.
 - Bedava ipucu yok. Keşif teması geçerli: her zaman bulunmak zorunda değil, oyuncu gerekirse dönüp malzeme alır.
-- **Tılsım** (robotta asılı, Witcher madalyonu gibi): yaklaşınca titrer. "Ruhsal" türlerde daha etkili.
+- **Tılsım** (robotta asılı, eskimiş pirinç şirket rozeti, ortasında sinyal kulesi ve cam göz, 16 Ara): yaklaştıkça üç cam dalga içten dışa yanar, yakında titrer. Kehribar normal, kızıl tehlike, turkuaz saklanma. "Ruhsal" türlerde daha etkili.
 - **Termometre:** normal ev 18-26°C. Bazı bölgeler soğuk ya da sıcak, ısıyla ilgili türlerde daha belirgin. Kalorifer gibi gerçek nesne modeli yok.
 - **Telsiz:** robotun **gerçek buzzer'ından** rastgele cızırtı ve sesler gelir. Yakındaki tehlikeyi hissettirir. Gerekirse saklanmak gerekir, yaratık gelip robota hasar verebilir.
 - **Kamera:** Fotoğrafı **oyuncu kendisi çeker**, otomatik değil. Yaratık genelde tehlike anlarında görünür olur. O kargaşada fotoğraf çekmek zor ama **ekstra para** getirir.

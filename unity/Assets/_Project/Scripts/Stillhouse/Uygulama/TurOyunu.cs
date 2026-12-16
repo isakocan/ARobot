@@ -97,6 +97,8 @@ namespace ARaki.Stillhouse
         public float Buz01 { get; private set; }
         public float Kamasma01 { get; private set; }
         public float Karanlik01 { get; private set; }
+        /// <summary>Dullahan'ı plağa kaydederken soğuğu ve paraziti görüntüyü neredeyse tamamen karartır (oyun-wiki.md).</summary>
+        public float KayitKarartma01 { get; private set; }
         public float Statik01 { get; private set; }
         public float Sarsinti { get; private set; }
         public float FarTitreme01 { get; private set; }
@@ -364,7 +366,7 @@ namespace ARaki.Stillhouse
             _sonJoy = _sonHamJoy = Vector2.zero;
             _gecikme.Clear();
             Cekirdek?.Yakalama?.Sifirla();
-            Parazit01 = Buz01 = Kamasma01 = Karanlik01 = Statik01 = FarTitreme01 = 0f;
+            Parazit01 = Buz01 = Kamasma01 = Karanlik01 = KayitKarartma01 = Statik01 = FarTitreme01 = 0f;
             Ses?.EylemDongusuAyarla(0);
             if (Derinlik != null && _frenAbone) { Derinlik.CarpismaFreniDegisti -= FrenDegisti; _frenAbone = false; }
         }
@@ -402,6 +404,8 @@ namespace ARaki.Stillhouse
             float baz = Mathf.Clamp(24f - (z - 1) * 2.5f, 14f, 24f) * (UyanikTur ? 0.82f : 1f);
             // Tek canı kalan oyuncuya gizli adil nefes payı (ucuz ölüm değil, gerilimli kaçış)
             if (Robot != null && !Robot.Bozuldu && Robot.Hasar >= Robot.EfektifMaksHasar - 1) baz += 5f;
+            // Barghest göründüğü anda saldırır: buna karşılık iki gelişi arasında daha uzun soluk verir
+            if (Yaratik.Id == YaratikId.Barghest) baz *= 1.6f;
             return baz;
         }
 
@@ -613,7 +617,11 @@ namespace ARaki.Stillhouse
             else { Ses?.AletBirakildi(); Slotlar[i] = default; }
             if (_egitimAdim == 2 && tur == TurAleti.Mum) EgitimIlerle();
             // Kobold yeni dökülen tuza meraklanır (ama anında saldırmaz)
-            if (tur == TurAleti.Tuz && Yaratik.Id == YaratikId.Kobold && Vector2.Distance(hedef, _bolge) < 1.6f) _ilgi = Mathf.Clamp(_ilgi + 0.12f, 0f, 1.3f);
+            if (tur == TurAleti.Tuz && Yaratik.Id == YaratikId.Kobold && Vector2.Distance(hedef, _bolge) < 1.6f)
+            {
+                _ilgi = Mathf.Clamp(_ilgi + 0.12f, 0f, 1.3f);
+                _gorunmeSayaci = Mathf.Min(_gorunmeSayaci, 5f);
+            }
         }
 
         public void FotografCek()
@@ -1314,7 +1322,7 @@ namespace ARaki.Stillhouse
                         {
                             var fark = new Vector3((float)_rng.NextDouble() - 0.5f, 0f, (float)_rng.NextDouble() - 0.5f) * 1.0f;
                             var aday = new Vector2(y.Konum.x + fark.x, y.Konum.z + fark.z);
-                            if (Ev == null || Ev.AcikZeminMi(aday)) { y.Tasindi = true; y.Tasi(fark); break; }
+                            if (Ev != null ? Ev.AcikZeminMi(aday) : Derinlik == null || Derinlik.EsyaBirakilabilirMi(new Vector3(aday.x, 0f, aday.y))) { y.Tasindi = true; y.Tasi(fark); break; }
                         }
                     }
                     if (id == YaratikId.Kobold) _ilgi = Mathf.Clamp(_ilgi + 0.07f, 0f, 1.3f);
@@ -1401,10 +1409,15 @@ namespace ARaki.Stillhouse
         {
             bool sinsi = Yaratik.Id == YaratikId.Kikimora || Yaratik.Id == YaratikId.Changeling;
             bool arkadan = _rng.NextDouble() < (sinsi ? 0.5 : 0.3);
-            return arkadan && Aktor.Belir(p, Kaynak.Yaw, _bolge, saldir, 180f, 240f)
-                || Aktor.Belir(p, Kaynak.Yaw, _bolge, saldir)
-                || !arkadan && Aktor.Belir(p, Kaynak.Yaw, _bolge, saldir, 180f, 284f);
+            // Kobold yeni dökülmüş tuzun yakınında ortaya çıkar
+            var tuz = saldir ? null : Aktor.MerakliTuz(_bolge, 2.2f);
+            var merkez = tuz != null ? new Vector2(tuz.Konum.x, tuz.Konum.z) : _bolge;
+            return arkadan && Aktor.Belir(p, Kaynak.Yaw, merkez, saldir, 180f, 240f)
+                || Aktor.Belir(p, Kaynak.Yaw, merkez, saldir)
+                || !arkadan && Aktor.Belir(p, Kaynak.Yaw, merkez, saldir, 180f, 284f);
         }
+
+        float _barghestSayac;
 
         void YaratikGuncelle(Vector2 p, float dt)
         {
@@ -1446,6 +1459,8 @@ namespace ARaki.Stillhouse
             {
                 bool saldir = !Ayar.HizliAlistirma && _ilgi >= 0.85f && _nefesArasi <= 0f;
                 bool gorun = bolgede && _ilgi >= 0.08f && _gorunmeSayaci <= 0f && (TurSuresi - _sonGorunme > 13f);
+                // Barghest saklanarak dolaşmaz: sakin dönemde hiç görünmez, görününce de üstüne yürür (oyun-wiki.md)
+                if (id == YaratikId.Barghest && !Ayar.Egitim && !Ayar.HizliAlistirma && _nefesArasi > 0f) gorun = false;
                 if (saldir || gorun)
                 {
                     if (HerYerdenBelir(p, saldir))
@@ -1463,10 +1478,21 @@ namespace ARaki.Stillhouse
             }
             bool yakalamaAktif = (Cekirdek.Yakalama.Durum == YakalamaDurumu.Aktif || Cekirdek.Yakalama.Durum == YakalamaDurumu.KapatmaPenceresi) && Cekirdek.Yakalama.Doluyor;
             Aktor.YakalamaDirenci = yakalamaAktif;
+            // Barghest: kendini belli ettikten kısa süre sonra doğrudan robotun üstüne yürür
+            bool avlaniyor = id == YaratikId.Barghest && Aktor.Durum == YaratikAktor.Hal.Geziyor && Aktor.Gorunur && !yakalamaAktif && !Ayar.Egitim && !Ayar.HizliAlistirma && !Guvende;
+            _barghestSayac = avlaniyor ? _barghestSayac + dt : 0f;
+            if (_barghestSayac > 1.3f)
+            {
+                _barghestSayac = 0f;
+                _ilgi = Mathf.Max(_ilgi, 0.6f);
+                Aktor.Kiskirt();
+                SesYonu(Aktor.Konum2, out float panB, out bool arkB);
+                Ses?.YaratikSesiCal(id, 0.95f, panB, arkB);
+            }
             // Gezinen yaratığın dibine girilince huyuna göre ya üstüne yürür ya da kaçar
             if (Aktor.Durum == YaratikAktor.Hal.Geziyor && Aktor.Gorunur && !yakalamaAktif && !Ayar.HizliAlistirma && Aktor.Mesafe < 0.75f && !Guvende)
             {
-                if (Aktor.KacakHuylu) { if (Aktor.Mesafe < 0.60f) Aktor.Kac(9f); }
+                if (Aktor.KacakHuylu) { if (Aktor.Mesafe < (Aktor.TuzBasinda ? 0.42f : 0.60f)) Aktor.Kac(9f); }
                 else if (_ilgi > 0.30f && TurSuresi > 25f)
                 {
                     Aktor.Kiskirt();
@@ -1948,6 +1974,10 @@ namespace ARaki.Stillhouse
         }
 
         public string AktifOlay => _olay;
+        /// <summary>Geliştirici denemesi: bu türün uyanık olayını hemen başlatır.</summary>
+        public void DenemeOlay() { UyanikOlayBitir(); UyanikOlayBaslat(Kaynak.Konum); }
+        /// <summary>Geliştirici denemesi: ilk sakin dönemi ve görünme beklemesini atlar.</summary>
+        public void DenemeSakinligiBitir() { _nefesArasi = 0f; _gorunmeSayaci = 0f; _bekleme = 0f; _sonGorunme = -99f; _ilgi = Mathf.Max(_ilgi, 0.3f); }
 
         /// <summary>Kayıtlı odada "Oto-Tur İzleme" modu için 3B yaratığı kameranın önünde belirgin biçimde sergiler.</summary>
         public void OtoYaratikGoster()
@@ -1983,6 +2013,9 @@ namespace ARaki.Stillhouse
             FarTitreme01 = Mathf.MoveTowards(FarTitreme01, titremeHedef, dt * 2.4f);
             if (_olay != "Zemheri") Buz01 = Mathf.MoveTowards(Buz01, 0f, dt * 0.15f);
             if (_olay != "Kabus") Karanlik01 = Mathf.MoveTowards(Karanlik01, 0f, dt);
+            bool plakKaydi = Yaratik.Id == YaratikId.Dullahan && !_yakalandi && SeciliYakalama >= 0 && Cekirdek.Yakalama.SeciliAlet == YakalamaAleti.Gramofon
+                && (YakalamaDurum == YakalamaDurumu.KapatmaPenceresi || (YakalamaDurum == YakalamaDurumu.Aktif && YakalamaDoluyor));
+            KayitKarartma01 = Mathf.MoveTowards(KayitKarartma01, plakKaydi ? Mathf.Lerp(0.55f, 0.95f, Mathf.Clamp01(YakalamaDolum * 1.6f)) : 0f, dt * (plakKaydi ? 1.1f : 1.4f));
             _foto = Mathf.MoveTowards(_foto, 0f, dt * 4f);
             if (Sinyal01 < 0.25f && TurSuresi - _sonSinyalUyari > 12f) { _sonSinyalUyari = TurSuresi; Bildir("Sinyal zayıf. En yakın kuleye git."); }
         }

@@ -1152,7 +1152,7 @@ namespace ARaki.Stillhouse
                     : (tur.Parazit01 > 0.45f || tur.Kuleler.Exists(k => k.Kirik)) ? TilsimDurum.Parazit
                     : (tur.Aktor != null && tur.Aktor.Tehlikeli) ? TilsimDurum.Tehlike
                     : TilsimDurum.Normal;
-                _robotOnu?.TilsimGuncelle(tur.Tilsim01, tur.Hiz01, _katman == Katman.Yok, tilsimDurum);
+                _robotOnu?.TilsimGuncelle(_demoTilsim ?? tur.Tilsim01, tur.Hiz01, _katman == Katman.Yok, _demoTilsimDurum ?? tilsimDurum);
                 tur.KapiAcik = _katman == Katman.Kapi;
                 if (_simKaynak != null) _simKaynak.Sarsinti01 = tur.Sarsinti;
                 if (_mod == KaynakModu.Simulasyon && _simEv != null)
@@ -1399,6 +1399,200 @@ namespace ARaki.Stillhouse
             Application.Quit();
         }
 
+        float? _demoTilsim;
+        TilsimDurum? _demoTilsimDurum;
+
+        /// <summary>
+        /// Geliştirici denemesi (SHOT_MOD=huylar, ~2,5 dk): türlerin kendine özgü huylarını ve uyanık olaylarını simülasyon evinde kurar,
+        /// ölçülen sonucu huylar.txt'ye yazar, görüntülerini çeker. Madalyonun bütün hâllerini de sırayla gösterir.
+        /// </summary>
+        IEnumerator HuyDenemesi(string klasor, Func<string, int, IEnumerator> cek)
+        {
+            var yaz = new StreamWriter(Path.Combine(klasor, "huylar.txt"), false) { AutoFlush = true };
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            _robotlu = false;
+            _mod = KaynakModu.Simulasyon;
+            IEnumerator Basla(YaratikId id, TurAleti ikinci)
+            {
+                _demoJoy = null; _demoBas = false;
+                if (tur.Aktif) tur.Iptal();
+                Ilerleme.TestSeviyesiSec(3, false, false);
+                _ofisEgitimAdim = 3;
+                _yukleme[0] = Slot.Yak(StillhouseKatalog.Getir(id).YakalamaAleti);
+                _yukleme[1] = Slot.Tur(ikinci);
+                _yukleme[2] = Slot.Tur(TurAleti.Mum);
+                TuruBaslat(new TurAyari { Asama = OyunAsamasi.Yakalama, Zorluk = 2, Sabit = id, YakalamaIsi = true });
+                tur.Robot.FarAcik = false;
+                _seciliSlot = 1;
+                _demoJoy = new Vector2(0f, 1f);
+                for (float t = 0f; t < 4.0f; t += Time.deltaTime) yield return null;
+                _demoJoy = null;
+                yield return new WaitForSeconds(0.3f);
+                tur.DenemeKuleBulundu();
+            }
+            bool Cagir(float uzak)
+            {
+                var p = _simKaynak.Konum;
+                float r = _simKaynak.Yaw * Mathf.Deg2Rad;
+                for (int i = 0; i < 12; i++)
+                    if (tur.Aktor.Belir(p, _simKaynak.Yaw, p + new Vector2(Mathf.Sin(r), Mathf.Cos(r)) * uzak, false)) return true;
+                return false;
+            }
+            void Not(string s) => yaz.WriteLine(s);
+
+            // Madalyonun hâlleri
+            yield return Basla(YaratikId.Wisp, TurAleti.Ampul);
+            var haller = new (string ad, float t, TilsimDurum d)[] { ("sakin", 0f, TilsimDurum.Normal), ("uzak", 0.38f, TilsimDurum.Normal), ("orta", 0.62f, TilsimDurum.Normal), ("yakin", 0.95f, TilsimDurum.Normal), ("tehlike", 1f, TilsimDurum.Tehlike), ("saklan", 0.3f, TilsimDurum.Saklan), ("parazit", 0.5f, TilsimDurum.Parazit) };
+            foreach (var h in haller)
+            {
+                _demoTilsim = h.t; _demoTilsimDurum = h.d;
+                yield return new WaitForSeconds(0.7f);
+                yield return cek("madalyon_" + h.ad, 0);
+            }
+            _demoTilsim = null; _demoTilsimDurum = null;
+
+            // Ampul: sönük, tepki anında, patladıktan sonra
+            tur.SlotKullan(1);
+            yield return new WaitForSeconds(0.6f);
+            _demoJoy = new Vector2(0f, -0.5f);
+            yield return new WaitForSeconds(0.8f);
+            _demoJoy = null;
+            tur.FarDegistir();
+            yield return new WaitForSeconds(0.4f);
+            yield return cek("ampul_1sonuk", 2);
+            var ampul = tur.Yerdekiler.Find(y => y.Tur == TurAleti.Ampul);
+            if (ampul != null)
+            {
+                ampul.Ampul(1f, false);
+                yield return new WaitForSeconds(0.25f);
+                yield return cek("ampul_2yaniyor", 0);
+                ampul.Ampul(1f, true);
+                yield return new WaitForSeconds(4f);
+                yield return cek("ampul_3patladi", 0);
+            }
+
+            // Ifrit: far kapalıyken uzaktan soluk kor, far açılınca söner. Sonra alev duvarı
+            yield return Basla(YaratikId.Ifrit, TurAleti.Tuz);
+            float enCok = 0f;
+            for (float t = 0f; t < 5f; t += Time.deltaTime) { enCok = Mathf.Max(enCok, tur.Aktor.YemGucu); yield return null; }
+            {
+                var f = tur.Aktor.YemKonumu - _simKaynak.Konum;
+                Not(string.Format(inv, "Ifrit: far kapali kor gucu {0:0.00}, uzaklik {1:0.00} m, bakisa aci {2:0}", enCok, f.magnitude, Mathf.DeltaAngle(_simKaynak.Yaw, Mathf.Atan2(f.x, f.y) * Mathf.Rad2Deg)));
+                // Kor kadraja girsin diye robot ona döner
+                for (float t = 0f; t < 5f; t += Time.deltaTime)
+                {
+                    f = tur.Aktor.YemKonumu - _simKaynak.Konum;
+                    float a = Mathf.DeltaAngle(_simKaynak.Yaw, Mathf.Atan2(f.x, f.y) * Mathf.Rad2Deg);
+                    if (Mathf.Abs(a) < 8f) break;
+                    _demoJoy = new Vector2(Mathf.Sign(a) * 0.5f, 0f);
+                    yield return null;
+                }
+                _demoJoy = null;
+                yield return new WaitForSeconds(0.3f);
+                yield return cek("ifrit_kor", 2);
+                tur.FarDegistir();
+                yield return new WaitForSeconds(2f);
+                Not(string.Format(inv, "Ifrit: far acikken kor gucu {0:0.00}", tur.Aktor.YemGucu));
+            }
+            tur.DenemeOlay();
+            yield return new WaitForSeconds(1f);
+            yield return cek("ifrit_alev_duvari_1farli", 0);
+            tur.FarDegistir();
+            yield return new WaitForSeconds(0.8f);
+            yield return cek("ifrit_alev_duvari_2farsiz", 0);
+
+            // Kobold: tuzun başına gidip oyalanır
+            yield return Basla(YaratikId.Kobold, TurAleti.Tuz);
+            tur.SlotKullan(1);
+            yield return new WaitForSeconds(0.4f);
+            _demoJoy = new Vector2(0f, -0.6f);
+            yield return new WaitForSeconds(1.8f);
+            _demoJoy = null;
+            tur.FarDegistir();
+            bool cikti = Cagir(1.6f);
+            float basinda = 0f, ilk = -1f;
+            bool cekildi = false;
+            for (float t = 0f; t < 18f; t += Time.deltaTime)
+            {
+                if (tur.Aktor.TuzBasinda) { if (ilk < 0f) ilk = t; basinda += Time.deltaTime; }
+                if (!cekildi && basinda > 1.2f) { cekildi = true; yield return cek("kobold_tuz_basinda", 0); }
+                yield return null;
+            }
+            Not(string.Format(inv, "Kobold: belirdi {0}, tuza {1:0.0}. sn vardi, basinda {2:0.0} sn kaldi", cikti, ilk, basinda));
+
+            // Barghest: sakin dönemde görünmez, görününce hemen saldırır
+            yield return Basla(YaratikId.Barghest, TurAleti.Tuz);
+            bool erken = false;
+            for (float t = 0f; t < 6f; t += Time.deltaTime) { erken |= tur.Aktor.Durum != YaratikAktor.Hal.Gizli; yield return null; }
+            cikti = Cagir(1.7f);
+            float gorundu = -1f, saldirdi = -1f;
+            for (float t = 0f; t < 8f && saldirdi < 0f; t += Time.deltaTime)
+            {
+                if (gorundu < 0f && tur.Aktor.Gorunur) gorundu = t;
+                if (tur.Aktor.Durum == YaratikAktor.Hal.Yaklasiyor) saldirdi = t;
+                yield return null;
+            }
+            Not(string.Format(inv, "Barghest: sakin donemde gorundu {0}, belirdi {1}, gorunme {2:0.0}. sn, saldiri {3:0.0}. sn", erken, cikti, gorundu, saldirdi));
+
+            // Kikimora: robot hareket ederken kıpırdamaz, durunca yaklaşır
+            yield return Basla(YaratikId.Kikimora, TurAleti.Tuz);
+            cikti = Cagir(1.9f);
+            yield return new WaitForSeconds(0.8f);
+            var a0 = tur.Aktor.Konum2;
+            _demoJoy = new Vector2(0.45f, 0f);
+            yield return new WaitForSeconds(0.5f);
+            var a1 = tur.Aktor.Konum2;
+            yield return new WaitForSeconds(1.5f);
+            var a2 = tur.Aktor.Konum2;
+            _demoJoy = new Vector2(-0.45f, 0f);
+            yield return new WaitForSeconds(2f);
+            _demoJoy = null;
+            yield return new WaitForSeconds(0.3f);
+            float m0 = tur.Aktor.Mesafe;
+            var a3 = tur.Aktor.Konum2;
+            yield return cek("kikimora_1robot_durdu", 0);
+            yield return new WaitForSeconds(2.2f);
+            yield return cek("kikimora_2yaklasti", 0);
+            Not(string.Format(inv, "Kikimora: belirdi {0}, robot hareketliyken yol {1:0.000} m, robot dururken yol {2:0.00} m, mesafe {3:0.00} -> {4:0.00}, hal {5}", cikti, Vector2.Distance(a1, a2), Vector2.Distance(a3, tur.Aktor.Konum2), m0, tur.Aktor.Mesafe, tur.Aktor.Durum));
+
+            // Dullahan: plağa kaydederken görüntü kararır. Sonra yerdeki kesik baş
+            yield return Basla(YaratikId.Dullahan, TurAleti.Tuz);
+            cikti = Cagir(1.5f);
+            yield return new WaitForSeconds(1.5f);
+            _seciliSlot = 0;
+            tur.SlotKullan(0);
+            yield return cek("dullahan_1gramofon_hazir", 6);
+            _demoBas = true;
+            float karar = 0f;
+            for (int i = 0; i < 4; i++)
+            {
+                for (float t = 0f; t < 0.4f; t += Time.deltaTime) { karar = Mathf.Max(karar, tur.KayitKarartma01); yield return null; }
+                yield return cek("dullahan_2kayit_" + i, 0);
+            }
+            _demoBas = false;
+            Not(string.Format(inv, "Dullahan: belirdi {0}, kayitta en cok kararma {1:0.00}, dolum {2:0.00}", cikti, karar, tur.YakalamaDolum));
+            yield return Basla(YaratikId.Dullahan, TurAleti.Tuz);
+            tur.FarDegistir();
+            tur.DenemeOlay();
+            yield return new WaitForSeconds(1f);
+            yield return cek("dullahan_3kesik_bas", 0);
+
+            // Kalan uyanık olayların ekranı
+            foreach (var id in new[] { YaratikId.Karakoncolos, YaratikId.Gremlin, YaratikId.Changeling, YaratikId.Lampad, YaratikId.Kikimora, YaratikId.Wisp })
+            {
+                yield return Basla(id, TurAleti.Tuz);
+                tur.FarDegistir();
+                if (id == YaratikId.Lampad || id == YaratikId.Changeling) Cagir(1.5f);
+                tur.DenemeOlay();
+                yield return new WaitForSeconds(id == YaratikId.Kikimora ? 7f : 1.2f);
+                yield return cek("olay_" + id, 0);
+            }
+            Not("BITTI");
+            yaz.Dispose();
+            Ilerleme.GercekKaydaDon();
+            Application.Quit();
+        }
+
         IEnumerator EkranGoruntuleri(string klasor)
         {
             Directory.CreateDirectory(klasor);
@@ -1410,6 +1604,7 @@ namespace ARaki.Stillhouse
                 yield return null;
                 yield return null;
             }
+            if (Ayar.Ortam("SHOT_MOD") == "huylar") { yield return HuyDenemesi(klasor, Cek); yield break; }
             if (Ayar.Ortam("SHOT_MOD") == "yaratik") { yield return YaratikDenemesi(klasor, Cek); yield break; }
             if (Ayar.Ortam("SHOT_MOD") == "yeni")
             {

@@ -109,11 +109,21 @@ Aynı gün eklenenler: yazı renkleri ekranda fazladan koyulaşıyordu, düzelti
 - [x] **Mum sönünce yanıyor gibi:** modelin içindeki küçük alev parçası kalıyordu, duman da ışık saçıyordu.
 - [x] **Boş kanca, gamepad B ile ortaya dönme.** Boş kanca oyunda tuşla denendi. B tuşu gerçek gamepad ile denenmedi.
 - [x] **Dullahan başını elinde tutmuyor:** baş artık kucakta, sol kol sarıyor, göz parıltısı da boş yakada değil o başta. Simülasyonda görüldü. Mum parıltısı da fitile bağlandı.
-- [ ] **Boş kancanın görüntüsü:** yuva boşken içi boş kanca çizilir. Derlendi ama ekranda henüz görülmedi.
+- [x] **Boş kancanın görüntüsü:** yuva boşken içi boş kanca çizilir, ekranda görüldü.
 - [ ] Hepsi kayıtla denendi, gerçek robotla turda doğrulanacak.
-- [ ] **Saha Kitabı ile oynanış farkları (16 Ara kontrolü, kod okunarak, karar kullanıcıda):** Ifrit'in karanlıkta seçilen kor parıltısı keşifte yok, yalnız yakalamada çıkıyor. Kobold tuzun başında oyalanmıyor, yalnız ilgisi artıyor. Barghest fark edilir edilmez saldırmıyor, önce diğerleri gibi geziniyor. Kikimora yalnız kovalarken robot hareket edince donuyor, gezinirken donmuyor. Dullahan kaydında ekran kararmıyor, yalnız karıncalanıyor.
+- [x] **Saha Kitabı ile oynanış farkları (kullanıcı onayladı, 16 Ara'da eklendi):** Ifrit far kapalıyken uzaktan kor gibi seçilir, far açılınca görünmez olur. Lampad'ın ışığı da keşifte görünür. Kobold tuzun başında 11 sn oyalanır. Barghest sakin dönemde hiç görünmez, göründüğünde ~1,5 sn içinde saldırır. Kikimora robot giderken ve dönerken taş kesilir, robot durunca süzülerek yaklaşır. Dullahan plağa kaydedilirken görüntü kararır. `oyna.ps1 -mod huylar` ile ölçüldü.
 
 Deneme notu: 16 Ara'da pencere modunda oyun bir süre 9,5 sn'lik donmalar yaptı. 14 Aralık sürümü de aynı anda aynı şekilde dondu, yani kod değişikliğinden değil. Bir süre sonra kendiliğinden geçti, nedeni kesinleşmedi (Windows yeniden başlatma bekliyordu). Yana bakışı kayıtla deneme: `AROBOT_BAKIS=60`.
+
+## B7) 16 Ara: genel tarama (kodda bitti, robotsuz denendi)
+
+- [x] **Madalyon yeniden tasarlandı:** eskimiş pirinç şirket rozeti, ortasında sinyal kulesi ve cam göz. Üç cam dalga yaklaştıkça içten dışa yanar (`tilsim-madalyon-isa.md`).
+- [x] **Sönük ve yanan hâller ayrıldı:** ampulün teli ve camı yalnız yanarken parlar, patlayınca çizilmez, halesi yerde düz çizgiyle kesilmez.
+- [x] **Alev duvarı, kesik baş, kırağı, göz kamaşması** gerçek biçimlerine kavuştu.
+- [x] **Bildirimler üstte**, görev satırının altında. Ortadaki kutu yaratığı kapatmaz. Alet şeridinde ne işe yaradığı ikinci satırda yazar.
+- [x] **Ofis:** saha kitabının ve şarj standının yırtık kenarları temizlendi, kupa kitabın etiketini kapatmaz, market noktaları parçaların gerçek yerinde. Pil yazısı gerçek süreyle uyumlu (yaklaşık 5 dakikadan 7 dakikaya).
+- [x] **Gerçek robotlu tur (16 Ara 19:16, 11 dk, bu düzeltmelerden önceki sürüm):** konum sıçraması 0, kare süresi ortancası 6,9 ms, işaret görülen kare %94. Görüntü 37 kez 150 ms'den uzun durdu, en uzunu 340 ms. Yaratık turun %9,7'sinde göründü, iki görünme arası ilk yarıda 2 dakikayı aştı.
+- [ ] Gerçek robotla, gamepad ile ve telefonda doğrulanacak.
 
 ## C) Sıradaki Fiziksel Robot Testi (Robot Yanına Gelince)
 - [ ] Yeni `robot_paneli.py` dosyasını Jetson'a aktar (çoklu Wi-Fi kaydetme için).

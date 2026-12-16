@@ -23,11 +23,9 @@ namespace ARaki.Stillhouse
         public Font baslikFont, govdeFont, monoFont;
         public Shader hayalet, golge, efekt, kutu, lit, yama;
         public TextAsset sahaKitabi;
-        // Sol üst HUD Tılsım madalyonu (tools/gorsel_pilot/tilsim üretir; bağlı değilse eski kristal tılsım çizilir)
+        // Sol üst HUD Tılsım madalyonu (tools/gorsel_pilot/tilsim/pirinc üretir. Bağlı değilse eski kristal tılsım çizilir)
         public GameObject tilsimHudModel;
         public Material tilsimMalzeme;
-        public Texture2D tilsimHale, tilsimIsi;
-        public TextAsset tilsimKenar;
         public Shader tilsimEfekt;
     }
 
@@ -36,7 +34,7 @@ namespace ARaki.Stillhouse
     {
         public static StillhouseVarliklar V;
 
-        static Texture2D _yuvarlak, _halka, _kivilcim;
+        static Texture2D _yuvarlak, _halka, _kivilcim, _alevDili;
         static readonly Dictionary<int, Texture2D> _izler = new Dictionary<int, Texture2D>();
 
         public static Material Hayalet(Color renk, Color kenar, float fener = 1f, float alfa = 1f)
@@ -94,6 +92,25 @@ namespace ARaki.Stillhouse
                     return new Color(1, 1, 1, Mathf.Clamp01(a));
                 });
                 return _kivilcim;
+            }
+        }
+
+        /// <summary>Alt ucu geniş, yukarı incelen yumuşak alev dili.</summary>
+        public static Texture2D AlevDili
+        {
+            get
+            {
+                if (_alevDili != null) return _alevDili;
+                _alevDili = Doku(128, (x, y) =>
+                {
+                    float merkez = 0.5f + 0.07f * Mathf.Sin(y * 6.5f) * y;
+                    float yari = 0.40f * Mathf.Pow(Mathf.Clamp01(1f - y), 0.75f) * Mathf.SmoothStep(0.35f, 1f, Mathf.Clamp01(y / 0.18f)) + 0.012f;
+                    float d = Mathf.Abs(x - merkez) / yari;
+                    float a = Mathf.Pow(Mathf.Clamp01(1f - d), 1.2f) * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(y / 0.10f)) * Mathf.Clamp01((1f - y) * 3f);
+                    float ic = Mathf.Clamp01(1.25f - d * 1.6f) * Mathf.Clamp01(1.15f - y * 1.3f);
+                    return new Color(1f, Mathf.Lerp(0.72f, 1f, ic), Mathf.Lerp(0.45f, 1f, ic * ic), a);
+                });
+                return _alevDili;
             }
         }
 

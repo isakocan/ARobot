@@ -67,8 +67,9 @@ namespace ARaki.Stillhouse
         void TilsimHudKur()
         {
             var V = StillhouseGorsel.V;
-            _hudRt = new RenderTexture(192, 192, 16, RenderTextureFormat.ARGB32)
+            _hudRt = new RenderTexture(320, 320, 16, RenderTextureFormat.ARGB32)
             {
+                antiAliasing = 4,
                 name = "TilsimHud3D",
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp,
@@ -103,9 +104,13 @@ namespace ARaki.Stillhouse
 
             if (TilsimMadalyon.Hazir(V))
             {
-                // Yeni madalyon: konseptten kabartma gümüş madalyon + arkasından yükselen ateş (docs/tilsim-madalyon-isa.md)
+                // Eskimiş pirinç şirket madalyonu: zincirinde asılı, düz (perspektifsiz) görünür
                 _tilsim = TilsimMadalyon.Kur(_hudMadalyon, TilsimHudKatman, V);
-                kamGo.transform.localPosition = new Vector3(0f, 0f, -0.42f);   // ateşin tepesi de kadraja girsin
+                kamGo.transform.localPosition = new Vector3(0f, TilsimMadalyon.KadrajMerkezY, -0.42f);
+                _hudKam.orthographic = true;
+                _hudKam.orthographicSize = TilsimMadalyon.KadrajYari;
+                _hudKam.enabled = false;
+                return;   // ışığı dokusunda, ayrıca lamba gerekmez
             }
             else
             {
@@ -113,26 +118,25 @@ namespace ARaki.Stillhouse
                 EskiTilsimGeometrisi(V);
             }
 
-            // Sıcak ana ışık + soğuk kenar ışığı (kabartma madalyonda gölgeler net kalsın diye ölçülü)
-            bool yeniT = _tilsim != null;
+            // Sıcak ana ışık + soğuk kenar ışığı
             var isikGo = new GameObject("HudAnaIsik");
             isikGo.transform.SetParent(_hudKok, false);
-            isikGo.transform.localPosition = yeniT ? new Vector3(-0.18f, 0.22f, -0.36f) : new Vector3(-0.14f, 0.14f, -0.26f);
+            isikGo.transform.localPosition = new Vector3(-0.14f, 0.14f, -0.26f);
             _hudIsik = isikGo.AddComponent<Light>();
             _hudIsik.type = LightType.Point;
             _hudIsik.color = new Color(0.95f, 0.88f, 0.78f);
-            _hudIsik.intensity = yeniT ? 0.32f : 1.6f;
+            _hudIsik.intensity = 1.6f;
             _hudIsik.range = 1.6f;
             _hudIsik.cullingMask = 1 << TilsimHudKatman;
             _hudIsik.shadows = LightShadows.None;
 
             var kenarGo = new GameObject("HudKenarIsik");
             kenarGo.transform.SetParent(_hudKok, false);
-            kenarGo.transform.localPosition = yeniT ? new Vector3(0.20f, -0.14f, -0.24f) : new Vector3(0.18f, -0.10f, -0.16f);
+            kenarGo.transform.localPosition = new Vector3(0.18f, -0.10f, -0.16f);
             var kl = kenarGo.AddComponent<Light>();
             kl.type = LightType.Point;
             kl.color = new Color(0.45f, 0.82f, 0.88f);
-            kl.intensity = yeniT ? 0.20f : 1.4f;
+            kl.intensity = 1.4f;
             kl.range = 1.4f;
             kl.cullingMask = 1 << TilsimHudKatman;
             kl.shadows = LightShadows.None;
@@ -221,7 +225,7 @@ namespace ARaki.Stillhouse
             if (_hudKam != null && _hudKam.enabled != aktif) _hudKam.enabled = aktif;
             if (_tilsim != null)
             {
-                _tilsim.Guncelle(tilsim01, aktif, durum);   // madalyon sabit; ışık, ateş ve parçacıklar durum ve yakınlıkla değişir
+                if (aktif) _tilsim.Guncelle(tilsim01, hiz01, durum);
                 return;
             }
             if (!aktif || _hudMadalyon == null) return;
