@@ -86,7 +86,7 @@ namespace ARaki.AR
             if (canliDerinlik != null)
                 canliDerinlik.DerinlikHazir += (z, w, h) =>
                 {
-                    if (CanliKullaniliyor) derinlikSistemi?.DerinlikKaresiIsle(z, w, h);
+                    if (CanliKullaniliyor) derinlikSistemi?.DerinlikKaresiIsle(z, w, h, null, 0f, canliDerinlik.SonSinir);
                     if (_karsilastir) KayitlaKarsilastir(z);
                 };
         }

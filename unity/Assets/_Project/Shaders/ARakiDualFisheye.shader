@@ -14,7 +14,7 @@ Shader "ARaki/DualFisheye"
         _FrameSize ("Kare boyutu (px)", Vector) = (1280, 720, 0, 0)
         _RMax ("Kullanılan en büyük yarıçap (px)", Float) = 306
         _Band ("Karışım bandı (derece)", Float) = 7.5
-        _Sharpen ("Keskinleştirme", Range(0, 1)) = 0.25
+        _Sharpen ("Keskinleştirme", Range(0, 1)) = 0.12
     }
     SubShader
     {

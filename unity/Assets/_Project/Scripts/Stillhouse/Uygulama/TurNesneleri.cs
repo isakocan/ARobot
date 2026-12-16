@@ -564,9 +564,18 @@ namespace ARaki.Stillhouse
         /// Yaratık yalnız kameranın gerçekten açık zemin olarak gördüğü yerde belirebilir: hücre "açık" olmalı,
         /// çevresinde 24 cm engel olmamalı ve robotla arasında engel bulunmamalı. Bilinmeyen yer (mobilya içi) sayılmaz.
         /// </summary>
-        bool KuleyeYakin(Vector2 c)
+        bool KuleyeYakin(Vector2 c, Vector2 robot, float yakin = 0.45f)
         {
-            foreach (var k in _t.Kuleler) if ((k.Konum - c).sqrMagnitude < 0.45f * 0.45f) return true;
+            foreach (var k in _t.Kuleler)
+            {
+                var f = c - k.Konum;
+                if (f.sqrMagnitude < yakin * yakin) return true;
+                // İşaret bir duvara ya da dik bir yüzeye asılıdır: robotun gördüğü işaretin arkasında duracak yer yoktur
+                float on = Vector2.Dot(f, k.Normal), robotOn = Vector2.Dot(robot - k.Konum, k.Normal);
+                if (on > 0.05f || robotOn < 0.05f) continue;
+                var kesisme = Vector2.Lerp(robot, c, robotOn / Mathf.Max(0.01f, robotOn - on)) - k.Konum;
+                if (Mathf.Abs(kesisme.x * k.Normal.y - kesisme.y * k.Normal.x) < 0.75f) return true;
+            }
             return false;
         }
 
@@ -614,10 +623,12 @@ namespace ARaki.Stillhouse
                 float d = genis ? 0.90f + (float)_t.Rng.NextDouble() * 1.00f : (saldir ? 1.30f : 1.10f) + (float)_t.Rng.NextDouble() * 0.45f;
                 float yr = (robotYaw + merkez + sapma) * Mathf.Deg2Rad;
                 var c = robot + new Vector2(Mathf.Sin(yr), Mathf.Cos(yr)) * d;
-                if (KuleyeYakin(c) || (_t.Derinlik != null && !_t.Derinlik.UstuAcikMi(new Vector3(c.x, 0f, c.y)))) continue;
+                if (KuleyeYakin(c, robot) || (_t.Derinlik != null && !_t.Derinlik.UstuAcikMi(new Vector3(c.x, 0f, c.y)))) continue;
                 if (!AcikYerMi(c, robot, disarida, genis ? 0.22f : 0.30f)) continue;
                 float puan = merkez == 0f && yelpaze < 90f ? -Mathf.Abs(sapma) * 0.01f : (float)_t.Rng.NextDouble() * 0.6f;
                 if (!saldir) puan -= Vector2.Distance(c, bolge) * bolgeCekimi;
+                // Robotun geçtiği yerin yanı kesinlikle açıktır, ölçüm orada yanılmaz
+                puan -= Mathf.Clamp(_t.Yol.Uzaklik(c) - 0.30f, 0f, 0.9f) * 0.40f;
                 if (puan > enIyiPuan) { enIyiPuan = puan; enIyi = c; }
             }
             if (!enIyi.HasValue) return false;
@@ -1185,13 +1196,14 @@ namespace ARaki.Stillhouse
             var robot = KameraKonum;
             float istenen = Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
             // Kikimora gezinirken de robota süzülür, o yüzden yolu kovalama gibi aranır
-            bool pesinde = Durum == Hal.Yaklasiyor || Durum == Hal.Cekiliyor || (_id == YaratikId.Kikimora && Durum == Hal.Geziyor);
-            foreach (float sap in pesinde ? GenisSapmalar : Sapmalar)
+            bool pesinde = Durum == Hal.Yaklasiyor || (_id == YaratikId.Kikimora && Durum == Hal.Geziyor);
+            foreach (float sap in pesinde || Durum == Hal.Cekiliyor ? GenisSapmalar : Sapmalar)
             {
                 float yr = (istenen + sap) * Mathf.Deg2Rad;
                 var yon = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr));
                 var ileri = _p + yon * 0.10f;
                 if (_t.Ev != null && !_t.Ev.AcikZeminMi(ileri)) continue;
+                if (!pesinde && KuleyeYakin(ileri, robot, 0.26f)) continue;
                 if (harita != null)
                 {
                     int h = harita.HucreDurumu(ileri.x, ileri.y);
@@ -1201,7 +1213,7 @@ namespace ARaki.Stillhouse
                     // Mobilyanın içi haritada "bilinmiyor" kalır: oraya girilmez. Robotun dibi kameranın altında
                     // kaldığı için bilinmeyebilir, robot zaten oradan geçtiği için orası açıktır.
                     // Açık zeminin ortasındaki tek tük ölçülmemiş hücre yolu kesmez (yaratık yerinde takılıp vazgeçiyordu).
-                    if (h == 0 && _t.Ev == null && Durum != Hal.Kaciyor && Vector2.Distance(ileri, robot) > 0.50f && harita.AcikOran(ileri.x, ileri.y, 0.12f) < 0.35f) continue;
+                    if (h == 0 && _t.Ev == null && Vector2.Distance(ileri, robot) > 0.50f && harita.AcikOran(ileri.x, ileri.y, 0.12f) < 0.35f) continue;
                 }
                 _p += yon * (hiz * dt);
                 _yaw = Mathf.MoveTowardsAngle(_yaw, istenen + sap, 240f * dt);

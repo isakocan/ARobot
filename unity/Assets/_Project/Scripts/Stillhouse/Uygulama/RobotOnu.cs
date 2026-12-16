@@ -290,6 +290,9 @@ namespace ARaki.Stillhouse
                 -darbe * 1.1f);
         }
 
+        /// <summary>Fotoğraf çekilirken burun, raf ve kanca kadraja girmez.</summary>
+        public void Gizle(bool gizle) { if (_seviye != null) _seviye.gameObject.SetActive(!gizle); }
+
         public void ModAyarla(int mod)
         {
             _mod = Mathf.Clamp(mod, 0, 2);

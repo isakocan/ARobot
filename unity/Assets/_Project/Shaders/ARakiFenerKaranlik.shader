@@ -72,12 +72,12 @@ Shader "ARaki/FenerKaranlik"
             {
                 float3 col = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).rgb;
                 // Kamera dereceye yalnız ~3,5 piksel verir, ekranda beş kat büyür. Kenarlar yaklaşık bir kamera pikseli
-                // aralıkla belirginleştirilir, komşuların en açık ve en koyusunu aşmadığı için hale ve kumlanma üretmez.
+                // aralıkla hafifçe belirginleştirilir (fazlası halıda kurtçuk gibi sahte doku üretiyordu).
                 float2 adim = float2(_ScreenParams.y / _ScreenParams.x, 1.0) * 0.0062;
                 float3 k1 = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv + float2(adim.x, 0)).rgb, k2 = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv - float2(adim.x, 0)).rgb;
                 float3 k3 = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv + float2(0, adim.y)).rgb, k4 = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv - float2(0, adim.y)).rgb;
                 float3 enAz = min(col, min(min(k1, k2), min(k3, k4))), enCok = max(col, max(max(k1, k2), max(k3, k4)));
-                col = clamp(col + (col - 0.25 * (k1 + k2 + k3 + k4)) * 1.1, enAz, enCok);
+                col = clamp(col + (col - 0.25 * (k1 + k2 + k3 + k4)) * 0.35, enAz, enCok);
                 float z = SAMPLE_TEXTURE2D(_ARakiYumusakDerinlik, sampler_ARakiYumusakDerinlik, i.uv).r;
                 z = (z > 0.05) ? clamp(z, 0.25, 3.80) : 2.50;
                 z = ARakiArkaPlanZ(i.uv, z);

@@ -87,6 +87,8 @@ namespace ARaki.Stillhouse
         public RobotDurumu Robot => Cekirdek.Robot;
         public YaratikVerisi Yaratik => Cekirdek.AktifYaratik;
         public Slot[] Slotlar = new Slot[3];
+        /// <summary>Robotun bu turda gerçekten geçtiği yol ağı.</summary>
+        public readonly GecilenYol Yol = new GecilenYol();
 
         // Sensörler ve ekran etkileri (arayüz okur)
         public float Tilsim01 { get; private set; }
@@ -306,6 +308,7 @@ namespace ARaki.Stillhouse
             Bitti = false;
             Rapor = null;
             TurSuresi = 0f;
+            Yol.Sifirla();
             _ilgi = 0f;
             _bekleme = 8f;
             _gizliGecen = 99f;
@@ -495,7 +498,7 @@ namespace ARaki.Stillhouse
             if (Saklaniyor) { Bildir("Kulede saklanırken far açılamaz.", 2.2f); return; }
             Robot.FarAcik = !Robot.FarAcik;
             Ses?.FarDegisti(Robot.FarAcik);
-            if (Link != null) Link.State.Led = Robot.FarAcik;
+            LedAyarla();
             if (Robot.FarAcik)
             {
                 _sonFarAcmaZamani = TurSuresi;
@@ -519,6 +522,39 @@ namespace ARaki.Stillhouse
                 }
                 _farAcikSure = 0f;
             }
+        }
+
+        // Robotun gerçek LED'i oyun anlarına katılır: flaş patlar, varlık belirince ışık bir an gidip gelir
+        readonly Queue<(bool yanik, float sure)> _ledSira = new Queue<(bool, float)>();
+        float _ledBitis;
+
+        void LedYaz(bool yanik) { if (Link != null) Link.State.Led = yanik; }
+
+        /// <summary>LED'i farın gerçek durumuna getirir, sıradaki kırpmalar silinir.</summary>
+        void LedAyarla()
+        {
+            _ledSira.Clear();
+            _ledBitis = 0f;
+            LedYaz(Robot != null && Robot.FarAcik && !Robot.Bozuldu);
+        }
+
+        /// <summary>Kısa ışık oyunu. Süreler 80 ms altına inmez (röle), bitince far eski hâline döner.</summary>
+        void LedOynat(params (bool yanik, float sure)[] adimlar)
+        {
+            if (Link == null || _ledSira.Count > 0 || _ledBitis > 0f) return;
+            foreach (var a in adimlar) _ledSira.Enqueue(a);
+            _ledBitis = 0.001f;
+        }
+
+        void LedGuncelle(float dt)
+        {
+            if (_ledBitis <= 0f) return;
+            _ledBitis -= dt;
+            if (_ledBitis > 0f) return;
+            if (_ledSira.Count == 0) { LedAyarla(); return; }
+            var a = _ledSira.Dequeue();
+            LedYaz(a.yanik);
+            _ledBitis = Mathf.Max(0.08f, a.sure);
         }
 
         public void TelsizDegistir()
@@ -635,6 +671,8 @@ namespace ARaki.Stillhouse
             Ses?.FotografCekildi();
             Buzzer("EF_FOTO");
             _foto = 1f;
+            // Flaş gerçektir: robotun LED'i odada patlar, çekilen karede o ışık görünür
+            if (Robot.FarAcik) LedOynat((false, 0.09f)); else LedOynat((true, 0.45f));
             Robot.FotografCek();
             if (_fotoSayisi >= MaksFoto) { Bildir($"Film doldu ({MaksFoto}/{MaksFoto})."); return; }
             string konumNot = YakinKule != null ? YakinKule.Ad + " yakını" : "Saha içi";
@@ -706,7 +744,7 @@ namespace ARaki.Stillhouse
                     if (Robot.FarAcik)
                     {
                         Robot.FarAcik = false;
-                        if (Link != null) Link.State.Led = false;
+                        LedAyarla();
                         Ses?.FarDegisti(false);
                     }
                     if (YakinKule?.Gorsel != null) YakinKule.Gorsel.Saklaniyor = true;
@@ -913,12 +951,14 @@ namespace ARaki.Stillhouse
             var p = Kaynak.Konum;
             float hiz = Mathf.Abs(Kaynak.Hiz);
             Hareket = hiz > 0.03f;
+            if (Kaynak.Hazir) Yol.Ekle(p);
             Hiz01 = Mathf.Clamp01(hiz / 0.45f);
             _hareketsiz = Hareket ? 0f : _hareketsiz + dt;
             _farAcikSure = Robot.FarAcik ? _farAcikSure + dt : 0f;
             if (_hasarKorumasi > 0f) _hasarKorumasi = Mathf.Max(0f, _hasarKorumasi - dt);
             if (_nefesArasi > 0f) _nefesArasi = Mathf.Max(0f, _nefesArasi - dt);
 
+            LedGuncelle(dt);
             Robot.Guncelle(dt, Hareket);
             if (!Robot.Bozuldu)
             {
@@ -967,10 +1007,10 @@ namespace ARaki.Stillhouse
             if (Derinlik != null)
             {
                 Derinlik.FenerAcik = Robot.FarAcik && !Robot.Bozuldu && !Saklaniyor;
-                // Güçlü far: hüzme belirgin biçimde geniş, parlak ve uzun. Titreme hüzmenin kendisini söndürüp yakar
+                // Güçlü far: hüzme belirgin biçimde geniş ve uzun. Görüntüye parlaklık eklenmez, titreme hüzmeyi söndürüp yakar
                 bool g = Robot.GucluFar;
                 float titre = 1f - FarTitreme01 * (0.20f + 0.70f * Mathf.PerlinNoise(Time.time * 17f, 5.3f));
-                Derinlik.FarAyarla(g ? 1.32f : 1f, (g ? 1.30f : 1f) * titre, g ? 1.55f : 1f);
+                Derinlik.FarAyarla(g ? 1.30f : 1f, titre, g ? 1.55f : 1f);
             }
             EkranEtkileri(dt);
 
@@ -1024,7 +1064,7 @@ namespace ARaki.Stillhouse
         void RobotBozuldu()
         {
             Robot.FarAcik = false;
-            if (Link != null) Link.State.Led = false;
+            LedAyarla();
             UyanikOlayBitir();
             YakalamaSifirla();
             Olay(Robot.Batarya <= 0f ? "Batarya bitti, robot bozuldu" : "Robot ağır hasar aldı ve bozuldu");

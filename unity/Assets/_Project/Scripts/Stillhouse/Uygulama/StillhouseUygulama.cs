@@ -155,20 +155,37 @@ namespace ARaki.Stillhouse
 
         IEnumerator FotoKareYakalaSonra(TurOyunu.FotoKaydi kayit)
         {
+            // Flaş robotun gerçek LED'idir: ışığın kameradan geçip ekrana ulaşması birkaç video karesi sürer
+            if (_mod == KaynakModu.Robot && tur.Robot != null && !tur.Robot.FarAcik) yield return new WaitForSecondsRealtime(0.28f);
             yield return new WaitForEndOfFrame();
             if (kayit == null || kamera == null) yield break;
-            const int fw = 480, fh = 270;
+            // Ekranın en-boyunda, ekrandan bağımsız yüksek çözünürlükte çizilir, sonra varlığı kadraja alan 3:2 baskı kesilir
+            int fh = Application.isMobilePlatform ? 840 : 960;
+            int tw = Mathf.Max(fh * 3 / 2, Mathf.RoundToInt(fh * (float)Screen.width / Mathf.Max(1, Screen.height) / 2f) * 2), fw = fh * 3 / 2;
+            float merkez = 0.5f;
+            if (tur.Aktor != null && tur.Aktor.Gorunur)
+            {
+                var v = kamera.WorldToViewportPoint(new Vector3(tur.Aktor.Konum2.x, 0.15f, tur.Aktor.Konum2.y));
+                if (v.z > 0f) merkez = Mathf.Lerp(0.5f, Mathf.Clamp01(v.x), 0.75f);
+            }
+            float en = (float)fw / tw, sol = Mathf.Clamp(merkez - en * 0.5f, 0f, 1f - en);
             var eskiHedef = kamera.targetTexture;
             var eskiAktif = RenderTexture.active;
-            var rt = RenderTexture.GetTemporary(fw, fh, 16, RenderTextureFormat.ARGB32);
+            var rt = RenderTexture.GetTemporary(tw, fh, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 4);
+            var kes = RenderTexture.GetTemporary(fw, fh, 0, RenderTextureFormat.ARGB32);
             try
             {
+                // Flaş her yeri aydınlatır, fotoğrafta robotun burnu ve kancası görünmez
+                _robotOnu?.Gizle(true);
+                _simEv?.Flas(true);
+                derinlik?.FlasIsigi();
                 kamera.targetTexture = rt;
                 kamera.Render();
-                RenderTexture.active = rt;
-                var tex = new Texture2D(fw, fh, TextureFormat.RGB24, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                Graphics.Blit(rt, kes, new Vector2(en, 1f), new Vector2(sol, 0f));
+                RenderTexture.active = kes;
+                var tex = new Texture2D(fw, fh, TextureFormat.RGB24, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
                 tex.ReadPixels(new Rect(0, 0, fw, fh), 0, 0);
-                tex.Apply(false, false);
+                tex.Apply(true, false);
                 kayit.Doku = tex;
             }
             catch (Exception e) { Debug.LogWarning("[Foto] kare yakalanamadı: " + e.Message); }
@@ -177,6 +194,10 @@ namespace ARaki.Stillhouse
                 kamera.targetTexture = eskiHedef;
                 RenderTexture.active = eskiAktif;
                 RenderTexture.ReleaseTemporary(rt);
+                RenderTexture.ReleaseTemporary(kes);
+                _robotOnu?.Gizle(false);
+                _simEv?.Flas(false);
+                derinlik?.IsikGonder();
             }
         }
 
@@ -245,7 +266,7 @@ namespace ARaki.Stillhouse
                     if ((_mod == KaynakModu.Robot || _mod == KaynakModu.Simulasyon) && _ekran == Ekran.Tur)
                     {
                         // Derinlik, çekildiği karenin pozu ve en-boyuyla işlenir
-                        derinlik?.DerinlikKaresiIsle(z, w, h, midas.SonPoz, midas.SonEnBoy);
+                        derinlik?.DerinlikKaresiIsle(z, w, h, midas.SonPoz, midas.SonEnBoy, midas.SonSinir);
                     }
                 };
             yield return null;   // KayitOynatici.Start kaydı yüklesin

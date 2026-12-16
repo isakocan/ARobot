@@ -33,35 +33,36 @@ float2 ARakiFarEkrani(float2 suv)
     return p.z > 0.05 ? p.xy / p.z / yari * 0.5 + 0.5 : float2(9.0, 9.0);
 }
 
-// Fener sabitleri: arka plan ile nesne aynı değerleri kullanmalı
-#define FENER_MERKEZ float2(0.50, 0.38)
-#define FENER_RENK float3(1.10, 0.99, 0.84)
+// Far merkezi: arka plan ile nesne aynı değeri kullanmalı
+#define FENER_MERKEZ float2(0.50, 0.40)
 #define ORTAM_RENK float3(0.80, 0.95, 1.15)
 // Proje doğrusal renk uzayında: 0,05 ekranda %25 gri görünüyordu (uzak bölgelerde gri perde). Bu değer ekranda ~%6.
 #define SIS_RENK float3(0.004, 0.0045, 0.006)
-#define SIS_GUCU 0.55
+#define SIS_GUCU 0.45
 
-// Ekrandaki konum (0-1) ve kameraya uzaklık (m) -> ışık çarpanı (rgb).
-// Oda farsız oynanamayacak kadar karanlık. Far, el feneri gibi ortası parlak, kenarı belli yuvarlak bir daire verir,
-// dairenin dışı karanlık kalır. Robotun gerçek LED'i görüntünün tamamını aydınlattığı için far açıkken çevre iyice kısılır.
+// Farın aydınlattığı yer (0-1). Ortası 1'dir: orada kamera görüntüsü olduğu gibi görünür, üstüne parlaklık ya da renk
+// eklenmez (karar, kullanıcı 16 Ara). Kenara doğru yumuşakça söner, uzakta gücü azalır.
+float ARakiFenerMaske(float2 suv, float z)
+{
+    float3 far = (_ARakiFarAyar.x > 0.01) ? _ARakiFarAyar.xyz : float3(1.0, 1.0, 1.0);
+    float2 d = (ARakiFarEkrani(suv) - FENER_MERKEZ) * float2(_ScreenParams.x / max(_ScreenParams.y, 1.0), 1.08) / far.x;
+    float r = length(d);
+    float a = saturate((r - 0.39) / 0.34);
+    float govde = pow(1.0 - a * a * (3.0 - 2.0 * a), 1.6);
+    float sacilim = 0.10 * exp(-r * r / 0.40);
+    float mesafe = saturate(1.10 / (1.0 + pow(max(z, 0.05) / (2.5 * far.z), 3.0)));
+    return saturate(max(govde, sacilim) * mesafe * min(far.y, 1.0));
+}
+
+// Ekrandaki konum (0-1) ve kameraya uzaklık (m) -> ışık çarpanı (rgb). Hiçbir yerde 1'i geçmez.
+// Oda farsız oynanamayacak kadar karanlık. Robotun gerçek LED'i görüntünün tamamını aydınlattığı için far açıkken
+// dairenin dışı iyice kısılır.
 float3 ARakiFenerIsik(float2 suv, float z)
 {
     float poz = (_ARakiKamUyum.x > 0.01) ? _ARakiKamUyum.x : 0.85;
     float gunduz = saturate((poz - 0.50) / 0.70);
-    float3 far = (_ARakiFarAyar.x > 0.01) ? _ARakiFarAyar.xyz : float3(1.0, 1.0, 1.0);
-
-    float2 d = (ARakiFarEkrani(suv) - FENER_MERKEZ) * float2(_ScreenParams.x / max(_ScreenParams.y, 1.0), 1.12) / far.x;
-    float r = length(d);
-    float cekirdek = exp(-r * r / 0.040);
-    float r2 = r / 0.345, r4 = r2 * r2 * r2 * r2;
-    float govde = 1.0 / (1.0 + r4 * r4 * r4);
-    float sacilim = exp(-r * r / 0.20);
-    float koni = 0.50 * cekirdek + 0.60 * govde + 0.030 * sacilim;
-    float mesafe = 1.25 / (1.0 + pow(max(z, 0.05) / (1.60 * far.z), 2.2));
-
     float3 ortam = (lerp(0.050, 0.028, gunduz) * (1.0 - 0.62 * _ARakiFenerAcik) * (0.45 + 0.55 * saturate((1.90 - z) / 1.50))) * ORTAM_RENK;
-    float3 huzme = (far.y * _ARakiFenerAcik * koni * mesafe * (1.02 - 0.30 * gunduz)) * FENER_RENK;
-    return ortam + huzme;
+    return lerp(ortam, float3(1.0, 1.0, 1.0), ARakiFenerMaske(suv, z) * _ARakiFenerAcik);
 }
 
 float ARakiSis(float z)
@@ -86,22 +87,9 @@ float ARakiArkaPlanZ(float2 suv, float z)
     return lerp(zKarisim, max(zKarisim, 2.05), w * 0.65);
 }
 
-float3 ARakiLedTonu()
-{
-    float3 ton = (_ARakiKamTon.r + _ARakiKamTon.g + _ARakiKamTon.b > 0.1) ? _ARakiKamTon.rgb : float3(1, 1, 1);
-    return lerp(float3(1, 1, 1), 1.0 / max(ton, 0.5), 0.75 * _ARakiFenerAcik);
-}
-
-// Kamera görüntüsünün son rengi. Gerçek LED far yanınca görüntüde parlak, patlamış bir leke oluşuyor: parlak uç
-// yumuşakça sıkıştırılır, böylece ekranda iki ayrı far değil, gerçek farın verdiği tek ışık görünür.
+// Kamera görüntüsünün son rengi: far dairesinin içinde kameranın kendi görüntüsü, dışında karanlık ve sis.
 float3 ARakiKameraIsigi(float3 col, float2 suv, float z)
 {
-    float l = dot(col, float3(0.299, 0.587, 0.114));
-    const float diz = 0.38;
-    float lk = l > diz ? diz + (1.0 - diz) * 0.52 * (1.0 - exp(-(l - diz) / ((1.0 - diz) * 0.52))) : l;
-    col *= lerp(1.0, lk / max(l, 1e-3), _ARakiFenerAcik);
-    // Robotun LED'i mavi: far açıkken kameranın renk kayması geri alınır, hüzme sıcak görünür
-    col *= ARakiLedTonu();
     col *= ARakiFenerIsik(suv, z);
     return lerp(col, SIS_RENK, ARakiSis(z));
 }
@@ -115,7 +103,7 @@ float3 ARakiKameraRengi(float3 c)
     c *= poz;
     float l = dot(c, float3(0.299, 0.587, 0.114));
     c = lerp(l.xxx, c, doy);
-    return c * ton * ARakiLedTonu();
+    return c * ton;
 }
 
 // Kamera sensörü kumlanması: ekran pikseline ve kareye göre değişen, kameranınki kadar güçlü gürültü

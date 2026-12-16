@@ -39,12 +39,16 @@ namespace ARaki.AR
         bool _bekliyor;
         float _baslangic;
         readonly float[] _metre = new float[Gen * Yuk];
-        float[] _zeminTers;      // zemin pikselinin beklenen ters derinliği (1/m), zemin değilse 0
-        int[] _zeminIndeks;      // zemin piksellerinin indeksleri
-        float[] _artik;
-        float[] _sirali;
-        bool _abVar;
-        float _a, _b;
+        readonly DerinlikOlcegi _olcek = new DerinlikOlcegi();
+        readonly ZeminSiniri _zemin = new ZeminSiniri();
+        byte[] _renk;            // modele giden karenin 256x256 RGBA kopyası (zemin sınırı için)
+        bool _renkGeldi, _renkBekliyor;
+        int _sonucBekleme;
+
+        /// <summary>Son sonucun karesinde her sütunda zeminin gözle bittiği uzaklık. Yöntem güvenilmezse null.</summary>
+        public float[] SonSinir { get; private set; }
+        /// <summary>O an görünen, dünyadaki yeri bilinen işaretler: kare gönderilmeden önce doldurulur, derinliğin ölçeğini bağlar.</summary>
+        public readonly System.Collections.Generic.List<Vector3> GorunenIsaretler = new System.Collections.Generic.List<Vector3>(8);
 
         AndroidJavaObject _lite;
         RenderTexture _kucuk;
@@ -99,15 +103,62 @@ namespace ARaki.AR
             if (kaynak != null)
             {
                 float eb = (float)kaynak.width / Mathf.Max(1, kaynak.height);
-                if (Mathf.Abs(eb - _enBoy) > 0.01f) { _enBoy = eb; ZeminTablosu(); _abVar = false; }
+                if (Mathf.Abs(eb - _enBoy) > 0.01f) { _enBoy = eb; ZeminTablosu(); _olcek.Sifirla(); }
             }
             if (_bekliyor) return false;
             // Zemin tablosu bakışın gerçek eğimine göre kurulur: yukarı aşağı bakınca uzaklık ölçeği kaymaz
             float egim = -Mathf.Asin(Mathf.Clamp((poz.rotation * Vector3.forward).y, -0.9f, 0.9f)) * Mathf.Rad2Deg;
-            if (Mathf.Abs(egim - egimAsagiDerece) > 1f) { egimAsagiDerece = egim; ZeminTablosu(); }
+            if (Mathf.Abs(egim - egimAsagiDerece) > 0.25f) { egimAsagiDerece = egim; ZeminTablosu(); }
             _gonderimPozu = poz;
             _gonderimEnBoy = _enBoy;
+            IsaretleriHazirla(poz);
             return Isle(kaynak);
+        }
+
+        /// <summary>Görünen işaretlerin ekrandaki yerini ve gerçek uzaklığını o karenin pozuyla bulur.</summary>
+        void IsaretleriHazirla(Pose poz)
+        {
+            _olcek.Isaretler.Clear();
+            float t = Mathf.Tan(yatayFovDerece * 0.5f * Mathf.Deg2Rad), fx = Gen * 0.5f / t, fy = Yuk * 0.5f * _enBoy / t;
+            var ters = Quaternion.Inverse(poz.rotation);
+            foreach (var d in GorunenIsaretler)
+            {
+                Vector3 l = ters * (d - poz.position);
+                if (l.z < 0.45f || l.z > 2.4f) continue;
+                float u = Gen * 0.5f + l.x / l.z * fx, v = Yuk * 0.5f - l.y / l.z * fy;
+                if (u < 3f || u > Gen - 4f || v < 3f || v > Yuk - 4f) continue;
+                _olcek.Isaretler.Add(new Vector3(u, v, l.z));
+            }
+        }
+
+        /// <summary>Karenin küçük renkli hâlini derinlik sonucuyla birlikte kullanılmak üzere okur (PC yolu).</summary>
+        void RenkOku(Texture kaynak)
+        {
+            _renkGeldi = false;
+            if (_kucuk == null) _kucuk = new RenderTexture(M, M, 0, RenderTextureFormat.ARGB32) { filterMode = FilterMode.Bilinear };
+            Graphics.Blit(kaynak, _kucuk);
+            _renkBekliyor = true;
+            AsyncGPUReadback.Request(_kucuk, 0, TextureFormat.RGBA32, istek =>
+            {
+                _renkBekliyor = false;
+                if (istek.hasError || this == null) return;
+                RenkAl(istek.GetData<byte>());
+            });
+        }
+
+        void RenkAl(NativeArray<byte> v)
+        {
+            if (_renk == null || _renk.Length != v.Length) _renk = new byte[v.Length];
+            v.CopyTo(_renk);
+            _renkGeldi = true;
+        }
+
+        void SiniriBul()
+        {
+            SonSinir = null;
+            if (!_renkGeldi || _renk == null) return;
+            _zemin.Isle(_renk, M, M, _gonderimEnBoy, yatayFovDerece, egimAsagiDerece, kameraYukseklikM);
+            if (_zemin.Guvenilir) SonSinir = _zemin.Uzaklik;
         }
 
         void Start()
@@ -172,30 +223,7 @@ namespace ARaki.AR
             if (_kucuk != null) _kucuk.Release();
         }
 
-        void ZeminTablosu()
-        {
-            // Kare 128x76'ya sıkıştırılır: dikey odak ekranın gerçek en-boy oranından bulunur
-            float f = Yuk * 0.5f * _enBoy / Mathf.Tan(yatayFovDerece * 0.5f * Mathf.Deg2Rad);
-            float cy = Yuk * 0.5f;
-            float e = egimAsagiDerece * Mathf.Deg2Rad;
-            _zeminTers = new float[Gen * Yuk];
-            var liste = new System.Collections.Generic.List<int>();
-            for (int v = 0; v < Yuk; v++)
-            {
-                float ny = (cy - (v + 0.5f)) / f;
-                float dy = Mathf.Cos(e) * ny - Mathf.Sin(e);
-                if (dy >= -0.12f || v <= (int)(Yuk * 0.60f)) continue;
-                float zf = Mathf.Clamp(kameraYukseklikM / -dy, 0.3f, 3f);
-                for (int u = 0; u < Gen; u++)
-                {
-                    _zeminTers[v * Gen + u] = 1f / zf;
-                    liste.Add(v * Gen + u);
-                }
-            }
-            _zeminIndeks = liste.ToArray();
-            _artik = new float[_zeminIndeks.Length];
-            _sirali = new float[_zeminIndeks.Length];
-        }
+        void ZeminTablosu() => _olcek.ZeminKur(_enBoy, yatayFovDerece, egimAsagiDerece, kameraYukseklikM);
 
         /// <summary>Yeni ön kamera karesini işlemeye gönderir. Önceki kare bitmediyse false döner (kare atlanır).</summary>
         public bool Isle(Texture kaynak)
@@ -206,6 +234,8 @@ namespace ARaki.AR
             _worker.Schedule(_giris);
             _cikis = _worker.PeekOutput() as Tensor<float>;
             _cikis.ReadbackRequest();
+            RenkOku(kaynak);
+            _sonucBekleme = 0;
             _bekliyor = true;
             _baslangic = Time.realtimeSinceStartup;
             return true;
@@ -232,6 +262,7 @@ namespace ARaki.AR
             // Kayıt karesi işlemcide okunabilir: doğrudan burada küçült (GPU'dan geri okuma 1-3 kare gecikme ekler)
             if (kaynak is Texture2D t2 && t2.isReadable && (t2.format == TextureFormat.RGB24 || t2.format == TextureFormat.RGBA32))
             {
+                _renkGeldi = false;
                 Kucult(t2);
                 if (!_lite.Call<bool>("gonderOrtak")) _bekliyor = false;
                 return true;
@@ -250,6 +281,7 @@ namespace ARaki.AR
                     return;
                 }
                 var v = istek.GetData<byte>();
+                RenkAl(v);
                 // Unity dokusu alttan üste, model üstten alta bekler
                 int o = 0;
                 for (int y = 0; y < M; y++)
@@ -318,6 +350,7 @@ namespace ARaki.AR
             SonSureMs = (Time.realtimeSinceStartup - _baslangic) * 1000f;
             ModelSureMs = _lite.Call<float>("sonSureMs");
             _sonucZamanlari.Enqueue(Time.realtimeSinceStartup);
+            SiniriBul();
             Olcekle(_ham);
             SonucuBildir();
         }
@@ -329,11 +362,13 @@ namespace ARaki.AR
         {
             if (_lite != null) { LiteGuncelle(); return; }
             if (!_bekliyor || !_cikis.IsReadbackRequestDone()) return;
+            if (_renkBekliyor && ++_sonucBekleme < 6) return;   // aynı karenin rengi birkaç kare sonra gelir
             _bekliyor = false;
             var p = _cikis.DownloadToArray();
             SonSureMs = (Time.realtimeSinceStartup - _baslangic) * 1000f;
             ModelSureMs = SonSureMs;
             _sonucZamanlari.Enqueue(Time.realtimeSinceStartup);
+            SiniriBul();
             Olcekle(p);
             SonucuBildir();
         }
@@ -366,121 +401,26 @@ namespace ARaki.AR
                 }
             }
 
-            // 2) Zemine oturt: a*p + b = 1/z_zemin (duvara bakarken bozuk ölçekle _a/_b'yi ezme!)
-            float a = _abVar ? _a : 0.01f;
-            float b = _abVar ? _b : 1f;
-            bool gecerli = false;
-            int n = _zeminIndeks != null ? _zeminIndeks.Length : 0;
-            if (n > 0)
-            {
-                Oturt(null, out a, out b);
-                for (int k = 0; k < n; k++)
-                {
-                    int i = _zeminIndeks[k];
-                    _artik[k] = Mathf.Abs(a * _metre[i] + b - _zeminTers[i]);
-                }
-                Array.Copy(_artik, _sirali, n);
-                Array.Sort(_sirali, 0, n);
-                float esik = _sirali[(int)(0.75f * (n - 1))];
-                int icerde = 0;
-                for (int k = 0; k < n; k++) if (_artik[k] < esik) icerde++;
-                if (icerde > n / 5) Oturt(esik, out a, out b);
-
-                int m = 0;
-                for (int k = 0; k < n; k++)
-                {
-                    if (_artik[k] < esik)
-                    {
-                        int i = _zeminIndeks[k];
-                        _sirali[m++] = Mathf.Abs((a * _metre[i] + b) - _zeminTers[i]) / Mathf.Max(_zeminTers[i], 0.1f);
-                    }
-                }
-                float medRel = 1f;
-                if (m > 0)
-                {
-                    Array.Sort(_sirali, 0, m);
-                    medRel = _sirali[m / 2];
-                }
-
-                double topAlt = 0, topUst = 0;
-                int sayAlt = 0, sayUst = 0;
-                int vUst0 = (int)(Yuk * 0.62f), vUst1 = (int)(Yuk * 0.68f);
-                for (int v = Yuk - 4; v < Yuk; v++)
-                {
-                    int row = v * Gen;
-                    for (int u = 0; u < Gen; u++) { topAlt += _metre[row + u]; sayAlt++; }
-                }
-                for (int v = vUst0; v <= vUst1 && v < Yuk; v++)
-                {
-                    int row = v * Gen;
-                    for (int u = 0; u < Gen; u++) { topUst += _metre[row + u]; sayUst++; }
-                }
-                float pAlt = sayAlt > 0 ? (float)(topAlt / sayAlt) : 0f;
-                float pUst = sayUst > 0 ? (float)(topUst / sayUst) : 0f;
-
-                gecerli = a > 1e-5f && medRel < 0.24f && (pAlt > pUst);
-                if (_abVar)
-                {
-                    if (gecerli && a >= _a * 0.35f && a <= _a * 2.8f)
-                    {
-                        _a = 0.8f * _a + 0.2f * a;
-                        _b = 0.8f * _b + 0.2f * b;
-                    }
-                    a = _a;
-                    b = _b;
-                }
-                else
-                {
-                    if (a > 1e-5f && medRel < 0.35f)
-                    {
-                        _a = a;
-                        _b = b;
-                        _abVar = true;
-                    }
-                    else
-                    {
-                        a = Mathf.Max(a, 1e-4f);
-                    }
-                }
-            }
+            // 2) Metreye çevir: zemin kendi bilinen uzaklığına, dik yüzeyler görünen duvar diplerine ve işaretlere oturur
+            _olcek.Cevir(_metre, SonSinir);
 
             float dMin = 99f, dMax = 0f;
             for (int i = 0; i < _metre.Length; i++)
             {
-                float d = 1f / Mathf.Clamp(a * _metre[i] + b, 0.14f, 4f);
-                _metre[i] = d;
+                float d = _metre[i];
                 if (d < dMin) dMin = d;
                 if (d > dMax) dMax = d;
             }
             _logSayac++;
             if (_logSayac == 1 || _logSayac == 30 || _logSayac == 90)
-                Debug.Log($"[MidasDerinlik] kare #{_logSayac}: motor={Motor} model={ModelSureMs:0.0}ms toplam={SonSureMs:0.0}ms hz={SaniyedeSonuc:0.0} a={_a:0.0000} b={_b:0.00} min={dMin:0.00}m max={dMax:0.00}m gecerli={gecerli}");
-        }
-
-        void Oturt(float? esik, out float a, out float b)
-        {
-            double sx = 0, sy = 0, sxx = 0, sxy = 0;
-            int c = 0;
-            for (int k = 0; k < _zeminIndeks.Length; k++)
-            {
-                if (esik.HasValue && !(_artik[k] < esik.Value)) continue;
-                int i = _zeminIndeks[k];
-                double x = _metre[i], y = _zeminTers[i];
-                sx += x; sy += y; sxx += x * x; sxy += x * y;
-                c++;
-            }
-            double d = c * sxx - sx * sx;
-            if (c < 2 || Math.Abs(d) < 1e-12)
-            {
-                a = _abVar ? _a : 0f;
-                b = _abVar ? _b : 1f;
-                return;
-            }
-            a = (float)((c * sxy - sx * sy) / d);
-            b = (float)((sy - a * sx) / c);
+                Debug.Log($"[MidasDerinlik] kare #{_logSayac}: motor={Motor} model={ModelSureMs:0.0}ms toplam={SonSureMs:0.0}ms hz={SaniyedeSonuc:0.0} a={_olcek.A:0.0000} b={_olcek.B:0.00} dik={_olcek.Alfa:0.00}/{_olcek.Beta:0.00} sinir={(SonSinir != null ? 1 : 0)} min={dMin:0.00}m max={dMax:0.00}m gecerli={_olcek.Gecerli}");
         }
 
         /// <summary>Kayıt başa sarılınca ölçek süzgecini sıfırla.</summary>
-        public void Sifirla() => _abVar = false;
+        public void Sifirla()
+        {
+            _olcek.Sifirla();
+            _zemin.Sifirla();
+        }
     }
 }

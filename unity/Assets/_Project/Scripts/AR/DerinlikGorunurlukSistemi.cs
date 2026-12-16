@@ -29,7 +29,7 @@ namespace ARaki.AR
         // CanliOy karede "önünde belirgin yakın bir yüzey var" diyen anlık derinlik.
         const float YaratikKanit = 1.1f, AletKanit = 1.6f;
         const float YaratikGizlenmeSn = 0.25f, AletGizlenmeSn = 0.20f, GeriGelmeSn = 0.10f;
-        const float CanliOran = 0.75f, CanliAcikOran = 0.88f, CanliMenzil = 2.6f;
+        const float CanliMenzil = 2.6f;
         const int CanliOy = 3;
         [SerializeField] float erimeSuresiSn = 0.24f;
         [SerializeField] float esyaGirisBandiM = 0.12f;
@@ -39,8 +39,8 @@ namespace ARaki.AR
         [Header("3D Fener ve Karanlık (Yumuşak MiDaS)")]
         [SerializeField] bool fenerAcik = true;
         [SerializeField, Range(0.05f, 0.6f)] float fenerZamanYumusatma = 0.12f;
-        [SerializeField] float sisBaslangicM = 1.60f;
-        [SerializeField] float sisBitisM = 2.90f;
+        [SerializeField] float sisBaslangicM = 1.90f;
+        [SerializeField] float sisBitisM = 3.20f;
 
         [Header("Çarpışma Freni")]
         [SerializeField] float frenMinMesafeM = 0.28f;
@@ -70,6 +70,9 @@ namespace ARaki.AR
         Vector3 _sonKamPos;
         Quaternion _sonKamRot = Quaternion.identity;
         float _sonEnBoy = 128f / 76f;
+        float[] _sonSinir;
+        bool[] _sonDik;
+        readonly CanliGorus _gorus = new CanliGorus();
 
         public AcikZeminHaritasi Harita { get; private set; }
         public bool CarpismaFreniAktif { get; private set; }
@@ -92,7 +95,7 @@ namespace ARaki.AR
         static readonly int PropFarAyar = Shader.PropertyToID("_ARakiFarAyar");
         Vector4 _farAyar = new Vector4(1f, 1f, 1f, 0f);
 
-        /// <summary>Farın hüzmesi: genişlik, parlaklık ve menzil katı (1 = standart far). Güçlü far ve pil titremesi buradan gelir.</summary>
+        /// <summary>Farın hüzmesi: genişlik, güç (en çok 1, titreme kısar) ve menzil katı (1 = standart far). Güçlü far genişletir ve uzatır, parlatmaz.</summary>
         public void FarAyarla(float genislik, float guc, float menzil) => _farAyar = new Vector4(genislik, guc, menzil, 0f);
 
         sealed class NesneDurum
@@ -158,7 +161,8 @@ namespace ARaki.AR
         /// <param name="cekimPozu">Derinliğin hesaplandığı karenin kamera pozu. Model birkaç kare sonra bittiği için
         /// o anki poz kullanılırsa dönüşte engeller haritada yanlış yere yazılır.</param>
         /// <param name="enBoy">Derinlik karesinin gerçek en-boy oranı (kare 128x76'ya sıkıştırılmıştır).</param>
-        public void DerinlikKaresiIsle(float[] derinlikMetre, int genislik, int yukseklik, Pose? cekimPozu = null, float enBoy = 0f)
+        /// <param name="zeminSiniri">Her sütunda zeminin gözle bittiği uzaklık (ZeminSiniri), yoksa null.</param>
+        public void DerinlikKaresiIsle(float[] derinlikMetre, int genislik, int yukseklik, Pose? cekimPozu = null, float enBoy = 0f, float[] zeminSiniri = null)
         {
             if (derinlikMetre == null || derinlikMetre.Length < genislik * yukseklik) return;
             _derinlikGeldi = true;
@@ -175,7 +179,7 @@ namespace ARaki.AR
             kameraEgimDerece = gercekEgim;
 
             Harita.KameraHazirla(genislik, yukseklik, gercekH, gercekEgim, yatayFovDerece, _enBoy);
-            Harita.KareIsle(derinlikMetre, genislik, yukseklik, kamKonum, kamDonus);
+            Harita.KareIsle(derinlikMetre, genislik, yukseklik, kamKonum, kamDonus, zeminSiniri);
 
             int toplamPiksel = genislik * yukseklik;
             if (_sonDerinlik == null || _sonDerinlik.Length != toplamPiksel)
@@ -186,6 +190,13 @@ namespace ARaki.AR
             _sonKamPos = kamKonum;
             _sonKamRot = kamDonus;
             _sonEnBoy = _enBoy;
+            if (zeminSiniri != null)
+            {
+                if (_sonSinir == null || _sonSinir.Length != genislik) { _sonSinir = new float[genislik]; _sonDik = new bool[genislik]; }
+                Array.Copy(zeminSiniri, _sonSinir, genislik);
+                Array.Copy(Harita.Dik, _sonDik, genislik);
+            }
+            _gorus.Kare(_sonDerinlik, genislik, yukseklik, zeminSiniri != null ? _sonSinir : null, _sonDik, kamKonum, kamDonus, _enBoy, yatayFovDerece);
 
             _islenenKare++;
             CanliOylariGuncelle(kamKonum);
@@ -291,33 +302,8 @@ namespace ARaki.AR
                 Vector3 p = nesne.transform.position;
                 float dx = p.x - kamKonum.x, dz = p.z - kamKonum.z;
                 if (dx * dx + dz * dz > CanliMenzil * CanliMenzil) continue;
-                st.Canli = Mathf.Clamp(st.Canli + CanliOyVer(p), -CanliOy, CanliOy);
+                st.Canli = Mathf.Clamp(st.Canli + _gorus.Oy(p), -CanliOy, CanliOy);
             }
-        }
-
-        /// <summary>Son derinlik karesine göre nesnenin önü: 1 kapalı, -1 açık, 0 belirsiz ya da görüş dışında. 9 noktanın çoğunluğu.</summary>
-        int CanliOyVer(Vector3 taban)
-        {
-            float t = Mathf.Tan(yatayFovDerece * 0.5f * Mathf.Deg2Rad);
-            float fx = _sonW * 0.5f / t, fy = _sonH * 0.5f * _sonEnBoy / t;
-            Quaternion ters = Quaternion.Inverse(_sonKamRot);
-            int kapali = 0, acik = 0;
-            for (int h = 0; h < 3; h++)
-            {
-                Vector3 l = ters * (new Vector3(taban.x, h == 0 ? 0.06f : h == 1 ? 0.12f : 0.20f, taban.z) - _sonKamPos);
-                if (l.z < 0.30f) continue;
-                int v = (int)(_sonH * 0.5f - l.y / l.z * fy);
-                if (v < 2 || v > _sonH - 3) continue;
-                for (int y = -1; y <= 1; y++)
-                {
-                    int u = (int)(_sonW * 0.5f + (l.x + y * 0.05f) / l.z * fx);
-                    if (u < 2 || u > _sonW - 3) continue;
-                    float d = _sonDerinlik[v * _sonW + u];
-                    if (d < l.z * CanliOran) kapali++;
-                    else if (d > l.z * CanliAcikOran) acik++;
-                }
-            }
-            return kapali >= 6 ? 1 : acik >= 6 ? -1 : 0;
         }
 
         /// <summary>Zemindeki noktanın üstü de boş mu: masa ve sandalye altı açık zemin sayılmaz. Görüş dışında bilinmez, açık kabul edilir.</summary>
@@ -527,6 +513,15 @@ namespace ARaki.AR
             _yumusakDoku.Apply(false, false);
             Shader.SetGlobalTexture(PropYumusakDerinlik, _yumusakDoku);
         }
+
+        /// <summary>Fotoğraf flaşı: tek karelik çizim için ışık bütün kadraja yayılır. Ardından IsikGonder ile eski hâline döner.</summary>
+        public void FlasIsigi()
+        {
+            Shader.SetGlobalFloat(PropFenerAcik, 1f);
+            Shader.SetGlobalVector(PropFarAyar, new Vector4(2.6f, 1f, 1.9f, 0f));
+        }
+
+        public void IsikGonder() => GlobalShaderAyarlariniGonder();
 
         void GlobalShaderAyarlariniGonder()
         {

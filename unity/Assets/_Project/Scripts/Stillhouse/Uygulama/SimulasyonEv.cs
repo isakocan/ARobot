@@ -261,6 +261,14 @@ namespace ARaki.Stillhouse
             if (_midas != null && _midas.Hazir && !_midas.Mesgul && simdi - _sonMidasZaman > 0.09f)
             {
                 _sonMidasZaman = simdi;
+                _midas.GorunenIsaretler.Clear();
+                foreach (var m in DuvarIsaretleri)
+                {
+                    var fark = new Vector2(gercekKonum.x - m.X, gercekKonum.y - m.Z);
+                    if (fark.magnitude < 2.6f && Vector2.Dot(fark.normalized, new Vector2(Mathf.Sin(m.AciRad), Mathf.Cos(m.AciRad))) > 0.45f
+                        && GoruyorMu(gercekKonum, new Vector2(m.X, m.Z)))
+                        _midas.GorunenIsaretler.Add(new Vector3(m.X, 0.24f, m.Z));
+                }
                 _midas.Isle(_derinlikRt, _derinlikPoz);
             }
 
@@ -413,13 +421,22 @@ namespace ARaki.Stillhouse
             return t;
         }
 
+        bool _flasOnce;
+        /// <summary>Fotoğraf flaşı: tek karelik çizimde far geniş ve açıktır.</summary>
+        public void Flas(bool acik)
+        {
+            if (_farIsik == null || !gameObject.activeInHierarchy) return;
+            if (acik) { _flasOnce = _farIsik.enabled; _farIsik.enabled = true; _farIsik.spotAngle = 130f; _farIsik.innerSpotAngle = 100f; _farIsik.intensity = 15f; }
+            else _farIsik.enabled = _flasOnce;
+        }
+
         public void FarGuncelle(bool acik, bool gucluFar, float titreme01 = 0f, Color? ortamTon = null, float sisYogunluk = 0.22f, float tehlike01 = 0f)
         {
             if (_farIsik == null || _kam == null) return;
             _farIsik.enabled = acik;
-            float baz = gucluFar ? 21f : 13f;
-            _farIsik.spotAngle = gucluFar ? 66f : 48f;
-            _farIsik.innerSpotAngle = gucluFar ? 34f : 20f;
+            float baz = gucluFar ? 17f : 14f;
+            _farIsik.spotAngle = gucluFar ? 86f : 66f;
+            _farIsik.innerSpotAngle = gucluFar ? 60f : 42f;
             float tit = titreme01 > 0.02f
                 ? Mathf.Lerp(1f, Mathf.PerlinNoise(Time.unscaledTime * 22f, 3.7f) > 0.32f ? 0.92f : 0.18f, titreme01)
                 : 1f;

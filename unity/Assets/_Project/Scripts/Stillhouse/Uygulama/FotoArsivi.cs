@@ -24,7 +24,7 @@ namespace ARaki.Stillhouse
                 try
                 {
                     Directory.CreateDirectory(Klasor);
-                    File.WriteAllBytes(Path.Combine(Klasor, ad), f.Doku.EncodeToJPG(88));
+                    File.WriteAllBytes(Path.Combine(Klasor, ad), f.Doku.EncodeToJPG(91));
                 }
                 catch (Exception e) { Debug.LogWarning("[Foto] yazılamadı: " + e.Message); continue; }
                 r.FotoDosya.Add(ad);
@@ -44,7 +44,7 @@ namespace ARaki.Stillhouse
             {
                 if (File.Exists(yol))
                 {
-                    t = new Texture2D(2, 2, TextureFormat.RGB24, false) { wrapMode = TextureWrapMode.Clamp };
+                    t = new Texture2D(2, 2, TextureFormat.RGB24, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
                     t.LoadImage(File.ReadAllBytes(yol));
                 }
             }

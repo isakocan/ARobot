@@ -257,7 +257,14 @@ namespace ARaki.Stillhouse
                 _link.State.EngineSound = false;
                 _link.State.AutoEffects = false;
             }
-            if (_on != null) _on.VoKaresiGeldi = VoIsle;
+            if (_on != null) { _on.VoKaresiGeldi = VoIsle; _on.IsaretleriYaz = IsaretleriYaz; }
+        }
+
+        void IsaretleriYaz(System.Collections.Generic.List<Vector3> liste)
+        {
+            if (_aruco == null) return;
+            foreach (var m in _aruco.Isaretler)
+                if (_aruco.IsaretYasi(m.id) < 0.30f) liste.Add(new Vector3(m.x, m.y > 0.03f ? m.y : 0.13f, m.z));
         }
 
         void VoIsle(Unity.Collections.NativeArray<byte> rgba, float bakisYaw)
@@ -377,6 +384,8 @@ namespace ARaki.Stillhouse
         public float BakisYaw { get; set; }
         public float BakisPitch { get; set; }
         public Action<Unity.Collections.NativeArray<byte>, float> VoKaresiGeldi;
+        /// <summary>O an görünen işaretlerin dünyadaki yerini yazar (derinliğin ölçeği bunlara bağlanır).</summary>
+        public Action<System.Collections.Generic.List<Vector3>> IsaretleriYaz;
 
         public bool KareVar => (_video != null && _video.HasFrame) || Time.unscaledTime - _sonGelen < 3f;
         /// <summary>Ofiste kapalı: kare işlenmez, derinlik modeli çalışmaz (pil ve ısı).</summary>
@@ -522,6 +531,8 @@ namespace ARaki.Stillhouse
                     _sonMidasKonum = kp;
                     _sonMidasYaw = ky;
                     _sonMidasZaman = Time.unscaledTime;
+                    _midas.GorunenIsaretler.Clear();
+                    IsaretleriYaz?.Invoke(_midas.GorunenIsaretler);
                     _midas.Isle(_rt, _cizilenPoz);
                 }
             }
