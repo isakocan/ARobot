@@ -57,12 +57,12 @@ public interface ISurusKaynagi {
 
 ---
 
-## Aşama 0: Zemin
+## Aşama 0: Zemin (bitti, 17 Ara)
 
-- [ ] `git fetch` ve `git log --oneline claude/antigravity-test-issues-c5a7e6 -5`. O dalda konum, video ya da derinlik değiştiyse `git merge` et.
-- [ ] OpenCV dosyasını kopyala, disk boşluğunu kontrol et, varlıkları indir.
-- [ ] `tools/hizli_oyun/derle.sh` ve `kontrol.sh`: `tools/oyun_deneme/derle.sh` ve `hizli_kontrol.sh`'ın kopyası. Derlemede yöntem `HizliOyun.EditorTools.SahneKurucu.{Windows,Android}`, günlük `build/hizli_<hedef>.log`. Kontrolde `HizliOyun.Runtime.rsp` ve `Assets/HizliOyun/Kod`. Derlenmiş `ARaki.Runtime.dll`'e başvuru rsp'de zaten vardır.
-- [ ] asmdef'ler, `Varliklar`, `SahneKurucu`, boş `Uygulama`. Windows derle.
+- [x] `git fetch` ve `git log --oneline claude/antigravity-test-issues-c5a7e6 -5`. O dalda konum, video ya da derinlik değiştiyse `git merge` et.
+- [x] OpenCV dosyasını kopyala, disk boşluğunu kontrol et, varlıkları indir.
+- [x] `tools/hizli_oyun/derle.sh` ve `kontrol.sh`: `tools/oyun_deneme/derle.sh` ve `hizli_kontrol.sh`'ın kopyası. Derlemede yöntem `HizliOyun.EditorTools.SahneKurucu.{Windows,Android}`, günlük `build/hizli_<hedef>.log`. Kontrolde `HizliOyun.Runtime.rsp` ve `Assets/HizliOyun/Kod`. Derlenmiş `ARaki.Runtime.dll`'e başvuru rsp'de zaten vardır.
+- [x] asmdef'ler, `Varliklar`, `SahneKurucu`, boş `Uygulama`. Windows derle.
 
 **İyi:** uygulama açılır, adı ve simgesi kendinindir, günlükte hata yok. Simge: koyu mavi zeminde damalı bayrak ve altın, `System.Drawing` ya da PIL ile üretilir. **Kötü:** pembe malzeme (gölgelendirici `Varliklar`'a bağlanmamış), `opencv_world` hatası (dosya kopyalanmamış).
 

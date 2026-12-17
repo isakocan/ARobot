@@ -57,7 +57,7 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 | Pist ve sürüş kuralını sına | `PYTHONIOENCODING=utf8 python tools/hizli_oyun/pist_dene.py build/pist.png` | 5 sn |
 | C# hatası var mı | `bash tools/hizli_oyun/kontrol.sh` (0. aşamada yazılır) | 10 sn |
 | Deneme derlemesi | `bash tools/hizli_oyun/derle.sh windows` (0. aşamada yazılır) | 2 dk, ilki 10-25 dk |
-| Robotsuz deneme ve görüntü | `pwsh -NoProfile -File tools/oyun_deneme/oyna.ps1 -oyun build/HizliOyun/HizliOyun.exe -mod yaris -cikti build/deneme_cikti/hizli_yaris -sure 240` | mod kadar |
+| Robotsuz deneme ve görüntü | `pwsh -NoProfile -File tools/oyun_deneme/oyna.ps1 -oyun build/HizliOyun/HizliOyun.exe -mod yaris -cikti C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-037cd8/build/deneme_cikti/hizli_yaris -sure 240` | mod kadar. Çıktı klasörü tam adres olmalı, yoksa görüntü kaydolmaz |
 | Görüntüleri tek resme diz | `python tools/oyun_deneme/kolaj.py <klasör> <çıktı.png> <en> <sütun> ad1 ad2` | |
 | Android | `bash tools/hizli_oyun/derle.sh android` | 5-10 dk |
 
@@ -74,7 +74,10 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 
 ## Verilen küçük kararlar
 
-(uygularken buraya yaz)
+- Robot nesnesi sahnede **kapalı** durur. `RealRobotLink` açılır açılmaz robotu kendisi arıyor, bu yüzden nesneyi yalnız ekip menüsü açar (6. aşama).
+- Modellerin kendi malzemesi içe aktarılmaz, `Varliklar.Kur` çalışırken hepsine `HizliOyun/Toon` verir.
+- Yaratık dokuları arabalardan belirgin koyu. 4. aşamada yaratıklarda `_Renk` 1,4 ile başlanıp bakılacak.
+- `varlik_indir.py` 17 Ara akşamı yaratık paketinde takıldı (OpenGameArt yanıt vermedi). Varlıklar artık depoda, yeniden indirmek gerekmez.
 
 ## Çözülemeyenler
 
