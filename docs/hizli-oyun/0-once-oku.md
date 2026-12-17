@@ -1,0 +1,81 @@
+# Hızlı oyun uygulaması: iş emri (önce bunu oku)
+
+17 Ara 2026'da yazıldı. Jüriye, misafire oynatılacak **ayrı bir uygulama**: 2-3 dakikalık iki oyun, hikâye yok, öğrenme yok. Stillhouse'tan bağımsızdır, ona dokunmaz, ondan karar devralmaz. Çalışma adı **Mini Pist** (öneri, tek sabit, kullanıcı değiştirebilir).
+
+Düşünme işi bitti. Burada yazanları sırayla uygula, tasarımı yeniden tartışma, yeni özellik ekleme.
+
+| Dosya | İçinde ne var |
+|---|---|
+| [`1-tasarim.md`](1-tasarim.md) | İki oyunun kuralları, ekran akışı, bütün oyun sayıları |
+| [`2-pist-surus-hayalet.md`](2-pist-surus-hayalet.md) | Pist çıkarma, sürüş yardımı, hayalet, rakip, dosya biçimleri, ölçülen sonuçlar |
+| [`3-gorsel-ses-his.md`](3-gorsel-ses-his.md) | Renk, gölgelendirici, efekt ve ses tablosu, ekran yerleşimi |
+| [`4-yapim-adimlari.md`](4-yapim-adimlari.md) | Dosya listesi, aşamalar, her aşamanın bitti sayılma ölçüsü. **İş sırası burada** |
+| [`5-robotla-denenecekler.md`](5-robotla-denenecekler.md) | Yalnız kullanıcı robot başındayken |
+| [`6-kaynaklar.md`](6-kaynaklar.md) | Modeller, sesler, repolar, skill'ler, lisanslar, araştırma bulguları |
+
+Hazır araçlar: `tools/hizli_oyun/pist_dene.py` (pist ve sürüş kurallarının çalışan örneği, C# bunun aynısı olacak), `tools/hizli_oyun/varlik_indir.py` (bütün modeller, sesler, yazı tipi), `tools/hizli_oyun/onizleme/` (hedef görünüm sayfası, sunucu adı `hizli-onizleme`).
+
+## Karar durumu
+
+| Konu | Durum |
+|---|---|
+| Ayrı uygulama, hikâyesiz, en çok 2-3 dk, yarış + yaratık yakalama, isimli hayalet, altın, süre, para, kozmetik | **karar** (kullanıcı) |
+| Pist işaretler okutulurken otomatik oluşsun | **karar** (kullanıcı) |
+| Aynı Unity projesi içinde ayrı klasör ve ayrı paket | öneri, plan buna göre |
+| Robot yolu kendisi izler, oyuncu gaz, nitro ve şerit kullanır | öneri, plan buna göre. Hocanın zorlanmasına cevap bu |
+| Görsel yön "Oyuncak pist", ikinci tema "Gece pisti" | öneri, kullanıcıya üç taslak gösterildi. Seçim gelmezse Oyuncak varsayılan, Gece tema düğmesi |
+| Uygulama adı | açık, gelene kadar Mini Pist |
+
+Eski "yarış modu sıkıcı, bırakıldı" notu (`docs/3-oyun.md`) Stillhouse içindir, bu uygulamayı bağlamaz.
+
+## Nasıl çalışılır
+
+1. Aşamalar sırayla. Aşama bitince kutusunu işaretle, commit ve push et. Dal `claude/game-racing-pokemon-mode-037cd8`. `main`'e asla.
+2. **Görüntüyü açıp bakmadan "oldu" deme.** Her aşamada iyi ve kötü hâlin tarifi var.
+3. Aynı kusura en çok üç tur uğraş. Olmazsa en sade hâline indir, "Çözülemeyenler"e yaz, geç.
+4. Planda olmayan ufak kararda en sade olanı seç, "Verilen küçük kararlar"a yaz. Kullanıcıya yalnız robotu hareket ettirmek, kalıcı silmek, para ya da hesap isteyen şey sorulur.
+5. Düzeltmeleri topla, her kusura ayrı derleme yapma. Derlerken bir sonraki işin kodunu yaz.
+6. Kullanıcıya mesaj Türkçe, kısa, jargonsuz, noktalı virgülsüz.
+
+## Değişmez kurallar
+
+- Robotu hareket ettiren her deneme için kullanıcının o anki açık onayı gerekir. 1-7. aşamalarda robot hiç hareket etmez.
+- Robotun yeri motor komutundan asla tahmin edilmez, yalnız işaret ve kamera. Robot Wi-Fi'da hep 2,4 GHz. Pil 15,0 V altına inmez.
+- **GAZ bırakılınca robot durur.** Hiçbir ekran, geri sayım, bitiş ya da menü robotu kendi başına yürütmez.
+- Telefona yüklemeden önce haber ver.
+- Depo herkese açık. Oda görünen görüntü commit edilmez (`build/` ve `onizleme/kare/` git dışı), kullanıcıya `SendUserFile` ile gider. `veri_setleri/`, `scratch_realsense/`, şifreler commit edilmez.
+- `unity/Assets/_Project/` altındaki dosyalar **değiştirilmez**, yalnız kullanılır. Orada gerçek bir hata bulursan düzeltme, "Verilen küçük kararlar"a yaz ve kullanıcıya söyle.
+- Çıplak `git stash` yok. Yalnız kendi başlattığın programı kapat.
+
+## Çalışma yeri ve komutlar
+
+Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-037cd8`. Her komuta buraya mutlak `cd` ile başla. Kod `unity/Assets/HizliOyun/` altında (aşağıda `H/`).
+
+| İş | Komut | Süre |
+|---|---|---|
+| Varlıkları indir | `python tools/hizli_oyun/varlik_indir.py unity/Assets/HizliOyun/Varlik` | 1-2 dk, ~30 MB |
+| Pist ve sürüş kuralını sına | `PYTHONIOENCODING=utf8 python tools/hizli_oyun/pist_dene.py build/pist.png` | 5 sn |
+| C# hatası var mı | `bash tools/hizli_oyun/kontrol.sh` (0. aşamada yazılır) | 10 sn |
+| Deneme derlemesi | `bash tools/hizli_oyun/derle.sh windows` (0. aşamada yazılır) | 2 dk, ilki 10-25 dk |
+| Robotsuz deneme ve görüntü | `pwsh -NoProfile -File tools/oyun_deneme/oyna.ps1 -oyun build/HizliOyun/HizliOyun.exe -mod yaris -cikti build/deneme_cikti/hizli_yaris -sure 240` | mod kadar |
+| Görüntüleri tek resme diz | `python tools/oyun_deneme/kolaj.py <klasör> <çıktı.png> <en> <sütun> ad1 ad2` | |
+| Android | `bash tools/hizli_oyun/derle.sh android` | 5-10 dk |
+
+## Bilinen tuzaklar
+
+- **Disk: C'de 17 Ara'da 15 GB boş vardı.** Bu klasörde Unity ilk kez açılacak, `Library` birkaç GB yer kaplar. 8 GB altına düşerse dur ve kullanıcıya söyle, kendin bir şey silme.
+- Git dışı tek gerekli dosya: `unity/Assets/Plugins/x86_64/opencv_world4110.dll` (65 MB) ve `.meta`'sı. `../antigravity-test-issues-c5a7e6/` içinden aynı yere kopyala. Yoksa Windows'ta konum motoru çalışmaz.
+- İki Unity işi aynı anda çalışmaz. Başka oturumun Unity'si açıksa bekle.
+- Derlemeden sonra `git checkout -- unity/ProjectSettings` (başka dosyan yoksa). Commit edilmeyecek kendiliğinden değişenler: `Stillhouse.unity`, `ARaki_URP.asset`, `ARaki_URP_Mobile.asset`, `UniversalRenderPipelineGlobalSettings.asset`, `RobotFirmware.txt`, `EditorBuildSettings.asset`, `GraphicsSettings.asset`, `ShaderGraphSettings.asset`.
+- URP'de kameranın hedef dokusu derinlik tamponu ister (en az 16 bit), yoksa her karede hata.
+- Kodda `Shader.Find` ile bulunan gölgelendirici derlemede yoktur. Her gölgelendirici sahnedeki bir alana bağlanır (`Varliklar` bileşeni).
+- Windows PowerShell ve Python çıktısında Türkçe bozulursa `PYTHONIOENCODING=utf8`.
+- `oyna.ps1` deneme penceresini ekranın dışında açar ve ortam değişkenlerini kendi kurar (`AROBOT_SHOT_DIR`, `AROBOT_SHOT_MOD`, `-telefon` ile `AROBOT_MOBIL_ONIZLEME`). Uygulama bunları `ARaki.AR.Ayar.Ortam("SHOT_DIR")` biçiminde okur.
+
+## Verilen küçük kararlar
+
+(uygularken buraya yaz)
+
+## Çözülemeyenler
+
+(uygularken buraya yaz)

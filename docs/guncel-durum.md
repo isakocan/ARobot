@@ -117,3 +117,7 @@ Ara Rapor 1 teslim edildi. Ara Rapor 2 bitti (3 Ara), teslim 4 Ara Cuma. Hocanı
 | `robot-nasil-calisir.md`, `robot-teknik-notlar.md`, `olasi-sorunlar.md` | robot donanımı ve sürüş |
 
 3 Ara 2026'da silinenler git geçmişinde: `proje-durumu.md`, `robot-yapilacaklar.md`, `architecture.md`, `roadmap.md`, `oyun-kurgusu.md` (`git show 58eac6a:docs/<ad>`).
+
+## Hızlı oyun (ayrı uygulama)
+
+17 Ara 2026: plan bitti, kod yazılmadı. Jüriye oynatılacak, hikâyesiz, 2-3 dakikalık iki oyun: yarış (pist odada sürülerek çizilir, önceki oyuncunun hayaletiyle yarışılır) ve yaratık yakalama. Pist çıkarma ve sürüş yardımı masaüstü benzetiminde dört pistte sınandı, gerçek robotta denenmedi. İş emri [`hizli-oyun/0-once-oku.md`](hizli-oyun/0-once-oku.md), dal `claude/game-racing-pokemon-mode-037cd8`.

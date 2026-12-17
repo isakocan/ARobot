@@ -40,6 +40,18 @@
         "tools/gorsel_pilot/modeller"
       ],
       "port": 8770
+    },
+    {
+      "name": "hizli-onizleme",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8772",
+        "--directory",
+        "tools/hizli_oyun/onizleme"
+      ],
+      "port": 8772
     }
   ]
 }

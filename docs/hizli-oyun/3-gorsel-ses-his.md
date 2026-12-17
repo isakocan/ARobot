@@ -1,0 +1,89 @@
+# Görsel, ses ve his
+
+Hedef görünüm: `preview_start` ile `hizli-onizleme`, adres `?stil=oyuncak`, `?stil=neon`, `?stil=oyuncak&mod=av`. Robotun gerçek karesi, gerçek kamera açısı ve gerçek ölçülerle çizildi. Kareler git dışı, yoksa gerçek turdan çıkarılır (`onizleme/kare/`, 2400×1080, yatay 95°, 4° aşağı) ya da kullanıcının elindeki üç taslağa bakılır. Oyunun ilk görüntüsü bu taslakla yan yana konup karşılaştırılır.
+
+## İlke
+
+Kamera görüntüsü yumuşak ve düşük çözünürlüklü. Onunla yarışmak yerine **geri çekilir**: soluk ve koyu. AR nesneleri tam tersine iri, parlak, düz renkli, ince koyu konturlu. Göz hep nesnelere gider, kameranın zayıflığı tercih gibi görünür.
+
+## Renk ve ölçü
+
+| | Oyuncak (varsayılan) | Gece |
+|---|---|---|
+| Kamera doygunluk / parlaklık | 0,35 / 0,62 (Yakala'da 0,85) | 0,15 / 0,34 |
+| Yol | `#2B50D8`, saydamlık 0,84 | `#0A0F24`, 0,72 |
+| Kenar taşı | `#FF5A36` ve beyaz, 20 cm'de bir değişir, 2,2 cm yüksek | `#25F0E0` ışıklı çizgi, 11 cm yumuşak parıltı |
+| Orta çizgi | beyaz kesik | `#FF2FA8` kesik |
+| Ana düğme | `#FF4B3E` | `#FF2FA8` |
+| Nitro, hız şeridi | `#29C7FF` | `#25F0E0` |
+| Altın | `#FFC21A` | aynı |
+| Hayalet | `#5D6FE0`, saydamlık 0,6, kenarı parlak | `#AAB8FF` |
+
+Araba modeli 0,088 ile küçültülür (boy ~17 cm). Altın yarıçap 2,7 cm, yerden 5,5 cm. Başlangıç kemeri 36 cm. Viraj oku 12,5 cm kare, yarıçapı 70 cm altındaki virajın **dışında**, 19 cm'de bir. Yaratık boyu 22 cm, halka dış yarıçap 15 cm.
+
+Yazı tipi: büyük yazı ve sayı `Kanit BlackItalic`, küçük yazı `Kanit ExtraBold` (OFL, Türkçe harfleri tam, denetlendi). Taslaktaki Lilita One'da ğ, ş, İ **yok**, kullanılmaz.
+
+## Gölgelendiriciler (`H/Golgelendirici/`, hepsi URP, ışıksız)
+
+| Ad | İş |
+|---|---|
+| `HizliOyun/Arka` | Kamera görüntüsü: `ARakiFenerKaranlik.shader`'daki kenar netleştirme satırları aynen alınır, karanlık ve fener alınmaz. Sonra doygunluk, parlaklık, ton, kenar karartma |
+| `HizliOyun/Pist` | Köşe rengi + köşe saydamlığı, saydam kuyruk, derinliğe yazmaz. Yarış yönünde akan hafif ışık dalgası |
+| `HizliOyun/Toon` | Doku × renk, üç kademeli gölge, doygunluk ×1,3, kenar ışığı, parlama, saydamlıkla çözülme. İkinci geçiş: 3 mm şişirilmiş, ters yüzlü koyu kontur `#1A1D2B` |
+| `HizliOyun/Hayalet` | Kenarı parlak saydam, önce derinlik geçişi (iç yüzler üst üste binmesin) |
+| `HizliOyun/Parcacik` | Köşe rengi × doku, toplama ya da normal karışım |
+| `HizliOyun/Cizgi` | Tam ekran hız çizgileri, yalnız nitroda, ortası boş |
+
+Kenney ve yaratık modelleri içe aktarılınca malzemeleri `HizliOyun/Toon` ile değiştirilir, dokuları korunur.
+
+**Gerçek eşyanın arkasında kalma:** her 5 cm'lik pist kesiti için saniyede 10 kez `DerinlikGorunurlukSistemi.CanliDerinlikAcikMi(orta, 0,14)` sorulur. Yalnız robota 4 m'den yakın ve kadrajdaki kesitler. Sonuç 0,25 sn'de yumuşatılıp o kesitin saydamlığı olur. Altın, engel, rakip ve hayalet, üstünde durduğu kesitin saydamlığını alır. Robota 60 cm'den yakın kesit hep görünür. 2,6 m'den sonra pist solmaya başlar, 4,0 m'de biter. Oyuncunun arabası hiç gizlenmez.
+
+**Temas gölgesi:** her yerde duran nesnenin altında yumuşak koyu leke (`ARaki/TemasGolgesi`). Gerçek gölge yok.
+
+## His tablosu
+
+Tek giriş noktası: `Efekt.Ver(olay, yer)`. Başka hiçbir yer ses, sarsıntı, parçacık başlatmaz. Sarsıntı gücü `travma²`, gerçek zamanla söner (saniyede 1,6). Saniyede en çok 3 parlama. **Zaman yavaşlatma yok**, çünkü gerçek robot yavaşlamaz.
+
+Sarsıntı kamera görüntüsünü değil **arabayı ve arayüzü** sallar. Kamerayı sallamak AR nesnelerini odadan koparır.
+
+| Olay | Görüntü | Ses | Telefon titreşimi | Robotun kendisi |
+|---|---|---|---|---|
+| Altın | 4 yıldız, sayı %25 zıplar, altın arayüze uçar | `dijital/powerUp2`, dizide her altında perde +%6 | 15 ms | |
+| Nitro | hız çizgisi, görüş 88°→95°, araba arkası alev, araba %8 uzar | `dijital/phaserUp5` + motor perdesi +%35 | 60 ms | farlar bir kez parlar |
+| Hız şeridi | şerit parlar, mavi halka | `dijital/phaserUp3` | 40 ms | |
+| Viraj kıvılcımı | arka tekerden mavi, dolunca turuncu kıvılcım, iz | `skid` kısık | yok | |
+| Engel | araba 360°, 3 altın saçılır, travma 0,45 | `impact` + `dijital/lowDown` | 120 ms | `EF_HASAR` |
+| Rakip ya da hayalet geçildi | adıyla kısa yazı, 8 kıvılcım | `dijital/twoTone2` | 30 ms | |
+| Geri sayım | rakam büyüyüp söner | `dijital/tone1`, BAŞLA'da `threeTone2` | 30 / 90 ms | `EF_TIK`, BAŞLA'da `EF_ZIL` |
+| Son tur | ekran kenarı bir kez parlar, "SON TUR" | `fanfar/jingles_HIT05`, müzik %8 hızlanır | 60 ms | |
+| Bitiş | 40 konfeti, travma 0,7, kamera 360° | `fanfar/jingles_PIZZA07`, birinciyse `jingles_STEEL10` | 200 ms | takılı korna, farlar 3 kez |
+| Yaratık çıktı | duman halkası, 6 toz | `dijital/pepSound1-5` rastgele | yok | |
+| Yakalandı | yaratık topa emilir, top 2 kez sallanır, 12 yıldız, "+40" | `dijital/powerUp7` | 60 ms | her 5 yakalamada `EF_YAKALANDI` |
+| Mükemmel | yeşil halka, 20 yıldız, "MÜKEMMEL" | `dijital/powerUp11` | 90 ms | |
+| Kaçtı | toz, yaratık `No` hareketi | `dijital/phaserDown2` | 20 ms | |
+| Düğme | %94'e iner, geri yaylanır | `arayuz/click1` | 10 ms | |
+
+Ses adları isimlerine bakılarak seçildi, **dinlenmedi**. 4. aşamada `ffmpeg` ile tek dosyada arka arkaya dizilip kullanıcıya gönderilir, beğenmediği değişir.
+
+Motor sesi `engine`: perde 0,7 (dur) → 1,5 (tam hız) → 2,0 (nitro), ses 0,35. Müzik: yarış `Muzik/yaris`, yakala `Muzik/av`, menü `Muzik/menu`, hepsi 0,35, geri sayımda 0,15.
+
+## Arabanın canlılığı
+
+Yatma: çubuk × 14° (yumuşatma 0,10 sn). Ön tekerler çubuk × 30°. Tekerler hıza göre döner. Hızlanınca burun 4° kalkar, durunca 4° iner. Boşta 1 cm'lik motor titremesi. Takladan sonra iki kez yaylanır. Sürücü yaratık kasada oturur (boy 7 cm): normalde `Idle`, birinciyken `Dance`, çarpınca `HitRecieve`, bitişte `Yes` ya da `No` (o hareket yoksa `Idle`). Kasa modelde arkadadır, oyuncu sürücüyü arkadan görür, geçtiği rakiplerin sürücüsünü önden.
+
+Viraja bakış: `BakisYaw = 10° × çubuk + 0,35 × (1 m ilerideki pist yönü − robot yönü)`, en çok ±14°, 0,18 sn yumuşak. Görüntü 360° kameradan geldiği için anında döner, gecikmeyi gizler.
+
+Görüş açısı: ana kamera yatay 88°'ye daraltılır, nitroda 0,25 sn'de 95°'ye açılır. Arka plan düzlemi kameranın çocuğu olduğu için görüntü ve AR birlikte büyür, hizası bozulmaz.
+
+## Ekran yerleşimi (1600×720 ölçek, `uGUI`, Canvas Scaler yüksekliğe göre)
+
+- **Sol üst:** sıra (92 punto "2", yanında küçük "/5"), altında "TUR 2 / 3".
+- **Orta üst:** süre (46 punto, onda bire kadar), altında koyu hap içinde fark yazısı.
+- **Sağ üst:** altın ve küçük pist haritası (160 px, oyuncu kırmızı, rakip yeşil, hayalet mavi nokta).
+- **Sol alt:** yön çubuğu (330×120 hap). Dokunulan yerden başlar, 90 px tam sapma.
+- **Sağ alt:** GAZ (178 px), solunda NİTRO (124 px, çevresinde dolan halka). GAZ'dan kayıp NİTRO'ya geçen parmak ikisini birden basılı tutar.
+- **Yakala:** GAZ **sol** altta, sağ el yaratıklara dokunur. Sol üstte seri, orta üstte süre, sağ üstte para.
+- Çentik payı `Screen.safeArea`. Gamepad: sol çubuk yön, R2 gaz, A nitro ya da atış (en yakın yaratığa), B geri.
+- Yazılar yalnız değişince yenilenir. Her düğmenin basılma tepkisi vardır. Koyu hap `#000` %56, köşe yarıçapı 20, gölge 5 px. Gradyan ve cam efekti yok.
+
+Duraklama tek biçim: ortada hap içinde tek cümle, arkası %40 koyu.

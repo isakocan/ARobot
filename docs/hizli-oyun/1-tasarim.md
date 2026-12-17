@@ -1,0 +1,103 @@
+# Tasarım: iki oyun, ekranlar, sayılar
+
+## Tek cümlede
+
+Telefonu alan kişi adını yazar, GAZ'a basar, salonun ortasında beliren pistte rakiplerle ve bir önceki oyuncunun hayaletiyle yarışır. Süre 2 dakikayı bulmaz, kumandayı sıradakine verir.
+
+Ölçüler: ilk gaza basma, uygulamayı eline alandan sonra **20 saniye içinde**. Bir oyun 90-120 saniye. Oyuncuya okutulan en uzun yazı 5 kelime.
+
+## Neden robot yolu kendisi izliyor
+
+Gerçek robot yavaş (en çok 0,45 m/sn), giderken zor dönüyor (15 Ara ölçümü: iç teker yavaş ileriyken saniyede yalnız ~10°) ve görüntü 0,15 sn geriden geliyor. Üçü birleşince elle sürmek acemi için zor, hocada olan buydu. Çözüm, işi ikiye bölmek:
+
+- **Robot** pisti kendisi izler, yalnız GAZ basılıyken yürür.
+- **Oyuncunun arabası** robotun 44 cm önünde çizilen sanal bir arabadır. Çubuğa basıldığı anda, gecikmesiz, pistte sağa sola kayar.
+
+Yani lunaparktaki gibi: ray robotun, direksiyon oyuncunun. Oyuncu altın toplar, engelden kaçar, nitroyu doğru yerde harcar, virajda iç şeride yatıp kıvılcım biriktirir. Robot başındaki ekip isterse "Usta sürüş"e geçer (aşağıda).
+
+## Ekran akışı
+
+```
+Bağlantı → Ana ekran → Ad ve sürücü → 3-2-1 → Oyun → Sonuç ve ödül → Ana ekran
+               ↑ 40 sn dokunulmazsa: gösteri (kuşbakışı pistte hayaletler yarışır, skor tablosu)
+Ekip menüsü (sağ üst köşeye 1,5 sn basılı tut): pist çiz, ısınma turu, dönüş ayarı, sürüş tipi, tema, robot, skorları sil
+```
+
+- **Ana ekran:** iki büyük kart, YARIŞ ve YAKALA. Altta günün en iyi üç adı. Arkada canlı robot görüntüsü ve pist görünür.
+- **Ad ve sürücü:** tek satır ad (en çok 10 harf, boşsa "Misafir 7"), üç sürücü yaratık arasından seçim, BAŞLA. Aynı ad yeniden yazılırsa o kişinin parası ve eşyaları gelir.
+- **Sonuç:** sıra, süre, en iyi tur, altın. Ardından **ödül sandığı**: üç kozmetik karttan biri seçilir. Sonra SIRADAKİ ve TEKRAR düğmeleri. 25 sn dokunulmazsa ana ekran.
+- Pist yoksa YARIŞ ve YAKALA yerine tek düğme: "Pist çiz" (ekip işi, oyuncuya gösterilmeyecek).
+
+## Oyun 1: Yarış
+
+| Kural | Değer |
+|---|---|
+| Tur sayısı | `round(100 / tahmini tur süresi)`, en az 2, en çok 6. 7,5 m pistte 3-4 tur |
+| Üst sınır | 150 sn. Dolunca yarış o anki sıraya göre biter |
+| Başlangıç | 3-2-1-BAŞLA. GAZ'a ilk basış son 0,6 sn içindeyse **roket kalkış**: 1,0 sn bedava nitro. Robot BAŞLA'dan önce asla yürümez |
+| Hız | Normal 0,33 m/sn, nitro 0,42 m/sn. Virajda yardım hızı kendisi düşürür (2. belge) |
+| Araba şeridi | Çubuk −1..1 → yan konum en çok 17 cm, 0,12 sn'de yetişir. Robot bunun %45'i kadar (en çok 8 cm) aynı yana kayar |
+| Altın | 5'li dizi, 16 cm aralık, dizi başına şerit −14 / 0 / +14 cm, her 1,3 m'de bir dizi. Her turda yeniden çıkar. Toplama: boyuna 9 cm, yana 9 cm |
+| Nitro deposu | Altın başına +%12. En az %25 doluyken basılır, basılıyken saniyede %45 boşalır |
+| Hız şeridi | Pistte 2 tane, düz yerlerde. Üstünden geçince 0,9 sn bedava nitro |
+| Viraj kıvılcımı | Yarıçapı 0,7 m altındaki virajda çubuk en az %50 içe yatıkken birikir. 0,8 sn dolunca viraj çıkışında 0,8 sn bedava nitro |
+| Engel | Koni ya da yağ lekesi, her 2,4 m'de bir, altın dizisinin **olmadığı** şeritte. Çarpınca araba 360° döner, hız 0,9 sn %45'e iner, 3 altın saçılır. Sonraki 1,5 sn yeniden çarpılmaz |
+| Rakip | 2 yapay araba (Turbo, Fıstık). Oyuncuyla aynı hız sınırına uyar. Hafif denge: 1,2 m'den çok öndeyse %6 yavaş, gerideyse %6 hızlı |
+| Hayalet | En çok 2: bu pistin **en iyisi** ve **son oynayanı**. Yarı saydam, üstünde adı. Çarpışma yok |
+| Çarpışma | Arabalar birbirine değince yalnız kıvılcım ve 6 cm yana itme. Gerçek robotu etkilemez |
+| Sıra | Toplam pist yoluna göre: oyuncu, rakipler ve hayaletler birlikte (2/5 gibi) |
+| Süre yazısı | Üst ortada. Altında tek satır: "Ahmet 0,8 sn önde" ya da "Ahmet'i 0,4 sn geçtin". 0,5 sn'de bir yenilenir |
+| Bitiş | Çizgiyi geçince süre donar, robot başlangıcın 30 cm ilerisinde durur, konfeti, gerçek kornadan fanfar, farlar yanıp söner. Kamera 3 sn'de 360° döner |
+| Para | Altın × 10 + sıra ödülü 100 / 60 / 30 |
+
+**Durursa kimse kaybetmez.** Robot işaret göremezse, bağlantı zayıflarsa ya da önüne biri çıkarsa yarış saati, rakipler ve hayaletler birlikte donar, ekranda tek cümle çıkar. GAZ'ı bırakmak duraklatmaz.
+
+**Usta sürüş** (ekip menüsünde, varsayılan kapalı): çubuk robotu gerçekten döndürür, araba robotun önünde sabit durur, yardım yalnız pistten 22 cm'den çok sapınca devreye girer. Skorlar ayrı tabloda.
+
+## Oyun 2: Yakala
+
+90 saniye. Robot aynı pistte yavaşça (0,22 m/sn) gezer, oyuncu GAZ'ı basılı tutar ve öbür eliyle ekranda beliren yaratıklara dokunur. Pist zaten sürülmüş, boş olduğu bilinen zemin olduğu için yaratıklar hep açık yerde çıkar.
+
+| Kural | Değer |
+|---|---|
+| Aynı anda | En çok 4 yaratık, son 15 sn'de ("Çılgın 15 saniye") 6 |
+| Çıkış yeri | Yürüyenler: pistte robotun 0,8-2,4 m ilerisi, pist ortasından en çok 24 cm yanda. Uçanlar: yandan en çok 70 cm, yerden 25-45 cm, yalnız derinlik orayı açık gösteriyorsa |
+| Çıkış anı | Yerden zıplayarak 0,35 sn, duman halkası, kısa ses |
+| Halka | Her yaratığın çevresinde beyaz halka 1,1 sn'de büyükten küçüğe iner, başa döner |
+| Dokunma | Yaratığın ekrandaki dairesinin 1,4 katı içine dokunmak yeter. Top 0,35-0,6 sn'de yay çizerek gider. Atışlar arası 0,45 sn |
+| Sonuç | Halka %50'den küçükken **Mükemmel**: yakalandı, para ×2. %50-75 **İyi**: yakalandı. Daha büyükken **Kaçtı**: yaratık sekip 60 cm ileri zıplar, halka yeniden başlar |
+| Seri | Arka arkaya yakalama ×1, ×1,5, ×2, ×2,5, ×3. Kaçırınca ×1 |
+| Yaklaşınca | Robot 45 cm'ye gelince yaratık pist boyunca 0,9 m ileri kaçar. Üçüncüde kaybolur |
+| Ömür | 12 sn |
+| Bakış | Görüntü en yakın yaratığa doğru kendisi en çok 25° döner. Ekran dışındaki yaratık için kenarda renkli ok |
+| Bitiş | Yakalananlar sırayla podyuma zıplar, para sayılır, ödül sandığı |
+
+Yaratıklar (parlak renkli olanlar seçildi, gri olanlar kamera görüntüsünde kayboluyor):
+
+| Tür | Para | Çıkma ağırlığı | Hareket |
+|---|---|---|---|
+| Cactus, Crab, Alien, GreenDemon, Yeti | 20 | 5'er | yürür, dans eder |
+| Mushroom, Pig, Chicken | 20 | 3'er | modelde yalnız bekleme hareketi var, yürüme kodla zıplatılır |
+| Bee | 35 | 3 | uçar |
+| Alien_Tall, Cyclops, Demon | 40 | 2'şer | yürür, iki atış ister |
+| YellowDragon | 150 | 45. saniyede tek kez | uçar, 8 sn kalır |
+
+Panda, Penguin, Bat, Ghost, Skull, Deer, Tree, Cthulhu yalnız sürücü ve kozmetik olarak kullanılır.
+
+## Para ve kozmetik
+
+İki oyun tek kasayı paylaşır, kasa ada bağlıdır. **Yakaladığın yaratık yarışta arabanın kasasına sürücü olarak oturur**, iki oyunu bağlayan şey budur. Kozmetik başkasının hayaletinde de görünür: Mehmet, Ahmet'in taçlı, gökkuşağı izli arabasını görür.
+
+| Yuva | Seçenekler (fiyat) |
+|---|---|
+| Araba | kırmızı (açık), yeşil 150, mor 150, sarı 150, motosiklet 400 |
+| Sürücü | Cactus, Panda, Mushroom (açık), ötekiler **bir kez yakalanınca** açılır |
+| İz | duman (açık), yıldız 100, kalp 100, konfeti 200, gökkuşağı 250 |
+| Şapka | yok (açık), koni 80, parti şapkası 120, pervane 200, **taç** yalnız pist rekoru sahibinde |
+| Korna | düz (açık), `EF_EZGI1` 60, `EF_EZGI2` 60, `EF_EZGI3` 60, `EF_CUCARACHA` 120. Robotun gerçek kornasından çalar |
+
+Ödül sandığı her oyun sonunda bir kez: sahip olunmayan üç rastgele kozmetik (motosiklet hariç), biri bedava. Hepsi alındıysa 100 para. Garaj ekranı sonuçtan ve ana ekrandan açılır. Çıkartma, seviye, görev, günlük ödül **yok**.
+
+## Bilerek yapılmayanlar
+
+Eşya kutusu ve silah (öğrenme ister), çok oyunculu canlı yarış (tek robot var), hikâye, ses kaydı, çevrimiçi skor. İlk sürüm oynandıktan sonra kullanıcıyla konuşulur.
