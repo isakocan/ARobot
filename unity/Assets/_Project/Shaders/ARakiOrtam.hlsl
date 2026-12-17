@@ -48,10 +48,25 @@ float ARakiFenerMaske(float2 suv, float z)
     float2 d = (ARakiFarEkrani(suv) - FENER_MERKEZ) * float2(_ScreenParams.x / max(_ScreenParams.y, 1.0), 1.08) / far.x;
     float r = length(d);
     float a = saturate((r - 0.32) / 0.68);
-    float govde = pow(1.0 - a * a * (3.0 - 2.0 * a), 2.6);   // göze eşit adımlarla söner, keskin daire kenarı kalmaz
+    float govde = pow(max(1.0 - a * a * (3.0 - 2.0 * a), 0.0), 2.6);   // göze eşit adımlarla söner, keskin daire kenarı kalmaz
     float sacilim = 0.10 * exp(-r * r / 0.40);
     float mesafe = saturate(1.10 / (1.0 + pow(max(z, 0.05) / (2.7 * far.z), 3.0)));
     return saturate(max(govde, sacilim) * mesafe * min(far.y, 1.0));
+}
+
+// Evin gecesi (EvGecesi.cs): x şimşek, y geçen arabanın far gücü, z ekrandaki yatay yeri, w yarı genişliği.
+// Yalnız karanlığı kaldırır: sonuç hiçbir yerde kameranın kendi görüntüsünü geçmez.
+float4 _ARakiEvIsigi;
+float ARakiEvIsigi(float2 suv)
+{
+    float ufuk = (_ARakiUfuk > 0.01) ? _ARakiUfuk : 0.55;
+    // Far pencereden duvara vurur: hafif eğik, yumuşak kenarlı, ortasında pencere kayıtlarının gölgesi
+    float d = (suv.x - _ARakiEvIsigi.z) / max(_ARakiEvIsigi.w, 0.02) + (suv.y - ufuk) * 0.8;
+    float en = (1.0 - smoothstep(0.65, 1.0, abs(d))) * (1.0 - 0.70 * exp(-d * d * 90.0));
+    float boy = smoothstep(ufuk - 0.05, ufuk + 0.06, suv.y) * (1.0 - smoothstep(ufuk + 0.34, ufuk + 0.50, suv.y));
+    float kayit = (suv.y - ufuk - 0.22) * 22.0;
+    boy *= 1.0 - 0.70 * exp(-kayit * kayit);
+    return saturate(_ARakiEvIsigi.x + _ARakiEvIsigi.y * en * boy);
 }
 
 // Ekrandaki konum (0-1) ve kameraya uzaklık (m) -> ışık çarpanı (rgb). Hiçbir yerde 1'i geçmez.
@@ -62,7 +77,9 @@ float3 ARakiFenerIsik(float2 suv, float z)
     float poz = (_ARakiKamUyum.x > 0.01) ? _ARakiKamUyum.x : 0.85;
     float gunduz = saturate((poz - 0.50) / 0.70);
     float3 ortam = (lerp(0.050, 0.028, gunduz) * (1.0 - 0.62 * _ARakiFenerAcik) * (0.45 + 0.55 * saturate((1.90 - z) / 1.50))) * ORTAM_RENK;
-    return lerp(ortam, float3(1.0, 1.0, 1.0), ARakiFenerMaske(suv, z) * _ARakiFenerAcik);
+    float3 isik = lerp(ortam, float3(1.0, 1.0, 1.0), ARakiFenerMaske(suv, z) * _ARakiFenerAcik);
+    float3 ev = (_ARakiEvIsigi.x > 0.01) ? float3(0.86, 0.93, 1.00) : float3(1.00, 0.93, 0.80);   // şimşek soğuk, araba sıcak
+    return lerp(isik, max(isik, ev), ARakiEvIsigi(suv));
 }
 
 float ARakiSis(float z)
@@ -71,7 +88,8 @@ float ARakiSis(float z)
     float sisBit = (_ARakiSisAralik.y > sisBas) ? _ARakiSisAralik.y : 2.90;
     // Güçlü far sisi de deler
     float itme = (_ARakiFarAyar.z > 0.01) ? lerp(1.0, _ARakiFarAyar.z, _ARakiFenerAcik) : 1.0;
-    return smoothstep(sisBas * itme, sisBit * itme, z) * SIS_GUCU;
+    // Şimşek sisin arkasını da bir an gösterir
+    return smoothstep(sisBas * itme, sisBit * itme, z) * SIS_GUCU * (1.0 - 0.85 * saturate(_ARakiEvIsigi.x + 0.3 * _ARakiEvIsigi.y));
 }
 
 // Arka plan ışığı için güvenilir uzaklık. Derinlik modeli yalnız ~2 m'ye kadar zeminde doğru (docs/2-ar-sabitlik.md),

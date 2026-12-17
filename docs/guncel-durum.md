@@ -1,45 +1,27 @@
 # Güncel durum (dizin)
 
-Son güncelleme: 16 Aralık 2026.
+Son güncelleme: 17 Aralık 2026.
 
 Yeni bir oturum önce bunu okur. Neredeyiz, ne yaptık, ne araştırdık burada. Ayrıntı parça belgelerinde.
 
 Etiketler (bütün belgelerde aynı): **karar** = verildi · **çalışıyor/deneniyor** = kodda var, değişebilir · **öneri** = araştırmadan (çoğu Gemini) geldi, karar değil · **açık** = seçilmedi · **bırakıldı**
 
-## DEVİR: Claude'un kaldığı yer (15 Ara 2026)
+## DEVİR: Claude'un kaldığı yer (17 Ara 2026)
 
-Kullanıcı "Claude'un kaldığı yerden devam et" derse **bu bölüm** uygulanır. Biten adım işaretlenir, hepsi bitince bölüm silinir.
+Kullanıcı "Claude'un kaldığı yerden devam et" derse **bu bölüm** uygulanır.
 
-**Nerede çalışılır:** en yeni iş (15 Ara istekleri) dal `claude/antigravity-test-issues-c5a7e6`, klasör `ARobot/.claude/worktrees/antigravity-test-issues-c5a7e6`. Bu dal `claude/arobot-game-phase-3-4be124` dalının `1c0d801` sürümünün devamıdır, oraya birleştirilmedi. Her anlamlı adımda commit + push, `main`'e asla. `scratch_realsense/`, `veri_setleri/` ve şifreler commit edilmez.
+**Sıradaki iş: [`docs/plan/0-once-oku.md`](plan/0-once-oku.md)'yi oku, plandaki kutuları baştan sona uygula.** Kullanıcının 16 Ara istekleri ve altı geliştirme kodda, konum motoru yeni işaret ölçeğiyle derlendi. Kalan: ekranda bakmak, ayarlamak, son derlemeler, belgeler. Tasarım kararları verildi, yeniden tartışılmaz.
 
-**Önce oku:** `CLAUDE.md`, bu belge, `revize-notlari.md` B4 ve B5 (kullanıcının bütün istekleri ve bulunan nedenler), `1-konum-harita.md`, `2-ar-sabitlik.md` 2.6, `oyun-kararlar.md`.
+**Nerede çalışılır:** dal `claude/antigravity-test-issues-c5a7e6`, klasör `ARobot/.claude/worktrees/antigravity-test-issues-c5a7e6`. Her anlamlı adımda commit + push, `main`'e asla. `scratch_realsense/`, `veri_setleri/` ve şifreler commit edilmez. Yeni bir worktree'de `opencv_world4110.dll` (git dışı, 65 MB) `unity/Assets/Plugins/x86_64` içine elle kopyalanır.
 
 **Değişmez kurallar:** robot konumu motor komutundan tahmin edilmez. Robot yalnız kullanıcının o anki açık onayıyla hareket eder. Robot Wi-Fi'da hep 2,4 GHz. Bir şeye "oldu" demeden önce aynı kayıtta önce/sonra ölç. Kullanıcıyla Türkçe, kısa, jargonsuz konuş.
 
-**Test verisi:** `veri_setleri/turlar/2026-12-14_13-55-56` (13,5 dk gerçek tur). Robot gerekmez: `python tools/sahte_robot.py <kayıt klasörü>` kaydı canlı robot gibi yayınlar, oyun `ARAKI_ROBOT=127.0.0.1 ARAKI_PANEL_PORT=8090 ARAKI_OTOTUR=1 ARAKI_KAYIT_YERI=<klasör>` ile açılır. Ek değişkenler: `AROBOT_OLUMSUZ=1` (tekrarda hasar ve pil bitmesi yok), `AROBOT_FAR=0` (far kapalı), `AROBOT_SEVIYE`. Yaratık denemesi (robotsuz, kayıtsız): `AROBOT_SHOT_DIR=<klasör> AROBOT_SHOT_MOD=yaratik`, 10 türün kovalama, vuruş, kaçınma ve yanlış alet sonucunu `yaratik.txt` dosyasına yazar.
+**Ölçüm ve deneme araçları:** robotsuz deneme `tools/oyun_deneme/README.md`. Konum: `tools/konum_olcum/` (`calistir.py` motoru kayıtta çalıştırır, `ham.py` + `altin.py` + `altin_puan.py` yere konan eşyanın ekranda kaç piksel kaydığını verir, `zemin_olcek.py` zemin ölçeğini ve kamera yüksekliğini denetler). İşaretlerin okunurluğu: `tools/isaret_uret/okunurluk.py`.
 
-**Derleme:** konum motoru `native/araki_konum/derle_windows.bat`. Oyun: `Unity.exe -batchmode -quit -projectPath unity -executeMethod ARaki.EditorTools.StillhouseSahneKurucu.Windows -logFile <dosya>` (Unity 6000.3.26f1), çıktı `build/Stillhouse/Stillhouse.exe`. Derlerken oyun kapalı olmalı. Yeni bir worktree'de `opencv_world4110.dll` (git dışı, 65 MB) `unity/Assets/Plugins/x86_64` içine elle kopyalanmalı, yoksa oyun açılır ama işaretleri okumaz ve robot hep Kapı'da görünür.
-
-**Konum ölçümü (önce/sonra):**
-1. `python tools/konum_olcum/ham.py <kayıt> ham.npz` (işaretlerin görüntüdeki yeri)
-2. `python tools/konum_olcum/calistir.py unity/Assets/Plugins/x86_64 <kayıt> sonuc.npz` (motoru çalıştırır)
-3. `python tools/konum_olcum/altin.py ham.npz sonuc.npz altin.npz` (kulelerin gerçek yeri)
-4. `python tools/konum_olcum/altin_puan.py altin.npz eski.npz yeni.npz` (yere konan nesne ve kule ekranda kaç piksel kayıyor)
-
-**Adımlar (sırayla):**
-- [x] Nedenler ölçüldü: mercek formülü ortada %5 yanlış, kule erken ve yanlış yönle haritaya giriyor, dururken motor kendinden fazla emin oluyor.
-- [x] **1. Konum motoru** (`araki_konum.cpp`, `araki_konum.dll` + Android `libaraki_konum.so` derlendi ve ölçüldü). 14 Ara turunda eski (`223399d^`) → v6: kule ekranda medyan 31,8 → 8,2 px (p95 116,8 → 102,7 px), yere konan eşya 38,0 → 17,8 px (p90 132,7 → 82,1 px), robot yer hatası 15,3 → 6,3 cm, yön hatası 2,51° → 1,04°. 16:39 halı turunda ileri-geri baş sallama titremesi ufuk eğim takibi (`egim_bul`) + yüksek geçiren sarsıntı dengelemesiyle giderildi: yer eşyası dikey titremesi medyan -%50 (1,05 → 0,53 px), maks -%63 (7,36 → 2,73 px), düz sürüş dikey hata p95 -%58 (18,9 → 7,9 px). ZUPT eşiği 6→2,2 mm, `RobotVideo.cs` tek paketlik kare atlaması kaldırıldı. Yapay ±2,5–3° eğim bozma testinde ±0,01° doğruluğa dönüyor.
-- [x] **2. Yeni merceği her yere işle:** `ARakiDualFisheye.shader`, `Robot360.mat`, `RobotCameraMount.cs`, `teta_geometri.py`, `surus.html` (`a802d8b`).
-- [x] **3. Kule ve Kapı çizimi:** `KuleGorseli` yalnız işareti yakın zamanda görülüp yeri kesinleşince çizer, `ARakiDuvarYama` kaldırıldı (`a802d8b`).
-- [x] **4. Yere oturma ve ortama uyum:** yapay far azaltıldı, ışık/renk uyumu ve robot/kanca kararması eklendi, tuz sıkı tepecik (1-A) oldu, AR gerçekçilik dengeli netlik (2-C) ve sıkı taban gölgesine ayarlandı.
-- [x] **5. Oynanış:** yere eşya koyma açık yer arar (`AcikYerBul`), Kapı yanında saklanma, gerçek rastgele yaratık kulesi, seçili yuvaya tekrar dokununca boş kanca, 2 m / görüş tabanlı sinyal gücü, Defterde Fotoğraflar sekmesi (3-B, temiz kameradan çekim), telefon ergonomisi ve 5 ayrı Android titreşim deseni eklendi.
-- [x] **6. Kare hızı:** 14 Ara kaydı incelendi. Tüm 0,25–0,9 sn duraklamalar ve t=630 sn'deki 7,56 sn kopma ağ/Wi-Fi kaynaklı (paket gelişi `kareler.csv`'de durmuş, `kare_id` 112 kare atlamış, `dbm` -73 ve `rtt` 281 ms görmüş). Unity ana döngüsü (`durum.csv`) tüm 13,5 dk boyunca hiç takılmamış (en uzun aralık 104,8 ms). `RobotVideo.cs` kopma algılama (5→3 sn) ve yeniden bağlanma beklemesi (1→0,3 sn) kısaltıldı, `MidasDerinlik.cs` kare başı dizi ayırması kaldırıldı. Tekrar oynatmada yaratık görünürken (`yar=1`, 230 örnek) `kareMs` medyan 7 ms, p95 14 ms, maks 28 ms (sıfır düşüş, 14,9 fps sabit).
-- [x] **7.** `sahte_robot.py` H.264 + sabit 15 fps (`--duz`, `--hiz`, `--cik`) eklendi, Windows `Stillhouse.exe` derlendi, 14 Ara turunun ilk 5 dk'sı 15 fps canlı tekrar oynatıldı (5 kule kilitlendi, `poz_sicrama` 1 → 0, `koy` %100, `yar=1` takılmasız, önce/sonra yan yana video üretildi). Sıradaki: robotla yeni tur.
-- [x] **8.** Robot güçlü 2,4 GHz Wi-Fi noktasına kendisi geçsin (`robot_paneli.py`, 15/15 birim testi geçti, Python 3.6 uyumlu, yalnız 2,4 GHz, motor çalışırken geçmez, başarısızda eskiye döner). Robota kurulum sudo şifresi ister, tek satır komut kullanıcıya verildi.
-- [ ] **9.** Geliştirici modu (ayrıntı B4'te) ve Gamepad/Tılsım güncellemeleri: `origin/feat/gamepad` (Bilal'in 3B kabartma Tılsım madalyonu + Gamepad sürüş/menü gezinme) dala eklendi ve Unity sahnesine bağlandı (`StillhouseSahneKurucu.Kur`). Tılsım her zaman mavi alevle yanar (yaklaşınca turuncu/kızıl, saklanırken turkuaz, parazitte mor-beyaz, tehlikede kızıl). Tam ekran çözünürlüğü korundu (`renderScale=1`), MiDaS hareketliyken ~3 Hz'e indirildi (`ModelSureMs` + `SonSureMs` loglu), dinamik ortam-duyarlı far/ufuk açısı (`_ARakiUfuk` + `_ARakiKamUyum.x`) eklendi. Ofise `?` tuşu kondu, gerçek robotta yapay motor sesi kapatıldı, `SAKLAN`/`AL` mesafeleri `0,30`/`0,32 m` daraltıldı, kulenin dibine eşya dökme engellendi, Kapı otomatik güvenli alan oldu, ön engel uyarısından cm kaldırıldı, yakın net ArUco kilidi hızlandı (14 Ara tekrar ölçümü: `kule` 8,5/99,6 px, `esya` 17,6/80,9 px). Sıradaki: `Stillhouse.apk` telefona kurulup test edilecek.
-- [ ] **10. 15 Ara istekleri** (`revize-notlari.md` B5): kodda bitti. Windows sürümü (`build/Stillhouse/Stillhouse.exe`) ve Android sürümü (`build/Stillhouse.apk`) 15 Ara akşamı derlendi. Gece turu kaydıyla ve yaratık denemesiyle PC'de denendi. Görüntülü kanıt: `docs/kanit-15-aralik/README.md` (depo herkese açık olduğu için yalnız bu bilgisayarda, git dışı). Kalan: gerçek robotla tur, gerçek gamepad. Son APK 15 Ara 19:00'da S21+'a kuruldu: renkler PC ile aynı, 30 fps sabit (alıştırma turu, robotsuz). Robot bağlıyken telefonun hızı henüz ölçülmedi.
-- [ ] **12. 16 Ara genel tarama** (`revize-notlari.md` B7): beş kitap-oynanış farkı eklendi, madalyon yeniden tasarlandı, sönük-yanan hatası ve ofis kusurları giderildi. Deneme betikleri: `tools/oyun_deneme/README.md`. Geliştirme fikirleri (öneri): `oyun-arastirmalari.md` bölüm 7. Kalan: gerçek robotla tur, gamepad, telefonda ısı ve 30 fps ölçümü.
-- [ ] **11. 15 Ara akşam turunun istekleri** (`revize-notlari.md` B6): kodda bitti, 22:49 kaydıyla PC'de denendi (kare süresi ortancası 7 ms, konum sıçraması 0), 10 yaratığın denemesi geçti. Kalan: gerçek robotla tur, gerçek gamepad, telefonda yeni derinlik hızıyla ısı ve 30 fps.
+**Plan dışında açık kalanlar:**
+- [ ] Gerçek robotla tur (14-16 Ara isteklerinin hepsi yalnız kayıtla ve simülasyonda denendi): sırası `plan/5-robotla-denenecekler.md`.
+- [ ] Geliştirici modu (`revize-notlari.md` B4).
+- [ ] Gerçek gamepad, telefonda ısı ve 30 fps ölçümü.
 
 ## Şu an (13 Ara 2026)
 

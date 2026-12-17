@@ -38,7 +38,7 @@ namespace ARaki.Stillhouse
 
         /// <summary>Aynı ekran içindeki alt sayfalar da ayrı bağlamdır: geri dönünce seçim kaldığı yerde bulunur.</summary>
         int GezinmeBaglami() => (int)_ekran * 100000 + (int)_katman * 10000 + (_acikOge.HasValue ? (int)_acikOge.Value + 1 : 0) * 100
-            + (_hazirlik ? 10 : 0) + (_bilgiAlet.HasValue ? 20 : 0) + (_buyukFoto >= 0 ? 40 : 0) + (_katman == Katman.Defter ? _defterSekme : 0);
+            + (_hazirlik ? 10 : 0) + (_bilgiAlet.HasValue ? 20 : 0) + (_buyukFoto >= 0 || _buyukKlip >= 0 ? 40 : 0) + (_katman == Katman.Defter ? _defterSekme : 0);
 
         static bool AyniRect(Rect a, Rect b) =>
             Mathf.Abs(a.x - b.x) < 1f && Mathf.Abs(a.y - b.y) < 1f &&
@@ -258,7 +258,7 @@ namespace ARaki.Stillhouse
             _padIpucu.Clear();
             _padIpucu.Add(("A", "Seç"));
             bool ofisBos = _ekran == Ekran.Ofis && _katman == Katman.Yok && !_acikOge.HasValue;
-            if (_katman != Katman.Yok || (_ekran == Ekran.Ofis && _acikOge.HasValue) || _buyukFoto >= 0) _padIpucu.Add(("B", "Geri"));
+            if (_katman != Katman.Yok || (_ekran == Ekran.Ofis && _acikOge.HasValue) || _buyukFoto >= 0 || _buyukKlip >= 0) _padIpucu.Add(("B", "Geri"));
             if (_katman == Katman.Defter) _padIpucu.Add(("LB RB", "Sekme"));
             else if (_katman == Katman.Yok && _ekran == Ekran.Ofis && _acikOge.HasValue)
             {

@@ -144,6 +144,18 @@ namespace ARaki.Stillhouse
                 tur.HaptikGuclu += () => Titret(HaptikTip.Guclu);
                 tur.Titresim += (agir, ince, sure) => Titret(agir, ince, sure);
                 tur.FotoCekildi += FotoKareYakala;
+                StartCoroutine(KasetDongusu());
+            }
+        }
+
+        /// <summary>Saha kaseti kare sonunda yazar: ekrandaki arayüz kayda girmez.</summary>
+        IEnumerator KasetDongusu()
+        {
+            var son = new WaitForEndOfFrame();
+            while (true)
+            {
+                yield return son;
+                if (_ekran == Ekran.Tur && kamera != null && tur != null && tur.Aktif) tur.Kaset?.Guncelle(kamera, tur.KasetYazsin, Time.deltaTime);
             }
         }
 
@@ -550,6 +562,8 @@ namespace ARaki.Stillhouse
             _hazirlik = false;
             SahneGizle(true);
             _ofis?.ModAyarla(OfisSahnesi.KameraModu.Ofis, "", 0f, Ilerleme.V.TasmaOldu);
+            _ofis?.PanoGuncelle();
+            _ofis?.GunlukDuzen(Ilerleme.V.IsNo, Ilerleme.V.TasmaOldu);
             ses?.OrtamAyarla(false);
             ses?.OfisMuzigiAyarla(true, Ilerleme.V.TasmaOldu);
             int yeni = Epostalar.Dagit();
@@ -1070,7 +1084,7 @@ namespace ARaki.Stillhouse
             _raporBaslangic = Time.unscaledTime - (arsiv ? 999f : 0f);   // arşivden açılan fiş yeniden yazılmaz
             _raporKaydir = 0f;
             _raporTakip = true;
-            _buyukFoto = -1;
+            _buyukFoto = _buyukKlip = -1;
             _ekran = Ekran.Rapor;
             _katman = Katman.Yok;
             _acikOge = null;
@@ -1184,6 +1198,7 @@ namespace ARaki.Stillhouse
                 {
                     tur.OrtamRuhHali(out var sisRenk, out float sisYog, out float tehlike01);
                     _simEv.FarGuncelle(tur.Robot.FarAcik, Ilerleme.Var("far"), tur.FarTitreme01, sisRenk, sisYog, tehlike01);
+                    _simEv.EvIsigi(tur.Simsek01, tur.ArabaYonu, tur.Araba01);
                 }
                 if (_otoIzleme && _mod == KaynakModu.Kayit && _katman == Katman.Yok)
                 {
@@ -1689,7 +1704,13 @@ namespace ARaki.Stillhouse
             // 4) Gerçek 3B Ofis (sol üstte Seviye+Bakiye, sağ üstte sadece Ayarlar, Ofis Eğitimi!)
             OfiseGec();
             _ofis?.ModAyarla(OfisSahnesi.KameraModu.Ofis, "", 0f, false, true);
+            foreach (int t in new[] { 0, 3, 4, 7 }) Ilerleme.V.Raporlar.Add(new KayitliRapor { GercekTur = t, Teshis = t, Dogru = true, Yakalama = t == 3 ? 1 : 0, Adres = "", Tarih = "", SirketNotu = "" });
+            _ofis?.PanoGuncelle();
             yield return Cek("04_ofis_3b", 12);
+            Ilerleme.V.Raporlar.RemoveAll(r => r.Adres == "");
+            _ofis?.GunlukDuzen(7, true);   // başka bir gün ve Taşma'dan sonrası: eşyalar az oynar, poster yamuk
+            yield return Cek("04b_ofis_baska_gun", 8);
+            _ofis?.GunlukDuzen(1, false);
 
             // 5) 3B Ofis: Bilgisayar (Ödeme tablosuz, kule kurulumu seçenekli CRT terminal)
             OfisOgesiAc(Sekme.Isler, true);
@@ -1771,9 +1792,25 @@ namespace ARaki.Stillhouse
             yield return new WaitForSecondsRealtime(1.1f);
             yield return Cek("11b_foto_baskisi", 1);
             yield return new WaitForSecondsRealtime(2.5f);
+            tur.OtoYaratikGoster();
+            yield return new WaitForSecondsRealtime(1.6f);
             tur.DenemeDarbe();
             yield return new WaitForSecondsRealtime(0.35f);
             yield return Cek("11c_cam_catlagi", 1);
+
+            // 11d-11e) Evin gecesi: şimşeğin tepesini yakalamak için zaman bir an yavaşlatılır
+            yield return new WaitForSecondsRealtime(6.5f);
+            tur.DenemeEvIsigi(OrtamSarti.Firtina);
+            Time.timeScale = 0.05f;
+            yield return new WaitForSecondsRealtime(1.1f);
+            yield return Cek("11d_simsek", 1);
+            Time.timeScale = 1f;
+            yield return new WaitForSecondsRealtime(3f);
+            tur.DenemeEvIsigi(OrtamSarti.Sokak);
+            yield return new WaitForSecondsRealtime(1.8f);
+            yield return Cek("11e_araba_1", 1);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Cek("11e_araba_2", 1);
 
             // 12) Teşhis Defteri
             tur.DefterIsaret(Enerji.Isi);
@@ -1787,9 +1824,22 @@ namespace ARaki.Stillhouse
             _katman = Katman.Yok;
 
             // 14) Daktilo Fişi Rapor Ekranı
+            FotoArsivi.KitabaYapistir(8, tur.Fotograflar);
             TuruBitir();
             _raporBaslangic -= 999f;
+            yield return new WaitForSecondsRealtime(1f);   // ekran kapanış geçişi (0,75 sn) bitsin
             yield return Cek("14_rapor_fisi", 10);
+            _raporKaydir = 99999f;
+            yield return Cek("14b_rapor_kaset", 20);
+
+            // 15) Oyuncunun karesi kitaptaki sayfaya yapışmış, yanında el yazısı
+            OfiseGec();
+            Ilerleme.V.Op7Yakinlik = 1;
+            Ilerleme.V.Gelen.Add("op7_yok");
+            OfisOgesiAc(Sekme.Kitap, true);
+            _kitapSayfa = 8;
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Cek("15_kitap_fotografi", 12);
 
             Debug.Log("[Stillhouse] yeni tasarım görüntüleri hazır: " + klasor);
             Application.Quit();

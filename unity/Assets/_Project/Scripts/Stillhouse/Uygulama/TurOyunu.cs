@@ -662,6 +662,15 @@ namespace ARaki.Stillhouse
             }
         }
 
+        /// <summary>Varlık yakında ve görüntünün ortasında mı.</summary>
+        bool IyiKadraj()
+        {
+            var k = Camera.main;
+            if (Aktor == null || k == null || Aktor.Mesafe > 1.35f) return false;
+            var v = k.WorldToViewportPoint(new Vector3(Aktor.Konum2.x, 0.15f, Aktor.Konum2.y));
+            return v.z > 0f && v.x > 0.30f && v.x < 0.70f;
+        }
+
         public void FotografCek()
         {
             if (TurSuresi - _sonFotoZamani < 3.5f) { Bildir("Kamera flaşı doluyor...", 1.5f); return; }
@@ -679,12 +688,12 @@ namespace ARaki.Stillhouse
             if (Aktor != null && Aktor.Gorunur && Aktor.EkranIcinde && Aktor.Mesafe < 2.2f && !Aktor.Kopya)
             {
                 _fotoSayisi++;
-                bool tehlikeFoto = Aktor.Tehlikeli;
-                int odul = Ilerleme.FotoUcreti(tehlikeFoto);
+                bool tehlikeFoto = Aktor.Tehlikeli, iyi = IyiKadraj();
+                int odul = Ilerleme.FotoUcreti(tehlikeFoto) + (iyi ? Ilerleme.KadrajUcreti : 0);
                 _fotoGeliri += odul;
                 var fk = new FotoKaydi
                 {
-                    Baslik = tehlikeFoto ? $"TEHLİKE ANI · +{odul} SK" : $"KANIT KARE #{_fotoSayisi} · +{odul} SK",
+                    Baslik = tehlikeFoto ? $"TEHLİKE ANI · +{odul} SK" : iyi ? $"İYİ KADRAJ · +{odul} SK" : $"KANIT KARE #{_fotoSayisi} · +{odul} SK",
                     Detay = $"{dk:00}:{sn:00} · {konumNot}",
                     Odul = odul,
                     Tehlike = tehlikeFoto,
@@ -698,6 +707,7 @@ namespace ARaki.Stillhouse
                 }
                 if (Fotograflar.Count < MaksFoto) Fotograflar.Add(fk);
                 FotoCekildi?.Invoke(fk);   // baskısı ekrana kayarak gelir, ayrıca bildirim yazılmaz
+                Kaset?.An(1, "FOTOĞRAF", TurSuresi);
                 Olay($"Fotoğraf: {Yaratik.Ad}{(tehlikeFoto ? " (tehlike anı)" : "")}");
             }
             else
@@ -2195,6 +2205,7 @@ namespace ARaki.Stillhouse
             if (r.Esya >= 0) v.Esyalar.Add(r.Esya);
             foreach (var kv in _sarf) r.Sarf.Add($"{(kv.Value.adet > 1 ? kv.Value.adet + " x " : "")}{kv.Key}|{kv.Value.tutar}");
             FotoArsivi.Sakla(r, Fotograflar);
+            if (dogru && !ogretici && !Robot.Bozuldu) FotoArsivi.KitabaYapistir((int)Yaratik.Id, Fotograflar);
             for (int i = 0; i < 5; i++) r.Isaretler[i] = (int)Cekirdek.Defter.IsaretGetir((Enerji)i);
             // Tüm ölçüm kayıtlarını (geri alınan aletler dâhil) çekirdek kaydından özetle
             var yokSayilar = new int[5];

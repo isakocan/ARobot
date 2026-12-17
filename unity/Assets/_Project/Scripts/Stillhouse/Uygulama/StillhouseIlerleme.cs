@@ -123,6 +123,7 @@ namespace ARaki.Stillhouse
             try { if (File.Exists(YedekYol)) File.Delete(YedekYol); } catch (Exception) { }
             _v = new IlerlemeVerisi();
             Kaydet();
+            FotoArsivi.KitabiBosalt();
         }
 
         /// <summary>Gerçek kaydı yedekleyip istenen seviye/aşamaya anında geçer; tek tıkla eski kayda dönülebilir.</summary>
@@ -225,6 +226,9 @@ namespace ARaki.Stillhouse
         /// <summary>Gövde onarımı darbe sayısıyla hızlanarak artar: üçüncü darbeye kadar beklemek pahalıdır.</summary>
         public static int OnarimUcreti(int darbe) => darbe <= 0 ? 0 : darbe == 1 ? 25 : darbe == 2 ? 60 : 110;
         public static int FotoUcreti(bool tehlike) => Var("lens") ? (tehlike ? 60 : 35) : (tehlike ? 35 : 20);
+
+        /// <summary>Varlık yakında ve kadrajın ortasındaysa kareye eklenen ücret.</summary>
+        public static int KadrajUcreti => Var("lens") ? 15 : 10;
 
         /// <summary>Robota takılan parçaların market fiyatı (id, SK). Bozulan robotun sigorta payı da buradan çıkar.</summary>
         public static readonly Dictionary<string, int> ParcaFiyati = new Dictionary<string, int>

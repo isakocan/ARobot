@@ -2,28 +2,24 @@
 
 ## 3.1 İkinci derleme ve deneme
 
-Önce `hizli_kontrol.sh`, `hizli_kontrol.sh android` ve `dil_kontrol.py` temiz olmalı. Sonra deneme derlemesi ve şu koşular, sırayla: `tur`, `tur -telefon`, `tur -dil en`, `egitim`, kayıt tekrarı (`-ortam Sokak` ve `-ortam Firtina`). `huylar` ve `yaratik` yalnız o kodlara dokunulduysa yeniden koşulur.
+Önce `hizli_kontrol.sh`, `hizli_kontrol.sh android` ve `dil_kontrol.py` temiz olmalı. Sonra deneme derlemesi ve şu koşular, sırayla: `tur`, `tur -telefon`, kayıt tekrarı (`-ortam Firtina`). `tur -dil en`, `egitim`, `huylar` ve `yaratik` yalnız o kodlara dokunulduysa yeniden koşulur.
 
 Bakılacaklar:
 
 1. Kusur listesindeki her maddenin düzeldiği görüntü. Madde düzelmeden işaretlenmez.
-2. Altı geliştirmenin kendi görüntüleri (`11d`, `11e`, `04`, `15`, `14b`), `2-gelistirmeler.md`'deki iyi hâl tarifiyle.
+2. Altı geliştirmeden ayarlananların yeni görüntüleri (`11d`, `11e`, `04`, `15`, `14b`).
 3. **Birlikte nasıl durduğu.** Bir turda her şey üst üste gelmemeli. Kayıt tekrarının görüntülerine baştan sona hızlıca bak: ekranda aynı anda ikiden çok efekt varsa en az önemlisini kıs. Öncelik sırası: varlık > yakalama > kule bağlanması > evin gecesi > sis ve toz.
 4. `oyun.log`: `Exception` 0, `poz_sicrama` 0.
 
 ## 3.2 Son düzeltmeler ve kullanıcının kısayolu
 
-Kusurları topla, düzelt, üçüncü ve son deneme derlemesini yap, yalnız düzelen yerleri kısaca yeniden gör.
+Yeni kusur çıktıysa topla, düzelt, üçüncü ve son deneme derlemesini yap, yalnız düzelen yerleri kısaca yeniden gör.
 
-Sonra kullanıcının masaüstündeki kısayolun açtığı sürümü yenile (`C:\Users\PC\Desktop\ARobot\Stillhouse_PC_Ac.bat`, önce `build/Stillhouse_yeni`'yi deneyip `build/Stillhouse`'a düşer. Dosyanın içine bakıp hangisini açtığını doğrula):
+Sonra kullanıcının kısayolunun (`C:\Users\PC\Desktop\ARobot\Stillhouse_PC_Ac.bat`) açacağı sürümü yenile. Kısayol her açılışta `build/Stillhouse_yeni`'deki yeni dosyaları kendisi `build/Stillhouse`'a alır, sen yalnız birincisine kopyala:
 
 ```bash
-tasklist | grep -i stillhouse     # kullanıcının oyunu açıksa build/Stillhouse'a dokunma
 mkdir -p build/Stillhouse_yeni && cp -r build/deneme/Stillhouse/. build/Stillhouse_yeni/
-cp -r build/deneme/Stillhouse/. build/Stillhouse/     # yalnız oyun kapalıysa
 ```
-
-Kopyadan sonra iki klasörde `Stillhouse_Data/Managed` ya da `GameAssembly` tarihinin yeni olduğuna bak.
 
 ## 3.3 Android
 

@@ -35,7 +35,7 @@ Oyuncu robotu uzaktan yöneten saha operatörüdür. Tılsım ile varlığın sa
 - Robot son darbesini aldığında ya da pili bittiğinde bağlantı kopar ve iş orada biter.
 - **Kullandığın kadar ödersin.** Dökülen her tuz, biten mum ve patlayan ampul rapordan düşer. Kapı'ya geri getirmediğin alet de kayıp sayılır. Sağlam getirilen alet için ücret alınmaz.
 - Çektiğin fotoğraflar saha fişinin altına iğnelenir, arşivden yeniden bakılabilir.
-- Fotoğraf çekmek tur başına en fazla 3 kez ekstra kredi kazandırır, tehlike anında çekilen fotoğraf daha yüksek öder.
+- Fotoğraf çekmek tur başına en fazla 3 kez ekstra kredi kazandırır, tehlike anında çekilen fotoğraf daha yüksek öder. Yakından ve tam ortadan çekilen kareye merkez biraz daha öder.
 
 ---
 

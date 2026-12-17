@@ -2,19 +2,19 @@
 
 17 Ara 2026'da yazıldı. Düşünme ve karar işi bitti, burada yazanları sırayla uygula. Tasarımı yeniden tartışma, yeni özellik ekleme. Durum belgesi değildir, bütün kutular işaretlenince `docs/plan/` silinir (geçmişi git'te kalır).
 
-**Şu anki hâl:** Kullanıcının 16 Ara'daki uzun isteklerinin hepsi kodda. C# hızlı denetimden geçti, İngilizce sözlükte eksik yok, konum motoru kayıtlarda ölçüldü. **Unity'de henüz derlenmedi, hiçbir ekranı görülmedi.** Altı geliştirme (`2-gelistirmeler.md`) henüz yazılmadı.
+**Şu anki hâl:** Kullanıcının 16 Ara'daki uzun isteklerinin hepsi ve altı geliştirme **kodda**. C# denetimi temiz, İngilizce sözlükte eksik yok, konum motoru gerçek kayıtlarda ölçüldü ve iki platform için derlendi. 17 Ara 17:31 deneme derlemesi hatasız, `tur` denemesi hatasız bitti. O denemenin görüntülerine yalnız kabaca bakıldı, çıkan kusurlar kodda düzeltildi ama **yeniden derlenmedi** (aşağıdaki kusur listesi). İlk işin yeniden derlemek. Yani kalan iş: bakmak, ayarlamak, düzeltmek, derlemek, belgelemek. Yeni özellik yazmak yok.
 
 ## Sıra
 
 | Dosya | İş |
 |---|---|
-| [`1-derle-ve-dene.md`](1-derle-ve-dene.md) | İlk derleme, toplu deneme, kusur listesi, toplu düzeltme |
-| [`2-gelistirmeler.md`](2-gelistirmeler.md) | Altı geliştirme: evin gecesi, ofis panosu, kitaba yapışan fotoğraf, kadraj ücreti, ofisin günlük hâli, saha kaseti |
+| [`1-derle-ve-dene.md`](1-derle-ve-dene.md) | Derleme, toplu deneme, kusur listesi, toplu düzeltme |
+| [`2-gelistirmeler.md`](2-gelistirmeler.md) | Altı geliştirmenin iyi ve kötü hâlinin tarifi (1. adımın görüntülerine bakarken yanında dursun) |
 | [`3-son-derleme-ve-kurulum.md`](3-son-derleme-ve-kurulum.md) | İkinci deneme, son derleme, telefon, kanıt görüntüleri |
 | [`4-belgeler-ve-kapanis.md`](4-belgeler-ve-kapanis.md) | Belgeler, Beyin, kapanış mesajı |
 | [`5-robotla-denenecekler.md`](5-robotla-denenecekler.md) | Yalnız kullanıcı robot başındayken. Kendin başlatma |
 
-Deneme koşuları dakikalar sürer. Onlar arkada koşarken bir sonraki işin kodunu yaz, boş bekleme.
+Deneme koşuları dakikalar sürer. Onlar arkada koşarken biten koşunun görüntülerine bak, sonra belgeleri (4. dosya) yazmaya başla, boş bekleme.
 
 ## Nasıl çalışılır
 
@@ -22,7 +22,7 @@ Deneme koşuları dakikalar sürer. Onlar arkada koşarken bir sonraki işin kod
 2. **Görüntüyü açıp bakmadan "oldu" deme.** Her görüntünün yanında iyi ve kötü hâlin tarifi var, ona göre karar ver.
 3. Aynı kusura en çok üç tur uğraş. Olmuyorsa o parçayı kapat (nasıl kapatılacağı yazılı), aşağıdaki "Çözülemeyenler"e bir satır yaz ve geç.
 4. Planda olmayan ufak bir karar gerekirse en sade olanı seç, "Verilen küçük kararlar"a yaz. Kullanıcıya yalnız şunlar sorulur: robotu hareket ettirmek, kalıcı silmek, para ya da hesap isteyen bir şey.
-5. Düzeltmeleri topla. Her kusur için ayrı derleme yapma. Hedef toplam üç Windows derlemesi ve bir Android derlemesi.
+5. Düzeltmeleri topla. Her kusur için ayrı derleme yapma. Hedef toplam iki ya da üç Windows derlemesi ve bir Android derlemesi.
 6. Kullanıcıya mesaj Türkçe, kısa, jargonsuz, **noktalı virgülsüz**. Uzun sessizlikte bir iki cümle bilgi yaz. Kod, dosya adı, parametre dökümü yazma.
 
 ## Değişmez kurallar
@@ -77,10 +77,10 @@ git push
 
 ## İlerleme
 
-- [ ] 1.1 İlk derleme hatasız
+- [ ] 1.1 Yeniden derleme hatasız (ilk derleme 17 Ara 17:31 hatasızdı, sonra küçük düzeltmeler yapıldı)
 - [ ] 1.2 Toplu deneme koşuldu, görüntülere bakıldı, kusur listesi çıktı
 - [ ] 1.3 Kusurlar toplu düzeltildi
-- [ ] 2.1 Evin gecesi
+- [ ] 2.1 Evin gecesi iyi görünüyor (ya da kapatıldı)
 - [ ] 2.2 Ofis panosu
 - [ ] 2.3 Kitaba yapışan fotoğraf
 - [ ] 2.4 Kadraj ücreti
@@ -95,7 +95,16 @@ git push
 
 ## Kusur listesi
 
-(1.2'de doldur: görüntü adı, ne yanlış, düzeltildi mi)
+(1.2'de devam ettir: görüntü adı, ne yanlış, düzeltildi mi)
+
+17 Ara ilk `tur` denemesinden:
+
+- `14_rapor_fisi`, `14b_rapor_kaset`, `15_kitap_fotografi` siyahtı. Oyun hatası değil, 0,75 sn'lik ekran kapanış geçişi bitmeden görüntü alınmış. Denemeye bekleme kondu, yeni derlemede bak. **Bu üç ekran henüz hiç görülmedi.**
+- `11d_simsek`: simülasyonda şimşek neredeyse görünmüyor. Oda ışığı çarpanı 2,6 → 7 yapıldı (`SimulasyonEv.EvIsigi`), görülmedi. Gerçek odadaki gücü ayrı, `SimsekCak` belirler.
+- `11e_araba_1`: ışık solda çok silik. Güç 28 → 70 yapıldı, görülmedi.
+- Far maskesinde telefonda siyah nokta çıkarabilecek bir hesap (negatif sayının kuvveti) kapatıldı.
+- `04_ofis_3b`: "Bilgisayar" etiketi panonun ortasını ve bir çizimi örtüyor. **Düzeltilmedi.** Etiketi monitörün camına indir ya da panoyu sola, posterle saat arasına kaydır.
+- `11c_cam_catlagi`: "Ifrit koridorda belirdi" yazıyor ama Ifrit görünmüyor. **Nedeni bilinmiyor.** `11b_foto_baskisi`'nda görünüyor mu bak, orada da yoksa `OtoYaratikGoster` yerine gerçek turdaki belirmeyi incele.
 
 ## Verilen küçük kararlar
 

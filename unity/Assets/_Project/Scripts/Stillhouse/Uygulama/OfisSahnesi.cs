@@ -86,6 +86,7 @@ namespace ARaki.Stillhouse
             OdaMimarisiKur(v);
             IsiklariKur();
             EsyalariKur(v);
+            PanoKur(v);
 
             _hedefPos = KokYer + new Vector3(-0.65f, 1.48f, -1.95f);
             _hedefBak = KokYer + new Vector3(0.05f, 0.92f, 0.35f);
@@ -364,6 +365,102 @@ namespace ARaki.Stillhouse
             var belgeB = Yerlestir(v.ofisBelge, "CalisanBelgesi", new Vector3(0.98f, 1.54f, 0.94f), 0.42f, false, 180f, true);
             OgeKaydet("Belge", "Çalışan Belgesi", transform.Find("CalisanBelgesi"), belgeB,
                 KokYer + new Vector3(0.98f, 1.54f, -0.15f), KokYer + new Vector3(0.98f, 1.54f, 0.94f));
+        }
+
+        // ------------------------------------------------------------ mantar pano: tanınan varlıkların karakalem çizimleri
+        readonly Renderer[] _panoKart = new Renderer[10];
+        readonly GameObject[] _panoMuhur = new GameObject[10];
+        readonly Material[] _panoCizim = new Material[10];
+        Material _panoBos;
+
+        void PanoKur(StillhouseVarliklar v)
+        {
+            var lit = v.lit != null ? v.lit : Shader.Find("Universal Render Pipeline/Lit");
+            Material Mat(Color c, float p, float m)
+            {
+                var mat = new Material(lit);
+                mat.SetColor("_BaseColor", c);
+                mat.SetFloat("_Smoothness", p);
+                mat.SetFloat("_Metallic", m);
+                return mat;
+            }
+            KutuParca("PanoCerceve", new Vector3(0f, 1.385f, 0.985f), new Vector3(0.99f, 0.44f, 0.022f), Mat(new Color(0.10f, 0.11f, 0.11f), 0.25f, 0.3f));
+            KutuParca("PanoMantar", new Vector3(0f, 1.385f, 0.978f), new Vector3(0.95f, 0.40f, 0.014f), Mat(new Color(0.27f, 0.20f, 0.14f), 0.03f, 0f));
+            var igne = Mat(new Color(0.42f, 0.11f, 0.09f), 0.45f, 0f);
+            var pirinc = Mat(new Color(0.62f, 0.47f, 0.22f), 0.55f, 0.9f);
+            _panoBos = Mat(new Color(0.46f, 0.43f, 0.37f), 0.03f, 0f);
+            var rng = new System.Random(5);
+            for (int i = 0; i < 10; i++)
+            {
+                var yer = new Vector3((i % 5 - 2) * 0.182f, 1.385f + (i < 5 ? 0.0965f : -0.0965f), 0.9685f);
+                float egim = ((float)rng.NextDouble() - 0.5f) * 5f;
+                var q = Ilkel.Yap(PrimitiveType.Quad, "PanoKart" + i, transform);
+                q.layer = Katman;
+                q.transform.localPosition = yer;
+                q.transform.localScale = new Vector3(0.136f, 0.181f, 1f);
+                q.transform.localRotation = Quaternion.Euler(0f, 0f, egim);
+                _panoKart[i] = q.GetComponent<Renderer>();
+                _panoKart[i].sharedMaterial = _panoBos;
+                var doku = Resources.Load<Texture2D>("Gorsel/kroki_" + i);
+                if (doku != null)
+                {
+                    _panoCizim[i] = Mat(new Color(0.90f, 0.88f, 0.83f), 0.03f, 0f);
+                    _panoCizim[i].SetTexture("_BaseMap", doku);
+                }
+                var g = Ilkel.Yap(PrimitiveType.Sphere, "PanoIgne" + i, transform);
+                g.layer = Katman;
+                g.transform.localPosition = yer + new Vector3(0f, 0.080f, -0.006f);
+                g.transform.localScale = Vector3.one * 0.013f;
+                g.GetComponent<Renderer>().sharedMaterial = igne;
+                var m = Ilkel.Yap(PrimitiveType.Cylinder, "PanoMuhur" + i, transform);
+                m.layer = Katman;
+                m.transform.localPosition = yer + new Vector3(0.048f, -0.070f, -0.004f);
+                m.transform.localScale = new Vector3(0.042f, 0.0022f, 0.042f);
+                m.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                m.GetComponent<Renderer>().sharedMaterial = pirinc;
+                _panoMuhur[i] = m;
+                m.SetActive(false);
+            }
+            PanoGuncelle();
+        }
+
+        /// <summary>Ofise her gelişte: doğru teşhis edilen türün çizimi asılır, teslim edilenin köşesine pirinç mühür gelir.</summary>
+        public void PanoGuncelle()
+        {
+            var rap = Ilerleme.V.Raporlar;
+            for (int i = 0; i < 10; i++)
+            {
+                if (_panoKart[i] == null) continue;
+                int t = i;
+                bool tanindi = rap.Exists(r => r.Dogru && r.GercekTur == t), teslim = rap.Exists(r => r.Yakalama == 1 && r.GercekTur == t);
+                _panoKart[i].sharedMaterial = tanindi && _panoCizim[i] != null ? _panoCizim[i] : _panoBos;
+                _panoMuhur[i].SetActive(teslim);
+            }
+        }
+
+        readonly Dictionary<string, (Vector3 yer, float yaw)> _ilkYer = new Dictionary<string, (Vector3, float)>();
+
+        /// <summary>Her iş günü oda biraz başka durur, biri oturup kalkmış gibi. Aynı gün hep aynıdır.</summary>
+        public void GunlukDuzen(int isNo, bool tasma)
+        {
+            var rng = new System.Random(isNo * 7919 + 17);
+            float Sapma() => (float)rng.NextDouble() * 2f - 1f;
+            void Oynat(string ad, float yaw, float kayma)
+            {
+                var t = transform.Find(ad);
+                if (t == null) return;
+                if (!_ilkYer.TryGetValue(ad, out var o)) _ilkYer[ad] = o = (t.localPosition, t.localEulerAngles.y);
+                t.localPosition = o.yer + new Vector3(Sapma() * kayma, 0f, Sapma() * kayma);
+                t.localRotation = Quaternion.Euler(0f, o.yaw + Sapma() * yaw, 0f);
+            }
+            Oynat("Sandalye", 22f, 0.05f);
+            Oynat("Kupa", 40f, 0.035f);
+            Oynat("Bitki", 40f, 0f);
+            foreach (var ad in new[] { "PosterCerceve", "PosterYuz" })
+            {
+                var t = transform.Find(ad);
+                if (t != null) t.localRotation = Quaternion.Euler(0f, 0f, tasma ? 2.2f : 0f);
+            }
         }
 
         void OgeKaydet(string ad, string etiket, Transform kok, Bounds b, Vector3 kamPos, Vector3 kamHedef)

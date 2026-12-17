@@ -1733,14 +1733,32 @@ namespace ARaki.Stillhouse
                 Yaz(new Rect(px, y, pw, 24), "Yakalama Aracı", 18, MurekkepSoluk, TextAnchor.MiddleCenter, _kitapFont);
                 Yaz(new Rect(px, y + 28, pw, 44), TurOyunu.YakalamaAdi(yv.YakalamaAleti), 32, MurekkepKirmizi, TextAnchor.MiddleCenter, _kitapBaslikFont);
 
+                // Oyuncunun kendi karesi sayfaya bantlanır
+                var foto = FotoArsivi.KitapFotosu(_kitapSayfa);
+                float bosluk = solSayfa.yMax - 20f - (y + 92f);
+                bool fotoVar = foto != null && bosluk >= 110f;
+                if (fotoVar)
+                {
+                    float fb = Mathf.Min(176f, bosluk - 18f), fe = fb * 1.5f;
+                    if (fe > pw * 0.47f) { fe = pw * 0.47f; fb = fe / 1.5f; }
+                    var kart = new Rect(px + 10f, y + 96f, fe + 16f, fb + 16f);
+                    var esk = GUI.matrix;
+                    GUIUtility.RotateAroundPivot(-4f, kart.center * _s);
+                    Kutu(new Rect(kart.x + 3f, kart.y + 5f, kart.width, kart.height), new Color(0f, 0f, 0f, 0.22f), 3f);
+                    Kutu(kart, new Color(0.95f, 0.93f, 0.88f), 2f);
+                    GUI.DrawTexture(new Rect(kart.x + 8f, kart.y + 8f, fe, fb), foto, ScaleMode.ScaleAndCrop, false);
+                    Kutu(new Rect(kart.center.x - 38f, kart.y - 11f, 76f, 24f), new Color(0.80f, 0.72f, 0.52f, 0.62f), 1f);   // bant
+                    GUI.matrix = esk;
+                }
+
                 // 7 numaralı masa boşaldıktan sonra bazı sayfalarda el yazısı belirir (kimin yazdığı söylenmez)
                 var iv = Ilerleme.V;
                 if (iv.Op7Yakinlik >= 1 && iv.Gelen.Contains("op7_yok") && ElYazisi[_kitapSayfa] != null)
                 {
-                    var er = new Rect(px + pw * 0.30f, solSayfa.yMax - 148f, pw * 0.66f, 56f);
+                    var er = fotoVar ? new Rect(px + pw * 0.53f, y + 112f, pw * 0.45f, 130f) : new Rect(px + pw * 0.30f, solSayfa.yMax - 148f, pw * 0.66f, 56f);
                     var eski = GUI.matrix;
                     GUIUtility.RotateAroundPivot(-5f, er.center * _s);
-                    Yaz(er, "<i>" + ElYazisi[_kitapSayfa] + "</i>", 30, new Color(0.16f, 0.22f, 0.42f, 0.82f), TextAnchor.MiddleCenter, _elFont ?? _kitapFont);
+                    Yaz(er, "<i>" + ElYazisi[_kitapSayfa] + "</i>", 30, new Color(0.16f, 0.22f, 0.42f, 0.82f), TextAnchor.MiddleCenter, _elFont ?? _kitapFont, fotoVar);
                     GUI.matrix = eski;
                 }
             }
@@ -3609,7 +3627,7 @@ namespace ARaki.Stillhouse
         int _sonDaktilo;
         float _raporKaydir;
         bool _raporTakip = true;      // yazılırken fiş kendiliğinden aşağı kayar, oyuncu kaydırınca bırakır
-        int _buyukFoto = -1;
+        int _buyukFoto = -1, _buyukKlip = -1;
 
         /// <summary>Daktilo hizalı hesap satırı: ad, noktalar, tutar.</summary>
         static string HesapSatiri(string ad, int tutar)
@@ -3721,7 +3739,12 @@ namespace ARaki.Stillhouse
             // Turda çekilen fotoğraflar fişin altına iğnelenir (ikişerli)
             int fotoN = bitti && r.FotoDosya != null ? r.FotoDosya.Count : 0;
             float fw = (ic.width - 14f - 22f) * 0.5f, fh = fw * 2f / 3f, fSatir = fh + 58f;
-            float icerik = mh + (fotoN > 0 ? 62f + ((fotoN + 1) / 2) * fSatir : 0f);
+            // Robotun kaseti: yalnız az önce biten turda, fotoğrafların altında
+            var kaset = bitti && ReferenceEquals(r, tur.Rapor) ? tur.Kaset : null;
+            int klipN = kaset?.Doku != null ? kaset.Klipler.Count : 0;
+            float kw = (ic.width - 14f - 28f) / 3f, kh = kw * 9f / 16f;
+            float fotoBoy = fotoN > 0 ? 62f + ((fotoN + 1) / 2) * fSatir : 0f;
+            float icerik = mh + fotoBoy + (klipN > 0 ? 62f + kh + 44f : 0f);
             float maksKay = Mathf.Max(0f, icerik - ic.height + 24f);
 
             // Büyütülen fotoğraf: herhangi bir yere dokununca kapanır
@@ -3737,6 +3760,23 @@ namespace ARaki.Stillhouse
                     Kutu(new Rect(br.x - 18f, br.y - 18f, br.width + 36f, br.height + 92f), new Color(0.95f, 0.93f, 0.88f), 5f);
                     GUI.DrawTexture(br, bd, ScaleMode.ScaleAndCrop, false);
                     Yaz(new Rect(br.x, br.yMax + 10f, br.width, 50f), FotoYazisi(r, _buyukFoto), 28, Murekkep, TextAnchor.MiddleCenter, f);
+                }
+                return;
+            }
+
+            // Büyütülen klip
+            if (_buyukKlip >= 0)
+            {
+                if (_buyukKlip >= klipN || Tik(new Rect(0, 0, W, H)) || OyunGirdisi.KapatBasti) _buyukKlip = -1;
+                else
+                {
+                    var kl = kaset.Klipler[_buyukKlip];
+                    float bw = Mathf.Min(1100f, (H - 280f) * 16f / 9f), bh = bw * 9f / 16f;
+                    var br = new Rect((W - bw) * 0.5f, (H - bh) * 0.5f - 30f, bw, bh);
+                    Kutu(new Rect(0, 0, W, H), new Color(0.01f, 0.01f, 0.02f, 0.82f));
+                    Kutu(new Rect(br.x - 16f, br.y - 16f, br.width + 32f, br.height + 32f), new Color(0.07f, 0.07f, 0.065f), 8f);
+                    GUI.DrawTextureWithTexCoords(br, kaset.Doku, SahaKaseti.KareUv(kl, Time.unscaledTime - _raporBaslangic), false);
+                    Yaz(new Rect(br.x, br.yMax + 24f, br.width, 46f), KlipYazisi(kl), 28, new Color(0.80f, 0.86f, 0.80f), TextAnchor.MiddleCenter, f);
                 }
                 return;
             }
@@ -3765,6 +3805,22 @@ namespace ARaki.Stillhouse
                     Yaz(new Rect(fr.x + 8f, fr.yMax + 4f, fr.width - 16f, 34f), FotoYazisi(r, i), 18, Murekkep, TextAnchor.MiddleCenter, f);
                     float ust = Mathf.Max(0f, fr.y), alt = Mathf.Min(ic.height, fr.yMax + 42f);
                     if (doku != null && alt - ust > 40f && Tik(new Rect(ic.x + fr.x, ic.y + ust, fr.width, alt - ust))) _buyukFoto = i;
+                }
+            }
+            if (klipN > 0)
+            {
+                float ky = mh + fotoBoy + 18f - _raporKaydir;
+                Yaz(new Rect(0, ky, ic.width, 32f), "SAHA KASETİ", 22, Murekkep, TextAnchor.MiddleLeft, f);
+                ky += 44f;
+                for (int i = 0; i < klipN; i++)
+                {
+                    var kr = new Rect(i * (kw + 14f), ky, kw, kh);
+                    if (kr.yMax + 40f < 0f || kr.y > ic.height) continue;
+                    Kutu(kr, new Color(0.07f, 0.07f, 0.065f), 5f);
+                    GUI.DrawTextureWithTexCoords(new Rect(kr.x + 6f, kr.y + 6f, kr.width - 12f, kr.height - 12f), kaset.Doku, SahaKaseti.KareUv(kaset.Klipler[i], Time.unscaledTime - _raporBaslangic + i * 0.7f), false);
+                    Yaz(new Rect(kr.x, kr.yMax + 4f, kr.width, 32f), KlipYazisi(kaset.Klipler[i]), 17, Murekkep, TextAnchor.MiddleCenter, f);
+                    float ust = Mathf.Max(0f, kr.y), alt = Mathf.Min(ic.height, kr.yMax + 36f);
+                    if (alt - ust > 40f && Tik(new Rect(ic.x + kr.x, ic.y + ust, kr.width, alt - ust))) _buyukKlip = i;
                 }
             }
             GUI.EndClip();
@@ -3796,6 +3852,8 @@ namespace ARaki.Stillhouse
                 _raporKaydir = 0f;
             }
         }
+
+        static string KlipYazisi(SahaKaseti.Klip k) => $"{k.Ad} · {Mathf.FloorToInt(k.Zaman / 60f):00}:{Mathf.FloorToInt(k.Zaman % 60f):00}";
 
         static string FotoYazisi(KayitliRapor r, int i) => r.FotoNot != null && i < r.FotoNot.Count ? r.FotoNot[i] : "";
 

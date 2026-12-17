@@ -24,6 +24,9 @@ namespace ARaki.Stillhouse
         public float Uzakta, YakinSure, FarsizSure;
         public readonly List<string> Denemeler = new List<string>();
 
+        /// <summary>Evdeki cereyan (m/sn, dünya): mumun alevi bu yöne yatar.</summary>
+        public static Vector3 Esinti;
+        KameraYuzu _alevYuz;
         Transform _alev, _bant, _isik, _model, _duman, _halka;
         Transform _zeminIsik;
         Material _zeminIsikMat;
@@ -244,6 +247,12 @@ namespace ARaki.Stillhouse
                 float s = Sondu ? 0f : (0.020f + 0.042f * _harla) * (1f + 0.15f * Mathf.PerlinNoise(z * 8f, 0f)) * (_titre > 0f ? (Mathf.PerlinNoise(z * 25f, 1f) > 0.5f ? 0.22f : 1.05f) : 1f);
                 _alev.localScale = new Vector3(s * 0.78f, s * 1.48f, s);
                 _alev.localPosition = FitilUcu();
+                // Cereyanda alev rüzgârın estiği yöne yatar, dibi fitilde kalır
+                var cam = Camera.main;
+                float yon = cam != null ? Mathf.Clamp(Vector3.Dot(cam.transform.right, Esinti) / 0.16f, -1f, 1f) : 0f;
+                if (_alevYuz == null) _alevYuz = _alev.GetComponent<KameraYuzu>();
+                if (_alevYuz != null) _alevYuz.Yatis = -14f * yon;
+                if (cam != null) _alev.position += cam.transform.right * (yon * s * 1.48f * 0.5f * 0.242f);
                 if (Sondu) ModelAleviniSondur();
                 // ModelGorunum'un _model.localScale'ını ASLA ezme — erimeyi kök üzerinden uygula!
                 Kok.transform.localScale = new Vector3(1f, Mathf.Lerp(0.55f, 1f, erime), 1f);

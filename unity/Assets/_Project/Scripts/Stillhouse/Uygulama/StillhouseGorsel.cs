@@ -297,10 +297,15 @@ namespace ARaki.Stillhouse
     /// <summary>Dörtgen her karede kameraya döner (parıltılar).</summary>
     public sealed class KameraYuzu : MonoBehaviour
     {
+        /// <summary>Ekranda saat yönünün tersine eğim (derece).</summary>
+        public float Yatis;
+
         void LateUpdate()
         {
             var k = Camera.main;
-            if (k != null) transform.rotation = Quaternion.LookRotation(transform.position - k.transform.position, Vector3.up);
+            if (k == null) return;
+            transform.rotation = Quaternion.LookRotation(transform.position - k.transform.position, Vector3.up);
+            if (Yatis != 0f) transform.Rotate(0f, 0f, Yatis, Space.Self);
         }
     }
 

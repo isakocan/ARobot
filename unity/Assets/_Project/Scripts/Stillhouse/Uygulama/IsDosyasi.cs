@@ -152,6 +152,7 @@ namespace ARaki.Stillhouse
                 d.Ruh = h < 0.50 ? RuhHali.Olagan : h < 0.75 ? RuhHali.Sakin : RuhHali.Sinirli;
                 if (z.NextDouble() >= 0.35) d.Rica = (Rica)(1 + z.Next(RicaBilgi.Length - 1));
             }
+            if (Enum.TryParse(ARaki.AR.Ayar.Ortam("ORTAM"), out OrtamSarti zorla)) d.Ortam = zorla;   // yalnız deneme
             var s = new List<string>();
             if (ev == 0) s.Add("Bize evin temiz olduğu söylenmişti.");
             s.Add(Gundelik[Siradaki(Gundelik.Length, isNo - 1, 3)]);

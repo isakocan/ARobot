@@ -47,7 +47,7 @@ namespace ARaki.Stillhouse
         readonly List<Rect> _engeller = new List<Rect>();
         readonly List<Rect> _duvarGorusEngeli = new List<Rect>();
         readonly List<(Light l, float baz)> _odaIsiklari = new List<(Light, float)>();
-        Light _farIsik, _aydinlikOdaIsik;
+        Light _farIsik, _aydinlikOdaIsik, _arabaIsik;
         bool _farAcikti;
         Transform _kam;
 
@@ -454,6 +454,26 @@ namespace ARaki.Stillhouse
             float odaTit = titreme01 > 0.35f ? Mathf.Lerp(1f, tit, 0.45f) : 1f;
             for (int i = 0; i < _odaIsiklari.Count; i++)
                 if (_odaIsiklari[i].l != null) _odaIsiklari[i].l.intensity = _odaIsiklari[i].baz * odaKisma * odaTit;
+        }
+
+        /// <summary>Şimşek odayı bir an aydınlatır, sokaktan geçen arabanın farı duvarda kayar. FarGuncelle'den sonra çağrılır.</summary>
+        public void EvIsigi(float simsek01, float arabaYonu, float araba01)
+        {
+            if (_kam == null) return;
+            if (simsek01 > 0.01f)
+                foreach (var (l, baz) in _odaIsiklari)
+                    if (l != null) l.intensity = Mathf.Max(l.intensity, baz * 7f * simsek01);
+            if (_arabaIsik == null)
+            {
+                _arabaIsik = Isik("ArabaFari", Vector3.zero, new Color(1f, 0.93f, 0.80f), 0f, 9f);
+                _arabaIsik.type = LightType.Spot;
+                _arabaIsik.spotAngle = 36f;
+                _arabaIsik.innerSpotAngle = 14f;
+            }
+            _arabaIsik.enabled = araba01 > 0.01f;
+            if (!_arabaIsik.enabled) return;
+            _arabaIsik.intensity = 70f * araba01;
+            _arabaIsik.transform.SetPositionAndRotation(_kam.position + Vector3.up * 0.25f, Quaternion.Euler(-9f, arabaYonu, 0f));
         }
 
         void OdaIsigiEkle(string ad, Vector3 pos, Color renk, float guc, float menzil)

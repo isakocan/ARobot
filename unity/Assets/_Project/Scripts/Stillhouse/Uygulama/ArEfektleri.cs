@@ -24,6 +24,8 @@ namespace ARaki.Stillhouse
 
         /// <summary>Kıvılcımların emildiği yer (robotun ön kancası), her kare yazılır.</summary>
         public Vector3 Kanca;
+        /// <summary>Cereyan (m/sn): toz bu yöne süzülür.</summary>
+        public Vector3 Esinti;
         /// <summary>Far hüzmesinin gücü (0 = sönük): toz yalnız ışıkta görünür.</summary>
         public float Far01;
 
@@ -265,7 +267,7 @@ namespace ARaki.Stillhouse
             for (int i = 0; i < TozN; i++)
             {
                 var h = _tozHiz[i];
-                _toz[i] += new Vector3(h.x + 0.008f * Mathf.Sin(z * 0.7f + i), h.y, h.z + 0.008f * Mathf.Cos(z * 0.6f + i * 2f)) * dt;
+                _toz[i] += (new Vector3(h.x + 0.008f * Mathf.Sin(z * 0.7f + i), h.y, h.z + 0.008f * Mathf.Cos(z * 0.6f + i * 2f)) + Esinti) * dt;
                 var l = kt.InverseTransformPoint(_toz[i]) - KutuMerkez;
                 bool tasti = false;
                 for (int e = 0; e < 3; e++)

@@ -47,6 +47,7 @@ namespace ARaki.Stillhouse
             _rehber.Gorunur = _hat.Gorunur = Ev != null ? (Func<Vector2, bool>)null : YolNoktasiGorunur;
             _baglananSayisi = 0;
             _baglanmis.Clear();
+            KasetKur();
             EvHaliKur();
             RicaKur();
             TelsizKur();
@@ -67,6 +68,7 @@ namespace ARaki.Stillhouse
             _telsizIstek = null;
             Ses?.TelsizSustur();
             Ses?.EvHaliAyarla(OrtamSarti.Sakin);
+            EvGecesiSifirla();
         }
 
         /// <summary>Gerçek odada ışık yalnız kameranın o an açık gördüğü zeminde yanar, eşyanın üstüne düşmez.</summary>
@@ -94,7 +96,9 @@ namespace ARaki.Stillhouse
             _efekt.Kanca = KancaYeri();
             _efekt.Far01 = Robot.FarAcik && !Robot.Bozuldu && !Saklaniyor ? 1f - FarTitreme01 * 0.6f : 0f;
             BaglantiGuncelle(p, dt);
+            EvIsigiGuncelle(dt);
             if (Ayar.KuleKurulum) return;
+            KasetBak();
             VarlikHissi();
             KalpHissi();
             TilsimEsikleri();
@@ -279,6 +283,7 @@ namespace ARaki.Stillhouse
         /// <summary>Varlık kancaya emilir: kıvılcımlar, küçülen beden, kancada parlayan halka, elde tek dolu vuruş.</summary>
         void YutulmaHissi()
         {
+            Kaset?.An(4, "YAKALANDI", TurSuresi);
             if (_efekt == null || Aktor == null) return;
             var m = new Vector3(Aktor.Konum2.x, 0.15f, Aktor.Konum2.y);
             for (int i = 0; i < 26; i++)
@@ -295,6 +300,7 @@ namespace ARaki.Stillhouse
         /// <summary>Darbe: robot bir an sendeler (yalnız komut kısılır), cam çatlar, lamba kırpar.</summary>
         void DarbeHissi(bool sert)
         {
+            Kaset?.An(3, "DARBE", TurSuresi);
             _komutKis = 0.35f;
             if (sert) { CamCatlak01 = 1f; CamCatlakTohumu++; }
             bool far = Robot.FarAcik;
@@ -349,9 +355,9 @@ namespace ARaki.Stillhouse
             if (_sartSaati > 0f || gergin) return;
             switch (Ayar.Dosya.Ortam)
             {
-                case OrtamSarti.Firtina: EvSesiCal("sart_gok", 0.60f); _sartSaati = 32f + (float)_rng.NextDouble() * 30f; break;
-                case OrtamSarti.Tren: EvSesiCal("sart_tren", 0.50f); _sartSaati = 70f + (float)_rng.NextDouble() * 40f; break;
-                case OrtamSarti.Sokak: EvSesiCal("sart_araba", 0.42f); _sartSaati = 36f + (float)_rng.NextDouble() * 34f; break;
+                case OrtamSarti.Firtina: SimsekCak(); _sartSaati = 32f + (float)_rng.NextDouble() * 30f; break;
+                case OrtamSarti.Tren: TrenGec(); _sartSaati = 70f + (float)_rng.NextDouble() * 40f; break;
+                case OrtamSarti.Sokak: ArabaGec(); _sartSaati = 36f + (float)_rng.NextDouble() * 34f; break;
                 case OrtamSarti.Doseme: EvSesiCal("sart_doseme", 0.45f); _sartSaati = 30f + (float)_rng.NextDouble() * 24f; break;
                 default: _sartSaati = 60f; break;
             }

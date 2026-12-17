@@ -1020,6 +1020,20 @@
 > Inside the house
 = TEHLİKE ANI · +{0} SK
 > MOMENT OF DANGER · +{0} SK
+= İYİ KADRAJ · +{0} SK
+> GOOD FRAMING · +{0} SK
+= SAHA KASETİ
+> FIELD TAPE
+= İLK TEMAS
+> FIRST CONTACT
+= İLK TEMAS · {0}:{1}
+> FIRST CONTACT · {0}:{1}
+= DARBE · {0}:{1}
+> IMPACT · {0}:{1}
+= YAKALANDI · {0}:{1}
+> CAPTURED · {0}:{1}
+= FOTOĞRAF · {0}:{1}
+> PHOTO · {0}:{1}
 = KANIT KARE #{0} · +{1} SK
 > EVIDENCE FRAME #{0} · +{1} SK
 = Fotoğraf: {0}{1}

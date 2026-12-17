@@ -1,10 +1,10 @@
-# 1. İlk derleme ve toplu deneme
+# 1. Derleme ve toplu deneme
 
 Amaç: son iki günde yazılan kodun tamamını ilk kez çalışır hâlde görmek. Burada yeni özellik yazılmaz, yalnız kusur bulunur ve toplu düzeltilir.
 
 ## 1.1 İlk derleme
 
-1. `bash tools/oyun_deneme/hizli_kontrol.sh` ve `dil_kontrol.py` (17 Ara 13:38'de ikisi de temizdi).
+1. `bash tools/oyun_deneme/hizli_kontrol.sh` ve `dil_kontrol.py` (17 Ara 17:25'te ikisi de temizdi).
 2. Kullanıcının oyunu açık mı bak (`tasklist | grep -i stillhouse`). Açık olsa da `deneme` klasörüne derleme ona dokunmaz.
 3. `bash tools/oyun_deneme/derle.sh windows deneme`. Beklenen son satırlar: `cikis 0` ve `Build Finished, Result: Success`.
 4. `git checkout -- unity/ProjectSettings/ProjectSettings.asset`
@@ -16,7 +16,7 @@ Derleme temizse Unity'nin ürettiği yeni `.meta` dosyalarını da ekleyip commi
 
 ## 1.2 Toplu deneme
 
-Koşuları bu sırayla arka arkaya, arka planda çalıştır (aynı anda iki oyun açma, ölçümler bozulur): `tur` → `tur -telefon` → `tur -dil en` → `egitim` → `huylar` → `yaratik` → kayıt tekrarı. Bir koşu biter bitmez onun görüntülerine bak, öbürü koşarken kusurları yaz. Bu sırada `2-gelistirmeler.md`'nin kodunu yazmaya başla.
+Koşuları bu sırayla arka arkaya, arka planda çalıştır (aynı anda iki oyun açma, ölçümler bozulur): `tur` → `tur -telefon` → `tur -dil en` → `egitim` → `huylar` → `yaratik` → kayıt tekrarı. Bir koşu biter bitmez onun görüntülerine bak, öbürü koşarken kusurları yaz.
 
 Her koşunun sonunda "hata sayisi: 0" beklenir. Sıfır değilse `oyun.log` içinde ilk `Exception` ve altındaki satırları oku, o düzeltilmeden görüntülere güvenme.
 
@@ -29,7 +29,7 @@ Bütün ekranlarda aranacak ortak kusurlar: kutudan taşan ya da üst üste bine
 | Görüntü | İyi hâli | Kötüyse nereye bak (`U/`) |
 |---|---|---|
 | `01_acilis`, `03_tanitim` | Yazılar kısa, hiçbir yerde "1 dakikalık" yok | `BaglantiEkrani`, `TanitimEkrani` |
-| `04_ofis_3b` | Masa, etiketler, üstte seviye ve bakiye. Dağınık değil | `OfisEkrani` |
+| `04_ofis_3b`, `04b_ofis_baska_gun` | Masa, etiketler, üstte seviye ve bakiye. Duvarda mantar pano ve dört çizim (`2-gelistirmeler.md` 2.2 ve 2.5) | `OfisEkrani`, `OfisSahnesi.PanoKur` |
 | `05b_is_dosyasi` | Evin fotoğrafı, müşterinin adı ve sözü, gecenin hâli, rica ve ücreti. Fotoğraf ezilmemiş | `IslerSekmesi`, `IsDosyasi.cs` |
 | `06_ofis_market` | 3B robot solda dönüyor, parçalar sağda | `MarketEkrani` |
 | `06b_ofis_ekipman` | Tam **8** kart (2 sıra × 4). Panelin arkasından robot ya da eşya **görünmüyor** | `MarketEkrani` |
@@ -42,8 +42,10 @@ Bütün ekranlarda aranacak ortak kusurlar: kutudan taşan ya da üst üste bine
 | `11_tur_yeni_hud` | Far geniş ve yumuşak kenarlı, ortası parlatılmamış. Sol altta pirinç madalyon. Tuş adları okunuyor | `TurEkrani`, `SimulasyonEv.FarGuncelle` |
 | `11b_foto_baskisi` | Solda hafif eğik polaroid. İçindeki kare net, yaratık görünüyor, robotun burnu görünmüyor | `PolaroidCiz`, `FotoKareYakalaSonra` |
 | `11c_cam_catlagi` | Köşeden gelen ince çatlak, ekranın ortası açık | `CatlakCiz` |
+| `11d_simsek`, `11e_araba_1`, `11e_araba_2` | `2-gelistirmeler.md` 2.1 | `EvGecesi.cs` |
 | `12_yeni_defter`, `13_kapi_portal` | Defterde beş enerji, portalda eşyaların fiyatı | `DefterKatmani`, `KapiKatmani` |
 | `14_rapor_fisi` | HESAP bölümünde satırlar hizalı, artı ve eksiler doğru, NET ile uyuşuyor | `RaporMetni`, `HesapSatiri` |
+| `14b_rapor_kaset`, `15_kitap_fotografi` | `2-gelistirmeler.md` 2.6 ve 2.3 | `SahaKaseti.cs`, `KitapIkiSayfaCiz` |
 
 **Telefonda ayrıca:** tuşlar en az 100 piksel (2400 genişlikte), kenardaki tuşlar çentik payının içinde, yazılar PC'dekinden iri.
 
@@ -74,7 +76,7 @@ Yaratık görüntülerinde: zeminde sis ve altında renkli soluk ışık var ama
 
 ### Kayıt tekrarı (gerçek oda)
 
-`tekrar.ps1` ile `2026-12-15_22-49-15`, 110 sn. Gerçek odadaki asıl sınav budur.
+`tekrar.ps1` ile `2026-12-15_22-49-15`, 110 sn, bir kez düz, bir kez `-ortam Sokak -cikti ...\tekrar_sokak`. Gerçek odadaki asıl sınav budur.
 
 - **Yaratık duvarda ya da havada değil**, ayağı yerde, arkasındaki eşyanın önüne taşmıyor.
 - **Far:** geniş, kenarı yumuşak, ortası kameranın kendi görüntüsü gibi. Yapay beyazlık yok. Bilinen kuşkulu yer: `k212` ve `k363` karelerinde masanın önündeki zemin beyaza patlıyordu. Aynı anı ham görüntüyle karşılaştır (kayıttaki `video.h264`'ten aynı saniyeyi `ffmpeg` ile çıkar). Ham görüntüde de beyazsa kusur değildir, yalnız bizde beyazsa `ARakiOrtam.hlsl`'deki çarpan 1'i aşıyor demektir.
@@ -91,7 +93,7 @@ Kulakla dinlemek kullanıcıya kalır. Senin bakacağın: `Resources/Ses` altın
 ## 1.3 Toplu düzeltme
 
 1. Kusur listesini `0-once-oku.md`'ye yaz, önem sırasına koy: hata ve takılma, yanlış yerde görünen nesne, okunmayan yazı, çirkinlik.
-2. Hepsini kodda düzelt, `hizli_kontrol.sh` çalıştır, commit et. **Burada yeniden derleme yok**, ikinci derleme geliştirmelerle birlikte yapılacak (`3-son-derleme-ve-kurulum.md`).
+2. Hepsini kodda düzelt, `hizli_kontrol.sh` çalıştır, commit et. Yeniden derleme `3-son-derleme-ve-kurulum.md`'de, bütün düzeltmelerle birlikte.
 3. Bir kusurun nedenini yazıyla kanıtlayamıyorsan (tahminse) kısa bir günlük satırı ekle, ikinci denemede ölç.
 
 PlayMode testi bir kez çalıştırılır (oyun ve Unity kapalıyken, ~3 dk):
