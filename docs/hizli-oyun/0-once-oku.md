@@ -23,7 +23,7 @@ Hazır araçlar: `tools/hizli_oyun/pist_dene.py` (pist ve sürüş kurallarını
 | Pist işaretler okutulurken otomatik oluşsun | **karar** (kullanıcı) |
 | Aynı Unity projesi içinde ayrı klasör ve ayrı paket | öneri, plan buna göre |
 | Robot yolu kendisi izler, oyuncu gaz, nitro ve şerit kullanır | öneri, plan buna göre. Hocanın zorlanmasına cevap bu |
-| Görsel yön "Oyuncak pist", ikinci tema "Gece pisti" | öneri, kullanıcıya üç taslak gösterildi. Seçim gelmezse Oyuncak varsayılan, Gece tema düğmesi |
+| Görsel yön "Oyuncak pist", ikinci tema "Gece pisti" | **karar** (kullanıcı, 17 Ara): varsayılan Oyuncak pist. Gece pisti ekip menüsünde ikinci tema, öneri |
 | Uygulama adı | açık, gelene kadar Mini Pist |
 
 Eski "yarış modu sıkıcı, bırakıldı" notu (`docs/3-oyun.md`) Stillhouse içindir, bu uygulamayı bağlamaz.
@@ -63,7 +63,7 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 
 ## Bilinen tuzaklar
 
-- **Disk: C'de 17 Ara'da 15 GB boş vardı.** Bu klasörde Unity ilk kez açılacak, `Library` birkaç GB yer kaplar. 8 GB altına düşerse dur ve kullanıcıya söyle, kendin bir şey silme.
+- **Disk: C'de 17 Ara'da 15 GB boş vardı.** Bu klasörde Unity ilk kez açılacak, `Library` ilk açılışta 3-4 GB, Windows ve Android derlemeleriyle zamanla 15 GB'ye kadar çıkar (öteki iki ağaçta ölçülen 14,8 ve 16 GB, çoğu `Library/Bee`). 8 GB altına düşerse dur ve kullanıcıya söyle, kendin bir şey silme.
 - Git dışı tek gerekli dosya: `unity/Assets/Plugins/x86_64/opencv_world4110.dll` (65 MB) ve `.meta`'sı. `../antigravity-test-issues-c5a7e6/` içinden aynı yere kopyala. Yoksa Windows'ta konum motoru çalışmaz.
 - İki Unity işi aynı anda çalışmaz. Başka oturumun Unity'si açıksa bekle.
 - Derlemeden sonra `git checkout -- unity/ProjectSettings` (başka dosyan yoksa). Commit edilmeyecek kendiliğinden değişenler: `Stillhouse.unity`, `ARaki_URP.asset`, `ARaki_URP_Mobile.asset`, `UniversalRenderPipelineGlobalSettings.asset`, `RobotFirmware.txt`, `EditorBuildSettings.asset`, `GraphicsSettings.asset`, `ShaderGraphSettings.asset`.
