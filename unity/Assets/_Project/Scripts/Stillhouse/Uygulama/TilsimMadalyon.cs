@@ -55,11 +55,14 @@ namespace ARaki.Stillhouse
         static readonly int RenkId = Shader.PropertyToID("_Renk");
         static readonly int YalimId = Shader.PropertyToID("_Yalim");
         static readonly int MetalId = Shader.PropertyToID("_Metal");
+        static readonly int TaramaId = Shader.PropertyToID("_Tarama");
+        static readonly int AkisId = Shader.PropertyToID("_Akis");
 
         Material _mat, _haleMat;
         Mesh _haleMesh;
         Transform _aski;
-        float _yoklama, _sallanti, _hizYumusak, _hizOnce, _aci, _aciHiz;
+        float _yoklama, _sallanti, _hizYumusak, _hizOnce, _aci, _aciHiz, _tarama, _akis;
+        Transform _hale;
 
         public static bool Hazir(StillhouseVarliklar v) => v != null && v.tilsimHudModel != null && v.tilsimMalzeme != null && v.tilsimEfekt != null;
 
@@ -105,6 +108,7 @@ namespace ARaki.Stillhouse
             _haleMesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
             _haleMesh.RecalculateBounds();
             var h = new GameObject("Hale");
+            _hale = h.transform;
             h.transform.SetParent(_aski, false);
             h.transform.localPosition = new Vector3(0f, -AskiY, 0f);
             h.AddComponent<MeshFilter>().sharedMesh = _haleMesh;
@@ -114,8 +118,8 @@ namespace ARaki.Stillhouse
             hr.receiveShadows = false;
         }
 
-        /// <summary>Her kare: t yakınlık (0–1), hiz01 robotun hızı (zincir hızlanıp yavaşladıkça sallanır).</summary>
-        public void Guncelle(float t, float hiz01, TilsimDurum durum)
+        /// <summary>Her kare: t yakınlık (0–1), hiz01 robotun hızı (zincir hızlanıp yavaşladıkça sallanır), nabiz yeni bir dalga uyandığında 1'den 0'a iner.</summary>
+        public void Guncelle(float t, float hiz01, TilsimDurum durum, float nabiz = 0f)
         {
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             float z = Time.unscaledTime;
@@ -129,8 +133,19 @@ namespace ARaki.Stillhouse
             for (int i = 0; i < 3; i++)
             {
                 float u = (_yoklama - 0.06f - 0.13f * i) / 0.09f;
-                kanal[i + 1] = TilsimGorunum.DalgaGucu(g, i) * nefes + Mathf.Exp(-u * u) * Mathf.Lerp(0.16f, 0.45f, g);
+                kanal[i + 1] = TilsimGorunum.DalgaGucu(g, i) * nefes + Mathf.Exp(-u * u) * Mathf.Lerp(0.30f, 0.62f, g);
             }
+            // Camların içinde dolaşan sinyal: uzakta ağır bir yoklama ışığı döner, yaklaştıkça hızlanır ve ikiye bölünür.
+            // Hep aynı yöne döner, yön göstermez
+            _tarama = Mathf.Repeat(_tarama + dt * Mathf.Lerp(1.15f, 5.2f, g), Mathf.PI * 2f);
+            _akis = Mathf.Repeat(_akis + dt * Mathf.Lerp(0.9f, 5.5f, g), Mathf.PI * 2f);
+            float taramaGuc = durum == TilsimDurum.Parazit ? 0f : durum == TilsimDurum.Saklan ? 0.18f : Mathf.Lerp(0.34f, 0.75f, g);
+            _mat.SetVector(TaramaId, new Vector4(_tarama, taramaGuc, Mathf.SmoothStep(0f, 1f, (g - 0.55f) / 0.25f), 0f));
+            _mat.SetVector(AkisId, new Vector4(_akis, Mathf.Lerp(0.16f, 0.34f, g), 0f, 0f));
+            // Yeni dalga uyanınca bütün camlar bir an birlikte parlar
+            float cakma = nabiz * nabiz;
+            for (int i = 0; i < 3; i++) kanal[i + 1] += cakma * (0.55f - 0.10f * i);
+            kanal.x += cakma * 0.6f;
             if (durum == TilsimDurum.Parazit)
             {
                 // Bozuk floresan gibi düzensiz kırpışır
@@ -141,7 +156,9 @@ namespace ARaki.Stillhouse
             _mat.SetVector(KanalId, kanal);
             _mat.SetVector(RenkId, renk);
             _mat.SetFloat(MetalId, Mathf.Lerp(0.80f, 0.95f, g));
-            _haleMat.SetVector(RenkId, renk * (TilsimGorunum.HaleSiddeti(g) * Mathf.Clamp01(kanal.x) * nefes));
+            _haleMat.SetVector(RenkId, renk * (TilsimGorunum.HaleSiddeti(g) * Mathf.Clamp01(kanal.x) * nefes + cakma * 0.30f));
+            _hale.localScale = Vector3.one * (1f + 0.22f * Mathf.Sin(Mathf.Clamp01(1f - nabiz) * Mathf.PI) * (nabiz > 0f ? 1f : 0f));
+            transform.localScale = Vector3.one * (1f + 0.045f * cakma);
 
             // Zincir: robotun hızlanması savurur, yaylanarak durulur. Yakında ince ve hızlı titrer
             _hizYumusak = Mathf.Lerp(_hizYumusak, hiz01, 1f - Mathf.Exp(-6f * dt));

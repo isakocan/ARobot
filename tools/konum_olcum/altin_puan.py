@@ -2,7 +2,7 @@
 esya: yere birakilan bir nesne 5-60 sn sonra ekranda ne kadar kaymis. kule: gorunsun gorunmesin kulenin ekrandaki hatasi.
 Kullanim: python altin_puan.py <altin.npz> <sonuc.npz> [...]"""
 import sys, numpy as np
-F=960/np.tan(np.radians(47.5)); HK=.1815
+F=960/np.tan(np.radians(47.5)); HK=.189
 def yerel(p,q): d=q-p[...,:2]; c,s=np.cos(p[...,2]),np.sin(p[...,2]); return np.stack([d[...,0]*c-d[...,1]*s,d[...,0]*s+d[...,1]*c],-1)
 def ekran(l,h=0.): return np.stack([l[...,0]/l[...,1]*F,(h-HK)/l[...,1]*F],-1)
 def puan(G,s,ayrinti=False):

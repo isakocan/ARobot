@@ -10,6 +10,8 @@ Shader "ARaki/TilsimMadalyon"
         _Renk ("Işık rengi (doğrusal)", Vector) = (1, 0.5, 0.12, 1)
         _Metal ("Metalin parlaklığı", Float) = 0.85
         _Yalim ("Metalde gezen parlama (konum)", Float) = -2
+        _Tarama ("Dönen ışık: açı, güç, ikinci kol", Vector) = (0, 0, 0, 0)
+        _Akis ("Camın içinde akan dalga: evre, güç", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -31,6 +33,8 @@ Shader "ARaki/TilsimMadalyon"
                 float4 _Renk;
                 float _Metal;
                 float _Yalim;
+                float4 _Tarama;
+                float4 _Akis;
             CBUFFER_END
 
             struct A { float4 pos : POSITION; float2 uv : TEXCOORD0; };
@@ -48,7 +52,14 @@ Shader "ARaki/TilsimMadalyon"
             {
                 float3 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
                 float4 e = SAMPLE_TEXTURE2D(_IsimaMap, sampler_IsimaMap, i.uv);
-                float isik = dot(e * e, _Kanal);
+                float4 cam = e * e;
+                // Cam dalgaların içinde dolaşan sinyal (doku önden izdüşümdür, madalyonun ortası 0,5-0,5)
+                float2 d = i.uv - 0.5;
+                float aci = atan2(d.y, d.x), uzak = length(d);
+                float kol = exp(-4.0 * (1.0 - cos(aci + _Tarama.x))) + _Tarama.z * exp(-4.0 * (1.0 - cos(aci + _Tarama.x + 3.14159)));
+                float akis = 1.0 + _Akis.y * sin(uzak * 90.0 - _Akis.x * 2.0 + aci);
+                float isik = cam.r * _Kanal.x + dot(cam.gba, _Kanal.yzw) * akis;
+                isik += (cam.g + cam.b * 0.8 + cam.a * 0.6) * kol * _Tarama.y;
                 // Sallandıkça pirincin üstünde gezen ince parlama: koyu mine payını almaz
                 float serit = exp(-pow((i.uv.x + i.uv.y - 1.0 - _Yalim) * 7.0, 2.0));
                 c *= _Metal * (1.0 + 0.9 * serit);

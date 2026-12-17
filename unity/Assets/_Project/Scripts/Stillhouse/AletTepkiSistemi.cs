@@ -28,6 +28,8 @@ namespace ARaki.Stillhouse
         readonly float bazGercekOlasilik;
         readonly float bazSahteOlasilik;
         readonly System.Random rng;
+        readonly TurAleti? ortamAleti;
+        int ortamHakki = 2;
 
         readonly int[] bolgeDenemeSayaci = new int[5];
         readonly Dictionary<TurAleti, List<Vector2>> sahteYapilanYerler = new Dictionary<TurAleti, List<Vector2>>();
@@ -37,8 +39,10 @@ namespace ARaki.Stillhouse
         public float AyniYerYaricapi { get; set; } = 0.55f;
         public IReadOnlyList<TepkiSonucu> TurKaydi => turKaydi;
 
-        public AletTepkiSistemi(YaratikId tur, int zorluk = 1, int? tohum = null, bool egitim = false)
+        /// <param name="ortam">O geceki ev hâlinin (fırtına, cereyan, tren…) boşuna kıpırdatabileceği alet. Müşteri ifadesinde sezdirilir.</param>
+        public AletTepkiSistemi(YaratikId tur, int zorluk = 1, int? tohum = null, bool egitim = false, TurAleti? ortam = null)
         {
+            ortamAleti = ortam;
             yaratik = StillhouseKatalog.Getir(tur);
             zorluk = Mathf.Clamp(zorluk, 1, 5);
             sansKorumasiLimiti = egitim ? 2 : 2 + zorluk; // eğitimde 2, kolayda 3, zorda 7 denemede kesin tepki
@@ -117,6 +121,18 @@ namespace ARaki.Stillhouse
                     Alet = alet, Enerji = enerji, Tip = TepkiTipi.SahteTepki,
                     Guc = 0.24f + (float)rng.NextDouble() * 0.14f,
                     AyrıntıNotu = YaniltmaAciklamasi(yaratik.Id, alet)
+                });
+            }
+
+            // 4. Ortam şartı: evin o geceki hâli tek bir aleti, bölge dışında da, tur boyunca en çok iki kez zayıfça kıpırdatır
+            if (!gercekEnerji && ortamAleti == alet && ortamHakki > 0 && !AyniYerdeSahteOlduMu(alet, aletKonumu) && rng.NextDouble() < 0.34)
+            {
+                ortamHakki--;
+                SahteKonumEkle(alet, aletKonumu);
+                return Kaydet(new TepkiSonucu
+                {
+                    Alet = alet, Enerji = enerji, Tip = TepkiTipi.SahteTepki,
+                    Guc = 0.22f + (float)rng.NextDouble() * 0.12f, AyrıntıNotu = "Ortam sarti"
                 });
             }
 

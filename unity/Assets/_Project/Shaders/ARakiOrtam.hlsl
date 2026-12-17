@@ -47,10 +47,10 @@ float ARakiFenerMaske(float2 suv, float z)
     float3 far = (_ARakiFarAyar.x > 0.01) ? _ARakiFarAyar.xyz : float3(1.0, 1.0, 1.0);
     float2 d = (ARakiFarEkrani(suv) - FENER_MERKEZ) * float2(_ScreenParams.x / max(_ScreenParams.y, 1.0), 1.08) / far.x;
     float r = length(d);
-    float a = saturate((r - 0.39) / 0.34);
-    float govde = pow(1.0 - a * a * (3.0 - 2.0 * a), 1.6);
+    float a = saturate((r - 0.32) / 0.68);
+    float govde = pow(1.0 - a * a * (3.0 - 2.0 * a), 2.6);   // göze eşit adımlarla söner, keskin daire kenarı kalmaz
     float sacilim = 0.10 * exp(-r * r / 0.40);
-    float mesafe = saturate(1.10 / (1.0 + pow(max(z, 0.05) / (2.5 * far.z), 3.0)));
+    float mesafe = saturate(1.10 / (1.0 + pow(max(z, 0.05) / (2.7 * far.z), 3.0)));
     return saturate(max(govde, sacilim) * mesafe * min(far.y, 1.0));
 }
 

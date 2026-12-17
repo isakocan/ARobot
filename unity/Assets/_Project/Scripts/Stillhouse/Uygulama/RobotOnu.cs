@@ -220,12 +220,12 @@ namespace ARaki.Stillhouse
             camR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
-        public void TilsimGuncelle(float tilsim01, float hiz01, bool aktif, TilsimDurum durum = TilsimDurum.Normal)
+        public void TilsimGuncelle(float tilsim01, float hiz01, bool aktif, TilsimDurum durum = TilsimDurum.Normal, float nabiz = 0f)
         {
             if (_hudKam != null && _hudKam.enabled != aktif) _hudKam.enabled = aktif;
             if (_tilsim != null)
             {
-                if (aktif) _tilsim.Guncelle(tilsim01, hiz01, durum);
+                if (aktif) _tilsim.Guncelle(tilsim01, hiz01, durum, nabiz);
                 return;
             }
             if (!aktif || _hudMadalyon == null) return;
@@ -245,8 +245,8 @@ namespace ARaki.Stillhouse
             Color durumRenk = TilsimGorunum.IsimaRengi(tilsim01, durum);
             if (_hudCekirdek != null && _hudCekirdekMat != null)
             {
-                float nabiz = 1f + Mathf.Sin(t * (3.2f + tilsim01 * 12f)) * (0.06f + tilsim01 * 0.18f);
-                _hudCekirdek.localScale = Vector3.one * (0.040f * nabiz);
+                float atim = 1f + Mathf.Sin(t * (3.2f + tilsim01 * 12f)) * (0.06f + tilsim01 * 0.18f);
+                _hudCekirdek.localScale = Vector3.one * (0.040f * atim);
                 _hudCekirdekMat.SetColor("_BaseColor", durumRenk);
             }
             if (_hudIsik != null)

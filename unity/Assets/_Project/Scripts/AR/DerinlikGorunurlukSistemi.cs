@@ -17,7 +17,7 @@ namespace ARaki.AR
 
         [Header("Kamera Geometrisi")]
         [SerializeField] Transform kameraTransform;
-        [SerializeField] float kameraYukseklikM = 0.1815f;
+        [SerializeField] float kameraYukseklikM = 0.189f;
         [SerializeField] float kameraEgimDerece = 4f;
         [SerializeField] float yatayFovDerece = 95f;
 

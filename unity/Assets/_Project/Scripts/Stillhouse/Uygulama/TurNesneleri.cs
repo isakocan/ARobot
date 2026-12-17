@@ -423,6 +423,14 @@ namespace ARaki.Stillhouse
 
         public bool YakalamaDirenci { get; set; }
         public bool AcikSergile { get; set; }
+        /// <summary>Saha eğitiminde varlık kendiliğinden kaybolmaz, oyuncu adımı bitirene kadar ortalıkta kalır.</summary>
+        public bool Kalici { get; set; }
+        /// <summary>Ekranda gerçekten ne kadar seçildiği (0–1): belirme, örtülme ve uzaklık birlikte.</summary>
+        public float Gorunurluk01 => _ob != null ? _ob.MevcutGorunurluk : _alfa;
+        float _yutT, _yutOlcek = 1f;
+        Vector2 _yutBas;
+        bool _gecis;
+        const float YutulmaSuresi = 0.62f;
         public void Don(float sure) => _donmaSure = Mathf.Max(_donmaSure, sure);
         public void Meraklan(float sure) => _merakSure = Mathf.Max(_merakSure, sure);
 
@@ -433,6 +441,7 @@ namespace ARaki.Stillhouse
         public void GeriCekil(float sure, bool sonraKovala, float gizliSure = 12f)
         {
             if (_yakalandi || Durum == Hal.Gizli || Durum == Hal.Kaciyor) return;
+            _gecis = false;
             Durum = Hal.Cekiliyor;
             _cekilSure = sure;
             _sonraKovala = sonraKovala;
@@ -445,6 +454,7 @@ namespace ARaki.Stillhouse
         void KovalamayaBasla()
         {
             Durum = Hal.Yaklasiyor;
+            _gecis = false;
             _sabir = Huylar[(int)_id].sabir * Mathf.Lerp(1f, 1.25f, _zorlukHiz - 0.9f);
             _hedefAlfa = 1f;
             _takili = 0f;
@@ -635,6 +645,7 @@ namespace ARaki.Stillhouse
             _p = enIyi.Value;
             _yaw = Mathf.Atan2(robot.x - _p.x, robot.y - _p.y) * Mathf.Rad2Deg;
             Durum = Hal.Geziyor;
+            _gecis = false;
             _egim = _ziplama = _duvarda = 0f;
             if (saldir) KovalamayaBasla();
             _hedef = GezmeHedefi(robot, bolge);
@@ -645,6 +656,47 @@ namespace ARaki.Stillhouse
             Yerlestir(0f);
             return true;
         }
+
+        /// <summary>Saha eğitimi: varlık plandaki açık noktada belirir (yer, eğitimin kendisi tarafından denetlenmiştir).</summary>
+        public void EgitimdeBelir(Vector2 yer, Vector2 robot, bool saldir)
+        {
+            _p = yer;
+            _yaw = Mathf.Atan2(robot.x - _p.x, robot.y - _p.y) * Mathf.Rad2Deg;
+            Durum = Hal.Geziyor;
+            _gecis = false;
+            _egim = _ziplama = _duvarda = 0f;
+            if (saldir) KovalamayaBasla();
+            _hedef = GezmeHedefi(robot, _t.BolgeMerkezi);
+            _gezSure = 9.5f;
+            _hedefAlfa = 1f;
+            _takili = 0f;
+            Sondu = false;
+            Yerlestir(0f);
+        }
+
+        /// <summary>
+        /// Oyalanmadan görüşün bir yanından öbür yanına geçer ve gözden kaybolur. Karşı yanda açık zemin yoksa olağan
+        /// gezinmesine devam eder. Yerinde duran ya da üstüne yürüyen huydakiler (Barghest, Kikimora) böyle geçmez.
+        /// </summary>
+        public bool GecipGit(Vector2 robot, float robotYaw)
+        {
+            if (Durum != Hal.Geziyor || _yakalandi || Kopya || _id == YaratikId.Barghest || _id == YaratikId.Kikimora || MerakliTuz(_p, 2.4f) != null) return false;
+            var d = _p - robot;
+            float uz = Mathf.Max(d.magnitude, 1.15f);
+            float yan = Mathf.DeltaAngle(robotYaw, Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg) >= 0f ? -1f : 1f;
+            for (float a = 58f; a >= 26f; a -= 8f)
+            {
+                float yr = (robotYaw + yan * a) * Mathf.Deg2Rad;
+                var c = robot + new Vector2(Mathf.Sin(yr), Mathf.Cos(yr)) * uz;
+                if (KuleyeYakin(c, robot) || !AcikYerMi(c, robot, true, 0.22f)) continue;
+                _hedef = c;
+                _gecis = true;
+                _gezSure = Vector2.Distance(_p, c) / (GecisHizi * _zorlukHiz) + 0.8f;
+                return true;
+            }
+            return false;
+        }
+        const float GecisHizi = 0.46f;
 
         /// <summary>
         /// Gezinirken robotun üstüne yürümez: hedef robota 1 m'den yakınsa robotun çevresinde, yaratığın bulunduğu tarafta
@@ -736,6 +788,7 @@ namespace ARaki.Stillhouse
         {
             if (Durum == Hal.Gizli) { _gizliSure = Mathf.Max(_gizliSure, gizliSure); return; }
             Durum = Hal.Kaciyor;
+            _gecis = false;
             _gizliSure = gizliSure;
             _hedefAlfa = 0f;
         }
@@ -744,8 +797,26 @@ namespace ARaki.Stillhouse
         {
             _yakalandi = true;
             Durum = Hal.Kaciyor;
-            _hedefAlfa = 0f;
+            _gecis = false;
+            _yutT = 0f;
+            _yutBas = _p;
             _gizliSure = 99999f;
+        }
+
+        /// <summary>Yakalanan varlık küçülerek robotun önündeki kancaya çekilir.</summary>
+        void Yutul(float dt, Vector2 robot, float robotYaw)
+        {
+            _yutT = Mathf.Min(1f, _yutT + dt / YutulmaSuresi);
+            float e = _yutT * _yutT * (3f - 2f * _yutT) * Mathf.Lerp(0.6f, 1f, _yutT);   // önce direnir, sonra hızlanır
+            float yr = robotYaw * Mathf.Deg2Rad;
+            var kanca = robot + new Vector2(Mathf.Sin(yr), Mathf.Cos(yr)) * 0.22f;
+            _p = Vector2.Lerp(_yutBas, kanca, e);
+            _ziplama = 0.08f * e;
+            _egim = 18f * Mathf.Sin(_yutT * Mathf.PI);
+            _yaw += 420f * e * dt;
+            _yutOlcek = Mathf.Lerp(1f, 0.10f, e);
+            _hedefAlfa = _alfa = _yutT < 0.80f ? Mathf.Max(_alfa, 0.85f) : Mathf.Clamp01((1f - _yutT) / 0.20f);
+            if (_yutT >= 1f) { _alfa = _hedefAlfa = 0f; _egim = _ziplama = 0f; Durum = Hal.Gizli; Sondu = true; }
         }
 
         public void AlevDuvari(Vector2 robot, float robotYaw)
@@ -905,7 +976,16 @@ namespace ARaki.Stillhouse
                         break;
                     }
                     if (_id == YaratikId.Wisp && far && Mesafe < 1.6f) { Kac(12f); break; }
+                    if (Kalici) { _gezSure = Mathf.Max(_gezSure, 3f); _takili = Mathf.Min(_takili, 0.5f); }
                     _gezSure -= dt;
+                    if (_gecis)
+                    {
+                        // Geçip gider: hedefe varınca ya da yolu kapanınca kaybolur
+                        hiz = _donmaSure > 0f ? 0f : GecisHizi * _zorlukHiz;
+                        if (hiz > 0f && !Yuru(_hedef, hiz, dt)) _takili += dt;
+                        if (_gezSure <= 0f || _takili > 0.6f || Vector2.Distance(_p, _hedef) < 0.2f) Kac(12f);
+                        break;
+                    }
                     if (Vector2.Distance(_p, _hedef) < 0.2f)
                     {
                         float a = (float)_t.Rng.NextDouble() * Mathf.PI * 2f;
@@ -974,6 +1054,7 @@ namespace ARaki.Stillhouse
                     if (_cekilSure <= 0f) { if (_sonraKovala && !saklan) KovalamayaBasla(); else Kac(_sonraGizli); }
                     break;
                 case Hal.Kaciyor:
+                    if (_yakalandi) { Yutul(dt, robot, robotYaw); break; }
                     hiz = Mathf.Max(tb.hiz, 0.30f);
                     _egim = _ziplama = 0f;
                     var uzak = _p + (_p - robot).normalized;
@@ -984,7 +1065,7 @@ namespace ARaki.Stillhouse
             }
             // Robotun içinde durmaz: hamle dışında en az 30 cm uzakta kalır
             var ayri = _p - robot;
-            if (Durum != Hal.Gizli && Durum != Hal.Vuruyor && ayri.sqrMagnitude < EnYakin * EnYakin)
+            if (Durum != Hal.Gizli && Durum != Hal.Vuruyor && !_yakalandi && ayri.sqrMagnitude < EnYakin * EnYakin)
             {
                 if (ayri.sqrMagnitude < 1e-4f) ayri = new Vector2(Mathf.Sin(robotYaw * Mathf.Deg2Rad), Mathf.Cos(robotYaw * Mathf.Deg2Rad));
                 _p = robot + ayri.normalized * EnYakin;
@@ -999,7 +1080,7 @@ namespace ARaki.Stillhouse
             _golgeMg?.DirenisAyarla(direnis);
             // Wisp yalnız far kapalıyken görünür; far açıkken yakınsa kaçar
             float gorunurluk = _hedefAlfa;
-            if (_id == YaratikId.Wisp && far) gorunurluk = 0f;
+            if (_id == YaratikId.Wisp && far && !_yakalandi) gorunurluk = 0f;
             _alfa = Mathf.MoveTowards(_alfa, gorunurluk, dt / 0.6f);
             // 4 Kademeli doğal görünürlük (kızgınlığa ve yakalamaya bağlı — her yaratık kendi bedeninin soluk hayaletiyle):
             // 1: Yarı erimiş soluk hayalet -> 2: Toparlanan hayalet + parlayan gözler -> 3: Öfkeli saldırıda karanlık sisli 3B -> 4: Yakalama kilidinde %100 3B
@@ -1228,7 +1309,8 @@ namespace ARaki.Stillhouse
         {
             float titre = YakalamaDirenci ? 0.010f * Mathf.Sin(Time.time * 31f) : 0f;
             _kok.transform.SetPositionAndRotation(new Vector3(_p.x + titre, _ziplama, _p.y), Quaternion.Euler(_egim, _yaw, 0f));
-            bool kos = Durum == Hal.Yaklasiyor && hiz > 0.22f;
+            if (_yakalandi) _kok.transform.localScale = Vector3.one * _yutOlcek;
+            bool kos = (Durum == Hal.Yaklasiyor || _gecis) && hiz > 0.22f;
             _mg?.HareketAyarla(hiz, kos);
             _golgeMg?.HareketAyarla(hiz, kos);
             // Sakin hayalet yarı erimiş durur, kızdıkça bütünleşir

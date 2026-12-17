@@ -263,8 +263,7 @@ namespace ARaki.Stillhouse
         void IsaretleriYaz(System.Collections.Generic.List<Vector3> liste)
         {
             if (_aruco == null) return;
-            foreach (var m in _aruco.Isaretler)
-                if (_aruco.IsaretYasi(m.id) < 0.30f) liste.Add(new Vector3(m.x, m.y > 0.03f ? m.y : 0.13f, m.z));
+            _aruco.GorunenYuzleriYaz(liste, 0.30f);
         }
 
         void VoIsle(Unity.Collections.NativeArray<byte> rgba, float bakisYaw)
@@ -364,7 +363,7 @@ namespace ARaki.Stillhouse
     public sealed class CanliOnKamera : MonoBehaviour
     {
         public const int En = 640, Boy = 380;
-        public const float YatayFov = 95f, Egim = 4f, KameraYukseklik = 0.1815f;
+        public const float YatayFov = 95f, Egim = 4f, KameraYukseklik = 0.189f;
         const int Katman = 30;
 
         RobotVideo _video;

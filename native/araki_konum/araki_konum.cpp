@@ -41,8 +41,11 @@ constexpr int HAM_YUK = 720;
 constexpr double LENS1[4] = { 318.20, 316.51, 189.07, -0.0280 };
 constexpr double LENS2[4] = { 960.28, 317.94, 190.24, -0.0256 };
 constexpr double LENS2_DON[3] = { 0.949, -0.578, 0.639 };
-// Zemin dokusunun hareketinden olculdu (tools/konum_olcum/zemin_kalibre.py, 30 Kas ve 13 Ara kayitlari ayni sonucu verdi)
-constexpr double H_KAM = 0.1815;
+// Isaret olceginde (kenar 18 cm sayilir): zemin dokusunun, isaretlerden bulunan hareketle ustuste geldigi yukseklik
+// (tools/konum_olcum/zemin_olcek.py). 13 Ara 0.184, 14 Ara 0.187, 15 Ara 0.194 ve 0.190. Eski 0.1815 bulanik koselerle
+// bulunmustu ve yerdeki esyayi robot 1 m ilerledikce 4-5 cm kaydiriyordu. C#'taki esleri: DerinlikGorunurlukSistemi,
+// MidasDerinlik, OyunKaynagi. Egimler zemin_kalibre.py'den.
+constexpr double H_KAM = 0.189;
 constexpr double EGIM_YAN = 2.12;
 constexpr double EGIM_ILERI = -0.36;
 constexpr double KENAR = 0.18;
@@ -187,8 +190,9 @@ struct Ayarlar {
     double goster_hareketli = 0.30;    // gosterilen pozun suzgece yaklasma payi (kare basina)
     double goster_duran = 0.05;
     double min_kenar_px = 11.0;        // 400x300 yuzde isaret kenari
+    double kenar_kose = 1.0;           // koseler kenar dogrularindan (0: yalniz cornerSubPix)
     double red = 40.0;                 // bundan buyuk normalize hata (chi2 / 8) islenmez
-    double odo_olcek = 1.06;           // zemin eslemesi hareketi bu kadar kisa olcuyor (iki kayitta ayni)
+    double odo_olcek = 1.04;           // zemin eslemesi hareketi bu kadar kisa olcuyor (17 Ara, iki turda 1,03 ve 1,05)
     double satir_okuma = -0.35;        // kamera satirlari sirayla okur: donerken ust ve alt satir arasi gecikme (kare)
     double ayni_bakis = 1.0;           // ayni yerden ust uste gorulen isaretin yeni bilgi sayilmama derecesi (0: hepsi yeni)
     double paralaks = 0.8;             // yandaki esyalarin tipik yakinligi (1/m)
@@ -201,13 +205,19 @@ struct Ayarlar {
     double kor_sinir_kare = 1e9;       // isaretsizken zemin odometrisi surer (29 sn isaretsiz turda donuste ~12 cm hata)
 } A;
 
-constexpr int MAKS_ID = 8;
+// Suzgecteki isaret yerleri: 0-7 duz levha (0 Kapi), 8-13 iki yuzlu ayagin sol yuzu, 14-19 sag yuzu (kule 1..6).
+// Basili numaralar: duz levha k, ayagin sol yuzu 10+k, sag yuzu 30+k. Her yuz suzgecte kendi yeriyle ogrenilir, oyun ikisini tek kule gorur.
+// 17 ve 37 bilerek disarida: 36 bin karelik kayitta odadaki desenlerden 400 ve 76 kez yanlis okundular (secilenler toplam 2 kez).
+constexpr int MAKS_ID = 20;
+inline int yer_no(int id) { return id >= 0 && id <= 7 ? id : id >= 11 && id <= 16 ? id - 3 : id >= 31 && id <= 36 ? id - 17 : -1; }
+inline int isaret_no(int yer) { return yer < 8 ? yer : yer < 14 ? yer + 3 : yer + 17; }
+inline int kule_no(int yer) { return yer < 8 ? yer : yer < 14 ? yer - 7 : yer - 13; }
 constexpr int ND = 5 + 4 * MAKS_ID;    // x, z, yaw, artik yan egim, artik ileri egim + isaret basina x, z, aci, y
 using VecN = cv::Vec<double, ND>;
 using MatN = cv::Matx<double, ND, ND>;
 
 struct Tespit {
-    int id = -1;
+    int id = -1;                       // suzgecteki yer (yer_no), basili numara degil
     cv::Vec3d yon[4];                  // robot ekseninde kose yonleri (birim)
     double tx = 0, ty = 0, tz = 0, aci = 0;     // en iyi PnP cozumu (robot ekseni)
     double aci2 = 0;                            // ayna cozum
@@ -341,6 +351,81 @@ struct KonumMotoru {
         std::sort(cikti.begin(), cikti.end(), [](const Tespit& a, const Tespit& b) { return a.mesafe < b.mesafe; });
     }
 
+    /// Koseler, isaretin dort kenarina oturtulan dogrularin kesisiminden bulunur. Kose noktasinin kendisi bulaniklikta
+    /// iceri kayar (siyah karenin kosesi yuvarlanir): uzaktaki isaret kucuk, yani %3-5 daha uzak saniliyordu. Duz kenar ise
+    /// bulanikliktan yerinden oynamaz (tools/isaret_uret/okunurluk.py olcek). Olmazsa eldeki koseler kalir.
+    static bool kenardan_kose(const cv::Mat& g, std::vector<cv::Point2f>& k) {
+        auto oku = [&](double x, double y) {
+            int x0 = static_cast<int>(std::floor(x)), y0 = static_cast<int>(std::floor(y));
+            if (x0 < 0 || y0 < 0 || x0 >= g.cols - 1 || y0 >= g.rows - 1) return -1.0;
+            double fx = x - x0, fy = y - y0;
+            const uchar* a = g.ptr<uchar>(y0) + x0;
+            const uchar* c = g.ptr<uchar>(y0 + 1) + x0;
+            return (a[0] * (1 - fx) + a[1] * fx) * (1 - fy) + (c[0] * (1 - fx) + c[1] * fx) * fy;
+        };
+        double ox = 0.25 * (k[0].x + k[1].x + k[2].x + k[3].x), oy = 0.25 * (k[0].y + k[1].y + k[2].y + k[3].y);
+        double lp[4][2], ld[4][2];         // her kenarin dogrusu: bir nokta ve yon
+        for (int j = 0; j < 4; ++j) {
+            double px = k[j].x, py = k[j].y, dx = k[(j + 1) % 4].x - px, dy = k[(j + 1) % 4].y - py;
+            double L = std::hypot(dx, dy);
+            if (L < 6.0) return false;
+            dx /= L; dy /= L;
+            double nx = dy, ny = -dx;      // disariya bakan dikme
+            if (nx * (px - ox) + ny * (py - oy) < 0.0) { nx = -nx; ny = -ny; }
+            const int N = std::max(8, std::min(40, static_cast<int>(L)));
+            const double pay = std::max(0.12, std::min(0.30, 2.0 / L));            // kose yakini kullanilmaz
+            const double yari = std::max(1.25, std::min(2.5, L / 6.0 * 0.80));     // ic yanda siyah cerceveyi (kenarin altida biri) asmaz
+            double a = 0.0, e = 0.0;       // dogrunun disariya kaymasi: a + e * s
+            double ss[40], oo[40], ww[40];
+            for (int tur = 0; tur < 3; ++tur) {
+                int m = 0;
+                for (int i = 0; i < N; ++i) {
+                    double q = L * (pay + (1.0 - 2.0 * pay) * i / (N - 1)), o = a + e * q;
+                    double bx = px + dx * q + nx * o, by = py + dy * q + ny * o;
+                    double once = oku(bx - nx * yari, by - ny * yari), tg = 0.0, tx = 0.0;
+                    bool disi = once < 0.0;
+                    const int D = 10;
+                    for (int z = 1; z <= D && !disi; ++z) {
+                        double x = -yari + 2.0 * yari * z / D, simdi = oku(bx + nx * x, by + ny * x);
+                        if (simdi < 0.0) { disi = true; break; }
+                        double fark = simdi - once;
+                        if (fark > 0.0) { tg += fark; tx += fark * (x - yari / D); }
+                        once = simdi;
+                    }
+                    if (disi || tg < 14.0) continue;
+                    ss[m] = q; oo[m] = o + tx / tg; ww[m] = tg; ++m;
+                }
+                if (m < 5) return false;
+                double ya = 0.0, ye = 0.0;
+                for (int gecis = 0; gecis < 2; ++gecis) {
+                    double w = 0, x1 = 0, y1 = 0, xx = 0, xy = 0;
+                    for (int i = 0; i < m; ++i) {
+                        if (gecis && std::abs(oo[i] - ya - ye * ss[i]) > 0.6) continue;
+                        w += ww[i]; x1 += ww[i] * ss[i]; y1 += ww[i] * oo[i]; xx += ww[i] * ss[i] * ss[i]; xy += ww[i] * ss[i] * oo[i];
+                    }
+                    double det = w * xx - x1 * x1;
+                    if (w <= 0.0 || det < 1e-6 * w * w * L * L) return false;
+                    ye = (w * xy - x1 * y1) / det;
+                    ya = (y1 - ye * x1) / w;
+                }
+                a = ya; e = ye;
+            }
+            lp[j][0] = px + nx * a; lp[j][1] = py + ny * a;
+            ld[j][0] = dx + nx * e; ld[j][1] = dy + ny * e;
+        }
+        cv::Point2f yeni[4];
+        for (int j = 0; j < 4; ++j) {
+            int o = (j + 3) % 4;           // j. kose: onceki kenar ile j. kenarin kesisimi
+            double det = ld[o][0] * ld[j][1] - ld[o][1] * ld[j][0];
+            if (std::abs(det) < 0.15) return false;
+            double t = ((lp[j][0] - lp[o][0]) * ld[j][1] - (lp[j][1] - lp[o][1]) * ld[j][0]) / det;
+            yeni[j] = cv::Point2f(static_cast<float>(lp[o][0] + t * ld[o][0]), static_cast<float>(lp[o][1] + t * ld[o][1]));
+            if (std::hypot(yeni[j].x - k[j].x, yeni[j].y - k[j].y) > 2.0) return false;
+        }
+        for (int j = 0; j < 4; ++j) k[j] = yeni[j];
+        return true;
+    }
+
     void yuz_tespit(const cv::Mat& gri, const SanalKamera& yuz, std::vector<Tespit>& cikti) const {
         cv::Mat yuz_gri;
         cv::remap(gri, yuz_gri, yuz.m1, yuz.m2, cv::INTER_LINEAR, cv::BORDER_CONSTANT, cv::Scalar(0));
@@ -350,9 +435,10 @@ struct KonumMotoru {
         if (idler.empty()) return;
         cv::Mat Kc = (cv::Mat_<double>(3, 3) << yuz.f, 0.0, yuz.cx, 0.0, yuz.f, yuz.cy, 0.0, 0.0, 1.0);
         for (size_t idx = 0; idx < idler.size(); ++idx) {
-            int iid = idler[idx];
-            const auto& k = koseler[idx];
-            if (iid < 0 || iid >= MAKS_ID || k.size() != 4) continue;
+            int iid = yer_no(idler[idx]);
+            auto& k = koseler[idx];
+            if (iid < 0 || k.size() != 4) continue;
+            if (A.kenar_kose > 0.5) kenardan_kose(yuz_gri, k);
             Tespit t;
             t.id = iid;
             cv::Mat img_pts(4, 2, CV_64FC1);
@@ -475,7 +561,12 @@ struct KonumMotoru {
         X += K * r;
         X[2] = wrap_rad(X[2]);
         X[b + 2] = wrap_rad(X[b + 2]);
-        P -= K * PHt.t();
+        for (int i = 0; i < ND; ++i)          // P -= K * PHt' (buyuk gecici matris yigina konmadan)
+            for (int j = 0; j < ND; ++j) {
+                double v = 0.0;
+                for (int k = 0; k < 8; ++k) v += K(i, k) * PHt(j, k);
+                P(i, j) -= v;
+            }
         for (int i = 0; i < ND; ++i)
             for (int j = 0; j < i; ++j) P(i, j) = P(j, i) = 0.5 * (P(i, j) + P(j, i));
         for (int i = 0; i < ND; ++i) if (P(i, i) < 0.0) P(i, i) = 0.0;
@@ -1223,7 +1314,7 @@ ARAKI_API void araki_ayar(int hangi, double deger) {
     std::lock_guard<std::mutex> k(g_kilit);
     double* d[] = { &A.kose_sigma, &A.ortak_sigma, &A.odo_yer_taban, &A.odo_yer_oran, &A.odo_yaw_taban, &A.odo_yaw_oran,
                     &A.duran_yer, &A.duran_yaw, &A.goster_hareketli, &A.goster_duran, &A.min_kenar_px, &A.kor_sinir_kare, &A.red, &A.odo_olcek, &A.satir_okuma, &A.guven_bas, &A.guven_son, &A.ayni_bakis, &A.paralaks, &A.egim_gezinme, &A.odo_yaw_yol, &A.egim_sigma,
-                    &A.sarsinti_olcek, &A.sarsinti_sonum, &A.sarsinti_gurultu, &A.sarsinti_olcum };
+                    &A.sarsinti_olcek, &A.sarsinti_sonum, &A.sarsinti_gurultu, &A.sarsinti_olcum, &A.kenar_kose };
     if (hangi >= 0 && hangi < static_cast<int>(sizeof(d) / sizeof(d[0]))) *d[hangi] = deger;
 }
 
@@ -1236,7 +1327,7 @@ ARAKI_API int araki_harita_oku(ArakiIsaret* out_list, int max_n) {
         if (!m.isaret_net(i)) continue;
         const int b = KonumMotoru::mi(i);
         out_list[n++] = ArakiIsaret{
-            i,
+            isaret_no(i),
             static_cast<float>(m.X[b]),
             static_cast<float>(m.X[b + 3]),
             static_cast<float>(m.X[b + 1]),
@@ -1257,7 +1348,7 @@ ARAKI_API void araki_ham_oku(ArakiHam* h) {
     for (const auto& t : m.son_tespit) {
         if (h->n >= 8) break;
         int i = h->n++;
-        h->id[i] = t.id;
+        h->id[i] = isaret_no(t.id);
         h->tx[i] = static_cast<float>(t.tx); h->ty[i] = static_cast<float>(t.ty); h->tz[i] = static_cast<float>(t.tz);
         h->aci[i] = static_cast<float>(t.aci); h->aci2[i] = static_cast<float>(t.aci2);
         h->px[i] = static_cast<float>(t.kenar_px); h->err[i] = static_cast<float>(t.err);
@@ -1272,7 +1363,8 @@ static void suzgec_ve_sonuc(KonumMotoru& m, ArakiPozSonuc* out) {
     int bilinen = m.adim_uygula(m.son_tespit, min_d);
 
     int maske = 0, harita_n = 0;
-    for (const auto& t : m.son_tespit) maske |= 1 << t.id;
+    // Bit 0-7: o kulenin herhangi bir yuzu goruluyor. Bit 8-19: ayaktaki yuzun kendisi
+    for (const auto& t : m.son_tespit) maske |= (1 << kule_no(t.id)) | (1 << t.id);
     for (int i = 0; i < MAKS_ID; ++i) if (m.isaret_net(i)) harita_n++;
 
     out->x = static_cast<float>(m.gx);
@@ -1303,7 +1395,9 @@ ARAKI_API void araki_tekrar(const ArakiHam* h, int stationary, ArakiPozSonuc* ou
     m.son_tespit.clear();
     for (int i = 0; i < h->n; ++i) {
         Tespit t;
-        t.id = h->id[i]; t.tx = h->tx[i]; t.ty = h->ty[i]; t.tz = h->tz[i]; t.aci = h->aci[i]; t.aci2 = h->aci2[i];
+        t.id = yer_no(h->id[i]);
+        if (t.id < 0) continue;
+        t.tx = h->tx[i]; t.ty = h->ty[i]; t.tz = h->tz[i]; t.aci = h->aci[i]; t.aci2 = h->aci2[i];
         t.kenar_px = h->px[i]; t.err = h->err[i]; t.belirsiz = h->belirsiz[i] != 0; t.mesafe = std::hypot(t.tx, t.tz);
         for (int j = 0; j < 12; ++j) t.yon[j / 3][j % 3] = h->yon[i][j];
         m.son_tespit.push_back(t);

@@ -36,7 +36,7 @@ namespace ARaki.Stillhouse
 
         enum Ekran { Baglanti, Tanitim, Ofis, Tur, Rapor, Son }
         enum Sekme { Isler, Posta, Kitap, Raporlar, Tedarik, Belge }
-        enum Katman { Yok, Defter, Menu, Kapi, Wifi, Ayarlar, Onay }
+        enum Katman { Yok, Defter, Menu, Kapi, Wifi, Ayarlar, Onay, EgitimSonu }
         enum KaynakModu { Robot, Simulasyon, Kayit }
 
         Ekran _ekran = Ekran.Baglanti;
@@ -78,7 +78,7 @@ namespace ARaki.Stillhouse
         bool _tasmaHikayeModu;
         KaynakModu _alistirmaOncekiMod = KaynakModu.Simulasyon;
         Ekran _alistirmaDonusEkrani = Ekran.Ofis;
-        bool _alistirmaAktif, _alistirmaOncekiRobotlu;
+        bool _egitimAktif, _alistirmaOncekiRobotlu;
         bool _otoIzleme;
         float _otoSure;
         int _otoAdim;
@@ -142,11 +142,12 @@ namespace ARaki.Stillhouse
             if (tur != null)
             {
                 tur.HaptikGuclu += () => Titret(HaptikTip.Guclu);
+                tur.Titresim += (agir, ince, sure) => Titret(agir, ince, sure);
                 tur.FotoCekildi += FotoKareYakala;
             }
         }
 
-        /// <summary>Fotoğraf çekildiği anda kameranın temiz (arayüzsüz, flaşsız) görüntüsünü defter albümüne kaydeder.</summary>
+        /// <summary>Fotoğraf çekildiği anda kameranın temiz (arayüzsüz, flaşla aydınlanmış) görüntüsünü defter albümüne kaydeder.</summary>
         void FotoKareYakala(TurOyunu.FotoKaydi kayit)
         {
             if (kayit == null || kamera == null) return;
@@ -187,6 +188,7 @@ namespace ARaki.Stillhouse
                 tex.ReadPixels(new Rect(0, 0, fw, fh), 0, 0);
                 tex.Apply(true, false);
                 kayit.Doku = tex;
+                PolaroidGoster(kayit);
             }
             catch (Exception e) { Debug.LogWarning("[Foto] kare yakalanamadı: " + e.Message); }
             finally
@@ -235,13 +237,7 @@ namespace ARaki.Stillhouse
             if (_mod != kaynakMod || _ekran != Ekran.Tur) return;
             string ad = id == 0 ? "Kapı" : $"Sinyal Kulesi #{id}";
             var k = tur?.Kuleler?.Find(x => x.Ad == ad);
-            if (k?.Gorsel != null)
-            {
-                SinyalIsini.Baslat(k.Gorsel.transform);
-                ses?.CemberSecildi();
-                tur?.Buzzer("EF_BAGLANDI");
-                Toast($"{ad} sinyali kilitlendi.");
-            }
+            if (k != null) tur.KuleBaglandi(k);   // ışık, ses, buzzer ve titreşim birlikte (TurHissi)
         }
 
         /// <summary>Start bitti mi. Robot açılış sırasında bulunursa oyuna giriş bunu bekler: yoksa saha kamerası gizliyken
@@ -348,7 +344,7 @@ namespace ARaki.Stillhouse
                 tur.Kuleler.Add(mevcut);
                 if (!kapi) tur.YeniKuleKesfedildi(mevcut);
                 if (!kapi && !Ilerleme.V.OdaKuruldu) { Ilerleme.V.OdaKuruldu = true; Ilerleme.Kaydet(); }
-                if (bildir) Toast($"{ad} oda haritasına eklendi.");
+                if (bildir && _ekran != Ekran.Tur) Toast($"{ad} oda haritasına eklendi.");   // turda bağlanma anı kendini anlatır
             }
             else
             {
@@ -493,34 +489,36 @@ namespace ARaki.Stillhouse
                 if (!Ilerleme.V.AlistirmaBitti && !_otomatik)
                     alistirmaBaslat = true;
             }
-            if (alistirmaBaslat) { HizliAlistirmaBaslat(Ekran.Ofis); return; }
+            if (alistirmaBaslat) { SahaEgitimiBaslat(Ekran.Ofis); return; }
             OfiseGec();
         }
 
-        void HizliAlistirmaBaslat(Ekran donusEkrani)
+        void SahaEgitimiBaslat(Ekran donusEkrani)
         {
             _alistirmaOncekiMod = _mod;
             _alistirmaOncekiRobotlu = _robotlu;
             _alistirmaDonusEkrani = donusEkrani;
-            _alistirmaAktif = true;
+            _egitimAktif = true;
             _mod = KaynakModu.Simulasyon;
             _robotlu = false;
             var ayar = new TurAyari
             {
-                HizliAlistirma = true,
+                SahaEgitimi = true,
                 Asama = OyunAsamasi.Tespit,
                 Zorluk = 1,
                 Sabit = YaratikId.Karakoncolos,
             };
+            // Yalnız mumla girilir: ötekiler portaldan alınır, oyuncu değiş tokuşu da öğrenir
             _yukleme[0] = Slot.Tur(TurAleti.Mum);
-            _yukleme[1] = Slot.Tur(TurAleti.Tuz);
-            _yukleme[2] = default;
+            _yukleme[1] = _yukleme[2] = default;
+            _defterSekme = 0;
+            _egCizgi = 0f;
             TuruBaslat(ayar);
         }
 
         void AlistirmayiBitir(bool tamamlandi)
         {
-            _alistirmaAktif = false;
+            _egitimAktif = false;
             DenemeLogKapat();
             tur.Iptal();
             if (!Ilerleme.V.AlistirmaBitti || tamamlandi)
@@ -535,8 +533,8 @@ namespace ARaki.Stillhouse
             if (_alistirmaDonusEkrani == Ekran.Baglanti) BaglantiyaDon();
             else OfiseGec();
             Toast(tamamlandi
-                ? "Alıştırma tamamlandı! Artık saha görevlerine hazırsın."
-                : "Alıştırma geçildi. Ofisteki ? tuşundan istediğin zaman tekrar açabilirsin.");
+                ? "Saha eğitimi tamamlandı. Artık saha görevlerine hazırsın."
+                : "Eğitim geçildi. Ofisteki ? tuşundan istediğin zaman tekrar açabilirsin.");
         }
 
         void OfiseGec()
@@ -696,9 +694,10 @@ namespace ARaki.Stillhouse
         TurAyari SiradakiIs()
         {
             var v = Ilerleme.V;
-            var a = new TurAyari { Asama = Ilerleme.Asama };
-            if (!v.EgitimBitti) { a.Egitim = true; a.Asama = OyunAsamasi.Tespit; a.Sabit = YaratikId.Karakoncolos; return a; }
-            if (Ilerleme.SonIsHazir) { a.SonIs = true; a.Asama = OyunAsamasi.Tasma; a.Zorluk = 4; return a; }
+            var a = new TurAyari { Asama = Ilerleme.Asama, Dosya = IsDosyasi.Al(v.IsNo) };
+            // Saha eğitimindeki soğuk varlığın tersi: aynı mum bu kez harlar, oyuncu öğrendiğini başka bir türde dener
+            if (!v.EgitimBitti) { a.Egitim = true; a.Asama = OyunAsamasi.Tespit; a.Sabit = YaratikId.Ifrit; return a; }
+            if (Ilerleme.SonIsHazir) { a.SonIs = true; a.Dosya = null; a.Asama = OyunAsamasi.Tasma; a.Zorluk = 4; return a; }
             a.Zorluk = a.Asama == OyunAsamasi.Sonsuz ? v.SonsuzZorluk : Mathf.Clamp(1 + Ilerleme.Seviye / 2, 1, 4);
             // Yakalama aşamasından sonra tüm standart işler muhafazaya açık: isteyen yakalar, isteyen yalnız tespitle döner
             a.YakalamaIsi = a.Asama >= OyunAsamasi.Yakalama;
@@ -799,7 +798,8 @@ namespace ARaki.Stillhouse
             ses?.OfisMuzigiAyarla(false);
             ses?.OrtamAyarla(true);
             tur.Baslat(ayar);
-            if (_mod == KaynakModu.Simulasyon) tur.Robot.FarAcik = true;
+            if (_mod == KaynakModu.Simulasyon && !ayar.SahaEgitimi) tur.Robot.FarAcik = true;
+            SahaAcilisi(ayar);
             _ekran = Ekran.Tur;
             _katman = Katman.Yok;
             _acikOge = null;
@@ -1056,10 +1056,11 @@ namespace ARaki.Stillhouse
 
         void TuruBitir()
         {
-            if (_alistirmaAktif) { AlistirmayiBitir(true); return; }
+            if (_egitimAktif) { EgitimHesabiniAc(); return; }
             var r = tur.Bitir();
             if (_kayit != null && r != null) { KayitOyunOlaylari(); DenemeLogOlay("rapor", "\"veri\":" + JsonUtility.ToJson(r)); }
             DenemeLogKapat();
+            CrtBaslat(false);
             RaporGoster(r);
         }
 
@@ -1081,7 +1082,7 @@ namespace ARaki.Stillhouse
 
         void TuruBirak()
         {
-            if (_alistirmaAktif) { AlistirmayiBitir(false); return; }
+            if (_egitimAktif) { AlistirmayiBitir(false); return; }
             DenemeLogKapat();
             tur.Iptal();
             OfiseGec();
@@ -1148,6 +1149,7 @@ namespace ARaki.Stillhouse
                 link?.FindRobot();
             }
 
+            if (_egHesapAcik && _katman != Katman.EgitimSonu) { _egHesapAcik = false; AlistirmayiBitir(true); return; }
             if (_ekran == Ekran.Tur)
             {
                 // Robot bozulduysa tur orada biter: kısa çöküşten sonra rapor yazılır
@@ -1173,8 +1175,10 @@ namespace ARaki.Stillhouse
                     : (tur.Parazit01 > 0.45f || tur.Kuleler.Exists(k => k.Kirik)) ? TilsimDurum.Parazit
                     : (tur.Aktor != null && tur.Aktor.Tehlikeli) ? TilsimDurum.Tehlike
                     : TilsimDurum.Normal;
-                _robotOnu?.TilsimGuncelle(_demoTilsim ?? tur.Tilsim01, tur.Hiz01, _katman == Katman.Yok, _demoTilsimDurum ?? tilsimDurum);
+                _robotOnu?.TilsimGuncelle(_demoTilsim ?? tur.Tilsim01, tur.Hiz01, _katman == Katman.Yok, _demoTilsimDurum ?? tilsimDurum, tur.TilsimNabzi);
                 tur.KapiAcik = _katman == Katman.Kapi;
+                tur.DefterAcik = _katman == Katman.Defter;
+                tur.EgitimGirdi = _padKullaniliyor ? 0 : MobilGorunum ? 1 : 2;
                 if (_simKaynak != null) _simKaynak.Sarsinti01 = tur.Sarsinti;
                 if (_mod == KaynakModu.Simulasyon && _simEv != null)
                 {
@@ -1627,37 +1631,21 @@ namespace ARaki.Stillhouse
             }
             if (Ayar.Ortam("SHOT_MOD") == "huylar") { yield return HuyDenemesi(klasor, Cek); yield break; }
             if (Ayar.Ortam("SHOT_MOD") == "yaratik") { yield return YaratikDenemesi(klasor, Cek); yield break; }
+            if (Ayar.Ortam("SHOT_MOD") == "egitim") { yield return EgitimDenemesi(klasor, Cek); yield break; }
             if (Ayar.Ortam("SHOT_MOD") == "yeni")
             {
-                // 1) Bağlantı ekranı ("1 DK ALIŞTIRMA" tuşu)
+                // 1) Bağlantı ekranı
                 _aramaBaslangic = Time.unscaledTime - 10f;
                 _ofis?.ModAyarla(OfisSahnesi.KameraModu.Baglanti, "", 0f, false, true);
                 yield return Cek("01_baglanti_yeni", 16);
 
-                // 2) 1 Dk Hızlı Alıştırma - Adım 1/5
-                HizliAlistirmaBaslat(Ekran.Ofis);
-                yield return Cek("02_alistirma_adim1", 12);
-
-                // 3) İleri sürüp Tılsım'ı yak -> Adım 2/5 (KULLAN vurgusu)
-                _demoJoy = new Vector2(0f, 1f);
-                for (int f = 0; f < 320 && tur.AlistirmaAdim < 1; f++)
-                    yield return null;
-                _demoJoy = null;
-                yield return Cek("03_alistirma_adim2", 12);
-
-                // 4) Defter katmanı (ISI vurgusu + mobil sekme yüksekliği)
-                _defterSekme = 0;
-                _katman = Katman.Defter;
-                yield return Cek("04_alistirma_defter", 10);
-
-                // 5) Alıştırmadan çık + Ayarlar katmanı (3'lü eğitim/alıştırma satırı)
-                _katman = Katman.Yok;
-                AlistirmayiBitir(false);
+                // 2) Ayarlar katmanı
+                OfiseGec();
                 _ofis?.ModAyarla(OfisSahnesi.KameraModu.Ofis, "", 0f, false, true);
                 _katman = Katman.Ayarlar;
                 yield return Cek("05_ayarlar_yeni", 10);
 
-                // 6) Ofis ekranı + alt "Masa 8'e hoş geldin" şeridi + 3B haplar + 1 DK ALIŞTIRMA
+                // 3) Ofis ekranı + alt "Masa 8'e hoş geldin" şeridi + 3B haplar
                 _katman = Katman.Yok;
                 Ilerleme.V.EgitimBitti = false;
                 _ofisEgitimAdim = 0;
@@ -1707,9 +1695,21 @@ namespace ARaki.Stillhouse
             OfisOgesiAc(Sekme.Isler, true);
             yield return Cek("05_ofis_bilgisayar", 10);
 
+            // 5b) Ricası olan ileri bir iş dosyası: ev fotoğrafı, müşterinin sözü, rica kutusu
+            Ilerleme.V.EgitimBitti = true;
+            for (int n = 3; n < 60; n++)
+                if (IsDosyasi.Al(n).Rica != Rica.Yok) { Ilerleme.V.IsNo = n; break; }
+            OfisOgesiAc(Sekme.Isler, true);
+            yield return Cek("05b_is_dosyasi", 10);
+            Ilerleme.V.IsNo = 1;
+            Ilerleme.V.EgitimBitti = false;
+
             // 6) 3B Ofis: Market (2x4 = 8 parça)
             OfisOgesiAc(Sekme.Tedarik, true);
             yield return Cek("06_ofis_market", 10);
+            _marketEkipman = true;
+            yield return Cek("06b_ofis_ekipman", 10);
+            _marketEkipman = false;
 
             // 7) 3B Ofis: Saha Kitabı (fotoğrafsız & ikonsuz gerçek kitap tipografisi + belirgin baskın enerji)
             OfisOgesiAc(Sekme.Kitap, true);
@@ -1723,6 +1723,21 @@ namespace ARaki.Stillhouse
             Ilerleme.V.Gelen.Remove("op7_yok");
             OfisOgesiAc(Sekme.Posta, true);
             yield return Cek("07c_posta", 10);
+            foreach (var ek in new[] { "yemekhane", "cizim", "bekci", "op7_foto" }) Ilerleme.V.Gelen.Add(ek);
+            _okunanPosta = "op7_foto";
+            yield return Cek("07d_posta_fotograf", 10);
+            _okunanPosta = "bekci";
+            Ilerleme.V.Cevaplanan.Add("bekci");
+            Ilerleme.V.CevapKaydi.Add("bekci|1");
+            yield return Cek("07e_posta_yanit", 10);
+
+            // Rapor dolabının ikinci çekmecesi: robotun altına takılıp gelen eşyalar
+            foreach (int es in new[] { 0, 2, 3, 5, 6, 7 }) Ilerleme.V.Esyalar.Add(es);
+            Ilerleme.V.CevapKaydi.Add("esya_2|0");
+            _raporEsya = true;
+            OfisOgesiAc(Sekme.Raporlar, true);
+            yield return Cek("07f_bulunan_esyalar", 10);
+            _raporEsya = false;
 
             // 8) 3B Ofis: Çalışan Belgesi (çizgilere tam hizalı)
             OfisOgesiAc(Sekme.Belge, true);
@@ -1740,11 +1755,25 @@ namespace ARaki.Stillhouse
 
             // 11) Tur: 3B Simülasyon Ev + yeni kompakt sol üst HUD + canlı Telsiz frekans barı + saçılmış Tuz + küçük Mum
             TuruBaslat();
+            yield return new WaitForSecondsRealtime(3.1f);
+            yield return Cek("11a_dosya_karti", 1);
+            yield return new WaitForSecondsRealtime(2.6f);
             for (int f = 0; f < 14; f++) { _simKaynak?.Sur(0.85f, 0.25f, 0.65f); yield return null; }
             _simKaynak?.Sur(0f, 0f, 0f);
             if (tur.Slotlar[0].Dolu) { _seciliSlot = 0; tur.SlotKullan(0); } // Mum yerde
             if (tur.Slotlar[1].Dolu) _seciliSlot = 1; // Slot 1 (Diyapazon) elde seçili kalsın!
             yield return Cek("11_tur_yeni_hud", 16);
+
+            // 11b) Fotoğraf baskısı ve darbede çatlayan cam
+            tur.OtoYaratikGoster();
+            yield return new WaitForSecondsRealtime(1.2f);
+            tur.FotografCek();
+            yield return new WaitForSecondsRealtime(1.1f);
+            yield return Cek("11b_foto_baskisi", 1);
+            yield return new WaitForSecondsRealtime(2.5f);
+            tur.DenemeDarbe();
+            yield return new WaitForSecondsRealtime(0.35f);
+            yield return Cek("11c_cam_catlagi", 1);
 
             // 12) Teşhis Defteri
             tur.DefterIsaret(Enerji.Isi);

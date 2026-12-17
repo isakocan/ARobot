@@ -15,6 +15,8 @@ namespace ARaki.Stillhouse
     ///   - ID 0 (Kapı) her zaman dünya başlangıcıdır: (0, 0), normal açısı 0 (+Z odaya bakar).
     ///   - ID 1..7 (Sinyal Kuleleri) Kapı veya bilinen bir kuleyle birlikte görülünce haritaya otomatik eklenir
     ///     ve stillhouse_oda.json'a kaydedilir.
+    ///   - Kule iki yüzlü ayakla da kurulabilir (ortadan katlanmış mukavva, sırtı odaya bakar, yüzler arası 105°): sol yüz 10+k,
+    ///     sağ yüz 30+k numaralı işarettir (k = 1..6). Yandan bakınca da yüzlerden biri okunur (tools/isaret_uret/okunurluk.py). Oyun ikisini tek kule görür.
     ///   - Birden fazla işaret görününce mesafe ağırlıklı poz birleşimi yapılır.
     ///   - ArUco görünmediğinde konum uydurulmaz, son geçerli ArUco pozunda kilitli kalır.
     /// </summary>
@@ -115,6 +117,12 @@ namespace ARaki.Stillhouse
 
         static bool _yerelDllBozuk;
         readonly float[] _sonIsaretZamani = { -999f, -999f, -999f, -999f, -999f, -999f, -999f, -999f };
+        // Yerel motordaki bütün işaretler: 0-7 düz levha, 8-13 ayağın sol yüzü, 14-19 sağ yüzü (sıra motorla aynı)
+        const int EnCokYuz = 20;
+        readonly float[] _yuzZamani = new float[EnCokYuz];
+        readonly Vector3[] _yuzYeri = new Vector3[EnCokYuz];
+        readonly ArakiIsaret[] _kuleler = new ArakiIsaret[EnBuyukKuleId + 1];
+        static int YuzSirasi(int id) => id >= 0 && id <= 7 ? id : id >= 11 && id <= 16 ? id - 3 : id >= 31 && id <= 36 ? id - 17 : -1;
         float _sonKapiZaman = -999f;
 
         /// <summary>15 fps yerel C++ OpenCV aynı-kare konum hattı aktif mi?</summary>
@@ -125,6 +133,57 @@ namespace ARaki.Stillhouse
         public bool IsaretGorunuyor(int id) => id >= 0 && id < _sonIsaretZamani.Length && (Time.unscaledTime - _sonIsaretZamani[id]) <= 0.55f;
         /// <summary>Bu ID'li işaret kaç saniyedir görülmedi (hiç görülmediyse çok büyük). Son işlenen kareye göre sayılır: görüntü donunca kule kaybolmaz.</summary>
         public float IsaretYasi(int id) => id >= 0 && id < _sonIsaretZamani.Length ? Mathf.Max(0f, (YerelAktif ? _sonKareZamani : Time.unscaledTime) - _sonIsaretZamani[id]) : 999f;
+        /// <summary>Son karelerde görülen işaret yüzlerinin merkezleri (ayaklı kulede kulenin ortası değil, kâğıdın kendisi): derinlik ölçeği bunlara bakar.</summary>
+        public void GorunenYuzleriYaz(List<Vector3> liste, float enCokYas)
+        {
+            float simdi = YerelAktif ? _sonKareZamani : Time.unscaledTime;
+            if (!YerelAktif)
+            {
+                foreach (var m in _harita.Values)
+                    if (IsaretYasi(m.id) < enCokYas) liste.Add(new Vector3(m.x, m.y > 0.03f ? m.y : 0.13f, m.z));
+                return;
+            }
+            for (int i = 0; i < EnCokYuz; i++)
+                if (_yuzZamani[i] > 0f && simdi - _yuzZamani[i] < enCokYas && _yuzYeri[i].sqrMagnitude + (i == 0 ? 1f : 0f) > 1e-6f)
+                    liste.Add(new Vector3(_yuzYeri[i].x, _yuzYeri[i].y > 0.03f ? _yuzYeri[i].y : 0.13f, _yuzYeri[i].z));
+        }
+
+        const float YuzEgimi = 37.5f * Mathf.Deg2Rad;   // ayağın yüzleri kulenin baktığı yönden ne kadar dönük
+        const float YuzKayma = 0.105f * 0.79335f;       // kat yerinden işaretin ortasına 10,5 cm (A4'ün yarı eni), duvar boyunca payı
+
+        /// <summary>
+        /// İki yüzlü ayağın yüzlerini tek kuleye toplar. Tek yüz görüldüyse kulenin yeri ayağın ölçüsünden çıkar,
+        /// ikinci yüz de öğrenilince ikisinin ortası alınır: kule yüzden yüze geçerken yerinden oynamaz.
+        /// </summary>
+        internal static int KuleleriTopla(ArakiIsaret[] yuz, int n, ArakiIsaret[] kule)
+        {
+            int adet = 0;
+            for (int k = 0; k < kule.Length; k++)
+            {
+                float x = 0f, y = 0f, z = 0f, s = 0f, c = 0f;
+                int kac = 0, gozlem = 0;
+                bool duz = false;
+                for (int i = 0; i < n && !duz; i++)
+                {
+                    var f = yuz[i];
+                    if (f.id == k) { kule[adet++] = f; duz = true; continue; }
+                    int yan = k == 0 ? 0 : f.id == 10 + k ? 1 : f.id == 30 + k ? -1 : 0;   // 1 sol yüz, -1 sağ yüz (karşıdan bakana göre)
+                    if (yan == 0) continue;
+                    float yon = f.aci - yan * YuzEgimi;
+                    x += f.x - yan * Mathf.Cos(yon) * YuzKayma;
+                    z += f.z + yan * Mathf.Sin(yon) * YuzKayma;
+                    y += f.y;
+                    s += Mathf.Sin(yon);
+                    c += Mathf.Cos(yon);
+                    gozlem = Mathf.Max(gozlem, f.gozlem);
+                    kac++;
+                }
+                if (!duz && kac > 0)
+                    kule[adet++] = new ArakiIsaret { id = k, x = x / kac, y = y / kac, z = z / kac, aci = Mathf.Atan2(s, c), gozlem = gozlem };
+            }
+            return adet;
+        }
+
         float _sonKareZamani;
         public float SonIslemMs { get; private set; }
 
@@ -221,6 +280,8 @@ namespace ARaki.Stillhouse
             _egimKalibreBildirildi = false;
             GorenBilinen = GorenToplam = 0;
             SonGorulenOzet = "";
+            Array.Clear(_yuzZamani, 0, EnCokYuz);
+            Array.Clear(_yuzYeri, 0, EnCokYuz);
             if (!_yerelDllBozuk)
             {
                 EgimiSakla();
@@ -257,7 +318,7 @@ namespace ARaki.Stillhouse
                 int nesil = _nesil;
                 bool duruyor = RobotDuruyor;
                 if (araki_adim(yData, w, h, stride, duruyor ? 1 : 0, out var s) == 0) return null;
-                var k = new KareSonucu { S = s, Nesil = nesil, Duruyor = duruyor, Harita = new ArakiIsaret[8] };
+                var k = new KareSonucu { S = s, Nesil = nesil, Duruyor = duruyor, Harita = new ArakiIsaret[EnCokYuz] };
                 k.HaritaN = araki_harita_oku(k.Harita, k.Harita.Length);
                 araki_egim_oku(out k.EgimYan, out k.EgimIleri);
                 return k;
@@ -298,6 +359,13 @@ namespace ARaki.Stillhouse
             if (s.kapi_gorunuyor != 0) _sonKapiZaman = simdi;
             for (int i = 0; i < _sonIsaretZamani.Length; i++)
                 if ((s.gorunen_maske & (1 << i)) != 0) _sonIsaretZamani[i] = simdi;
+            for (int i = 0; i < EnCokYuz; i++)
+                if ((s.gorunen_maske & (1 << i)) != 0) _yuzZamani[i] = simdi;
+            for (int i = 0; i < k.HaritaN; i++)
+            {
+                int yuz = YuzSirasi(k.Harita[i].id);
+                if (yuz >= 0) _yuzYeri[yuz] = new Vector3(k.Harita[i].x, k.Harita[i].y, k.Harita[i].z);
+            }
             if (s.inited != 0)
             {
                 var yeniKonum = new Vector2(s.x, s.z);
@@ -326,10 +394,10 @@ namespace ARaki.Stillhouse
                 Hiz = 0f;
             }
 
-            for (int i = 0; i < k.HaritaN; i++)
+            int kuleN = KuleleriTopla(k.Harita, k.HaritaN, _kuleler);
+            for (int i = 0; i < kuleN; i++)
             {
-                var r = k.Harita[i];
-                if (r.id < 0 || r.id > EnBuyukKuleId) continue;
+                var r = _kuleler[i];
                 if (!_harita.TryGetValue(r.id, out var mevcut) || !_kilitAnimasyonuGosterildi.Contains(r.id))
                 {
                     if (mevcut == null) mevcut = _harita[r.id] = new IsaretKaydi { id = r.id };

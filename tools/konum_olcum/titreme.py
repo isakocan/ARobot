@@ -2,7 +2,7 @@
 Kullanim: python titreme.py <ham.npz> <sonuc.npz>   (ham.py ve calistir.py ciktilari)
 15 Ara sonucu: dururken rms ~1 px, harekette p95 2-3 px. Kameranin bir pikseli ekranda 4,4 px, ayarlarla daha asagi inmedi."""
 import sys, numpy as np
-F=960/np.tan(np.radians(47.5)); HK=.1815
+F=960/np.tan(np.radians(47.5)); HK=.189
 def ortanca(e,k=9): return np.array([np.nanmedian(e[max(0,i-k//2):i+k//2+1],0) if not np.isnan(e[i,0]) else e[i] for i in range(len(e))])
 def olc(ham,s):
     Y=ham['yon']; P,M=s['P'],s['M']; n=min(len(Y),len(P)); yaw=np.radians(P[:n,3]); D=P[:n,10]; out={'dururken':[],'hareket':[]}

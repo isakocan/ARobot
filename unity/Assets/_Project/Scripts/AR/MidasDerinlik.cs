@@ -30,7 +30,7 @@ namespace ARaki.AR
         [SerializeField] BackendType arkaUc = BackendType.GPUCompute;
         [SerializeField] float yatayFovDerece = 95f;
         [SerializeField] float egimAsagiDerece = 4f;
-        [SerializeField] float kameraYukseklikM = 0.1815f;
+        [SerializeField] float kameraYukseklikM = 0.189f;
         [SerializeField] string tfliteAdi = "midas_v21_small_256.tflite";
 
         Worker _worker;

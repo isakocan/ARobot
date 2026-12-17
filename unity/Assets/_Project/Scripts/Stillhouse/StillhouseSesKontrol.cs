@@ -116,6 +116,19 @@ namespace ARaki.Stillhouse
         float hedefEylemSes;
         float hedefEylemPerde = 1f;
 
+        // Sonradan eklenen sesler adlarıyla Resources/Ses altından yüklenir (üretimi: tools/ses_uret)
+        readonly System.Collections.Generic.Dictionary<string, AudioClip> _ek = new System.Collections.Generic.Dictionary<string, AudioClip>();
+        AudioSource havaKaynak, telsizSesKaynak;
+        float hedefHava, _kalpOnceki;
+        readonly System.Collections.Generic.Queue<AudioClip> _telsizSira = new System.Collections.Generic.Queue<AudioClip>();
+        float _telsizBekle;
+
+        AudioClip Klip(string ad)
+        {
+            if (!_ek.TryGetValue(ad, out var c)) _ek[ad] = c = Resources.Load<AudioClip>("Ses/" + ad);
+            return c;
+        }
+
         void Awake()
         {
             if (efektKaynak == null) efektKaynak = KaynakEkle("Efekt", false);
@@ -130,6 +143,10 @@ namespace ARaki.Stillhouse
             if (yonluEfektKaynak == null) yonluEfektKaynak = KaynakEkle("YonluEfekt", false);
             if (eylemDonguKaynak == null) eylemDonguKaynak = KaynakEkle("EylemDongu", true);
             if (kalpKaynak == null) kalpKaynak = KaynakEkle("KalpAtisi", true);
+            havaKaynak = KaynakEkle("EvHali", true);
+            telsizSesKaynak = KaynakEkle("MerkezTelsizi", false);
+            // Sık çalan kısa sesler baştan yüklenir, ilk çalışta takılma olmaz
+            foreach (var ad in new[] { "kule_can", "adim_tamam", "tilsim_esik", "yutulma" }) Klip(ad);
         }
 
         static AudioClip TelsizArkaKlipUret()
@@ -205,6 +222,12 @@ namespace ARaki.Stillhouse
                 parazitKaynak.volume = Mathf.Lerp(parazitKaynak.volume, hedefParazit * maksParazitSes, k);
             if (telsizArkaKaynak != null)
                 telsizArkaKaynak.volume = Mathf.Lerp(telsizArkaKaynak.volume, hedefTelsiz, k);
+            if (havaKaynak != null && havaKaynak.isPlaying)
+            {
+                havaKaynak.volume = Mathf.Lerp(havaKaynak.volume, _ortamAcik && !_ofisAcik ? hedefHava * (1f - hedefOrtamBastir) * Mathf.Lerp(1f, 0.45f, hedefTehlike) : 0f, 1f - Mathf.Exp(-1.8f * dt));
+                if (hedefHava <= 0f && havaKaynak.volume < 0.004f) havaKaynak.Stop();
+            }
+            TelsizAkisi(dt);
             if (eylemDonguKaynak != null)
             {
                 eylemDonguKaynak.volume = Mathf.Lerp(eylemDonguKaynak.volume, hedefEylemSes, 1f - Mathf.Exp(-10f * dt));
@@ -330,6 +353,8 @@ namespace ARaki.Stillhouse
         public void FarDegisti(bool acik) => TekCal(acik ? farAc : farKapat, 0.9f);
         public void VitesDegisti() => TekCal(vitesDegis, 0.75f);
         public void CemberSecildi() => TekCal(cemberSec, 0.7f);
+        /// <summary>Kumandayla menüde seçim değişti: çok kısık, ince bir tık.</summary>
+        public void GezinmeTiki() => PerdeliCal(cemberSec, Random.Range(1.46f, 1.54f), 0.20f);
         public void DefterAcildi() => TekCal(defterSayfa, 0.8f);
         public void FotografCekildi() => TekCal(fotografDeklansor, 0.9f);
         public void DaktiloTusCal() => TekCal(raporDaktiloTus, 0.65f);
@@ -354,6 +379,69 @@ namespace ARaki.Stillhouse
         public void FanusKapandi() => TekCal(fanusKapanma, 0.9f);
         public void AynaParladi() => TekCal(aynaParlama, 0.85f);
         public void KapatmaPenceresiCal() => PerdeliCal(cemberSec, 1.38f, 0.85f);
+        // ---- hissiyat sesleri
+        /// <summary>Saha eğitiminde adım tamamlandı.</summary>
+        public void AdimTamam() => YonluCal(Klip("adim_tamam"), 0.62f, 1f, 0f, false);
+        /// <summary>Kule bağlandı: turun kaçıncı kulesiyse ses o kadar yükselir (0 = Kapı, kalın).</summary>
+        public void KuleBaglandiCal(int sira) => YonluCal(Klip("kule_can"), 0.95f, sira <= 0 ? 0.75f : KulePerdeleri[Mathf.Min(sira, KulePerdeleri.Length) - 1], 0f, false);
+        static readonly float[] KulePerdeleri = { 1f, 1.122f, 1.260f, 1.498f, 1.682f };
+        /// <summary>Tılsım bir dalga daha yandı (1–3).</summary>
+        public void TilsimEsigi(int kademe) => YonluCal(Klip("tilsim_esik"), 0.22f + 0.14f * kademe, 0.90f + 0.11f * kademe, -0.35f, false);
+        public void YutulmaCal() => YonluCal(Klip("yutulma"), 1f, 1f, 0f, false);
+        public void EkranAcilisCal(bool acik) => YonluCal(Klip(acik ? "ekran_ac" : "ekran_kapat"), 0.55f, 1f, 0f, false);
+        public void DamlaCal() => YonluCal(Klip("esya_bulundu"), 0.75f, 1f, 0f, false);
+
+        /// <summary>Evin kendi sesleri (saat, boru, uzak telefon…): hep uzaktan ve bir yandan gelir, kanıt değildir.</summary>
+        public void EvSesi(string ad, float ses, float pan) => YonluCal(Klip(ad), ses, Random.Range(0.97f, 1.03f), pan, false);
+
+        /// <summary>Gecenin sürekli sesi: fırtınada yağmur, cereyanlı evde ıslık çalan rüzgâr. Ötekilerde yoktur.</summary>
+        public void EvHaliAyarla(OrtamSarti sart)
+        {
+            string ad = sart == OrtamSarti.Firtina ? "sart_yagmur_dongu" : sart == OrtamSarti.Cereyan ? "sart_ruzgar_dongu" : null;
+            var klip = ad != null ? Klip(ad) : null;
+            hedefHava = klip != null ? (sart == OrtamSarti.Firtina ? 0.20f : 0.17f) : 0f;
+            if (klip != null && havaKaynak != null && (havaKaynak.clip != klip || !havaKaynak.isPlaying)) DonguBaslat(havaKaynak, klip, 0f);
+        }
+
+        static readonly float[] KalpAni = { 0.10f, 0.32f, 1.00f, 1.21f };
+        /// <summary>Kalp atışı bu karede vurdu mu: 1 dolu vuruş, 2 arkasından gelen hafif vuruş, 0 yok.</summary>
+        public int KalpVurusu()
+        {
+            if (kalpKaynak == null || !kalpKaynak.isPlaying) return 0;
+            float t = kalpKaynak.time, o = _kalpOnceki;
+            _kalpOnceki = t;
+            if (kalpKaynak.volume < 0.05f) return 0;
+            for (int i = 0; i < KalpAni.Length; i++)
+                if (t >= o ? o < KalpAni[i] && KalpAni[i] <= t : KalpAni[i] > o || KalpAni[i] <= t) return i % 2 == 0 ? 1 : 2;
+            return 0;
+        }
+
+        // ---- merkez telsizi: kısa anonslar sıraya girer, üst üste binmez. Sesi olmayan anons sessizce atlanır
+        public bool TelsizKonusuyor => telsizSesKaynak != null && (telsizSesKaynak.isPlaying || _telsizSira.Count > 0);
+
+        public bool TelsizSoyle(string ad)
+        {
+            var k = Klip("telsiz/" + (Dil.Ingilizce ? "en/" : "tr/") + ad);
+            if (k == null || _telsizSira.Count > 1) return false;
+            _telsizSira.Enqueue(k);
+            return true;
+        }
+
+        public void TelsizSustur()
+        {
+            _telsizSira.Clear();
+            if (telsizSesKaynak != null) telsizSesKaynak.Stop();
+        }
+
+        void TelsizAkisi(float dt)
+        {
+            if (telsizSesKaynak == null || telsizSesKaynak.isPlaying) return;
+            _telsizBekle -= dt;
+            if (_telsizSira.Count == 0 || _telsizBekle > 0f) return;
+            _telsizBekle = 0.9f;
+            telsizSesKaynak.PlayOneShot(_telsizSira.Dequeue(), 0.62f);
+        }
+
         public void YakalamaBasariliCal() => TekCal(yakalamaBasarili, 0.9f);
         public void YakalamaBasarisizCal() => TekCal(yakalamaBasarisiz, 0.9f);
         public void HasarCal() => TekCal(hasarCarpisma, 0.95f);

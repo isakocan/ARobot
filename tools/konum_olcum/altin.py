@@ -4,7 +4,7 @@ import sys, numpy as np
 from scipy.optimize import least_squares
 from scipy.sparse import lil_matrix
 from ham import piksel, don, L1, L2
-KO=np.array([[-.5,.5],[.5,.5],[.5,-.5],[-.5,-.5]])*.18; HK=.1815
+KO=np.array([[-.5,.5],[.5,.5],[.5,-.5],[-.5,-.5]])*.18; HK=.189
 M0=np.array([*L1,*L2,.949,-.578,.639,2.12,-.36,0.])   # iki mercek (merkez, olcek, egrilik), aralarindaki donus, egim yan/ileri, yukseklik payi(mm)
 def projekte(d,m):
     "robot ekseni yonu -> piksel, mercek parametreleriyle"
@@ -40,7 +40,7 @@ def coz(ham,mot,mercek=False,adim=.06,bas_h=None,m0=None,yaz=print,os_=None):
     for k in range(K-1):
         px_=pz_=ya=dl=da=0.
         for j in range(sec[k]+1,sec[k+1]+1):
-            dx,dz,dw=np.nan_to_num(H[j,0,:3]); dx*=1.06; dz*=1.06; w=np.radians(dw); a_=ya+w/2; c,s_=np.cos(a_),np.sin(a_); px_+=dx*c+dz*s_; pz_+=-dx*s_+dz*c; ya+=w; dl+=np.hypot(dx,dz); da+=abs(dw)
+            dx,dz,dw=np.nan_to_num(H[j,0,:3]); dx*=1.04; dz*=1.04; w=np.radians(dw); a_=ya+w/2; c,s_=np.cos(a_),np.sin(a_); px_+=dx*c+dz*s_; pz_+=-dx*s_+dz*c; ya+=w; dl+=np.hypot(dx,dz); da+=abs(dw)
         O[k]=px_,pz_,ya; n_=sec[k+1]-sec[k]; OS[k]=(.01+.1*dl+.002*n_**.5,)*2+(np.radians(.3+.05*da+.03*n_**.5),)
     no=3*(K-1); ng=len(fi)*8; sar=lambda a:(a+np.pi)%(2*np.pi)-np.pi
     def art(x):

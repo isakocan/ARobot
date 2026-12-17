@@ -63,11 +63,13 @@ namespace ARaki.Stillhouse
         public OyunAsamasi Asama => asama;
         public float BolgeYaricapi => bolgeYaricapi;
         bool _egitim;
+        TurAleti? _ortamAleti;
         bool _yalitimliKapak;
 
         /// <summary>Uygulama turu kurarken çağırır: aşama, zorluk ve (eğitim için) sabit yaratık.</summary>
-        public void Ayarla(OyunAsamasi a, int z, YaratikId? sabit, float yaricap, bool egitim = false, bool yalitimliKapak = false, bool uyanik = false)
+        public void Ayarla(OyunAsamasi a, int z, YaratikId? sabit, float yaricap, bool egitim = false, bool yalitimliKapak = false, bool uyanik = false, TurAleti? ortam = null)
         {
+            _ortamAleti = ortam;
             asama = a;
             zorluk = Mathf.Clamp(z, 1, 5);
             rastgeleYaratik = !sabit.HasValue;
@@ -105,7 +107,7 @@ namespace ARaki.Stillhouse
             BolgeMerkezi = bolgeMerkezi;
             Robot = new RobotDurumu();
             Defter = new DefterMantigi();
-            Tepkiler = new AletTepkiSistemi(tur, zorluk, tohum, _egitim);
+            Tepkiler = new AletTepkiSistemi(tur, zorluk, tohum, _egitim, _ortamAleti);
             Yakalama = new YakalamaSistemi(tur, UyanikTur, _yalitimliKapak, zorluk);
         }
 

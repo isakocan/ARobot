@@ -124,6 +124,13 @@ namespace ARaki.Stillhouse
             DurumAyarla(YakalamaDurumu.Hazir, $"{alet} on kancada hazir");
         }
 
+        /// <summary>Saha eğitiminde varlık aletten sıyrılmaz: oyuncu önce doğru anı öğrenir.</summary>
+        public void KurtulmaKapat()
+        {
+            _kalanKurtulma = 0;
+            _kurtulmaEsigi = 2f;
+        }
+
         public void Sifirla()
         {
             Dolum = _tabanDolum;

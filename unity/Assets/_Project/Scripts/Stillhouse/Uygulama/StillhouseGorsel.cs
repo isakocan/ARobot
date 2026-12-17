@@ -329,6 +329,14 @@ namespace ARaki.Stillhouse
         public bool Kirik { get; set; }
         public float Parlama { get; set; }       // Taşma anında 1'e çıkar
         public bool Saklaniyor { get; set; }
+        /// <summary>Bağlanma anında 1 yazılır, kendi söner: tabandan tepeye bir halka tırmanır, lamba parlar.</summary>
+        public float BaglantiNabzi { get; set; }
+        /// <summary>Kapı dönüşü çağırıyor (0–1): eşikteki ışık nefes alır gibi büyür.</summary>
+        public float Cagri { get; set; }
+        Transform _tirman;
+        Renderer _tirmanR;
+        Material _tirmanMat;
+        float _cagri;
 
         public static KuleGorseli Yap(Transform ebeveyn, string ad, bool kapi)
         {
@@ -397,6 +405,10 @@ namespace ARaki.Stillhouse
             _kivilcim = StillhouseGorsel.Efekt(new Color(1f, 0.55f, 0.25f, 1f), true, StillhouseGorsel.Kivilcim, 1f);
             _kivilcimT = StillhouseGorsel.Parilti(t, "kivilcim", new Vector3(0.02f, 0.18f, 0.02f), 0f, _kivilcim);
             _kivilcimR = _kivilcimT != null ? _kivilcimT.GetComponent<Renderer>() : null;
+            _tirmanMat = StillhouseGorsel.Efekt(new Color(0.34f, 0.90f, 0.96f, 0f), true, StillhouseGorsel.Halka);
+            _tirman = StillhouseGorsel.YerDortgeni(t, "baglantiHalkasi", 1f, _tirmanMat, 0.02f).transform;
+            _tirmanR = _tirman.GetComponent<Renderer>();
+            _tirmanR.enabled = false;
         }
 
         /// <summary>İşaretin merkez yüksekliğine göre modelin boyunu seçer. Model hep yerden başlar ve işareti geçer.</summary>
@@ -479,9 +491,23 @@ namespace ARaki.Stillhouse
             float yanma = Kirik ? (Mathf.PerlinNoise(z * 9f, 0.3f) > 0.45f ? 1f : 0.15f) : 0.75f + 0.25f * Mathf.Sin(z * 2.2f);
             if (Saklaniyor) yanma = 1.15f + 0.18f * Mathf.Sin(z * 2.6f);
             lamba = Color.Lerp(lamba, new Color(1f, 0.15f, 0.1f), Parlama);
+            BaglantiNabzi = Mathf.MoveTowards(BaglantiNabzi, 0f, Time.deltaTime / 1.3f);
+            _cagri = Mathf.MoveTowards(_cagri, Cagri, Time.deltaTime / 0.8f);
+            float tk = 1f - BaglantiNabzi;
+            bool tirman = efektAcik && BaglantiNabzi > 0.01f && tk < 0.72f;
+            if (_tirmanR.enabled != tirman) _tirmanR.enabled = tirman;
+            if (tirman)
+            {
+                float y = Mathf.SmoothStep(0f, 1f, tk / 0.66f);
+                float orta = Kapi ? 0.085f * _boy : 0.34f * _boy;
+                _tirman.localPosition = new Vector3(0f, Mathf.Lerp(0.02f, _boy * 0.92f, y), orta);
+                _tirman.localScale = new Vector3(1f, 1f, 1f) * (_boy * Mathf.Lerp(1.15f, 0.45f, y));
+                _tirmanMat.SetColor("_BaseColor", new Color(0.34f, 0.90f, 0.96f, 0.85f * Mathf.Sin(Mathf.Clamp01(tk / 0.72f) * Mathf.PI) * _gorunurluk));
+            }
+            yanma += BaglantiNabzi * BaglantiNabzi * 1.8f;
             _lamba.SetColor("_BaseColor", lamba * (yanma + Parlama * 2f) * _gorunurluk);
-            if (_parilti != null) _parilti.localScale = Vector3.one * (Kapi ? 0.06f : 0.05f) * (1f + Parlama * 1.4f);
-            if (_portal != null) _portal.SetColor("_BaseColor", Color.Lerp(new Color(0.45f, 0.75f, 1f), new Color(1f, 0.3f, 0.2f), Parlama) * (0.45f + 0.15f * Mathf.Sin(z * 1.7f)) * _gorunurluk);
+            if (_parilti != null) _parilti.localScale = Vector3.one * (Kapi ? 0.06f : 0.05f) * (1f + Parlama * 1.4f + BaglantiNabzi * 1.5f);
+            if (_portal != null) _portal.SetColor("_BaseColor", Color.Lerp(new Color(0.45f, 0.75f, 1f), new Color(1f, 0.3f, 0.2f), Parlama) * (0.45f + 0.15f * Mathf.Sin(z * 1.7f) + _cagri * (0.45f + 0.40f * Mathf.Sin(z * 2.6f))) * _gorunurluk);
             if (_kivilcimT != null)
             {
                 bool cak = efektAcik && Kirik && Mathf.PerlinNoise(z * 6f, 1.7f) > 0.62f;
@@ -560,6 +586,8 @@ namespace ARaki.Stillhouse
             float genel = Mathf.Sin(Mathf.Clamp01(_t / Sure) * Mathf.PI);
             Vector3 kuleTepe = _hedef.position + _hedef.forward * 0.12f + Vector3.up * (_hedef.TryGetComponent<KuleGorseli>(out var kg) ? kg.Tepe : 0.45f);
             Vector3 robotOn = kam.transform.position + kam.transform.forward * 0.28f + Vector3.down * 0.10f;
+            // Kulenin dibindeyken halkalar görüşü kaplamasın: boyları uzaklıkla birlikte küçülür
+            float olcek = Mathf.Clamp(Vector3.Distance(kam.transform.position, kuleTepe) / 2.4f, 0.26f, 1f);
 
             // 3 eşmerkezli yumuşak camgöbeği frekans dalgası
             for (int i = 0; i < DalgaSayisi; i++)
@@ -568,7 +596,7 @@ namespace ARaki.Stillhouse
                 float a = Mathf.Sin(faz * Mathf.PI) * (1f - faz * 0.35f) * 0.58f * genel;
                 _dalgaMat[i].SetColor("_BaseColor", new Color(0.34f, 0.90f, 0.96f, a));
                 _dalgalar[i].position = kuleTepe;
-                _dalgalar[i].localScale = Vector3.one * (0.20f + faz * 0.92f);
+                _dalgalar[i].localScale = Vector3.one * ((0.20f + faz * 0.92f) * olcek);
             }
 
             // Kule tepesinden robota yumuşakça süzülen yarı saydam sinyal nabzı
@@ -576,7 +604,7 @@ namespace ARaki.Stillhouse
             _nabiz.position = Vector3.Lerp(kuleTepe, robotOn, u);
             float na = Mathf.Sin(u * Mathf.PI) * 0.42f * genel;
             _nabizMat.SetColor("_BaseColor", new Color(0.58f, 0.95f, 1f, na));
-            _nabiz.localScale = Vector3.one * (0.12f + 0.14f * Mathf.Sin(u * Mathf.PI));
+            _nabiz.localScale = Vector3.one * ((0.12f + 0.14f * Mathf.Sin(u * Mathf.PI)) * olcek);
         }
     }
 }

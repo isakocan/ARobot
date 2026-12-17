@@ -11,6 +11,8 @@ def motor(kl):
 if __name__=='__main__':
     dll,kl,cik=sys.argv[1:4]; os.add_dll_directory(os.path.abspath(dll))
     L=C.CDLL(os.path.join(os.path.abspath(dll),'araki_konum.dll')); L.araki_sifirla(); mt,mv=motor(kl)
+    L.araki_ayar.argtypes=[C.c_int,C.c_double]
+    for q in os.environ.get('AYAR','').split(): k,v=q.split('='); L.araki_ayar(int(k),float(v))   # ornek: AYAR='26=0' eski kose yontemi
     ham=hasattr(L,'araki_ham_oku'); P=[];M=[];H=[];HB=[]
     son=np.zeros((720,1280),np.uint8); bozuk=0
     for t,g in kareler(kl):
@@ -19,12 +21,13 @@ if __name__=='__main__':
         j=np.searchsorted(mt,t)-1; d=int(j<0 or mv[j]==0)
         p=Poz(); g=np.ascontiguousarray(g); L.araki_adim(g.ctypes.data_as(C.c_void_p),1280,720,1280,d,C.byref(p))
         P.append([t,p.x,p.z,p.yaw,p.inited,p.gb,p.gt,p.gap,p.ms,p.guven,d])
-        a=(Isaret*8)(); n=L.araki_harita_oku(a,8); m=np.full((8,5),np.nan)
+        a=(Isaret*20)(); n=L.araki_harita_oku(a,20); m=np.full((37,5),np.nan)   # satir = basili numara (ayakli kule: 10+k, 30+k)
         for k in a[:n]: m[k.id]=k.x,k.y,k.z,k.aci,k.gozlem
         M.append(m)
         if ham:
             h=Ham(); L.araki_ham_oku(C.byref(h)); r=np.full((9,8),np.nan); r[0,:7]=h.dx,h.dz,h.dyaw,h.odo_n,h.fx,h.fz,h.fyaw
-            for k in range(h.n): r[1+h.id[k]]=h.tx[k],h.ty[k],h.tz[k],h.aci[k],h.aci2[k],h.px[k],h.err[k],h.odo_yay
+            for k in range(h.n):
+                if h.id[k]<8: r[1+h.id[k]]=h.tx[k],h.ty[k],h.tz[k],h.aci[k],h.aci2[k],h.px[k],h.err[k],h.odo_yay
             H.append(r); HB.append(bytes(h))
     np.savez_compressed(cik,P=np.array(P),M=np.array(M),H=np.array(H),HB=np.frombuffer(b''.join(HB),np.uint8).reshape(len(P),-1) if HB else np.zeros(0))
     P=np.array(P); print('kare',len(P),'bozuk',bozuk,'ms ort',P[:,8].mean().round(1),'p95',np.percentile(P[:,8],95).round(1))
