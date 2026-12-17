@@ -19,23 +19,46 @@ namespace HizliOyun
         public const float TurKatsayi = 1.15f;
 
         // Sürüş yardımı
-        public const float HizNormal = 0.33f, HizNitro = 0.42f, HizYavas = 0.22f, HizEnAz = 0.14f, TekerEnCok = 0.44f;
+        public const float HizNormal = 0.30f, HizNitro = 0.42f, HizYavas = 0.22f, HizEnAz = 0.14f, TekerEnCok = 0.44f;
         public const float IleriTaban = 0.22f, IleriHiz = 0.35f, VirajBakis = 0.50f, VirajYaricap = 0.50f;
         public const float YerindeAci = 55f, YerindeDonus = 1.1f, DonusEnCok = 1.3f, DonusEnAzHiz = 0.16f;
-        public const float SeritPayi = 0.45f, SeritEnCok = 0.08f;
+        public const float SeritPayi = 0.20f, SeritEnCok = 0.05f;
         public const float DonusK = 3.5f, DonusE = 0.22f;
         public const float KayipYan = 0.50f, KayipSure = 1f;
 
         // Oyuncunun arabası ve kamera
         public const float ArabaIleri = 0.44f, ArabaYan = 0.17f, ArabaYumusatma = 0.12f, CubukAci = 12f;
         public const float KameraGorus = 88f;
-        public const float BakisCubuk = 10f, BakisViraj = 0.35f, BakisIleri = 1f, BakisEnCok = 14f, BakisYumusatma = 0.18f, ArabaKadraj = 24f;   // araba görüntü ortasından en çok bu kadar derece uzakta
+        public const float BakisCubuk = 10f, BakisViraj = 0.35f, BakisIleri = 1f, BakisEnCok = 14f, BakisYumusatma = 0.18f, ArabaKadraj = 17f;   // araba görüntü ortasından en çok bu kadar derece uzakta
 
         // Pist görünümü
         public const float PistYarim = 0.29f, TasEn = 0.045f, TasBoy = 0.022f, OkBoy = 0.125f, OkYaricap = 0.70f, OkAralik = 0.19f, KemerBoy = 0.36f;
         public const int TasAdim = 4;        // 20 cm'de bir renk değişir
         public const float SolmaBas = 2.6f, SolmaSon = 4.0f;
         public static readonly Color OrtaCizgi = Color.white;
+
+        // Yarış kuralları (docs/hizli-oyun/1-tasarim.md)
+        public const float YarisHedef = 100f, YarisUst = 150f, GeriSayim = 3f, RoketPencere = 0.6f, RoketSure = 1f;
+        public const int TurEnAz = 2, TurEnCok = 6;
+        public const float SeritYan = 0.14f;                         // sol, orta, sağ şerit
+        public const int AltinDizi = 5;
+        public const float AltinAralik = 0.16f, AltinDiziAralik = 1.3f, AltinYari = 0.09f, AltinYukseklik = 0.055f, AltinYaricap = 0.027f;
+        public const float EngelAralik = 2.4f, EngelBoyuna = 0.09f, EngelYana = 0.10f, EngelBasBosluk = 0.9f, EngelHiz = 0.15f, EngelSure = 1.0f, EngelBagisik = 1.5f;
+        public const int EngelAltin = 3;
+        public const float NitroAltin = 0.12f, NitroEnAz = 0.25f, NitroTuketim = 0.45f, SeritNitro = 0.9f, SeritBoy = 0.34f, SeritEn = 0.17f;
+        public const float KivilcimYaricap = 0.70f, KivilcimCubuk = 0.5f, KivilcimDolma = 0.8f, KivilcimNitro = 0.8f, KivilcimAra = 0.25f;
+        public const float CarpisBoyuna = 0.15f, CarpisYana = 0.12f, CarpisItme = 0.06f, CarpisAra = 1f;
+        public const float BitisHiz = 0.22f, ZayifPozYasi = 0.7f, ZayifPozHiz = 0.16f, OnKapaliSure = 1f;
+
+        // Rakipler
+        public const float RakipIleri = 0.26f, RakipYan = 0.17f, VerimIlk = 0.87f, VerimEnAz = 0.5f, VerimEnCok = 1.05f, VerimSure = 5f;
+        public const float DengeUzak = 1.2f, DengeGecis = 0.6f, DengeGuc = 0.06f, DengeSonYol = 5f;
+        public const float TurboKisilik = 1.02f, FistikKisilik = 0.95f;
+
+        // Yarış görünümü
+        public const float NitroGorus = 95f, GorusSure = 0.25f, Yatma = 14f, YatmaSure = 0.10f, OnTeker = 30f, BurunAci = 4f, SurucuBoy = 0.075f, TaklaZipla = 0.06f;
+        public const float KoniBoy = 0.095f, EtiketYukseklik = 0.19f, RakipSolmaUzak = 0.40f, RakipSolmaYakin = 0.22f;
+        public static readonly Color HapRengi = new Color(0f, 0f, 0f, 0.56f), RakipRengi = Renk(0x36C24B), HayaletRengi = Renk(0x5D6FE0), Yildiz = Renk(0xFFF1D6), Kivilcim = Renk(0xFF9A2E);
 
         // Ekran
         public const float EkranEn = 1600f, EkranBoy = 720f;

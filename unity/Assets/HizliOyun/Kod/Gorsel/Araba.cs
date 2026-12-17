@@ -1,0 +1,71 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace HizliOyun
+{
+    /// <summary>Çizilen araba: yatma, burun, dönen tekerler, takla ve kasadaki sürücü.</summary>
+    public sealed class Araba : MonoBehaviour
+    {
+        Transform _ic, _govde, _golge;
+        Renderer[] _cizim;
+        readonly List<(Transform t, bool on, Quaternion bas)> _teker = new List<(Transform, bool, Quaternion)>();
+        Vector3 _govdeYer;
+        float _yatma, _yatmaHiz, _burun, _burunHiz, _hiz, _teker360, _yay, _yayHiz, _uzama;
+        public YaratikModeli Surucu { get; private set; }
+        public Material Malzeme { get; private set; }
+
+        public static Araba Kur(Varliklar v, int model, string surucu)
+        {
+            var a = new GameObject("Araba " + surucu).AddComponent<Araba>();
+            a._ic = new GameObject("Ic").transform;
+            a._ic.SetParent(a.transform, false);
+            var g = v.Kur(v.araclar[model], v.aracDokusu, a._ic);
+            g.transform.localScale = Vector3.one * Ayarlar.ArabaOlcek;
+            a.Malzeme = g.GetComponentInChildren<Renderer>().sharedMaterial;
+            foreach (var t in g.GetComponentsInChildren<Transform>())
+            {
+                if (t.name == "body") a._govde = t;
+                else if (t.name.StartsWith("wheel-")) a._teker.Add((t, t.name.Contains("front"), t.localRotation));
+            }
+            a._govdeYer = a._govde.localPosition;
+            a.Surucu = YaratikModeli.Kur(v, surucu, a._govde, Ayarlar.SurucuBoy / Ayarlar.ArabaOlcek);
+            a.Surucu.transform.localPosition = model == 4 ? new Vector3(0f, 0.5f, -0.35f) : new Vector3(0f, 0.12f, -0.72f);
+            a._cizim = a._ic.GetComponentsInChildren<Renderer>();
+            a._golge = Bicim.Golge(v, a.transform, 0.19f, 0.30f);
+            return a;
+        }
+
+        /// <summary>0 görünür, 1 yok.</summary>
+        public void Saydam(float u)
+        {
+            foreach (var r in _cizim) r.sharedMaterial.SetFloat("_Cozulme", u);
+            _golge.gameObject.SetActive(u < 0.5f);
+        }
+
+        /// <param name="yan">−1..1, sağa artı</param>
+        /// <param name="takla">kalan takla süresi</param>
+        public void Guncelle(Vector2 yer, float yaw, float yan, float hiz, bool nitro, float takla, float dt)
+        {
+            float u = takla > 0f ? 1f - takla / Ayarlar.EngelSure : 0f, done = u * u * (3f - 2f * u) * 360f;
+            float zipla = Mathf.Sin(u * Mathf.PI) * Ayarlar.TaklaZipla;
+            transform.SetPositionAndRotation(new Vector3(yer.x, 0f, yer.y), Quaternion.Euler(0f, yaw, 0f));
+            if (dt <= 0f) return;
+            float ivme = Mathf.Clamp((hiz - _hiz) / dt, -1.5f, 1.5f);
+            _hiz = Mathf.Lerp(_hiz, hiz, 1f - Mathf.Exp(-dt / 0.12f));
+            _yatma = Mathf.SmoothDamp(_yatma, -yan * Ayarlar.Yatma, ref _yatmaHiz, Ayarlar.YatmaSure, float.MaxValue, dt);
+            _burun = Mathf.SmoothDamp(_burun, Mathf.Clamp(-ivme * Ayarlar.BurunAci * 2f, -Ayarlar.BurunAci, Ayarlar.BurunAci) - (nitro ? Ayarlar.BurunAci : 0f), ref _burunHiz, 0.12f, float.MaxValue, dt);
+            _uzama = Mathf.MoveTowards(_uzama, nitro ? 0.08f : 0f, dt * 0.5f);
+            // takladan inince iki kez yaylanır
+            if (u > 0.94f) _yayHiz = -0.35f;
+            _yayHiz += (-_yay * 520f - _yayHiz * 9f) * dt; _yay += _yayHiz * dt;
+
+            _ic.localPosition = new Vector3(0f, zipla + Mathf.Max(-0.012f, _yay), 0f);
+            _ic.localRotation = Quaternion.Euler(0f, done, 0f);
+            _ic.localScale = new Vector3(1f - _uzama * 0.4f, 1f, 1f + _uzama);
+            _govde.localRotation = Quaternion.Euler(_burun, 0f, _yatma);
+            _govde.localPosition = _govdeYer + Vector3.up * (Mathf.Sin(Time.time * 34f) * 0.012f);
+            _teker360 = Mathf.Repeat(_teker360 + hiz * dt / (0.3f * Ayarlar.ArabaOlcek) * Mathf.Rad2Deg, 360f);
+            foreach (var (t, on, bas) in _teker) t.localRotation = bas * Quaternion.Euler(0f, on ? yan * Ayarlar.OnTeker : 0f, 0f) * Quaternion.Euler(_teker360, 0f, 0f);
+        }
+    }
+}

@@ -4,9 +4,9 @@
 
 Eksenler oyunla aynı: yer düzlemi (x, z), metre. `yaw` derece, 0 = +z, artınca **sağa** döner. İleri yön `(sin yaw, cos yaw)`. Pistin teğeti `t = (tx, tz)` ise sağ normali `n = (tz, −tx)`. Yan konum `d` sağa artı. Teker farkı `sol − sağ` artı ise robot sağa döner. Her şey ID 0 işaretinin çerçevesindedir.
 
-## 1. Pist çizme (ekip, kurulumda bir kez)
+## 1. Pist çizme (keşif turu, pist yokken ilk oyuncu ya da ekip)
 
-1. Ekip robotu ID 0'ın önüne koyar, ekip menüsünden "Pist çiz"e basar. `ArucoKonumlayici.TurHaritasiniSifirla()` **yalnız burada** çağrılır.
+1. Ekip robotu ID 0'ın önüne koyar. Keşif turu BAŞLAT ile (pist yokken) ya da ekip menüsündeki "Yeniden çiz" ile açılır. `ArucoKonumlayici.TurHaritasiniSifirla()` **yalnız burada** çağrılır.
 2. Serbest sürüşle (çubuk dönüş, GAZ ileri, en çok 0,30 m/sn) odada bir halka çizilir. Bu sırada bütün işaretler de okunmuş olur. Ekranda sürülen yol parlak çizgi olarak uzar.
 3. Her yeni pozda nokta eklenir (son noktadan 5 cm uzaksa ve `PozGuveni01 ≥ 0,5` ise).
 4. Yol 5 m'yi geçip başlangıca 45 cm yaklaşınca tur kapanır: yaklaşma sürdükçe beklenir, uzaklaşmaya başlayınca en yakın noktada kesilir.
@@ -38,8 +38,8 @@ Her yeni pozda robotun pist üzerindeki yeri `s`, son yerin 20 cm gerisi ile 60 
 Her yeni pozda (15 Hz):
 
 ```
-hız      = 0,33 (nitro 0,42, Yakala ve ısınma 0,22, engelden sonra × 0,45)
-serit    = 0,45 × d_araba            (en çok 8 cm)
+hız      = 0,30 (nitro 0,42, Yakala ve ısınma 0,22, engelden sonra × 0,15)
+serit    = 0,20 × d_araba            (en çok 5 cm)
 ileri    = 0,22 + 0,35 × hız         (metre, bakılan nokta)
 hedef    = orta(s + ileri) + n · serit
 a        = hedefin robota göre açısı (−180..180)
@@ -74,7 +74,7 @@ Duraklatma: yarış saati, rakipler, hayaletler, Yakala süresi birlikte donar.
 
 ### Yarış sonunda
 
-Bitişten sonra GAZ basılıysa robot `s = +0,30 m`'de durur, yani sıradaki oyuncu aynı yerden başlar. Sıradaki yarışta `s` −0,1 ile +0,6 m arasında değilse geri sayımdan önce "GAZ'a bas, başlangıca dönülüyor" (0,22 m/sn). Süre BAŞLA ile başlar, yarış `S_araba` pist boyu × tur sayısına ulaşınca biter.
+Bitişten sonra GAZ basılıysa robot başlangıç çizgisinde durur (ölçülen: 5-8 cm ilerisi), yani sıradaki oyuncu aynı yerden başlar. Sıradaki yarışta `s` −0,1 ile +0,6 m arasında değilse geri sayımdan önce "GAZ'a bas, başlangıca dönülüyor" (0,22 m/sn). Süre BAŞLA ile başlar, yarış `S_araba` pist boyu × tur sayısına ulaşınca biter.
 
 ## 4. Rakipler
 

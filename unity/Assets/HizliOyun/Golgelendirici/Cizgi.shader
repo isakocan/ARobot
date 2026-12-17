@@ -1,0 +1,32 @@
+// Nitrodaki hız çizgileri. Ekranı kaplayan arayüz resmi, ortası boştur.
+Shader "HizliOyun/Cizgi"
+{
+    Properties { [PerRendererData] _MainTex ("", 2D) = "white" {} _Guc ("Güç", Range(0, 1)) = 0 }
+    SubShader
+    {
+        Tags { "Queue" = "Transparent" "RenderType" = "Transparent" }
+        Pass
+        {
+            Blend SrcAlpha OneMinusSrcAlpha
+            ZWrite Off ZTest Always Cull Off
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "UnityCG.cginc"
+            half _Guc;
+            struct v2f { float4 yer : SV_POSITION; float2 uv : TEXCOORD0; };
+            v2f vert(appdata_img i) { v2f o; o.yer = UnityObjectToClipPos(i.vertex); o.uv = i.texcoord; return o; }
+            float rast(float2 p) { return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }
+            half4 frag(v2f i) : SV_Target
+            {
+                float2 p = (i.uv - float2(0.5, 0.52)) * float2(2.0, 1.25);
+                float uzak = length(p), dilim = (atan2(p.y, p.x) / 6.2831853 + 0.5) * 110;
+                float tohum = rast(float2(floor(dilim), floor(_Time.y * 14)));
+                float ince = smoothstep(0.5, 0.0, abs(frac(dilim) - 0.5) / max(0.02, uzak - 0.35));
+                float a = step(0.62, tohum) * ince * smoothstep(0.55 + tohum * 0.25, 1.15, uzak);
+                return half4(1, 1, 1, a * 0.75 * _Guc);
+            }
+            ENDCG
+        }
+    }
+}

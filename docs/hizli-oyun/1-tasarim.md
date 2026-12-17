@@ -26,28 +26,38 @@ Ekip menüsü (sağ üst köşeye 1,5 sn basılı tut): pist çiz, ısınma turu
 - **Ana ekran:** iki büyük kart, YARIŞ ve YAKALA. Altta günün en iyi üç adı. Arkada canlı robot görüntüsü ve pist görünür.
 - **Ad ve sürücü:** tek satır ad (en çok 10 harf, boşsa "Misafir 7"), üç sürücü yaratık arasından seçim, BAŞLA. Aynı ad yeniden yazılırsa o kişinin parası ve eşyaları gelir.
 - **Sonuç:** sıra, süre, en iyi tur, altın. Ardından **ödül sandığı**: üç kozmetik karttan biri seçilir. Sonra SIRADAKİ ve TEKRAR düğmeleri. 25 sn dokunulmazsa ana ekran.
-- Pist yoksa YARIŞ ve YAKALA yerine tek düğme: "Pist çiz" (ekip işi, oyuncuya gösterilmeyecek).
+- Pist yoksa YARIŞ ve YAKALA yerine tek büyük düğme: **BAŞLAT**. Keşif turunu açar.
+
+### Keşif turu (pist yokken ilk oyuncu, 40-60 sn)
+
+1. BAŞLAT'a basılır, robotun 60 cm önünde damalı kapı yerden yükselir. Tek cümle: "Odada bir tur at, kapıya dön". 3-2-1.
+2. Oyuncu robotu kendisi sürer (çubuk dönüş, GAZ ileri, en çok 0,30 m/sn). Geçtiği yol arkasında mavi pist olarak belirir. İşaretler bu sırada okunur, her yeni işarette kısa ses ve "İşaret 2 bulundu".
+3. Yol 5 m'yi geçince kapıyı gösteren ok çıkar. Kapıya dönünce pist yerden kalkar, altınlar dizilir, "PİST HAZIR".
+4. Pist reddedilirse nedeni tek cümleyle söylenir, aynı kişi yeniden dener.
+5. Hemen ardından ad ekranı ve **aynı kişinin yarışı**. Hayalet bu yarıştan kaydedilir, keşif turu hayalet olmaz (elle ve yavaş sürülür, altın ve nitro yoktur, tek turdur).
+
+Ekip isterse keşif turunu jüri gelmeden kendisi atar. "Yeniden çiz" ekip menüsünde kalır.
 
 ## Oyun 1: Yarış
 
 | Kural | Değer |
 |---|---|
-| Tur sayısı | `round(100 / tahmini tur süresi)`, en az 2, en çok 6. 7,5 m pistte 3-4 tur |
+| Tur sayısı | `round(100 / tahmini tur süresi)`, en az 2, en çok 6. 7-9 m pistte 3 tur |
 | Üst sınır | 150 sn. Dolunca yarış o anki sıraya göre biter |
 | Başlangıç | 3-2-1-BAŞLA. GAZ'a ilk basış son 0,6 sn içindeyse **roket kalkış**: 1,0 sn bedava nitro. Robot BAŞLA'dan önce asla yürümez |
-| Hız | Normal 0,33 m/sn, nitro 0,42 m/sn. Virajda yardım hızı kendisi düşürür (2. belge) |
-| Araba şeridi | Çubuk −1..1 → yan konum en çok 17 cm, 0,12 sn'de yetişir. Robot bunun %45'i kadar (en çok 8 cm) aynı yana kayar |
+| Hız | Normal 0,30 m/sn, nitro 0,42 m/sn. Virajda yardım hızı kendisi düşürür (2. belge) |
+| Araba şeridi | Çubuk −1..1 → yan konum en çok 17 cm, 0,12 sn'de yetişir. Robot bunun %20'si kadar (en çok 5 cm) aynı yana kayar |
 | Altın | 5'li dizi, 16 cm aralık, dizi başına şerit −14 / 0 / +14 cm, her 1,3 m'de bir dizi. Her turda yeniden çıkar. Toplama: boyuna 9 cm, yana 9 cm |
 | Nitro deposu | Altın başına +%12. En az %25 doluyken basılır, basılıyken saniyede %45 boşalır |
 | Hız şeridi | Pistte 2 tane, düz yerlerde. Üstünden geçince 0,9 sn bedava nitro |
 | Viraj kıvılcımı | Yarıçapı 0,7 m altındaki virajda çubuk en az %50 içe yatıkken birikir. 0,8 sn dolunca viraj çıkışında 0,8 sn bedava nitro |
-| Engel | Koni ya da yağ lekesi, her 2,4 m'de bir, altın dizisinin **olmadığı** şeritte. Çarpınca araba 360° döner, hız 0,9 sn %45'e iner, 3 altın saçılır. Sonraki 1,5 sn yeniden çarpılmaz |
+| Engel | Koni ya da yağ lekesi, her 2,4 m'de bir, altın dizisinin **olmadığı** şeritte, en az biri orta şeritte. Çarpınca araba 360° döner, hız 1,0 sn %15'e iner, 3 altın saçılır. Sonraki 1,5 sn yeniden çarpılmaz |
 | Rakip | 2 yapay araba (Turbo, Fıstık). Oyuncuyla aynı hız sınırına uyar. Hafif denge: 1,2 m'den çok öndeyse %6 yavaş, gerideyse %6 hızlı |
 | Hayalet | En çok 2: bu pistin **en iyisi** ve **son oynayanı**. Yarı saydam, üstünde adı. Çarpışma yok |
 | Çarpışma | Arabalar birbirine değince yalnız kıvılcım ve 6 cm yana itme. Gerçek robotu etkilemez |
 | Sıra | Toplam pist yoluna göre: oyuncu, rakipler ve hayaletler birlikte (2/5 gibi) |
 | Süre yazısı | Üst ortada. Altında tek satır: "Ahmet 0,8 sn önde" ya da "Ahmet'i 0,4 sn geçtin". 0,5 sn'de bir yenilenir |
-| Bitiş | Çizgiyi geçince süre donar, robot başlangıcın 30 cm ilerisinde durur, konfeti, gerçek kornadan fanfar, farlar yanıp söner. Kamera 3 sn'de 360° döner |
+| Bitiş | Çizgiyi geçince süre donar, robot (GAZ basılıysa) başlangıç çizgisine kadar gidip durur, konfeti, gerçek kornadan fanfar, farlar yanıp söner. Kamera 3 sn'de 360° döner |
 | Para | Altın × 10 + sıra ödülü 100 / 60 / 30 |
 
 **Durursa kimse kaybetmez.** Robot işaret göremezse, bağlantı zayıflarsa ya da önüne biri çıkarsa yarış saati, rakipler ve hayaletler birlikte donar, ekranda tek cümle çıkar. GAZ'ı bırakmak duraklatmaz.

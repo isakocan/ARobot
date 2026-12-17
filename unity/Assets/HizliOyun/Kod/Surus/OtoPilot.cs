@@ -18,6 +18,7 @@ namespace HizliOyun
         public float Yan { get; private set; }
         public float Sol { get; private set; }
         public float Sag { get; private set; }
+        public bool YerindeDonuyor { get; private set; }
 
         /// <summary>Robotun bulunduğu yeri ilk turda sayar, çizginin hemen gerisi eksi olur.</summary>
         public void Basla(Vector2 konum)
@@ -56,7 +57,8 @@ namespace HizliOyun
             var hedef = Pist.Orta[h] + Pist.Normal[h] * serit - konum;
             float a = Mathf.DeltaAngle(yawDerece, Mathf.Atan2(hedef.x, hedef.y) * Mathf.Rad2Deg);
             float v = Pist.VirajHizi(Pist.EnDar(_i, Ayarlar.VirajBakis), hiz), w;
-            if (Mathf.Abs(a) > Ayarlar.YerindeAci) { v = 0f; w = Mathf.Sign(a) * Ayarlar.YerindeDonus; }
+            YerindeDonuyor = Mathf.Abs(a) > Ayarlar.YerindeAci;
+            if (YerindeDonuyor) { v = 0f; w = Mathf.Sign(a) * Ayarlar.YerindeDonus; }
             else w = Mathf.Clamp(2f * Mathf.Max(v, Ayarlar.DonusEnAzHiz) * Mathf.Sin(a * Mathf.Deg2Rad) / ileri, -Ayarlar.DonusEnCok, Ayarlar.DonusEnCok);
             float d = Tablo.Fark(w), sol = v + d * 0.5f, sag = v - d * 0.5f, f = Mathf.Max(0f, Mathf.Max(sol, sag) - Ayarlar.TekerEnCok);
             Sol = sol - f; Sag = sag - f;

@@ -78,6 +78,31 @@ namespace HizliOyun
             Debug.Log("[HizliOyun] olc.csv yazildi");
         }
 
+        /// <summary>Dört pist × üç robot × üç oyuncu tipi, baştan sona yarış. denge.csv yazar.</summary>
+        public static void Denge(string klasor)
+        {
+            Directory.CreateDirectory(klasor);
+            var tr = CultureInfo.InvariantCulture;
+            var c = new StringBuilder("sekil,robot,oyuncu,tur,sure,sira,turbo_fark,fistik_fark,altin,carpma,verim\n");
+            foreach (var (ad, kose) in Sekiller)
+            {
+                var pist = PistCikarici.Cikar(CizTuru(kose, false), out _);
+                foreach (SanalRobot.Tip tip in Enum.GetValues(typeof(SanalRobot.Tip)))
+                    foreach (DenemeOyuncusu.Tip kim in Enum.GetValues(typeof(DenemeOyuncusu.Tip)))
+                    {
+                        var ro = new SanalRobot(tip); ro.Yerlestir(pist.Orta[0], pist.YawS(0f));
+                        var y = new YarisOyunu(pist, ro, new DonusTablosu());
+                        var o = new DenemeOyuncusu(kim);
+                        const float dt = 1f / 60f;
+                        for (int k = 0; k < 200 * 60 && y.Durum != YarisDurumu.Bitti; k++) y.Guncelle(dt, o.Karar(y, dt));
+                        c.AppendFormat(tr, "{0},{1},{2},{3},{4:0.0},{5},{6:0.0},{7:0.0},{8},{9},{10:0.00}\n", ad, tip, kim, y.TurSayisi, y.Saat, y.Sira,
+                            y.TahminiBitis(y.Rakipler[0]) - y.Saat, y.TahminiBitis(y.Rakipler[1]) - y.Saat, y.ToplananAltin, y.CarpmaSayisi, y.Verim);
+                    }
+            }
+            File.WriteAllText(Path.Combine(klasor, "denge.csv"), c.ToString(), new UTF8Encoding(false));
+            Debug.Log("[HizliOyun] denge.csv yazildi");
+        }
+
         static (List<float> tur, List<float> sapma, float uzak) Sur(Pist p, SanalRobot.Tip tip)
         {
             const float dt = 1f / 60f;

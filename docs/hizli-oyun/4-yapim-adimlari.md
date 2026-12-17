@@ -77,18 +77,21 @@ public interface ISurusKaynagi {
 
 **Ölçülen (17 Ara, Unity):** dört pistte, iki çizimle, üç robot tipinde 24 denemenin hepsi üç turu bitirdi. Aynı ayarlı Python sonucuyla benzer: 7,4 m dikdörtgende tur 26 / 27 / 34 sn. Şerit hatasının 100'de 95'i ideal ve orta robotta 9-12 cm, en zor robotta 20-24 cm (hedef 22, sekiz denemenin ikisi az aştı). Bu ölçüm robotu ±14 cm şerit değiştirmeye zorlar, oyunda en çok 8 cm istenir. GAZ bırakılınca robot ~10 cm daha gider.
 
-## Aşama 2: Yarış çekirdeği
+## Aşama 2: Yarış çekirdeği (bitti, 17 Ara)
 
-- [ ] `Araba` (Kenney modeli, sürücü, yatma, teker), çubuk ve GAZ (dokunma, klavye `A/D/W/Boşluk`, kol).
-- [ ] Geri sayım, roket kalkış, altın, nitro, hız şeridi, viraj kıvılcımı, engel, tur sayma, süre, bitiş, duraklatma.
-- [ ] İki rakip ve sıra.
-- [ ] `Hud` ilk hâli.
-- [ ] `Deneme` modu `yaris`: kendi kendine oynar (çubuk en yakın altına gider, engelden kaçar, nitroyu düz yolda basar). 3, 8, 20, 45 saniyede ve bitişte görüntü alır. `AROBOT_HIZLI_TEK=gaz`: yalnız GAZ'a basar.
+- [x] `Araba` (Kenney modeli, sürücü, yatma, teker), çubuk ve GAZ (dokunma, klavye `A/D/W/Boşluk`, kol).
+- [x] Geri sayım, roket kalkış, altın, nitro, hız şeridi, viraj kıvılcımı, engel, tur sayma, süre, bitiş, duraklatma.
+- [x] İki rakip ve sıra.
+- [x] `Hud` ilk hâli.
+- [x] `Deneme` modu `yaris`: kendi kendine oynar (çubuk en yakın altına gider, engelden kaçar, nitroyu düz yolda basar). 3, 8, 20, 45 saniyede ve bitişte görüntü alır. `-tek gaz`: yalnız GAZ'a basar.
 
 **İyi:** yarış 80-130 sn sürer. Hiçbir şeye dokunmadan yalnız GAZ'a basan da bitirir ve sonuncu ya da sondan ikinci olur. İyi oynayan birinci olur, aradaki fark 5-15 sn. **Kötü:** GAZ'a basan birinci oluyorsa rakip kişilikleri +0,05. Deneme oyuncusu hep kaybediyorsa −0,05. Yarış 130 sn'yi geçiyorsa hedef 100'ü 85 yap.
 
+**Ölçülen (17 Ara, sanal robot):** dört pist, üç robot, üç oyuncu tipiyle 36 yarış. Süre 78-130 sn. İyi oynayan hep birinci, en yakın rakipten 3-8 sn önde. Yalnız GAZ'a basan ikinci ya da üçüncü. Gerçek hızda iki yarış: hata yok, en kötü kare 39 ms. Dokunma, kol ve duraklatma kodda, **denenmedi**.
+
 ## Aşama 3: Ad, hayalet, skor
 
+- [ ] **Keşif turu** sanal robotla (1. belge): kapı, elle sürüş, arkada beliren yol, kapanış, ardından ad ve yarış. Gerçek robota 6. aşamada bağlanır.
 - [ ] Ad ve sürücü ekranı (telefonda `TouchScreenKeyboard`), `Kayitlar`, hayalet kaydı ve oynatma, fark yazısı, sonuç ekranı, günün skor tablosu.
 - [ ] `Deneme` modu `hayalet`: "Ahmet" `gaz` tipiyle, ardından "Mehmet" iyi tiple yarışır, sonra "Ahmet" yeniden. Görüntüler 2. ve 3. yarıştan.
 

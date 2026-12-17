@@ -133,6 +133,8 @@ namespace HizliOyun.EditorTools
             v.kucukYazi = Yukle<Font>(Varlik + "Font/Kanit-ExtraBold.ttf");
             v.toon = Golge("HizliOyun/Toon");
             v.pist = Golge("HizliOyun/Pist");
+            v.parcacik = Golge("HizliOyun/Parcacik");
+            v.cizgi = Golge("HizliOyun/Cizgi");
             v.temasGolgesi = Golge("ARaki/TemasGolgesi");
         }
 

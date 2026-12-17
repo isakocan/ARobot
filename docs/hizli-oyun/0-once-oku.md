@@ -21,6 +21,7 @@ Hazır araçlar: `tools/hizli_oyun/pist_dene.py` (pist ve sürüş kurallarını
 |---|---|
 | Ayrı uygulama, hikâyesiz, en çok 2-3 dk, yarış + yaratık yakalama, isimli hayalet, altın, süre, para, kozmetik | **karar** (kullanıcı) |
 | Pist işaretler okutulurken otomatik oluşsun | **karar** (kullanıcı) |
+| **Keşif turu:** pist yokken ilk kişi Başlat'a basar, kapı gelir, 3-2-1, odada bir tur sürer, pist arkasında oluşur. Aynı kişi hemen ardından yarışır, hayaleti **o yarıştan** kaydedilir. Sonraki herkes doğrudan yarışır | **karar** (kullanıcı, 17 Ara) |
 | Aynı Unity projesi içinde ayrı klasör ve ayrı paket | öneri, plan buna göre |
 | Robot yolu kendisi izler, oyuncu gaz, nitro ve şerit kullanır | öneri, plan buna göre. Hocanın zorlanmasına cevap bu |
 | Görsel yön "Oyuncak pist", ikinci tema "Gece pisti" | **karar** (kullanıcı, 17 Ara): varsayılan Oyuncak pist. Gece pisti ekip menüsünde ikinci tema, öneri |
@@ -80,6 +81,11 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 - Viraja bakış 4. aşamadan 1. aşamaya alındı, çünkü araba keskin virajda ekrandan çıkıyordu. Ayrıca görüntü arabayı hep ortadan en çok 24° uzakta tutar (`ArabaKadraj`). Gerçek robotta da aynı kural geçerli olacak, görüntü 360° olduğu için mümkün.
 - Sanal robotun konumu görüntülü denemede daha az gürültülüdür (0,15 kat), ölçümde tam gürültü kullanılır.
 - `oyna.ps1 -mod pist -tek 0..3` dört deneme pistinden birini seçer.
+- **Yarış sayıları ölçümle değişti (aşama 2).** İlk sayılarla iyi oynayan, yalnız GAZ'a basanla aynı sürede bitiriyordu, hayalet yarışı anlamsız olurdu. Normal hız 0,33 → 0,30, robotun yana kayması %45 → %20, çarpma cezası %45 → %15 hız. Artık iyi oynayan 3-9 sn hızlı. 2. belgenin 7. bölümündeki tur tablosu eski hızladır (0,33).
+- Klavye: W ya da yukarı ok gaz, Boşluk ya da Shift nitro, A ve D yön.
+- Rakipler ekranda yalnız yeni pozda ilerler, kamera ile birlikte oynar, yoksa titrer.
+- Araba görüntü ortasından en çok 17° uzakta tutulur (24 idi), NİTRO düğmesinin altına girmesin.
+- `oyna.ps1 -mod yaris -tek iyi0` gibi: oyuncu tipi (gaz, orta, iyi) ve pist numarası. `-mod denge`: 36 hızlandırılmış yarış, `denge.csv`. Eski `pist` modu kalktı.
 - `varlik_indir.py` 17 Ara akşamı yaratık paketinde takıldı (OpenGameArt yanıt vermedi). Varlıklar artık depoda, yeniden indirmek gerekmez.
 
 ## Çözülemeyenler
