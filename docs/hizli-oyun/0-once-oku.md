@@ -4,7 +4,7 @@
 
 Düşünme işi bitti. Burada yazanları sırayla uygula, tasarımı yeniden tartışma, yeni özellik ekleme.
 
-> **Buradan başla (17 Ara gece):** Aşama 0, 1, 2 bitti. Sıradaki iş [`4-yapim-adimlari.md`](4-yapim-adimlari.md) içindeki **Aşama 2b: akıcı ve sakin görüntü**. Kullanıcı ilk denemede "ekran titriyor, çok rahatsız edici" dedi. Nedeni ölçüldü, çözümü gerçek kayıtta sınandı, sınıfı yazıldı (`tools/hizli_oyun/denge/Goz.cs`). Sonra 2c, 3, 3b, 4, 5, 6, 7, 8 arka arkaya, kullanıcıyı beklemeden.
+> **Buradan başla:** [`4-yapim-adimlari.md`](4-yapim-adimlari.md) içinde kutusu boş ilk aşama. Titreme (2b) ve denge (2c) 18 Ara'da bitti. Kalanlar arka arkaya, kullanıcıyı beklemeden.
 
 | Dosya | İçinde ne var |
 |---|---|

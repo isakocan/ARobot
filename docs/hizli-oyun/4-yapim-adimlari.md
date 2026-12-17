@@ -91,30 +91,32 @@ public interface ISurusKaynagi {
 
 Sonradan robotun üstünden bakış ve çubukla gerçek sürüş eklendi (17 Ara akşam). Dokunma, kol ve duraklatma kodda, **denenmedi**.
 
-## Aşama 2b: Akıcı ve sakin görüntü (SIRADAKİ İŞ)
+## Aşama 2b: Akıcı ve sakin görüntü (bitti, 18 Ara)
 
 Kullanıcının asıl derdi. Yalnız bu iş bitmeden başka şeye geçme.
 
-- [ ] `git mv tools/hizli_oyun/denge/Goz.cs unity/Assets/HizliOyun/Kod/Gorsel/Goz.cs`. `denge.sh` yeni yeri kendiliğinden bulur. Sınıf değiştirilmez, yalnız varsayılan sayılar `Ayarlar`'a taşınır (`GozKonum .12`, `GozBakis .30`, `GozIleri .60`, `GozYan .7`, `GozAyrilma 35`).
-- [ ] `Uygulama.Update` sırası: `_oyun.Guncelle` → `PozNo` değiştiyse `_goz.Poz(_kaynak.Konum, _kaynak.YawDerece)` → `_goz.Guncelle(dt, _pist, _oyun.Oto.S, _oyun.Oto.Yan)` → kamera yeri `(Konum.x, KameraYukseklik, Konum.y)`, yönü `Euler(Egim, Yaw, 0)`.
-- [ ] Sil: `_rakipYer` (rakipler `Rakip.S` ve `Rakip.D` ile her karede çizilir), `Bak` içindeki çubuk ve viraj bakışı, `_sarsinti` ve `salla`, `Ayarlar`'da `BakisCubuk`, `BakisViraj`, `BakisIleri`, `BakisEnCok`, `BakisYumusatma`.
-- [ ] `Govde`: `titre` silinir. Gövde açısına `clamp(DeltaAngle(goz.Yaw, goz.RobotYaw) × 0,6, ±18°)` eklenir (0,10 sn yumuşak). `Sars` kalır, yalnız gövdeyi zıplatır. `Araba`: `Sin(Time.time × 34)` silinir.
-- [ ] Nitro: `NitroGorus` 92, `SmoothDamp` 0,25 sn (yaklaşık 0,5 sn'de yerleşir). `Hud` hız çizgisi yalnız nitroda (3. belge).
-- [ ] Ekran hızı: masaüstünde `QualitySettings.vSyncCount = 1`. Telefonda `vSyncCount = 0`, `targetFrameRate = 60`.
-- [ ] Sanal robot: `Tip.Orta` → `(3.49f, 0.25f)`, `DonusE` → 0,25, `Uygulama`'da varsayılan tip `Orta`, poz gürültüsü 0,15 → 0,3. `oyna.ps1`'e `-sanal iyi|orta|kotu` parametresi (betik `AROBOT_` değişkenlerini temizlediği için dışarıdan verilen değer kayboluyor, temizlikten sonra yazılmalı).
-- [ ] `Goruntule` yarış boyunca her karede kamera hızını ve dönüşünü ölçer, günlüğe tek satır yazar: `akicilik: hiz sicramasi ort / p95 mm/sn, donus sicramasi ort / p95 der/sn`. 25 ms'den uzun kare ve ardındaki kare sayılmaz (ekran görüntüsü takılması). Gerçek kare hızı 60 değilse sıçrama 1/60 sn'ye çevrilir.
-- [ ] `-tek iyi0video`: `Time.captureFramerate = 60`, 8. saniyeden sonra 900 kare (15 sn) `ScreenCapture.CaptureScreenshotAsTexture` ile jpg, sonra uygulama kapanır. `ffmpeg -framerate 60 -i k%04d.jpg -c:v libx264 -crf 20 -pix_fmt yuv420p akici.mp4`, ardından `python tools/hizli_oyun/video_akis.py akici.mp4`. Jpg'ler silinir.
+- [x] `git mv tools/hizli_oyun/denge/Goz.cs unity/Assets/HizliOyun/Kod/Gorsel/Goz.cs`. `denge.sh` yeni yeri kendiliğinden bulur. Sınıf değiştirilmez, yalnız varsayılan sayılar `Ayarlar`'a taşınır (`GozKonum .12`, `GozBakis .30`, `GozIleri .60`, `GozYan .7`, `GozAyrilma 35`).
+- [x] `Uygulama.Update` sırası: `_oyun.Guncelle` → `PozNo` değiştiyse `_goz.Poz(_kaynak.Konum, _kaynak.YawDerece)` → `_goz.Guncelle(dt, _pist, _oyun.Oto.S, _oyun.Oto.Yan)` → kamera yeri `(Konum.x, KameraYukseklik, Konum.y)`, yönü `Euler(Egim, Yaw, 0)`.
+- [x] Sil: `_rakipYer` (rakipler `Rakip.S` ve `Rakip.D` ile her karede çizilir), `Bak` içindeki çubuk ve viraj bakışı, `_sarsinti` ve `salla`, `Ayarlar`'da `BakisCubuk`, `BakisViraj`, `BakisIleri`, `BakisEnCok`, `BakisYumusatma`.
+- [x] `Govde`: `titre` silinir. Gövde açısına `clamp(DeltaAngle(goz.Yaw, goz.RobotYaw) × 0,6, ±18°)` eklenir (0,10 sn yumuşak). `Sars` kalır, yalnız gövdeyi zıplatır. `Araba`: `Sin(Time.time × 34)` silinir.
+- [x] Nitro: `NitroGorus` 92, `SmoothDamp` 0,25 sn (yaklaşık 0,5 sn'de yerleşir). `Hud` hız çizgisi yalnız nitroda (3. belge).
+- [x] Ekran hızı: masaüstünde `QualitySettings.vSyncCount = 1`. Telefonda `vSyncCount = 0`, `targetFrameRate = 60`.
+- [x] Sanal robot: `Tip.Orta` → `(3.49f, 0.25f)`, `DonusE` → 0,25, `Uygulama`'da varsayılan tip `Orta`, poz gürültüsü 0,15 → 0,3. `oyna.ps1`'e `-sanal iyi|orta|kotu` parametresi (betik `AROBOT_` değişkenlerini temizlediği için dışarıdan verilen değer kayboluyor, temizlikten sonra yazılmalı).
+- [x] `Goruntule` yarış boyunca her karede kamera hızını ve dönüşünü ölçer, günlüğe tek satır yazar: `akicilik: hiz sicramasi ort / p95 mm/sn, donus sicramasi ort / p95 der/sn`. 25 ms'den uzun kare ve ardındaki kare sayılmaz (ekran görüntüsü takılması). Gerçek kare hızı 60 değilse sıçrama 1/60 sn'ye çevrilir.
+- [x] `-tek iyi0video`: `Time.captureFramerate = 60`, 8. saniyeden sonra 900 kare (15 sn) `ScreenCapture.CaptureScreenshotAsTexture` ile jpg, sonra uygulama kapanır. `ffmpeg -framerate 60 -i k%04d.jpg -c:v libx264 -crf 20 -pix_fmt yuv420p akici.mp4`, ardından `python tools/hizli_oyun/video_akis.py akici.mp4`. Jpg'ler silinir.
 
 **İyi:** `denge.sh akis` "goz" satırları hız sıçraması ort 12, %95'i 34 civarı. Oyunun kendi günlüğünde ort ≤ 25, %95'i ≤ 60 mm/sn, dönüş ort ≤ 1,0, %95'i ≤ 3,0 °/sn. Videoda donuk kare %2 altı, alt dikey sıçrama 0,4 altı. Çarpma anının on karesi yan yana konunca ufuk çizgisi yerinden oynamaz. **Kötü:** kamera yağ gibi ama geç kalıyorsa `GozKonum` 0,12 → 0,08. Viraja geç bakıyorsa `GozBakis` 0,30 → 0,22. Yol köşede ekranın kenarına kaçıyorsa `GozAyrilma` 35 kalır, `GozIleri` 0,60 → 0,50. Rakip arabalar titriyorsa hâlâ 15 Hz'lik bir yer okunuyordur.
 
 **Bitince:** videoyu kullanıcıya gönder, "titreme gitti mi, oyunu açıp bakabilirsin" de, **beklemeden** 2c'ye geç.
 
-## Aşama 2c: Denge ve hız hissi
+**Ölçülen (18 Ara, oyunun içinde, tam yarış, 143 kare/sn):** hız sıçraması 12 / 36 mm/sn, dönüş sıçraması 0,32 / 0,95 °/sn. Videoda alt dikey sıçrama 0,04 piksel.
 
-- [ ] `Ayarlar`: `HizNormal .33`, `AltinHiz .08`, `AltinDolu 5`, `AltinDizi 7`, `AltinDiziAralik 2.4`, `AltinYana .08`, `EngelSure 1.8`, `DengeGuc .06`, `TurboKisilik 1.16`, `FistikKisilik 1.07`, `ArabaIleri .36`. Yeni sabit `KuralSurumu = 1`.
-- [ ] `Hud`'daki altın hızı ve fark göstergeleri yeni sayılarla doğru mu bak (`AltinDolu` 10 sanan çıplak sayı kalmasın).
-- [ ] Hız hissi tablosu (3. belge): akan ışığın yönü ve `_HizliAkis`, kenar bayrakları (tek ağda birleştirilir, `HizliOyun/Toon`), teker tozu.
-- [ ] İki ipucu: "BASILI TUT" ve "SAĞA SOLA KAYDIR" (1. belge).
+## Aşama 2c: Denge ve hız hissi (bitti, 18 Ara)
+
+- [x] `Ayarlar`: `HizNormal .33`, `AltinHiz .08`, `AltinDolu 5`, `AltinDizi 7`, `AltinDiziAralik 2.4`, `AltinYana .08`, `EngelSure 1.8`, `DengeGuc .06`, `TurboKisilik 1.16`, `FistikKisilik 1.07`, `ArabaIleri .36`. Yeni sabit `KuralSurumu = 1`.
+- [x] `Hud`'daki altın hızı ve fark göstergeleri yeni sayılarla doğru mu bak (`AltinDolu` 10 sanan çıplak sayı kalmasın).
+- [x] Hız hissi tablosu (3. belge): akan ışığın yönü ve `_HizliAkis`, kenar bayrakları (tek ağda birleştirilir, `HizliOyun/Toon`), teker tozu.
+- [x] İki ipucu: "BASILI TUT" ve "SAĞA SOLA KAYDIR" (1. belge).
 
 **İyi:** `denge.sh` çıktısı şuna benzer (±4 sn, ±2 yarış): orta robot, Gaz 105 sn 0/2/10, Orta 107 sn 9/3/0, İyi 99 sn 10/2/0. Hiçbir yarış 150 sn'ye dayanmaz (yalnız en kötü robotta Gaz dayanabilir). Altın tam gövdenin üstünden geçerken kaybolur. Görüntüde bayraklar yolun dışında, pist hâlâ ilk bakışta okunuyor. **Kötü:** iyi oyuncu 12'de 7'nin altındaysa iki kişiliği 0,03 düşür. Gaz 12'de 1'den çok birinciyse 0,03 artır. Ekran kalabalıksa bayrak aralığı 60 → 90 cm.
 

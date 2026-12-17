@@ -9,7 +9,7 @@ namespace HizliOyun
     /// </summary>
     public sealed class Goz
     {
-        public float KonumSure = 0.12f, BakisSure = 0.30f, Ileri = 0.60f, YanPay = 0.7f, EnCok = 35f, EnCokSurdur = 0.10f, HizEnCok = 0.6f, DonusEnCok = 120f;
+        public float KonumSure = Ayarlar.GozKonum, BakisSure = Ayarlar.GozBakis, Ileri = Ayarlar.GozIleri, YanPay = Ayarlar.GozYan, EnCok = Ayarlar.GozAyrilma, EnCokSurdur = 0.10f, HizEnCok = 0.6f, DonusEnCok = 120f;
 
         readonly (float t, Vector2 yer, float yaw)[] _g = new (float, Vector2, float)[4];
         int _n;

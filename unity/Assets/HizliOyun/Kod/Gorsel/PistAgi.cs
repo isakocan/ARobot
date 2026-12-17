@@ -18,6 +18,7 @@ namespace HizliOyun
             SolmaAyarla(Ayarlar.SolmaBas, Ayarlar.SolmaSon);
             a.Yol(p, v);
             a.Oklar(p, v);
+            a.Bayraklar(p, v);
             a.Kemer(p, v);
             return a;
         }
@@ -40,7 +41,7 @@ namespace HizliOyun
                     Dilim(p, i, yan * y, yan * (y + t), h, h, c);
                 }
             }
-            Bitir("Yol", v, null, 0.10f);
+            Bitir("Yol", v, null, 1f);
         }
 
         /// <summary>i ile i+1 arasında, iki yan konum arasındaki dörtgen.</summary>
@@ -69,7 +70,8 @@ namespace HizliOyun
             g.transform.SetParent(transform, false);
             g.GetComponent<MeshFilter>().sharedMesh = m;
             var mat = new Material(v.pist);
-            if (doku != null) { mat.SetTexture("_BaseMap", doku); mat.renderQueue = v.pist.renderQueue + 5; }
+            if (doku != null) mat.SetTexture("_BaseMap", doku);
+            if (dalga <= 0f) mat.renderQueue = v.pist.renderQueue + 5;      // dik duranlar yoldan sonra çizilir
             mat.SetFloat("_Dalga", dalga);
             g.GetComponent<MeshRenderer>().sharedMaterial = mat;
         }
@@ -91,6 +93,31 @@ namespace HizliOyun
                     new Vector3(yer.x - sag.x, 0.12f + b, yer.y - sag.y), new Vector3(yer.x + sag.x, 0.12f + b, yer.y + sag.y), Color.white, s, s);
             }
             if (_v.Count > 0) Bitir("Oklar", v, OkDokusu(), 0f);
+        }
+
+        /// <summary>Yol kenarından sık geçen küçük bayraklar: hız hissini en çok bu verir.</summary>
+        void Bayraklar(Pist p, Varliklar v)
+        {
+            Color[] renk = { Ayarlar.KenarTasi, Ayarlar.Altin, Color.white };
+            int n = Mathf.FloorToInt(p.Boy / Ayarlar.BayrakAralik), sira = 0;
+            const float h = Ayarlar.BayrakBoy, e = 0.003f;
+            for (int k = 0; k < n; k++)
+            {
+                float s = (k + 0.5f) * p.Boy / n;
+                int i = p.Sar(Mathf.RoundToInt(s / p.Adim));
+                foreach (int yan in new[] { -1, 1 })
+                {
+                    if (p.Yaricap[i] < Ayarlar.OkYaricap && yan == -p.Yon[i]) continue;      // orada viraj oku var
+                    var yer = p.Orta[i] + p.Normal[i] * (yan * Ayarlar.BayrakYan);
+                    if (Vector2.Distance(yer, p.Orta[p.EnYakin(yer)]) < Ayarlar.BayrakKolArasi) continue;
+                    Vector2 d = p.Normal[i] * yan, t = p.Teget[i];
+                    foreach (var y in new[] { d * e, t * e })
+                        Dortgen(new Vector3(yer.x - y.x, 0f, yer.y - y.y), new Vector3(yer.x + y.x, 0f, yer.y + y.y), new Vector3(yer.x - y.x, h, yer.y - y.y), new Vector3(yer.x + y.x, h, yer.y + y.y), Ayarlar.Renk(0xE9ECF2), s, s);
+                    var uc = new Vector3(yer.x + d.x * 0.065f, h - 0.025f, yer.y + d.y * 0.065f);
+                    Dortgen(new Vector3(yer.x, h - 0.05f, yer.y), uc, new Vector3(yer.x, h, yer.y), uc, renk[sira++ % 3], s, s);
+                }
+            }
+            if (_v.Count > 0) Bitir("Bayraklar", v, null, 0f);
         }
 
         void Kemer(Pist p, Varliklar v)

@@ -26,6 +26,7 @@ Shader "HizliOyun/Pist"
                 half _Dalga;
             CBUFFER_END
             float4 _HizliSolma;   // x başlangıç, y bitiş (m)
+            float4 _HizliAkis;    // x: oyuncuya doğru akan ışığın yolu (m), y: parlaklığı
             struct Giris { float4 yer : POSITION; half4 renk : COLOR; float2 uv : TEXCOORD0; float2 yol : TEXCOORD1; };
             struct Ara { float4 yer : SV_POSITION; half4 renk : COLOR; float2 uv : TEXCOORD0; float yol : TEXCOORD1; float2 xz : TEXCOORD2; };
             Ara vert(Giris i)
@@ -40,8 +41,8 @@ Shader "HizliOyun/Pist"
             half4 frag(Ara i) : SV_Target
             {
                 half4 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * i.renk;
-                half dalga = pow(saturate(sin((i.yol - _Time.y * 1.1) * 4.2) * 0.5 + 0.5), 8);
-                c.rgb += dalga * _Dalga;
+                half dalga = pow(saturate(sin((i.yol + _HizliAkis.x) * 4.2) * 0.5 + 0.5), 8);
+                c.rgb += dalga * _Dalga * _HizliAkis.y;
                 c.a *= 1 - smoothstep(_HizliSolma.x, _HizliSolma.y, distance(i.xz, _WorldSpaceCameraPos.xz));
                 return c;
             }

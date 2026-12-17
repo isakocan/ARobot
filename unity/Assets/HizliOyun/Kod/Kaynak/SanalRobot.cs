@@ -6,7 +6,7 @@ namespace HizliOyun
 {
     /// <summary>
     /// Masaüstündeki robot: poz 15 Hz ve 160 ms eski, komut 100 ms gecikmeli, motor rampası 320 ms.
-    /// pist_dene.py'deki Robot sınıfının karşılığı. Dönüş tipi gerçek robotta ölçülmedi, üç varsayımla sınanır.
+    /// pist_dene.py'deki Robot sınıfının karşılığı. Orta tip yedi gerçek kayıttan ölçülen dönüştür.
     /// </summary>
     public sealed class SanalRobot : ISurusKaynagi
     {
@@ -23,7 +23,7 @@ namespace HizliOyun
 
         public SanalRobot(Tip tip, float gurultu = 1f, int tohum = 7)
         {
-            (_k, _e) = tip == Tip.Iyi ? (2.08f, 0f) : tip == Tip.Orta ? (3.5f, 0.22f) : (8.3f, 0.42f);
+            (_k, _e) = tip == Tip.Iyi ? (2.08f, 0f) : tip == Tip.Orta ? (3.49f, 0.25f) : (8.3f, 0.42f);
             _gurultu = gurultu;
             _r = new System.Random(tohum);
         }

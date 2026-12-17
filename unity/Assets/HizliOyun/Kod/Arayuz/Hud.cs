@@ -25,6 +25,8 @@ namespace HizliOyun
         Pist _pist;
         Vector2 _harOrta;
         float _harOlcek, _mesajYas = 99f, _mesajOmur = 1f, _farkSaat, _altinZipla, _cizgiGuc, _siraZipla, _cubukBas, _mesajBoy = 1f;
+        Text _ipGaz, _ipCubuk;
+        bool _gazOgrendi, _cubukOgrendi;
         int _cubukParmak = -1, _gazParmak = -1, _eskiSira;
 
         public static Hud Kur(Varliklar v, Camera kam, Pist pist, int rakip)
@@ -82,6 +84,10 @@ namespace HizliOyun
             _doluluk.type = Image.Type.Filled; _doluluk.fillMethod = Image.FillMethod.Radial360; _doluluk.fillOrigin = (int)Image.Origin360.Top; _doluluk.fillClockwise = true;
             Parca.Resim(_nitro, Parca.Daire, Ayarlar.Renk(0x0B0F1C), Orta, Vector2.zero, new Vector2(98, 98));
             Parca.Yazi(_nitro, b, 23, "NİTRO", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(120, 40), 0);
+
+            _ipGaz = Parca.Yazi(_oyun, k, 26, "BASILI TUT", TextAnchor.MiddleCenter, SagAlt, new Vector2(-13, 226), new Vector2(240, 40), 3);
+            _ipCubuk = Parca.Yazi(_oyun, k, 26, "SAĞA SOLA KAYDIR", TextAnchor.MiddleCenter, SolAlt, new Vector2(29, 166), new Vector2(360, 40), 3);
+            _ipCubuk.enabled = false;
 
             _mesaj = Parca.Yazi(_kok, b, 110, "", TextAnchor.MiddleCenter, Orta, new Vector2(0, 150), new Vector2(900, 160), 7);
             _perde = Parca.Resim(_tuval.transform, null, new Color(0, 0, 0, 0.4f), Orta, Vector2.zero, Vector2.zero);
@@ -183,6 +189,20 @@ namespace HizliOyun
 
         public void OyunGoster(bool goster) => _oyun.gameObject.SetActive(goster);
 
+        /// <summary>İki ipucu yeter: GAZ'a basılana kadar ve ilk altın dizisine yaklaşırken. Aynı kişi ikinci kez oynarsa çıkmaz.</summary>
+        public void IpucuSifirla() { _gazOgrendi = _cubukOgrendi = false; _ipCubuk.enabled = false; }
+
+        void Ipucu(YarisOyunu y, Girdi g)
+        {
+            _gazOgrendi |= g.Gaz && y.Durum == YarisDurumu.Yaris;
+            _ipGaz.enabled = !_gazOgrendi && !g.Gaz;
+            if (_ipGaz.enabled) _gaz.localScale = Vector3.one * (1f + 0.045f * Mathf.Sin(Time.time * 4f));
+            if (_cubukOgrendi || y.Durum != YarisDurumu.Yaris) return;
+            if (Mathf.Abs(g.Cubuk) > 0.3f) { _cubukOgrendi = true; _ipCubuk.enabled = false; }
+            else if (!_ipCubuk.enabled)
+                foreach (var (s, d) in y.Altinlar) if (Mathf.Abs(d) > 0.01f && s > y.Oyuncu.S && s - y.Oyuncu.S < 1.2f) { _ipCubuk.enabled = true; break; }
+        }
+
         public void Guncelle(YarisOyunu y, Girdi g, float dt)
         {
             if (y.Sira != _eskiSira) { _eskiSira = y.Sira; _siraZipla = 1f; }
@@ -207,12 +227,13 @@ namespace HizliOyun
             _doluluk.fillAmount = y.Depo;
             _doluluk.color = y.Depo >= Ayarlar.NitroEnAz ? Ayarlar.Nitro : Color.Lerp(Ayarlar.Nitro, Color.gray, 0.65f);
             Bas(_gaz, g.Gaz, dt); Bas(_nitro, g.Nitro, dt);
+            Ipucu(y, g);
             _top.anchoredPosition = new Vector2(Mathf.Lerp(_top.anchoredPosition.x, g.Cubuk * TopYol, 1f - Mathf.Exp(-dt / 0.03f)), 0f);
 
             NoktaKoy(0, y.Oyuncu.S);
             for (int i = 0; i < y.Rakipler.Length; i++) NoktaKoy(i + 1, y.Rakipler[i].S);
 
-            _cizgiGuc = Mathf.MoveTowards(_cizgiGuc, y.NitroAcik ? 1f : Mathf.Clamp01(y.OyuncuHizi / Ayarlar.HizNormal - 0.4f) * 0.35f, dt * 5f);
+            _cizgiGuc = Mathf.MoveTowards(_cizgiGuc, y.NitroAcik ? 1f : 0f, dt / 0.3f);
             _cizgi.enabled = _cizgiGuc > 0.01f;
             _cizgiMat.SetFloat("_Guc", _cizgiGuc);
 

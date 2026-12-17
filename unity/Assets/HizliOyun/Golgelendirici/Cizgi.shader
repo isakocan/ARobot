@@ -21,10 +21,10 @@ Shader "HizliOyun/Cizgi"
             {
                 float2 p = (i.uv - float2(0.5, 0.52)) * float2(2.0, 1.25);
                 float uzak = length(p), dilim = (atan2(p.y, p.x) / 6.2831853 + 0.5) * 110;
-                float tohum = rast(float2(floor(dilim), floor(_Time.y * 14)));
+                float tohum = rast(float2(floor(dilim), floor(_Time.y * 8)));
                 float ince = smoothstep(0.5, 0.0, abs(frac(dilim) - 0.5) / max(0.02, uzak - 0.35));
                 float a = step(0.62, tohum) * ince * smoothstep(0.55 + tohum * 0.25, 1.15, uzak);
-                return half4(1, 1, 1, a * 0.75 * _Guc);
+                return half4(1, 1, 1, a * 0.45 * _Guc);
             }
             ENDCG
         }

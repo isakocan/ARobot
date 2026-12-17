@@ -9,7 +9,6 @@ namespace HizliOyun
         Transform _ic, _govde, _golge;
         Renderer[] _cizim;
         readonly List<(Transform t, bool on, Quaternion bas)> _teker = new List<(Transform, bool, Quaternion)>();
-        Vector3 _govdeYer;
         float _yatma, _yatmaHiz, _burun, _burunHiz, _hiz, _teker360, _yay, _yayHiz, _uzama;
         public YaratikModeli Surucu { get; private set; }
         public Material Malzeme { get; private set; }
@@ -27,7 +26,6 @@ namespace HizliOyun
                 if (t.name == "body") a._govde = t;
                 else if (t.name.StartsWith("wheel-")) a._teker.Add((t, t.name.Contains("front"), t.localRotation));
             }
-            a._govdeYer = a._govde.localPosition;
             a.Surucu = YaratikModeli.Kur(v, surucu, a._govde, Ayarlar.SurucuBoy / Ayarlar.ArabaOlcek);
             a.Surucu.transform.localPosition = model == 4 ? new Vector3(0f, 0.5f, -0.35f) : new Vector3(0f, 0.12f, -0.72f);
             a._cizim = a._ic.GetComponentsInChildren<Renderer>();
@@ -63,7 +61,6 @@ namespace HizliOyun
             _ic.localRotation = Quaternion.Euler(0f, done, 0f);
             _ic.localScale = new Vector3(1f - _uzama * 0.4f, 1f, 1f + _uzama);
             _govde.localRotation = Quaternion.Euler(_burun, 0f, _yatma);
-            _govde.localPosition = _govdeYer + Vector3.up * (Mathf.Sin(Time.time * 34f) * 0.012f);
             _teker360 = Mathf.Repeat(_teker360 + hiz * dt / (0.3f * Ayarlar.ArabaOlcek) * Mathf.Rad2Deg, 360f);
             foreach (var (t, on, bas) in _teker) t.localRotation = bas * Quaternion.Euler(0f, on ? yan * Ayarlar.OnTeker : 0f, 0f) * Quaternion.Euler(_teker360, 0f, 0f);
         }
