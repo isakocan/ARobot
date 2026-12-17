@@ -11,9 +11,9 @@ Telefonu alan kişi adını yazar, GAZ'a basar, salonun ortasında beliren pistt
 Gerçek robot yavaş (en çok 0,45 m/sn), giderken zor dönüyor (15 Ara ölçümü: iç teker yavaş ileriyken saniyede yalnız ~10°) ve görüntü 0,15 sn geriden geliyor. Üçü birleşince elle sürmek acemi için zor, hocada olan buydu. Çözüm, işi ikiye bölmek:
 
 - **Robot** pisti kendisi izler, yalnız GAZ basılıyken yürür.
-- **Oyuncunun arabası** robotun 44 cm önünde çizilen sanal bir arabadır. Çubuğa basıldığı anda, gecikmesiz, pistte sağa sola kayar.
+- **Oyuncu robotun üstünden bakar.** Ekranın altında küçük bir araba gövdesi görünür, bu gövde robotun kendisidir. Çubuk robotu pist içinde gerçekten sağa sola götürür, bırakınca robot o şeritte yolu izler ve yoldan çıkmaz.
 
-Yani lunaparktaki gibi: ray robotun, direksiyon oyuncunun. Oyuncu altın toplar, engelden kaçar, nitroyu doğru yerde harcar, virajda iç şeride yatıp kıvılcım biriktirir. Robot başındaki ekip isterse "Usta sürüş"e geçer (aşağıda).
+Yani yolu robot tutar, yolun içinde nereden gideceğine oyuncu karar verir. Oyuncu altın toplar, engelden kaçar, nitroyu doğru yerde harcar, virajda iç şeride yatıp kıvılcım biriktirir.
 
 ## Ekran akışı
 
@@ -45,14 +45,14 @@ Ekip isterse keşif turunu jüri gelmeden kendisi atar. "Yeniden çiz" ekip men�
 | Tur sayısı | `round(100 / tahmini tur süresi)`, en az 2, en çok 6. 7-9 m pistte 3 tur |
 | Üst sınır | 150 sn. Dolunca yarış o anki sıraya göre biter |
 | Başlangıç | 3-2-1-BAŞLA. GAZ'a ilk basış son 0,6 sn içindeyse **roket kalkış**: 1,0 sn bedava nitro. Robot BAŞLA'dan önce asla yürümez |
-| Hız | Normal 0,30 m/sn, nitro 0,42 m/sn. Virajda yardım hızı kendisi düşürür (2. belge) |
-| Araba şeridi | Çubuk −1..1 → yan konum en çok 17 cm, 0,12 sn'de yetişir. Robot bunun %20'si kadar (en çok 5 cm) aynı yana kayar |
+| Hız | Normal 0,36 m/sn, 10 altınla 0,42, nitro 0,44. Çarpınca altın hızı sıfırlanır. Virajda yardım hızı kendisi düşürür (2. belge) |
+| Şerit | Çubuk robotun şeridini saniyede 22 cm kaydırır, ortadan en çok 17 cm |
 | Altın | 5'li dizi, 16 cm aralık, dizi başına şerit −14 / 0 / +14 cm, her 1,3 m'de bir dizi. Her turda yeniden çıkar. Toplama: boyuna 9 cm, yana 9 cm |
 | Nitro deposu | Altın başına +%12. En az %25 doluyken basılır, basılıyken saniyede %45 boşalır |
 | Hız şeridi | Pistte 2 tane, düz yerlerde. Üstünden geçince 0,9 sn bedava nitro |
 | Viraj kıvılcımı | Yarıçapı 0,7 m altındaki virajda çubuk en az %50 içe yatıkken birikir. 0,8 sn dolunca viraj çıkışında 0,8 sn bedava nitro |
-| Engel | Koni ya da yağ lekesi, her 2,4 m'de bir, altın dizisinin **olmadığı** şeritte, en az biri orta şeritte. Çarpınca araba 360° döner, hız 1,0 sn %15'e iner, 3 altın saçılır. Sonraki 1,5 sn yeniden çarpılmaz |
-| Rakip | 2 yapay araba (Turbo, Fıstık). Oyuncuyla aynı hız sınırına uyar. Hafif denge: 1,2 m'den çok öndeyse %6 yavaş, gerideyse %6 hızlı |
+| Engel | Koni ya da yağ lekesi, her 2,4 m'de bir, altın dizisinin **olmadığı** şeritte, en az biri orta şeritte. Çarpınca gövde 360° döner, robot 1,6 sn durur, 3 altın saçılır. Sonraki 1,5 sn yeniden çarpılmaz |
+| Rakip | 2 yapay araba (Turbo, Fıstık), hayalet varken de kalır. Oyuncunun hızına göre ayarlanır: 1,2 m'den çok öndeyse %10 yavaş, gerideyse %10 hızlı |
 | Hayalet | En çok 2: bu pistin **en iyisi** ve **son oynayanı**. Yarı saydam, üstünde adı. Çarpışma yok |
 | Çarpışma | Arabalar birbirine değince yalnız kıvılcım ve 6 cm yana itme. Gerçek robotu etkilemez |
 | Sıra | Toplam pist yoluna göre: oyuncu, rakipler ve hayaletler birlikte (2/5 gibi) |
@@ -62,7 +62,7 @@ Ekip isterse keşif turunu jüri gelmeden kendisi atar. "Yeniden çiz" ekip men�
 
 **Durursa kimse kaybetmez.** Robot işaret göremezse, bağlantı zayıflarsa ya da önüne biri çıkarsa yarış saati, rakipler ve hayaletler birlikte donar, ekranda tek cümle çıkar. GAZ'ı bırakmak duraklatmaz.
 
-**Usta sürüş** (ekip menüsünde, varsayılan kapalı): çubuk robotu gerçekten döndürür, araba robotun önünde sabit durur, yardım yalnız pistten 22 cm'den çok sapınca devreye girer. Skorlar ayrı tabloda.
+**Usta sürüş** kalktı: çubuk artık herkes için robotu gerçekten götürüyor.
 
 ## Oyun 2: Yakala
 

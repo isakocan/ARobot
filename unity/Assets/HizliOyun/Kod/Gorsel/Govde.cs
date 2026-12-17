@@ -1,0 +1,58 @@
+using UnityEngine;
+
+namespace HizliOyun
+{
+    /// <summary>Robotun üstünden bakarken ekranın altında görünen küçük araba. Kameraya bağlıdır, yolu kapatmaz.</summary>
+    public sealed class Govde : MonoBehaviour
+    {
+        Transform _ic, _solTeker, _sagTeker;
+        float _yatma, _yatmaHiz, _burun, _burunHiz, _hiz, _zipla, _ziplaHiz, _don;
+        public YaratikModeli Surucu { get; private set; }
+
+        public static Govde Kur(Varliklar v, Camera kam, string surucu)
+        {
+            var g = new GameObject("Govde").AddComponent<Govde>();
+            g.transform.SetParent(kam.transform, false);
+            g._ic = new GameObject("Ic").transform;
+            g._ic.SetParent(g.transform, false);
+            var m = v.Kur(v.araclar[0], v.aracDokusu, g._ic);
+            g.Surucu = YaratikModeli.Kur(v, surucu, g._ic, 1f);
+            g.Surucu.transform.localPosition = new Vector3(0f, 0.55f, -0.72f);
+            foreach (var t in m.GetComponentsInChildren<Transform>())
+            {
+                if (t.name == "wheel-front-left") g._solTeker = t;
+                if (t.name == "wheel-front-right") g._sagTeker = t;
+            }
+            foreach (var r in g.GetComponentsInChildren<Renderer>()) r.sharedMaterial.SetFloat("_KonturKalinlik", 0.0012f);
+            g.Yerlestir(Ayarlar.GovdeOlcek, Ayarlar.GovdeYer);
+            return g;
+        }
+
+        public void Yerlestir(float olcek, Vector3 yer)
+        {
+            _ic.localScale = Vector3.one * olcek;
+            transform.localPosition = yer;
+            transform.localRotation = Quaternion.Euler(-ARaki.Stillhouse.CanliOnKamera.Egim, 0f, 0f);   // gövde yere paralel
+        }
+
+        public void Sars(float guc) => _ziplaHiz += guc;
+
+        /// <param name="takla">kalan çarpma süresi</param>
+        public void Guncelle(float cubuk, float hiz, bool nitro, float takla, float dt)
+        {
+            if (dt <= 0f) return;
+            float ivme = Mathf.Clamp((hiz - _hiz) / dt, -1f, 1f);
+            _hiz = Mathf.Lerp(_hiz, hiz, 1f - Mathf.Exp(-dt / 0.12f));
+            _yatma = Mathf.SmoothDamp(_yatma, cubuk, ref _yatmaHiz, 0.08f, float.MaxValue, dt);
+            _burun = Mathf.SmoothDamp(_burun, -ivme * 3f - (nitro ? 4f : 0f), ref _burunHiz, 0.12f, float.MaxValue, dt);
+            _ziplaHiz += (-_zipla * 500f - _ziplaHiz * 10f) * dt; _zipla += _ziplaHiz * dt;
+            float u = takla > 0f ? 1f - takla / Ayarlar.EngelSure : 0f;
+            _don = u * u * (3f - 2f * u) * 360f;
+            float titre = Mathf.Sin(Time.time * 37f) * 0.0006f * (0.4f + Mathf.Clamp01(hiz / Ayarlar.HizNormal) * (nitro ? 2.4f : 1f));
+            _ic.localPosition = new Vector3(_yatma * 0.006f, titre + Mathf.Clamp(_zipla, -0.01f, 0.03f), nitro ? 0.008f : 0f);
+            _ic.localRotation = Quaternion.Euler(_burun, _yatma * 9f + _don, -_yatma * 7f);
+            var teker = Quaternion.Euler(0f, _yatma * Ayarlar.OnTeker, 0f);
+            _solTeker.localRotation = teker; _sagTeker.localRotation = teker;
+        }
+    }
+}

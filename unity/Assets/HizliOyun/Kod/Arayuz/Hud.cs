@@ -212,7 +212,7 @@ namespace HizliOyun
             NoktaKoy(0, y.Oyuncu.S);
             for (int i = 0; i < y.Rakipler.Length; i++) NoktaKoy(i + 1, y.Rakipler[i].S);
 
-            _cizgiGuc = Mathf.MoveTowards(_cizgiGuc, y.NitroAcik ? 1f : 0f, dt * 5f);
+            _cizgiGuc = Mathf.MoveTowards(_cizgiGuc, y.NitroAcik ? 1f : Mathf.Clamp01(y.OyuncuHizi / Ayarlar.HizNormal - 0.4f) * 0.35f, dt * 5f);
             _cizgi.enabled = _cizgiGuc > 0.01f;
             _cizgiMat.SetFloat("_Guc", _cizgiGuc);
 

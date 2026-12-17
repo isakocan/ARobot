@@ -23,7 +23,7 @@ namespace HizliOyun
             if (_bekle <= 0f)
             {
                 _bekle = _tip == Tip.Iyi ? 0.12f : 0.45f;
-                _cubuk = Hedef(y) / Ayarlar.ArabaYan;
+                _cubuk = (Hedef(y) - y.Serit) / 0.08f;
                 if (_tip == Tip.Orta && _r.NextDouble() < 0.25) _cubuk = (float)_r.NextDouble() * 2f - 1f;
                 int i = y.Pist.Sar(Mathf.FloorToInt(y.Oyuncu.S / y.Pist.Adim));
                 bool duz = y.Pist.EnDar(i, 0.6f) > 0.6f;
@@ -36,9 +36,9 @@ namespace HizliOyun
 
         static float Hedef(YarisOyunu y)
         {
-            float s = y.Oyuncu.S, en = 0.8f, hedef = 0f;
+            float s = y.Oyuncu.S, en = 1.1f, hedef = 0f;
             int n = y.Pist.Sar(Mathf.FloorToInt(s / y.Pist.Adim));
-            if (y.Pist.Yaricap[n] < Ayarlar.KivilcimYaricap) hedef = y.Pist.Yon[n] * 0.6f * Ayarlar.ArabaYan;     // boş virajda içe yat
+            if (y.Pist.Yaricap[n] < Ayarlar.KivilcimYaricap) hedef = y.Pist.Yon[n] * 0.6f * Ayarlar.SeritEnCok;     // boş virajda içe yat
             for (int i = 0; i < y.Altinlar.Length; i++)
             {
                 float f = Mathf.Repeat(y.Altinlar[i].s - s, y.Pist.Boy);
@@ -47,12 +47,12 @@ namespace HizliOyun
             foreach (var (u, d) in y.Seritler)
             {
                 float f = Mathf.Repeat(u - s, y.Pist.Boy);
-                if (f < 0.5f && f < en) { en = f; hedef = d; }
+                if (f < 0.8f && f < en) { en = f; hedef = d; }
             }
             foreach (var (u, d) in y.Engeller)
             {
                 float f = Mathf.Repeat(u - s + 0.1f, y.Pist.Boy);
-                if (f < 0.4f && Mathf.Abs(d - hedef) < 0.13f) hedef = d > 0.01f ? 0f : d < -0.01f ? 0f : hedef >= 0f ? 0.16f : -0.16f;
+                if (f < 0.95f && Mathf.Abs(d - hedef) < 0.15f) hedef = d > 0.01f ? -0.03f : d < -0.01f ? 0.03f : hedef >= 0f ? 0.16f : -0.16f;
             }
             return hedef;
         }

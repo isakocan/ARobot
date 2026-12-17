@@ -29,7 +29,7 @@ namespace HizliOyun
         SanalRobot _kaynak;
         Pist _pist;
         YarisOyunu _oyun;
-        Araba _araba;
+        Govde _govde;
         Araba[] _rakip;
         (float s, float d)[] _rakipYer;
         PistNesneleri _nesneler;
@@ -40,7 +40,7 @@ namespace HizliOyun
         Girdi _girdi;
         int _pozNo = -1;
         float _bakis, _bakisHiz, _gorus = Ayarlar.KameraGorus, _bitisYas, _tozAra;
-        float _enKenar;                  // denemede arabanın orta noktasının ekranda en uç yeri (1 = kenar)
+        float _sarsinti;
 
         void Start()
         {
@@ -68,7 +68,7 @@ namespace HizliOyun
             _kaynak = new SanalRobot(tip, 0.15f);      // gerçek konum süzülmüş gelir, ham gürültü görüntüyü titretir
             _kaynak.Yerlestir(_pist.Orta[0], _pist.YawS(0f));
 
-            _araba = Araba.Kur(varliklar, 0, "Cactus");
+            _govde = Govde.Kur(varliklar, kamera, "Cactus");
             _rakip = new[] { Araba.Kur(varliklar, 1, "Panda"), Araba.Kur(varliklar, 3, "Mushroom") };
             _hud = Hud.Kur(varliklar, kamera, _pist, _rakip.Length);
             YarisBaslat();
@@ -97,7 +97,7 @@ namespace HizliOyun
             _rakipYer = new (float, float)[_rakip.Length];
             _bitisYas = 0f; _pozNo = -1;
             _hud.OyunGoster(true);
-            _araba.Surucu.Oynat("Idle");
+            _govde.Surucu.Oynat("Idle");
         }
 
         void Update()
@@ -113,14 +113,12 @@ namespace HizliOyun
                 kamera.transform.position = new Vector3(_kaynak.Konum.x, CanliOnKamera.KameraYukseklik, _kaynak.Konum.y);
                 for (int i = 0; i < _rakipYer.Length; i++) _rakipYer[i] = (_oyun.Rakipler[i].S, _oyun.Rakipler[i].D);
             }
-            float s = _oyun.Oyuncu.S;
-            _araba.Guncelle(_pist.Yer(s, _oyun.Oyuncu.D), _pist.YawS(s) + _oyun.Cubuk * Ayarlar.CubukAci, _oyun.Cubuk, _oyun.OyuncuHizi, _oyun.NitroAcik, _oyun.Takla, dt);
             Bak(dt);
+            _govde.Guncelle(_oyun.Cubuk, _oyun.OyuncuHizi, _oyun.NitroAcik, _oyun.Takla, dt);
             RakipleriCiz(dt);
             _nesneler.Guncelle(kamera.transform.position, dt);
             Izler(dt);
             _hud.Guncelle(_oyun, _girdi, dt);
-            if (_deneme != null) _enKenar = Mathf.Max(_enKenar, Mathf.Abs(kamera.WorldToViewportPoint(_araba.transform.position).x * 2f - 1f));
             if (_oyun.Durum == YarisDurumu.Bitti && (_bitisYas += dt) > 1.6f && _sonuc == null) SonucGoster();
         }
 
@@ -130,10 +128,9 @@ namespace HizliOyun
             float viraj = Mathf.DeltaAngle(_kaynak.YawDerece, _pist.YawS(_oyun.Oto.S + Ayarlar.BakisIleri));
             float hedef = Mathf.Clamp(_oyun.Cubuk * Ayarlar.BakisCubuk + viraj * Ayarlar.BakisViraj, -Ayarlar.BakisEnCok, Ayarlar.BakisEnCok);
             _bakis = Mathf.SmoothDamp(_bakis, hedef, ref _bakisHiz, Ayarlar.BakisYumusatma, float.MaxValue, dt);
-            var y = _araba.transform.position - kamera.transform.position;
-            float araba = Mathf.DeltaAngle(_kaynak.YawDerece, Mathf.Atan2(y.x, y.z) * Mathf.Rad2Deg);
-            _bakis = Mathf.Clamp(_bakis, araba - Ayarlar.ArabaKadraj, araba + Ayarlar.ArabaKadraj);
-            kamera.transform.rotation = Quaternion.Euler(CanliOnKamera.Egim, _kaynak.YawDerece + _bakis, 0f);
+            _sarsinti = Mathf.MoveTowards(_sarsinti, 0f, dt * 1.6f);
+            float salla = _sarsinti * _sarsinti * 16f * Mathf.Sin(Time.time * 21f);      // çarpınca bakış sağa sola savrulur
+            kamera.transform.rotation = Quaternion.Euler(CanliOnKamera.Egim, _kaynak.YawDerece + _bakis + salla, 0f);
             _gorus = Mathf.MoveTowards(_gorus, _oyun.NitroAcik ? Ayarlar.NitroGorus : Ayarlar.KameraGorus, dt * (Ayarlar.NitroGorus - Ayarlar.KameraGorus) / Ayarlar.GorusSure);
             kamera.fieldOfView = Camera.HorizontalToVerticalFieldOfView(_gorus, kamera.aspect);
         }
@@ -162,19 +159,20 @@ namespace HizliOyun
             _tozAra -= dt;
             if (_tozAra > 0f || _oyun.OyuncuHizi < 0.08f) return;
             _tozAra = 0.045f;
-            var t = _araba.transform;
+            var t = kamera.transform;
             foreach (int yan in new[] { -1, 1 })
             {
-                var teker = t.TransformPoint(new Vector3(yan * 0.048f, 0.012f, -0.085f));
-                if (_oyun.NitroAcik) _parca.Sac(Parcaciklar.Daire, 2, teker + Vector3.up * 0.02f, -t.forward * 0.35f, 0.08f, yan > 0 ? Ayarlar.Nitro : Color.white, 0.026f, 0.28f, 0f);
-                else _parca.Sac(Parcaciklar.Daire, 1, teker, -t.forward * 0.06f + Vector3.up * 0.06f, 0.05f, Ayarlar.Yildiz, 0.02f, 0.4f, 0f);
+                var teker = t.position + t.forward * 0.26f + t.right * (yan * 0.10f);
+                teker.y = 0.015f;
+                if (_oyun.NitroAcik) _parca.Sac(Parcaciklar.Daire, 2, teker, t.right * (yan * 0.25f) + Vector3.up * 0.12f, 0.08f, yan > 0 ? Ayarlar.Nitro : Color.white, 0.02f, 0.3f, 0f);
+                else _parca.Sac(Parcaciklar.Daire, 1, teker, t.right * (yan * 0.08f) + Vector3.up * 0.04f, 0.04f, Ayarlar.Yildiz, 0.011f, 0.35f, 0f);
                 if (_oyun.Kivilcim > 0.05f) _parca.Sac(Parcaciklar.YildizBicim, 1, teker, Vector3.up * 0.35f - t.forward * 0.2f, 0.25f, _oyun.Kivilcim >= 1f ? Ayarlar.Kivilcim : Ayarlar.Nitro, 0.02f, 0.35f, 1.6f);
             }
         }
 
         void OlayGeldi(Olay o, float deger)
         {
-            var yer = _araba.transform.position;
+            var yer = kamera.transform.position + kamera.transform.forward * 0.42f + Vector3.down * 0.1f;
             switch (o)
             {
                 case Olay.Tik: _hud.Mesaj(((int)deger).ToString(), 0.95f, Color.white, 1.5f); break;
@@ -185,16 +183,16 @@ namespace HizliOyun
                 case Olay.Engel:
                     _parca.Sac(Parcaciklar.Daire, 10, yer + Vector3.up * 0.04f, Vector3.up * 0.1f, 0.35f, Color.white, 0.05f, 0.5f, 0f);
                     _parca.Sac(Parcaciklar.Daire, Ayarlar.EngelAltin, yer + Vector3.up * 0.08f, Vector3.up, 0.5f, Ayarlar.Altin, 0.045f, 0.9f, 3f);
-                    _araba.Surucu.Oynat("HitRecieve");
+                    _govde.Surucu.Oynat("HitRecieve"); _govde.Sars(0.5f); _sarsinti = 1f;
                     break;
-                case Olay.Carpisma: _parca.Sac(Parcaciklar.YildizBicim, 8, yer + Vector3.up * 0.05f, Vector3.up * 0.4f, 0.5f, Color.white, 0.025f, 0.4f, 1.5f); break;
+                case Olay.Carpisma: _sarsinti = Mathf.Max(_sarsinti, 0.5f); _govde.Sars(0.2f); _parca.Sac(Parcaciklar.YildizBicim, 8, yer + Vector3.up * 0.05f, Vector3.up * 0.4f, 0.5f, Color.white, 0.025f, 0.4f, 1.5f); break;
                 case Olay.Gecti: _hud.Mesaj(_oyun.Rakipler[(int)deger].Ad.ToUpper(Hud.Tr) + " GEÇİLDİ", 0.9f, Color.white, 0.55f); break;
                 case Olay.Tur: _hud.Mesaj("TUR " + (int)deger, 1f, Color.white); break;
                 case Olay.SonTur: _hud.Mesaj("SON TUR", 1.2f, Ayarlar.Altin); break;
                 case Olay.Bitis:
                     _hud.Mesaj(deger < 1.5f ? "KAZANDIN!" : "BİTTİ!", 1.5f, Ayarlar.Altin);
                     _parca.KonfetiSac(yer + kamera.transform.forward * 0.1f + Vector3.up * 0.15f, 60);
-                    _araba.Surucu.Oynat(deger < 1.5f ? "Dance" : "No");
+                    _govde.Surucu.Oynat(deger < 1.5f ? "Dance" : "No");
                     break;
             }
         }
@@ -235,6 +233,20 @@ namespace HizliOyun
             StartCoroutine(Bekle(() => kivilcim, 0.05f, "e4_kivilcim"));
             yield return new WaitForSeconds(1.2f);
             Cek("y00");
+            if (Ayar.Ortam("SHOT_TEK").Contains("govde"))      // gövdenin yerini seçmek için altı ölçü yan yana
+            {
+                int n = 0;
+                foreach (float o in new[] { 0.045f, 0.052f, 0.06f })
+                    foreach (var p in new[] { new Vector3(0f, -0.105f, 0.24f), new Vector3(0f, -0.12f, 0.24f) })
+                    {
+                        _govde.Yerlestir(o, p);
+                        yield return new WaitForSeconds(0.3f);
+                        Cek($"g{n++}");
+                        yield return null;
+                    }
+                yield return new WaitForSeconds(0.3f);
+                Application.Quit();
+            }
             foreach (int t in new[] { 1, 3, 8, 14, 20, 30, 45, 60 })
             {
                 while (_oyun.Saat < t) yield return null;
@@ -242,7 +254,7 @@ namespace HizliOyun
             }
             float enKotu = 0f, bas = Time.unscaledTime; int kare = 0;
             while (_oyun.Durum != YarisDurumu.Bitti) { enKotu = Mathf.Max(enKotu, Time.unscaledDeltaTime); kare++; yield return null; }
-            Debug.Log($"[HizliOyun] sure {_oyun.Saat:0.0}, tur {_oyun.TurSayisi}, sira {_oyun.Sira}, altin {_oyun.ToplananAltin}, carpma {_oyun.CarpmaSayisi}, araba en kenarda {_enKenar:0.00}, kare {kare / (Time.unscaledTime - bas):0}, en kotu kare {enKotu * 1000f:0} ms");
+            Debug.Log($"[HizliOyun] sure {_oyun.Saat:0.0}, tur {_oyun.TurSayisi}, sira {_oyun.Sira}, altin {_oyun.ToplananAltin}, carpma {_oyun.CarpmaSayisi}, kare {kare / (Time.unscaledTime - bas):0}, en kotu kare {enKotu * 1000f:0} ms");
             yield return new WaitForSeconds(0.5f);
             Cek("z1_bitis");
             yield return new WaitForSeconds(2.5f);

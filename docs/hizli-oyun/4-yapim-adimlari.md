@@ -117,7 +117,7 @@ public interface ISurusKaynagi {
 
 ## Aşama 6: Ekip menüsü, gerçek robot, gösteri ekranı
 
-- [ ] Bağlantı (`link.FindRobot`, `UseRobot`), pist çizme, ısınma turu ve işaret denetimi, dönüş ayarı, sürüş tipi (Usta dahil), tema, skorları sil (iki kez onay), sinyal yazısı (pil ölçümü robotta yok, yerine "pili ölç" hatırlatması).
+- [ ] Bağlantı (`link.FindRobot`, `UseRobot`), pist çizme, ısınma turu ve işaret denetimi, dönüş ayarı, tema, skorları sil (iki kez onay), sinyal yazısı (pil ölçümü robotta yok, yerine "pili ölç" hatırlatması).
 - [ ] Gösteri: 40 sn dokunulmazsa kuşbakışı pistte son hayaletler yarışır, skor tablosu. Robot hareket etmez.
 - [ ] `Deneme` modu `kurulum`: sanal robotla çiz → kullan → ısınma → yarış. Görüntüler.
 - [ ] Duruş koşullarını sanal robotla tek tek zorla: bağlantı kop, işaret kaybol, önü kapat, arka plana at. Her birinde teker isteği bir karede sıfır olmalı, saat donmalı.

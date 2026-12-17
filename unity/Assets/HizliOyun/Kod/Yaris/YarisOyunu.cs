@@ -12,7 +12,7 @@ namespace HizliOyun
 
     /// <summary>
     /// Yarışın bütün kuralları. Ekran bilmez, zamanı dışarıdan alır, bu yüzden denemede hızlandırılabilir.
-    /// Robota komutu yalnız <see cref="RobotuSur"/> verir: GAZ basılı değilse, duraklatıldıysa ya da geri sayımda teker hep sıfırdır.
+    /// Robota komutu yalnız <see cref="RobotuSur"/> verir: GAZ basılı değilse, koniye çarpıldıysa, duraklatıldıysa ya da geri sayımda teker hep sıfırdır.
     /// </summary>
     public sealed class YarisOyunu
     {
@@ -28,7 +28,7 @@ namespace HizliOyun
         readonly int[] _altinTur, _seritTur;
         readonly float[] _carpisAra;
         readonly bool[] _ondeydi;
-        float _geri = Ayarlar.GeriSayim, _dHiz, _cubukD, _itme, _bedava, _bagisik, _kivilcimAra, _onKapali, _sonPozZamani, _zaman, _verimS;
+        float _geri = Ayarlar.GeriSayim, _bedava, _bagisik, _kivilcimAra, _onKapali, _sonPozZamani, _zaman, _verimS;
         int _pozNo = -1, _tik = 4;
         bool _oncekiGaz, _kivilcimBildi, _roket, _nitroBasili;
 
@@ -59,6 +59,8 @@ namespace HizliOyun
         public int GeriSayi => Mathf.CeilToInt(_geri);
         public int Altin { get; private set; }
         public int ToplananAltin { get; private set; }
+        /// <summary>0..1: toplanan altının verdiği ek hız. Çarpınca sıfırlanır.</summary>
+        public float AltinHizi { get; private set; }
         public int CarpmaSayisi { get; private set; }
         public float Depo { get; private set; }
         public bool NitroAcik { get; private set; }
@@ -66,6 +68,7 @@ namespace HizliOyun
         public float Kivilcim { get; private set; }              // 0..1
         public float Verim { get; private set; } = Ayarlar.VerimIlk;
         public float Cubuk { get; private set; }
+        public float Serit { get; private set; }                 // robotun tutacağı yan yer, çubuk kaydırır
         public float OyuncuHizi { get; private set; }
         public int Sira { get; private set; } = 1;
         public int Tur => Mathf.Clamp(Mathf.FloorToInt(Oyuncu.S / Pist.Boy) + 1, 1, TurSayisi);
@@ -142,7 +145,7 @@ namespace HizliOyun
             if (isler && Durum == YarisDurumu.GeriSayim) Say(dt, g);
             _oncekiGaz = g.Gaz;
             if (isler && Durum == YarisDurumu.Yaris) NitroVeKivilcim(dt, g);
-            YanYer(dt);
+            if (isler && g.Gaz && Durum == YarisDurumu.Yaris && Takla <= 0f) Direksiyon(dt);
             PozAl();
             RobotuSur(g, isler);
             if (!isler) return;
@@ -200,16 +203,17 @@ namespace HizliOyun
             NitroAcik = g.Gaz && Takla <= 0f && (bedava || _nitroBasili);
         }
 
-        void YanYer(float dt)
+        /// <summary>Çubuk robotu gerçekten yana götürür. Bırakınca robot bulunduğu şeritte yolu izler, yoldan çıkamaz.</summary>
+        void Direksiyon(float dt)
         {
-            _itme = Mathf.MoveTowards(_itme, 0f, 0.2f * dt);
-            _cubukD = Mathf.SmoothDamp(_cubukD, Cubuk * Ayarlar.ArabaYan, ref _dHiz, Ayarlar.ArabaYumusatma * 0.5f, float.MaxValue, dt);
-            Oyuncu.D = Mathf.Clamp(_cubukD + _itme, -0.2f, 0.2f);
+            float s = Serit + Cubuk * Ayarlar.SeritHiz * dt;
+            if (Mathf.Abs(Cubuk) > 0.05f) s = Mathf.Clamp(s, Oyuncu.D - Ayarlar.SeritOnde, Oyuncu.D + Ayarlar.SeritOnde);   // robot yetişemezse istek birikmesin
+            Serit = Mathf.Clamp(s, -Ayarlar.SeritEnCok, Ayarlar.SeritEnCok);
         }
 
         float IstenenHiz()
         {
-            float h = Durum == YarisDurumu.Bitti ? Ayarlar.BitisHiz : (NitroAcik ? Ayarlar.HizNitro : Ayarlar.HizNormal) * (Takla > 0f ? Ayarlar.EngelHiz : 1f);
+            float h = Durum == YarisDurumu.Bitti ? Ayarlar.BitisHiz : (NitroAcik ? Ayarlar.HizNitro : Ayarlar.HizNormal + Ayarlar.AltinHiz * AltinHizi);
             return _kaynak.KonumYasi > Ayarlar.ZayifPozYasi ? Mathf.Min(h, Ayarlar.ZayifPozHiz) : h;
         }
 
@@ -217,15 +221,15 @@ namespace HizliOyun
         {
             if (_kaynak.PozNo == _pozNo || !_kaynak.KonumVar) return;
             _pozNo = _kaynak.PozNo;
-            float serit = Mathf.Clamp(Oyuncu.D * Ayarlar.SeritPayi, -Ayarlar.SeritEnCok, Ayarlar.SeritEnCok);
-            Oto.Guncelle(_kaynak.Konum, _kaynak.YawDerece, IstenenHiz(), serit, _zaman - _sonPozZamani);
+            Oto.Guncelle(_kaynak.Konum, _kaynak.YawDerece, IstenenHiz(), Serit, _zaman - _sonPozZamani);
             _sonPozZamani = _zaman;
             Oyuncu.S = Oto.S + Ayarlar.ArabaIleri;
+            Oyuncu.D = Mathf.Lerp(Oyuncu.D, Oto.Yan, 0.5f);
         }
 
         void RobotuSur(Girdi g, bool isler)
         {
-            bool sur = isler && g.Gaz && (Durum == YarisDurumu.Yaris || (Durum == YarisDurumu.Bitti && Oto.S < Toplam));
+            bool sur = isler && g.Gaz && Takla <= 0f && (Durum == YarisDurumu.Yaris || (Durum == YarisDurumu.Bitti && Oto.S < Toplam));
             if (!sur) { _kaynak.Durdur(); return; }
             float sol = Oto.Sol, sag = Oto.Sag;
             if (_kaynak.OnKapali) { float o = Mathf.Max(0f, (sol + sag) * 0.5f); sol -= o; sag -= o; }    // yalnız dönebilir
@@ -238,7 +242,7 @@ namespace HizliOyun
             float ds = Oto.S - _verimS; _verimS = Oto.S;
             float a = 1f - Mathf.Exp(-dt / 0.5f);
             OyuncuHizi = Mathf.Lerp(OyuncuHizi, ds / Mathf.Max(dt, 1e-4f), a);
-            if (!gaz || Saat < 1.5f || Durum != YarisDurumu.Yaris) return;
+            if (!gaz || Takla > 0f || Saat < 1.5f || Durum != YarisDurumu.Yaris) return;
             float oran = OyuncuHizi / Mathf.Max(0.05f, Pist.HizSiniri(Oto.S, IstenenHiz()));
             Verim = Mathf.Clamp(Mathf.Lerp(Verim, oran, 1f - Mathf.Exp(-dt / Ayarlar.VerimSure)), Ayarlar.VerimEnAz, Ayarlar.VerimEnCok);
         }
@@ -249,9 +253,10 @@ namespace HizliOyun
             {
                 var (s, d) = Altinlar[i];
                 int k = Mathf.RoundToInt((Oyuncu.S - s) / Pist.Boy);
-                if (_altinTur[i] >= k || Mathf.Abs(k * Pist.Boy + s - Oyuncu.S) > Ayarlar.AltinYari || Mathf.Abs(d - Oyuncu.D) > Ayarlar.AltinYari) continue;
+                if (_altinTur[i] >= k || Mathf.Abs(k * Pist.Boy + s - Oyuncu.S) > Ayarlar.AltinYari || Mathf.Abs(d - Oyuncu.D) > Ayarlar.AltinYana) continue;
                 _altinTur[i] = k;
                 Altin++; ToplananAltin++;
+                AltinHizi = Mathf.Min(1f, AltinHizi + 1f / Ayarlar.AltinDolu);
                 Depo = Mathf.Min(1f, Depo + Ayarlar.NitroAltin);
                 Oldu?.Invoke(Olay.Altin, i);
             }
@@ -275,7 +280,7 @@ namespace HizliOyun
                     float f = Mathf.Repeat(Oyuncu.S - s + Pist.Boy * 0.5f, Pist.Boy) - Pist.Boy * 0.5f;
                     if (Mathf.Abs(f) > Ayarlar.EngelBoyuna || Mathf.Abs(d - Oyuncu.D) > Ayarlar.EngelYana) continue;
                     Takla = Ayarlar.EngelSure; _bagisik = Ayarlar.EngelSure + Ayarlar.EngelBagisik; _bedava = 0f;
-                    CarpmaSayisi++;
+                    CarpmaSayisi++; AltinHizi = 0f;
                     int dusen = Mathf.Min(Ayarlar.EngelAltin, Altin);
                     Altin -= dusen;
                     Oldu?.Invoke(Olay.Engel, i);
@@ -288,7 +293,7 @@ namespace HizliOyun
                 if (_carpisAra[i] > 0f || Mathf.Abs(r.S - Oyuncu.S) > Ayarlar.CarpisBoyuna || Mathf.Abs(r.D - Oyuncu.D) > Ayarlar.CarpisYana) continue;
                 _carpisAra[i] = Ayarlar.CarpisAra;
                 float yan = Oyuncu.D >= r.D ? 1f : -1f;
-                _itme = yan * Ayarlar.CarpisItme; r.It(-yan * Ayarlar.CarpisItme);
+                Serit = Mathf.Clamp(Serit + yan * Ayarlar.CarpisItme, -Ayarlar.SeritEnCok, Ayarlar.SeritEnCok); r.It(-yan * Ayarlar.CarpisItme);
                 Oldu?.Invoke(Olay.Carpisma, i);
             }
         }

@@ -75,9 +75,11 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 
 ## Kullanıcının ilk denemeden sonraki istekleri (17 Ara akşam)
 
-- **Robotun üstünden bakış:** oyuncu robotun üstünde oturuyor gibi görsün, önde ayrı bir araba olmasın. Taslak: `onizleme/?gorus=motor&o=.12&z=-.11&y=-.035` (gidon) ve `?gorus=kaput&o=.15&z=-.09&y=-.045`. Seçim bekliyor, öneri gidon.
-- **Gerçek sürüş:** çubuk sanal arabayı yana kaydırmasın, robotu gerçekten döndürsün. Öneri (onay bekliyor): pistten çıkmaya yakınken hafif yardım.
-- **Hız çok yavaş geldi.** Öneri (onay bekliyor): normal hız 0,40, robotun sınırı ~0,45 m/sn, gerisi his (alçak bakış, sık şeritler, çizgiler).
+- **Robotun üstünden bakış (yapıldı):** oyuncu robotun üstünden bakar, önde ayrı bir araba yok. Altta küçük, şirin bir araba gövdesi ve sürücü yaratık görünür, yolu kapatmaz (kullanıcı "araba gibi olsun gövde ama yolu kapamayacak şekilde şirin tatlı küçük" dedi, gidon ve kaput seçilmedi).
+- **Gerçek sürüş (yapıldı):** çubuk robotu pist içinde gerçekten sağa sola götürür, yolu tutmaya yardım sürer. Kullanıcı "yapabilecekse ve güzel duracaksa okey" dedi.
+- **Rakipler:** hayalet gelince de bilgisayar rakipleri kalır, yarış iki kişiye düşmez (kullanıcı kararı).
+- **Hız çok yavaş geldi (yapıldı):** normal hız 0,36, altınla 0,42, nitro 0,44 m/sn. **Sınır fiziksel:** robot dönerken dış teker sınıra dayanır, hız en çok ~0,30 m/sn olur. Bu yüzden nitro yalnız düz yolda kazandırır. Gerisi his: 10 cm'lik sık kenar taşları, gazda hafif hız çizgisi, titreyen gövde.
+- **Denge (36 hızlandırılmış yarış, 17 Ara gece):** yalnız GAZ 2. ya da 3., iyi oynayan 12 yarışın 7'sinde 1., 5'inde 2. Süre 84-150 sn. **Bilinen zayıflık:** temiz süren ile yalnız GAZ'a basanın süresi hâlâ birbirine yakın, çünkü sağa sola gitmek de yavaşlatıyor. Hayalet aşamasında gerçek oyuncularla bakılacak. Ekrandaki sanal robot bilerek en kötü dönen tiptir, orta tipte yarış ~30 sn kısa.
 - Pist açık zemine çizilecekse eşyanın arkasında gizleme şart değil.
 - Yedi gerçek kayıtta ölçülen: ileri hız en çok 0,45-0,46 m/sn, giderken dönüş ortanca 7-19, en çok 15-43 derece/sn, yerinde dönüş ortanca 22-42, en çok 67-80 derece/sn. Hiçbirinde yarış pisti gibi temiz bir tur yok, yani kayıt yalnız "pist yere oturuyor mu" sorusuna yarar.
 

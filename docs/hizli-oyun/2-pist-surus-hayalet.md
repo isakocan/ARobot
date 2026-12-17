@@ -31,15 +31,15 @@ Konum motoru öğrendiği işaretleri kapatınca unutur, ID 0 çerçevesi aynı 
 
 Her yeni pozda robotun pist üzerindeki yeri `s`, son yerin 20 cm gerisi ile 60 cm ilerisi arasındaki en yakın noktadır. Toplam yol `S` bu farkların toplamıdır, tur `S / pist boyu` ile sayılır. Yan uzaklık 50 cm'yi 1 sn boyunca geçerse bir kez bütün pistte aranır, `S` aynı turun içinde kalacak biçimde düzeltilir.
 
-**Oyuncunun arabası yalnız oyunda:** `S_araba = S + 0,44 m`, yan konumu çubuktan gelir (`d_araba`, hedef çubuk × 0,17 m, 0,12 sn'lik yumuşatma). Yeri `orta(S_araba) + n · d_araba`, yönü pist teğeti + çubuk × 12°. Altın, engel, hayalet, sıra ve süre hep `S_araba` ve `d_araba` ile hesaplanır. Dünya konumuyla çarpışma hesabı yoktur.
+**Oyuncunun yeri robotun yeridir:** `S_araba = S + 0,12 m` (robotun burnu), `d_araba` robotun ölçülen yan konumu. Çizilen gövde yalnız görünümdür. Altın, engel, hayalet, sıra ve süre hep `S_araba` ve `d_araba` ile hesaplanır.
 
 ## 3. Sürüş yardımı
 
 Her yeni pozda (15 Hz):
 
 ```
-hız      = 0,30 (nitro 0,42, Yakala ve ısınma 0,22, engelden sonra × 0,15)
-serit    = 0,20 × d_araba            (en çok 5 cm)
+hız      = 0,36 (10 altınla 0,42, nitro 0,44, Yakala ve ısınma 0,22, engele çarpınca 1,6 sn durur)
+serit    = serit + çubuk × 0,22 × dt   (en çok 17 cm, robotun 15 cm'den ilerisine istek yazılmaz)
 ileri    = 0,22 + 0,35 × hız         (metre, bakılan nokta)
 hedef    = orta(s + ileri) + n · serit
 a        = hedefin robota göre açısı (−180..180)

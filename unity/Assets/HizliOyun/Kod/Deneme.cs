@@ -83,7 +83,7 @@ namespace HizliOyun
         {
             Directory.CreateDirectory(klasor);
             var tr = CultureInfo.InvariantCulture;
-            var c = new StringBuilder("sekil,robot,oyuncu,tur,sure,sira,turbo_fark,fistik_fark,altin,carpma,verim\n");
+            var c = new StringBuilder("sekil,robot,oyuncu,tur,sure,sira,turbo_fark,fistik_fark,altin,carpma,verim,yoldan_en_cok_cm\n");
             foreach (var (ad, kose) in Sekiller)
             {
                 var pist = PistCikarici.Cikar(CizTuru(kose, false), out _);
@@ -93,10 +93,10 @@ namespace HizliOyun
                         var ro = new SanalRobot(tip); ro.Yerlestir(pist.Orta[0], pist.YawS(0f));
                         var y = new YarisOyunu(pist, ro, new DonusTablosu());
                         var o = new DenemeOyuncusu(kim);
-                        const float dt = 1f / 60f;
-                        for (int k = 0; k < 200 * 60 && y.Durum != YarisDurumu.Bitti; k++) y.Guncelle(dt, o.Karar(y, dt));
-                        c.AppendFormat(tr, "{0},{1},{2},{3},{4:0.0},{5},{6:0.0},{7:0.0},{8},{9},{10:0.00}\n", ad, tip, kim, y.TurSayisi, y.Saat, y.Sira,
-                            y.TahminiBitis(y.Rakipler[0]) - y.Saat, y.TahminiBitis(y.Rakipler[1]) - y.Saat, y.ToplananAltin, y.CarpmaSayisi, y.Verim);
+                        const float dt = 1f / 60f; float uzak = 0f;
+                        for (int k = 0; k < 200 * 60 && y.Durum != YarisDurumu.Bitti; k++) { y.Guncelle(dt, o.Karar(y, dt)); if (k % 6 == 0) uzak = Mathf.Max(uzak, Vector2.Distance(ro.GercekKonum, pist.Orta[pist.EnYakin(ro.GercekKonum)])); }
+                        c.AppendFormat(tr, "{0},{1},{2},{3},{4:0.0},{5},{6:0.0},{7:0.0},{8},{9},{10:0.00},{11:0}\n", ad, tip, kim, y.TurSayisi, y.Saat, y.Sira,
+                            y.TahminiBitis(y.Rakipler[0]) - y.Saat, y.TahminiBitis(y.Rakipler[1]) - y.Saat, y.ToplananAltin, y.CarpmaSayisi, y.Verim, uzak * 100f);
                     }
             }
             File.WriteAllText(Path.Combine(klasor, "denge.csv"), c.ToString(), new UTF8Encoding(false));
