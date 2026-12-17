@@ -135,6 +135,8 @@ namespace HizliOyun.EditorTools
             v.pist = Golge("HizliOyun/Pist");
             v.parcacik = Golge("HizliOyun/Parcacik");
             v.cizgi = Golge("HizliOyun/Cizgi");
+            v.hayalet = Golge("HizliOyun/Hayalet");
+            v.arka = Golge("HizliOyun/Arka");
             v.temasGolgesi = Golge("ARaki/TemasGolgesi");
         }
 

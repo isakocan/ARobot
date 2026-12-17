@@ -10,7 +10,7 @@ namespace HizliOyun
     public static class Parca
     {
         public static readonly Vector2 Orta = new Vector2(0.5f, 0.5f);
-        static Sprite _hap, _daire, _halka;
+        static Sprite _hap, _daire, _halka, _ok;
 
         public static RectTransform Ekran(string ad, int sira, out Canvas tuval)
         {
@@ -83,6 +83,25 @@ namespace HizliOyun
         public static Sprite Daire => _daire != null ? _daire : _daire = Ciz(256, 128f, 0f, 0);
         public static Sprite Halka => _halka != null ? _halka : _halka = Ciz(256, 128f, 118f, 0);
 
+        /// <summary>Yukarı bakan kalın ok.</summary>
+        public static Sprite Ok
+        {
+            get
+            {
+                if (_ok != null) return _ok;
+                const int b = 128;
+                var t = new Texture2D(b, b, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+                for (int y = 0; y < b; y++)
+                    for (int x = 0; x < b; x++)
+                    {
+                        float u = Mathf.Abs(x - 63.5f), uc = Mathf.Min((122f - y) * 0.94f - u, y - 58f), sap = Mathf.Min(21f - u, Mathf.Min(y - 6f, 62f - y));
+                        t.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(Mathf.Max(uc, sap))));
+                    }
+                t.Apply();
+                return _ok = Sprite.Create(t, new Rect(0, 0, b, b), Orta, 100f, 0, SpriteMeshType.FullRect);
+            }
+        }
+
         static Sprite Ciz(int b, float dis, float ic, int kenar)
         {
             var t = new Texture2D(b, b, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
@@ -101,10 +120,11 @@ namespace HizliOyun
     public sealed class BasmaTepkisi : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler
     {
         public Action Basildi;
+        public static Action Ses;
         float _hedef = 1f, _simdi = 1f, _hiz;
         public void OnPointerDown(PointerEventData e) => _hedef = 0.94f;
         public void OnPointerUp(PointerEventData e) => _hedef = 1f;
-        public void OnPointerClick(PointerEventData e) => Basildi?.Invoke();
+        public void OnPointerClick(PointerEventData e) { Ses?.Invoke(); Basildi?.Invoke(); }
         void OnDisable() { _hedef = _simdi = 1f; _hiz = 0f; transform.localScale = Vector3.one; }
         void Update()
         {

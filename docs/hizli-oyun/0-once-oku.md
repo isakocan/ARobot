@@ -4,7 +4,7 @@
 
 Düşünme işi bitti. Burada yazanları sırayla uygula, tasarımı yeniden tartışma, yeni özellik ekleme.
 
-> **Buradan başla:** [`4-yapim-adimlari.md`](4-yapim-adimlari.md) içinde kutusu boş ilk aşama. Titreme (2b) ve denge (2c) 18 Ara'da bitti. Kalanlar arka arkaya, kullanıcıyı beklemeden.
+> **Buradan başla:** [`4-yapim-adimlari.md`](4-yapim-adimlari.md) içinde kutusu boş kalanlar. 18 Ara'da yarış baştan sona bitti ve gerçek robot kaydıyla denendi. Sıradaki iki iş: robotla ilk deneme (5. belge, kullanıcı "hazırım" deyince) ve aşağıdaki "Yüksek eforda yeniden tasarlanacaklar".
 
 | Dosya | İçinde ne var |
 |---|---|
@@ -30,6 +30,7 @@ Hazır araçlar: `tools/hizli_oyun/denge/denge.sh` (Unity açmadan 5 saniyede 10
 | Bakışın robotun burnuna değil pistin yönüne bağlanması | öneri, ölçüldü, plan buna göre (2. belge, 8. bölüm) |
 | Hayalet varken de iki bilgisayar rakibi kalır | **karar** (kullanıcı, 17 Ara) |
 | Görsel yön "Oyuncak pist", ikinci tema "Gece pisti" | **karar** (kullanıcı, 17 Ara): varsayılan Oyuncak pist. Gece pisti ekip menüsünde ikinci tema, öneri |
+| **Yakalama pistsiz, yarıştan ayrı bir konsept olacak.** Koddaki pistli hâli yalnız yer tutucu, üstüne iş yapılmaz. Kullanıcı eforu yükseltince baştan düşünülüp tasarlanacak | **karar** (kullanıcı, 18 Ara). Yeni tasarım açık |
 | Uygulama adı | açık, gelene kadar Mini Pist |
 
 Eski "yarış modu sıkıcı, bırakıldı" notu (`docs/3-oyun.md`) Stillhouse içindir, bu uygulamayı bağlamaz.
@@ -93,6 +94,15 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 - Pist açık zemine çizilecekse eşyanın arkasında gizleme şart değil.
 - Yedi gerçek kayıtta ölçülen: ileri hız en çok 0,45-0,46 m/sn, giderken dönüş ortanca 7-19, en çok 15-43 derece/sn, yerinde dönüş ortanca 22-42, en çok 67-80 derece/sn. Hiçbirinde yarış pisti gibi temiz bir tur yok, yani kayıt yalnız "pist yere oturuyor mu" sorusuna yarar.
 
+## Yüksek eforda yeniden tasarlanacaklar (kullanıcı, 18 Ara)
+
+Dördü birlikte düşünülecek, o zamana kadar kod yazılmaz.
+
+1. **Yakalama oyunu:** pistsiz, yarıştan ayrı bir konsept. Koddaki pistli hâli yer tutucu. Yaratık modelleri, garaj, para ve kayıtlar yeniden kullanılabilir.
+2. **İşaretlerin üstü oyunda kapansın:** her ArUco işaretinin yerine animasyonlu, güzel bir şey konsun (kullanıcının örnekleri: süre göstergesi, seyirci, ilginç bir şey). Robot işareti ham videodan okur, ekranda kapatmak konumu bozmaz. Yerleri `ISurusKaynagi.Isaretler`, görünen yüzleri `GorunenYuzleriYaz` verir.
+3. **Keşif turunda yol çizilmesin:** yol önceden bilinmediği için arkadan uzayan mavi şerit kötü duruyor. Tur sırasında ne gösterileceği, en iyi görünecek biçimde baştan tasarlanacak. Pist tur bitince ortaya çıkar.
+4. **Her şey daha canlı ve etkileşimli olsun (Mario Kart gibi):** pist, çevresi ve nesneler süs gibi durmasın, oyuncuya tepki versin. Görüntü yine sakin kalır, ekran sallanmaz (önceki karar geçerli).
+
 ## Riskler ve cevapları
 
 | Risk | Cevap | Nerede |
@@ -118,7 +128,13 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 - Rakipler 2b'ye kadar yalnız yeni pozda ilerliyordu. `Goz` gelince her ekran karesinde akarlar, çünkü kamera da akar.
 - `oyna.ps1 -mod yaris -tek iyi0` gibi: oyuncu tipi (gaz, orta, iyi) ve pist numarası. `-mod denge`: 36 hızlandırılmış yarış, `denge.csv`. Eski `pist` modu kalktı.
 - `varlik_indir.py` 17 Ara akşamı yaratık paketinde takıldı (OpenGameArt yanıt vermedi). Varlıklar artık depoda, yeniden indirmek gerekmez.
+- Gerçek robota bağlıyken her oturum kendiliğinden kaydedilir (`UygulamaKayit.cs`, kullanıcı istedi, 18 Ara). PC'de `veri_setleri/turlar/TARIH_hizli/`: robotun videosu, konum, ekran görüntüleri, gaz ve çubuk, istenen teker, pist, hatalar. `tekrar.ps1 -kayit` ile robotsuz yeniden oynatılır. Telefonda yalnız günlük. Bir saatte kapanır.
+- Sanal pist ile gerçek pist ayrı dosyadadır, biri ötekini silmez.
+- Oyuncunun hizasından geride kalan rakip saydamlaşıp kaybolur, ekranı kapatmaz.
+- Mor araçta sürücü tavanda oturur, kasası kapalı.
+- `oyna.ps1 -tek hizli` denemeyi 3 kat hızlı oynatır, `gece` gece temasıyla açar.
 
 ## Çözülemeyenler
 
-(uygularken buraya yaz)
+- Yer tutucu yakalama oyunu çok para dağıtıyor (bir turda 4345). Yeniden tasarımda ödül baştan ayarlanacak.
+- Kötü sanal robotta iki yarış 150 sn sınırına takılıyor. Gerçek robotun hızı ölçülünce bakılacak.

@@ -6,9 +6,10 @@ namespace HizliOyun
 {
     public struct Girdi { public float Cubuk; public bool Gaz, Nitro; }
 
-    public enum YarisDurumu { GeriSayim, Yaris, Bitti }
+    public enum YarisDurumu { Donus, GeriSayim, Yaris, Bitti }
 
-    public enum Olay { Tik, Basla, Roket, Altin, Nitro, HizSeridi, KivilcimDoldu, KivilcimNitro, Engel, Carpisma, Gecti, Gecildi, Tur, SonTur, Bitis }
+    public enum Olay { Tik, Basla, Roket, Altin, Nitro, HizSeridi, KivilcimDoldu, KivilcimNitro, Engel, Carpisma, Gecti, Gecildi, Tur, SonTur, Bitis,
+        Dugme, Isaret, PistHazir, YaratikCikti, Atis, Yakalandi, Mukemmel, Kacti, Odul }
 
     /// <summary>
     /// Yarışın bütün kuralları. Ekran bilmez, zamanı dışarıdan alır, bu yüzden denemede hızlandırılabilir.
@@ -22,6 +23,9 @@ namespace HizliOyun
         public readonly float Toplam;
         public readonly Yarisci Oyuncu = new Yarisci { Ad = "Sen" };
         public readonly Rakip[] Rakipler;
+        public readonly Hayalet[] Hayaletler;
+        public readonly Yarisci[] Herkes;                        // oyuncu dışındakiler: önce rakipler, sonra hayaletler
+        public readonly Kosu Kayit = new Kosu();
         public readonly (float s, float d)[] Altinlar, Engeller, Seritler;
 
         readonly ISurusKaynagi _kaynak;
@@ -34,12 +38,14 @@ namespace HizliOyun
 
         public event Action<Olay, float> Oldu;
 
-        public YarisOyunu(Pist pist, ISurusKaynagi kaynak, DonusTablosu tablo)
+        public static int TurHesapla(Pist pist) => Mathf.Clamp(Mathf.RoundToInt(Ayarlar.YarisHedef / pist.TahminiTur(Ayarlar.HizNormal)), Ayarlar.TurEnAz, Ayarlar.TurEnCok);
+
+        public YarisOyunu(Pist pist, ISurusKaynagi kaynak, DonusTablosu tablo, List<(Kosu kosu, string ad)> kosular = null)
         {
             Pist = pist; _kaynak = kaynak;
             Oto = new OtoPilot(pist, tablo);
             Oto.Basla(kaynak.Konum);
-            TurSayisi = Mathf.Clamp(Mathf.RoundToInt(Ayarlar.YarisHedef / pist.TahminiTur(Ayarlar.HizNormal)), Ayarlar.TurEnAz, Ayarlar.TurEnCok);
+            TurSayisi = TurHesapla(pist);
             Toplam = pist.Boy * TurSayisi;
             (Altinlar, Engeller, Seritler) = Diz(pist);
             _altinTur = Dolu(Altinlar.Length); _seritTur = Dolu(Seritler.Length);
@@ -47,13 +53,34 @@ namespace HizliOyun
             float b = Oyuncu.S + Ayarlar.RakipIleri;
             Rakipler = new[] { new Rakip("Turbo", Ayarlar.TurboKisilik, 0.6f, b, -Ayarlar.RakipYan), new Rakip("Fıstık", Ayarlar.FistikKisilik, 2.9f, b - 0.04f, Ayarlar.RakipYan) };
             _carpisAra = new float[Rakipler.Length];
-            _ondeydi = new bool[Rakipler.Length];
-            for (int i = 0; i < _ondeydi.Length; i++) _ondeydi[i] = true;
+            Hayaletler = new Hayalet[kosular?.Count ?? 0];
+            for (int i = 0; i < Hayaletler.Length; i++) Hayaletler[i] = new Hayalet(kosular[i].kosu, kosular[i].ad);
+            Herkes = new Yarisci[Rakipler.Length + Hayaletler.Length];
+            Rakipler.CopyTo(Herkes, 0); Hayaletler.CopyTo(Herkes, Rakipler.Length);
+            _ondeydi = new bool[Herkes.Length];
+            IlkYer();
+        }
+
+        bool _ilkPoz = true;
+
+        void IlkYer()
+        {
+            Oto.Basla(_kaynak.Konum); Yerles(); _verimS = Oto.S;
+            Durum = Oto.S > -0.15f && Oto.S < 0.6f ? YarisDurumu.GeriSayim : YarisDurumu.Donus;
+        }
+
+        /// <summary>Robotun durduğu yere göre başlangıç dizilişi.</summary>
+        void Yerles()
+        {
+            Oyuncu.S = Oto.S + Ayarlar.ArabaIleri;
+            Rakipler[0].S = Oyuncu.S + Ayarlar.RakipIleri; Rakipler[1].S = Rakipler[0].S - 0.04f;
+            for (int i = 0; i < _ondeydi.Length; i++) _ondeydi[i] = Herkes[i].S > Oyuncu.S;
         }
 
         static int[] Dolu(int n) { var a = new int[n]; for (int i = 0; i < n; i++) a[i] = -1; return a; }
 
         public YarisDurumu Durum { get; private set; } = YarisDurumu.GeriSayim;
+        public bool Tamamladi => Oyuncu.Bitirdi && Oyuncu.S >= Toplam;
         public string Duraklama { get; private set; }            // null: oyun sürüyor
         public float Saat { get; private set; }                  // BAŞLA'dan beri, duraklamalar hariç
         public int GeriSayi => Mathf.CeilToInt(_geri);
@@ -139,7 +166,7 @@ namespace HizliOyun
             _zaman += dt;
             _kaynak.Guncelle(dt);
             Duraklat(dt);
-            Cubuk = Durum == YarisDurumu.GeriSayim ? 0f : Mathf.Clamp(g.Cubuk, -1f, 1f);
+            Cubuk = Durum <= YarisDurumu.GeriSayim ? 0f : Mathf.Clamp(g.Cubuk, -1f, 1f);
             bool isler = Duraklama == null;
 
             if (isler && Durum == YarisDurumu.GeriSayim) Say(dt, g);
@@ -150,7 +177,7 @@ namespace HizliOyun
             RobotuSur(g, isler);
             if (!isler) return;
 
-            if (Durum != YarisDurumu.GeriSayim)
+            if (Durum > YarisDurumu.GeriSayim)
             {
                 Saat += dt;
                 VerimOlc(dt, g.Gaz);
@@ -162,7 +189,18 @@ namespace HizliOyun
                     if (!r.Bitirdi && r.S >= Toplam) r.BitisSuresi = Saat;
                 }
             }
-            if (Durum == YarisDurumu.Yaris) { Topla(); Carpis(dt); SiraVeTur(); }
+            if (Durum > YarisDurumu.GeriSayim) foreach (var h in Hayaletler) h.Guncelle(Saat);
+            if (Durum == YarisDurumu.Yaris) { Topla(); Carpis(dt); Kaydet(false); SiraVeTur(); }
+        }
+
+        void Kaydet(bool son)
+        {
+            var k = Kayit;
+            if (!son && k.t.Count > 0 && Saat - k.t[k.t.Count - 1] < Ayarlar.KayitAralik) return;
+            k.t.Add(Saat); k.s.Add(son ? Toplam : Oyuncu.S); k.d.Add(Oyuncu.D);
+            k.b.Add((NitroAcik ? 1 : 0) | (Takla > 0f ? 2 : 0) | (Kivilcim > 0.05f ? 4 : 0));
+            if (!son) return;
+            k.kural = Ayarlar.KuralSurumu; k.pist = Pist.Id; k.turSayisi = TurSayisi; k.altin = ToplananAltin; k.sure = Saat; k.turSuresi = TurSureleri;
         }
 
         void Say(float dt, Girdi g)
@@ -213,7 +251,7 @@ namespace HizliOyun
 
         float IstenenHiz()
         {
-            float h = Durum == YarisDurumu.Bitti ? Ayarlar.BitisHiz : (NitroAcik ? Ayarlar.HizNitro : Ayarlar.HizNormal + Ayarlar.AltinHiz * AltinHizi);
+            float h = Durum == YarisDurumu.Bitti || Durum == YarisDurumu.Donus ? Ayarlar.BitisHiz : (NitroAcik ? Ayarlar.HizNitro : Ayarlar.HizNormal + Ayarlar.AltinHiz * AltinHizi);
             return _kaynak.KonumYasi > Ayarlar.ZayifPozYasi ? Mathf.Min(h, Ayarlar.ZayifPozHiz) : h;
         }
 
@@ -221,15 +259,21 @@ namespace HizliOyun
         {
             if (_kaynak.PozNo == _pozNo || !_kaynak.KonumVar) return;
             _pozNo = _kaynak.PozNo;
+            if (_ilkPoz) { _ilkPoz = false; IlkYer(); }      // yarış kurulurken konum henüz bilinmiyor olabilir
             Oto.Guncelle(_kaynak.Konum, _kaynak.YawDerece, IstenenHiz(), Serit, _zaman - _sonPozZamani);
             _sonPozZamani = _zaman;
             Oyuncu.S = Oto.S + Ayarlar.ArabaIleri;
             Oyuncu.D = Mathf.Lerp(Oyuncu.D, Oto.Yan, 0.5f);
+            if (Durum != YarisDurumu.Donus) return;
+            float r = Mathf.Repeat(Oto.S, Pist.Boy);      // başlangıç çizgisine gelince geri sayım başlar
+            if (r > 0.35f && r < Pist.Boy - 0.05f) return;
+            Oto.Basla(_kaynak.Konum); Yerles(); _verimS = Oto.S;
+            Durum = YarisDurumu.GeriSayim;
         }
 
         void RobotuSur(Girdi g, bool isler)
         {
-            bool sur = isler && g.Gaz && Takla <= 0f && (Durum == YarisDurumu.Yaris || (Durum == YarisDurumu.Bitti && Oto.S < Toplam));
+            bool sur = isler && g.Gaz && Takla <= 0f && (Durum == YarisDurumu.Yaris || Durum == YarisDurumu.Donus || (Durum == YarisDurumu.Bitti && Oto.S < Toplam));
             if (!sur) { _kaynak.Durdur(); return; }
             float sol = Oto.Sol, sag = Oto.Sag;
             if (_kaynak.OnKapali) { float o = Mathf.Max(0f, (sol + sag) * 0.5f); sol -= o; sag -= o; }    // yalnız dönebilir
@@ -301,9 +345,9 @@ namespace HizliOyun
         void SiraVeTur()
         {
             int sira = 1;
-            for (int i = 0; i < Rakipler.Length; i++)
+            for (int i = 0; i < Herkes.Length; i++)
             {
-                bool onde = Rakipler[i].S > Oyuncu.S + (_ondeydi[i] ? -0.05f : 0.05f);
+                bool onde = Herkes[i].S > Oyuncu.S + (_ondeydi[i] ? -0.05f : 0.05f);
                 if (onde != _ondeydi[i]) { _ondeydi[i] = onde; Oldu?.Invoke(onde ? Olay.Gecildi : Olay.Gecti, i); }
                 if (onde) sira++;
             }
@@ -315,14 +359,18 @@ namespace HizliOyun
             }
             if (Oyuncu.S < Toplam && Saat < Ayarlar.YarisUst) return;
             Oyuncu.BitisSuresi = Saat;
+            if (Oyuncu.S >= Toplam) Kaydet(true);
             Durum = YarisDurumu.Bitti;
             NitroAcik = false; Takla = 0f;
             Oldu?.Invoke(Olay.Bitis, Sira);
         }
 
-        /// <summary>En yakın rakiple fark, saniye. Artı: rakip önde.</summary>
+        /// <summary>En yakın hayaletle, hayalet yoksa en yakın rakiple fark, saniye. Artı: o önde.</summary>
         public (string ad, float sn) YakinFark()
         {
+            Hayalet en = null;
+            foreach (var h in Hayaletler) if (en == null || Mathf.Abs(h.S - Oyuncu.S) < Mathf.Abs(en.S - Oyuncu.S)) en = h;
+            if (en != null) return (en.Ad, Saat - en.AnBul(Oyuncu.S));
             Yarisci y = null; float f = float.MaxValue;
             foreach (var r in Rakipler) { float m = Mathf.Abs(r.S - Oyuncu.S); if (m < f) { f = m; y = r; } }
             return (y.Ad, (y.S - Oyuncu.S) / Mathf.Max(0.15f, Pist.Boy / (Pist.TahminiTur(Ayarlar.HizNormal))));

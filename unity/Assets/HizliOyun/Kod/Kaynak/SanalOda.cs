@@ -5,9 +5,15 @@ namespace HizliOyun
     /// <summary>Robotsuz denemenin odası: en az 5 × 4 m, aydınlık ve sade. Oda pistten her yana en az 1 m geniştir, eşyalar duvar dibindedir.</summary>
     public static class SanalOda
     {
+        public static Rect Olcu(Vector2 orta, Vector2 pistYarim)
+        {
+            var y = new Vector2(Mathf.Max(2.5f, pistYarim.x + 1.05f), Mathf.Max(2f, pistYarim.y + 1.05f));
+            return new Rect(orta - y, y * 2f);
+        }
+
         public static Transform Kur(Varliklar v, Vector2 orta, Vector2 pistYarim)
         {
-            float x = Mathf.Max(2.5f, pistYarim.x + 1.05f), z = Mathf.Max(2f, pistYarim.y + 1.05f);
+            var ic = Olcu(orta, pistYarim); float x = ic.width * 0.5f, z = ic.height * 0.5f;
             var k = new GameObject("SanalOda").transform;
             k.position = new Vector3(orta.x, 0f, orta.y);
             Color duvar = Ayarlar.Renk(0xB9BDC4), ahsap = Ayarlar.Renk(0x8C7A68), koltuk = Ayarlar.Renk(0x6F7C86), beyaz = Ayarlar.Renk(0xDAD8D2);

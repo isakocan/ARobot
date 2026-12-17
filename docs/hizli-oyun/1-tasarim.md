@@ -70,6 +70,8 @@ Ekip isterse keşif turunu jüri gelmeden kendisi atar. "Yeniden çiz" ekip men�
 
 ## Oyun 2: Yakala
 
+> **Bu bölüm geçersiz (18 Ara, kullanıcı):** yakalama pistin üstünde olmayacak, yarıştan ayrı bir konsept olacak. Baştan tasarlanacak. Aşağısı yalnız koddaki yer tutucuyu anlatır.
+
 90 saniye. Robot aynı pistte yavaşça (0,22 m/sn) gezer, oyuncu GAZ'ı basılı tutar ve öbür eliyle ekranda beliren yaratıklara dokunur. Pist zaten sürülmüş, boş olduğu bilinen zemin olduğu için yaratıklar hep açık yerde çıkar.
 
 | Kural | Değer |

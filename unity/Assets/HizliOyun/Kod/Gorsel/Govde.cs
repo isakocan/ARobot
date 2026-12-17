@@ -9,15 +9,16 @@ namespace HizliOyun
         float _yatma, _yatmaHiz, _burun, _burunHiz, _hiz, _zipla, _ziplaHiz, _don, _yon, _yonHiz;
         public YaratikModeli Surucu { get; private set; }
 
-        public static Govde Kur(Varliklar v, Camera kam, string surucu)
+        public static Govde Kur(Varliklar v, Camera kam, Takili k)
         {
             var g = new GameObject("Govde").AddComponent<Govde>();
             g.transform.SetParent(kam.transform, false);
             g._ic = new GameObject("Ic").transform;
             g._ic.SetParent(g.transform, false);
-            var m = v.Kur(v.araclar[0], v.aracDokusu, g._ic);
-            g.Surucu = YaratikModeli.Kur(v, surucu, g._ic, 1f);
-            g.Surucu.transform.localPosition = new Vector3(0f, 0.55f, -0.72f);
+            var m = v.Kur(v.araclar[k.araba], v.aracDokusu, g._ic);
+            g.Surucu = YaratikModeli.Kur(v, k.surucu, g._ic, 1f);
+            g.Surucu.transform.localPosition = k.araba == 4 ? new Vector3(0f, 0.5f, -0.35f) : k.araba == 2 ? new Vector3(0f, 1.15f, -0.45f) : new Vector3(0f, 0.55f, -0.72f);
+            Sapka.Tak(v, g.Surucu, k.sapka, 1f);
             foreach (var t in m.GetComponentsInChildren<Transform>())
             {
                 if (t.name == "wheel-front-left") g._solTeker = t;
@@ -53,7 +54,8 @@ namespace HizliOyun
             _ic.localPosition = new Vector3(_yatma * 0.006f, Mathf.Clamp(_zipla, -0.01f, 0.03f), nitro ? 0.008f : 0f);
             _ic.localRotation = Quaternion.Euler(_burun, _yatma * 9f + _yon + _don, -_yatma * 7f);
             var teker = Quaternion.Euler(0f, _yatma * Ayarlar.OnTeker, 0f);
-            _solTeker.localRotation = teker; _sagTeker.localRotation = teker;
+            if (_solTeker != null) _solTeker.localRotation = teker;
+            if (_sagTeker != null) _sagTeker.localRotation = teker;
         }
     }
 }

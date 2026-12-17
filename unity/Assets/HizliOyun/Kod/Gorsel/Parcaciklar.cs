@@ -14,7 +14,7 @@ namespace HizliOyun
         Mesh _m;
         Camera _kam;
         int _son;
-        public const int Daire = 0, YildizBicim = 1, KareBicim = 2;
+        public const int Daire = 0, YildizBicim = 1, KareBicim = 2, KalpBicim = 3;
 
         public static Parcaciklar Kur(Varliklar v, Camera kam)
         {
@@ -44,7 +44,7 @@ namespace HizliOyun
             }
         }
 
-        static readonly Color[] Konfeti = { Ayarlar.KenarTasi, Ayarlar.Nitro, Ayarlar.Altin, Ayarlar.RakipRengi, Color.white };
+        public static readonly Color[] Konfeti = { Ayarlar.Renk(0xFF5A36), Ayarlar.Renk(0x29C7FF), Ayarlar.Altin, Ayarlar.RakipRengi, Color.white };
         public void KonfetiSac(Vector3 yer, int adet)
         {
             for (int i = 0; i < adet; i++) Sac(KareBicim, 1, yer, Vector3.up * 1.1f, 0.75f, Konfeti[i % Konfeti.Length], 0.022f, 1.8f, 1.3f);
@@ -72,16 +72,16 @@ namespace HizliOyun
                 if (t.tur == KareBicim) b *= Mathf.Cos(t.don * 1.7f);
                 _v[q] = t.yer - a - b; _v[q + 1] = t.yer + a - b; _v[q + 2] = t.yer - a + b; _v[q + 3] = t.yer + a + b;
                 _c[q] = _c[q + 1] = _c[q + 2] = _c[q + 3] = t.renk;
-                float x = t.tur / 3f + 0.005f, x2 = (t.tur + 1) / 3f - 0.005f;
+                float x = t.tur / 4f + 0.004f, x2 = (t.tur + 1) / 4f - 0.004f;
                 _uv[q] = new Vector2(x, 0f); _uv[q + 1] = new Vector2(x2, 0f); _uv[q + 2] = new Vector2(x, 1f); _uv[q + 3] = new Vector2(x2, 1f);
             }
             _m.vertices = _v; _m.colors32 = _c; _m.uv = _uv;
         }
 
-        static Texture2D Doku()
+        public static Texture2D Doku()
         {
             const int b = 64;
-            var t = new Texture2D(b * 3, b, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+            var t = new Texture2D(b * 4, b, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
             for (int y = 0; y < b; y++)
                 for (int x = 0; x < b; x++)
                 {
@@ -89,6 +89,8 @@ namespace HizliOyun
                     float o = Mathf.Repeat(Mathf.Atan2(q.x, q.y) / (Mathf.PI * 2f) * 5f, 1f), yildiz = Mathf.Lerp(30f, 13f, 1f - Mathf.Abs(o * 2f - 1f));
                     t.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(29.5f - q.magnitude)));
                     t.SetPixel(x + b, y, new Color(1, 1, 1, Mathf.Clamp01(yildiz - q.magnitude)));
+                    float hx = Mathf.Abs(q.x) / 25f, hy = (q.y + 2f) / 25f, kalp = hx * hx + hy * hy - 1f;
+                    t.SetPixel(x + 3 * b, y, new Color(1, 1, 1, Mathf.Clamp01(0.5f - (kalp * kalp * kalp - hx * hx * hy * hy * hy) * 12f)));
                     t.SetPixel(x + 2 * b, y, new Color(1, 1, 1, Mathf.Clamp01(27.5f - Mathf.Max(Mathf.Abs(q.x), Mathf.Abs(q.y)))));
                 }
             t.Apply();

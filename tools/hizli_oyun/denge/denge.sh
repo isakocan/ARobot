@@ -3,12 +3,14 @@
 #   bash tools/hizli_oyun/denge/denge.sh                              simdiki ayar
 #   bash tools/hizli_oyun/denge/denge.sh HizNormal=0.33 AltinDizi=7   Ayarlar.cs sayilarini yalniz bu kosuda ezer
 #   bash tools/hizli_oyun/denge/denge.sh ayrinti                      her pist ayri satir
+#   bash tools/hizli_oyun/denge/denge.sh kesif                        kesif turu, ardindan iki yaris (ikincisi hayaletli)
 #   bash tools/hizli_oyun/denge/denge.sh akis                         kameranin akiciligi
+#   bash tools/hizli_oyun/denge/denge.sh durus                        kosul bozulunca teker ayni karede duruyor mu
 B="$(cd "$(dirname "$0")" && pwd)"; KOK="$(cd "$B/../../.." && pwd)"; K="$KOK/unity/Assets/HizliOyun/Kod"; C="$KOK/build/denge"
 ED="/c/Program Files/Unity/Hub/Editor/6000.3.26f1/Editor/Data"; NET="$ED/NetCoreRuntime"; M="$ED/Managed/UnityEngine"
 mkdir -p "$C"; rm -f "$C"/*.cs; cd "$C" || exit 1
 cp -n "$M/UnityEngine.CoreModule.dll" "$M/UnityEngine.SharedInternalsModule.dll" . 2>/dev/null
-cp "$K"/{Ayarlar,Deneme}.cs "$K"/Pist/*.cs "$K"/Surus/*.cs "$K"/Kaynak/{ISurusKaynagi,SanalRobot}.cs "$K"/Yaris/{YarisOyunu,Rakip,DenemeOyuncusu}.cs "$B"/{Kos,Akis}.cs .
+cp "$K"/{Ayarlar,Deneme}.cs "$K"/Pist/{Pist,PistCikarici,Kesif}.cs "$K"/Surus/*.cs "$K"/Kaynak/{ISurusKaynagi,SanalRobot}.cs "$K"/Yaris/{YarisOyunu,Rakip,DenemeOyuncusu}.cs "$B"/{Kos,Akis}.cs .
 [ -f "$K/Yaris/Hayalet.cs" ] && cp "$K/Yaris/Hayalet.cs" .
 if [ -f "$K/Gorsel/Goz.cs" ]; then cp "$K/Gorsel/Goz.cs" .; else cp "$B/Goz.cs" .; fi
 MOD=""; for a in "$@"; do case "$a" in *=*) k=${a%%=*}; v=${a#*=}; grep -qE "\b$k = -?[0-9.]+f?" Ayarlar.cs || echo "BOYLE BIR AYAR YOK: $k"; sed -i -E "s/\b$k = -?[0-9.]+(f?)/$k = $v\1/" Ayarlar.cs;; *) MOD="$a";; esac; done

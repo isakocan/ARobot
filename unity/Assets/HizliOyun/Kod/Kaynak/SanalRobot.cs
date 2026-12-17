@@ -35,7 +35,11 @@ namespace HizliOyun
         public Vector2 Konum { get; private set; }
         public float YawDerece { get; private set; }
         public float Hiz => (_l + _rr) * 0.5f;
-        public bool OnKapali { get; set; }
+        /// <summary>Sanal odanın içi. Boşsa duvar yok.</summary>
+        public Rect? Oda;
+        public bool OnKapali { get { float a = _yaw; return Oda.HasValue && !Oda.Value.Contains(new Vector2(_x + Mathf.Sin(a) * 0.35f, _z + Mathf.Cos(a) * 0.35f)); } }
+        public List<IsaretYeri> Isaretler { get; } = new List<IsaretYeri>();
+        public void KesifBasla() { }
         public int PozNo { get; private set; }
         public Vector2 GercekKonum => new Vector2(_x, _z);
 
@@ -70,6 +74,7 @@ namespace HizliOyun
             _yaw += _w * Adim;
             _x += v * Mathf.Sin(_yaw) * Adim;
             _z += v * Mathf.Cos(_yaw) * Adim;
+            if (Oda.HasValue) { var o = Oda.Value; _x = Mathf.Clamp(_x, o.xMin + 0.15f, o.xMax - 0.15f); _z = Mathf.Clamp(_z, o.yMin + 0.15f, o.yMax - 0.15f); }
             _t += Adim;
             _gecmis.Enqueue((_t, _x, _z, _yaw));
             if (_t - _sonPoz >= PozAralik - 1e-4) PozVer();

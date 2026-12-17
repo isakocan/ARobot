@@ -43,7 +43,8 @@ namespace HizliOyun
         /// <param name="pist">null ise (keşif turu) bakış robotun yumuşatılmış yönüdür</param>
         /// <param name="s">robotun pistteki yeri</param>
         /// <param name="yan">robotun pistteki yan yeri</param>
-        public void Guncelle(float dt, Pist pist, float s, float yan)
+        /// <param name="ekYaw">yakalama oyununda yaratığa dönüş, derece</param>
+        public void Guncelle(float dt, Pist pist, float s, float yan, float ekYaw = 0f)
         {
             _t += dt;
             if (_n == 0 || dt <= 0f) return;
@@ -55,7 +56,7 @@ namespace HizliOyun
             {
                 s += Vector2.Dot(Konum - _g[0].yer, pist.Teget[pist.Sar(Mathf.FloorToInt(s / pist.Adim))]);   // göz pozun biraz ilerisindedir
                 var ile = pist.Yer(s + Ileri, yan * YanPay) - Konum;
-                hedef += Mathf.Clamp(Mathf.DeltaAngle(RobotYaw, Mathf.Atan2(ile.x, ile.y) * Mathf.Rad2Deg), -EnCok, EnCok);
+                hedef += Mathf.Clamp(Mathf.DeltaAngle(RobotYaw, Mathf.Atan2(ile.x, ile.y) * Mathf.Rad2Deg) + ekYaw, -EnCok, EnCok);
             }
             Yaw = Mathf.SmoothDamp(Yaw, Yaw + Mathf.DeltaAngle(Yaw, hedef), ref _bakisHiz, BakisSure, 9999f, dt);
         }

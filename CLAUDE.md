@@ -18,7 +18,7 @@
 - **Bırakıldı:** XFeat, DINOv2 yer tanıma, SLAM/poz grafı, kayıtlı 2B harita, bulanıklık kapısı, Jetson'da ArUco. Depth Anything V2 Small S21+ GPU'sunda açılmıyor (CPU 158–222 ms).
 - **Varsayım:** Robot oyunda ArUco işaretlerini büyük oranda görür (işaretsiz uzun bölüm istisna).
 - **Oyun (Adım 3):** Sıfırdan tasarlanacak (eski `docs/oyun-kurgusu.md` geçersiz).
-- **Hızlı oyun (ayrı uygulama, 17 Ara 2026):** Jüriye oynatılacak 2-3 dakikalık yarış (isimli hayalet) ve yaratık yakalama. Stillhouse'tan bağımsız. İş emri `docs/hizli-oyun/0-once-oku.md`, kod `unity/Assets/HizliOyun/`.
+- **Hızlı oyun (ayrı uygulama, 17 Ara 2026):** Jüriye oynatılacak 2-3 dakikalık yarış (isimli hayalet, kodu bitti, robotla denenecek) ve yaratık yakalama (pistsiz ayrı konsept, baştan tasarlanacak). Stillhouse'tan bağımsız. İş emri `docs/hizli-oyun/0-once-oku.md`, kod `unity/Assets/HizliOyun/`.
 
 ## Kurallar
 - Robotu hareket ettiren her başlatma için o anki açık onay gerekir.

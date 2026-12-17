@@ -8,6 +8,11 @@ namespace HizliOyun
         YarisOyunu _y;
         Transform[] _altin, _golge, _engel;
         float[] _boy;
+        Transform[] _serit;
+        /// <summary>Pist yerden kalkarken nereye kadar nesne var (m). Altınlar sırayla düşer.</summary>
+        public float Acilis = 999f;
+        /// <summary>Pist kesitinin görünürlüğü, 0..1. Boşsa hep 1.</summary>
+        public System.Func<float, float> Gorunur;
 
         public static PistNesneleri Kur(YarisOyunu y, Varliklar v)
         {
@@ -29,11 +34,14 @@ namespace HizliOyun
             p._engel = new Transform[y.Engeller.Length];
             for (int i = 0; i < p._engel.Length; i++) p._engel[i] = i % 2 == 0 ? Koni(v, p.transform, y, i) : Yag(v, p.transform, y, i);
             var ok = SeritDokusu();
+            p._serit = new Transform[y.Seritler.Length];
+            int no = 0;
             foreach (var s in y.Seritler)
             {
                 var t = Yerde(v, p.transform, ok, "HizSeridi", 1).transform;
                 t.SetPositionAndRotation(Yer(y.Pist, s, 0.004f), Quaternion.Euler(0f, y.Pist.YawS(s.s), 0f));
                 t.localScale = new Vector3(Ayarlar.SeritEn, 1f, Ayarlar.SeritBoy);
+                p._serit[no++] = t;
             }
             return p;
         }
@@ -43,7 +51,7 @@ namespace HizliOyun
         static GameObject Yerde(Varliklar v, Transform ust, Texture2D doku, string ad, int sira)
         {
             var m = new Material(v.pist) { renderQueue = v.pist.renderQueue + sira };
-            m.SetTexture("_BaseMap", doku);
+            m.SetTexture("_BaseMap", doku); m.SetFloat("_Serbest", 1f);
             return Bicim.Nesne(ad, ust, Bicim.Kare(), m);
         }
 
@@ -106,16 +114,25 @@ namespace HizliOyun
             float don = Time.time * 150f;
             for (int i = 0; i < _altin.Length; i++)
             {
-                bool goster = _y.AltinVar(i);
+                float s = _y.Altinlar[i].s, gor = Var(s);
+                bool goster = _y.AltinVar(i) && gor > 0.3f;
                 // toplanınca hemen küçülür, yeniden doğarken büyür
                 _boy[i] = Mathf.MoveTowards(_boy[i], goster ? Uzak(_altin[i].position, kamera) : 0f, dt * (goster ? 4f : 12f));
                 _altin[i].gameObject.SetActive(_boy[i] > 0.01f);
                 _golge[i].gameObject.SetActive(_boy[i] > 0.4f);
                 _altin[i].localScale = Vector3.one * _boy[i];
+                if (Acilis < _y.Pist.Boy + 3f) _altin[i].position = Yer(_y.Pist, _y.Altinlar[i], Ayarlar.AltinYukseklik + 0.35f * (1f - Mathf.Clamp01((Acilis - s) / 1.2f)));
                 _altin[i].rotation = Quaternion.Euler(0f, don + i * 24f, 0f) * Quaternion.Euler(90f, 0f, 0f);
             }
-            for (int i = 0; i < _engel.Length; i += 2) _engel[i].localScale = Vector3.one * Uzak(_engel[i].position, kamera);
+            for (int i = 0; i < _engel.Length; i++)
+            {
+                float g = Var(_y.Engeller[i].s);
+                _engel[i].localScale = (i % 2 == 0 ? Vector3.one * Uzak(_engel[i].position, kamera) : new Vector3(0.17f, 1f, 0.17f)) * Mathf.Max(0.001f, g);
+            }
+            for (int i = 0; i < _serit.Length; i++) _serit[i].localScale = new Vector3(Ayarlar.SeritEn, 1f, Ayarlar.SeritBoy) * Mathf.Max(0.001f, Var(_y.Seritler[i].s));
         }
+
+        float Var(float s) => s > Acilis ? 0f : Mathf.Clamp01((Acilis - s) / 0.4f) * (Gorunur != null ? Gorunur(s) : 1f);
 
         /// <summary>Yol solduğu uzaklıkta nesne de küçülüp kaybolur.</summary>
         public static float Uzak(Vector3 a, Vector3 b)

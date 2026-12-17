@@ -6,7 +6,9 @@ namespace HizliOyun
     /// <summary>Pistin görüntüsü: yol, kenar taşı ve orta çizgi tek ağda, viraj okları ikinci ağda, başlangıç kemeri ayrı nesne.</summary>
     public sealed class PistAgi : MonoBehaviour
     {
-        static readonly int Solma = Shader.PropertyToID("_HizliSolma");
+        static readonly int Solma = Shader.PropertyToID("_HizliSolma"), Kalkis = Shader.PropertyToID("_HizliKalkis"), Gorunur = Shader.PropertyToID("_HizliGorunur");
+        Transform _kemer;
+        float _boy;
         readonly List<Vector3> _v = new List<Vector3>();
         readonly List<Color32> _c = new List<Color32>();
         readonly List<Vector2> _uv = new List<Vector2>(), _yol = new List<Vector2>();
@@ -19,8 +21,18 @@ namespace HizliOyun
             a.Yol(p, v);
             a.Oklar(p, v);
             a.Bayraklar(p, v);
-            a.Kemer(p, v);
+            a._kemer = KemerKur(p.Orta[0], p.YawS(0f), v, a.transform);
+            a._boy = p.Boy;
+            Shader.SetGlobalTexture(Gorunur, Texture2D.whiteTexture);
+            a.Kalk(p.Boy + 1f);
             return a;
+        }
+
+        /// <summary>Pist başlangıçtan ileri doğru yerden kalkar. Verilen metreye kadar olan bölüm ayaktadır.</summary>
+        public void Kalk(float metre)
+        {
+            Shader.SetGlobalVector(Kalkis, new Vector4(metre, _boy));
+            _kemer.localScale = new Vector3(1f, Mathf.Clamp(metre * 1.5f, 0.001f, 1f), 1f);
         }
 
         public static void SolmaAyarla(float bas, float son) => Shader.SetGlobalVector(Solma, new Vector4(bas, son));
@@ -33,7 +45,7 @@ namespace HizliOyun
             for (int i = 0; i < p.N; i++) if (i % 10 < 4) Dilim(p, i, -0.008f, 0.008f, 0.003f, 0.003f, Ayarlar.OrtaCizgi);
             for (int i = 0; i < p.N; i++)
             {
-                Color c = i / Ayarlar.TasAdim % 2 == 0 ? Ayarlar.KenarTasi : Color.white, koyu = c * 0.72f;
+                Color c = i / Ayarlar.TasAdim % 2 == 0 ? Ayarlar.KenarTasi : Ayarlar.KenarTasi2, koyu = c * 0.72f;
                 koyu.a = 1f;
                 foreach (int yan in new[] { -1, 1 })
                 {
@@ -120,11 +132,12 @@ namespace HizliOyun
             if (_v.Count > 0) Bitir("Bayraklar", v, null, 0f);
         }
 
-        void Kemer(Pist p, Varliklar v)
+        /// <summary>Damalı kemer: başlangıç çizgisi ve keşif turunun kapısı.</summary>
+        public static Transform KemerKur(Vector2 yer, float yaw, Varliklar v, Transform ust)
         {
             var kok = new GameObject("Kemer").transform;
-            kok.SetParent(transform, false);
-            kok.SetPositionAndRotation(new Vector3(p.Orta[0].x, 0f, p.Orta[0].y), Quaternion.Euler(0f, p.YawS(0f), 0f));
+            kok.SetParent(ust, false);
+            kok.SetPositionAndRotation(new Vector3(yer.x, 0f, yer.y), Quaternion.Euler(0f, yaw, 0f));
             const float x = Ayarlar.PistYarim + Ayarlar.TasEn + 0.03f, h = Ayarlar.KemerBoy;
             foreach (int yan in new[] { -1, 1 })
             {
@@ -132,6 +145,7 @@ namespace HizliOyun
                 Parca(kok, PrimitiveType.Sphere, v, Color.white, null, new Vector3(yan * x, h + 0.015f, 0f), Vector3.one * 0.052f);
             }
             Parca(kok, PrimitiveType.Cube, v, Color.white, DamaDokusu(), new Vector3(0f, 0.325f, 0f), new Vector3(x * 2f, 0.085f, 0.006f));
+            return kok;
         }
 
         public static GameObject Parca(Transform ust, PrimitiveType tur, Varliklar v, Color renk, Texture2D doku, Vector3 yer, Vector3 olcek)

@@ -1,0 +1,226 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace HizliOyun
+{
+    /// <summary>Oyun dışındaki ekranlar: ana, ad, sonuç. Hepsi arkadaki canlı pistin üstünde durur, aynı anda yalnız biri açıktır.</summary>
+    public sealed partial class Ekranlar : MonoBehaviour
+    {
+        static readonly Vector2 Orta = Parca.Orta, SolUst = new Vector2(0, 1), SagUst = Vector2.one, OrtaAlt = new Vector2(0.5f, 0), SolAlt = Vector2.zero, SagAlt = new Vector2(1, 0);
+        static readonly Color Soluk = new Color(1f, 1f, 1f, 0.62f), Satir = new Color(1f, 1f, 1f, 0.08f);
+        Varliklar _v;
+        GameObject _acik;
+        Portre _portre;
+        Action<float> _her;
+        Text _adYazi; string _ad = ""; bool _adAcik; TouchScreenKeyboard _tus; Action _adDegisti, _adTamam;
+
+        public static Ekranlar Kur(Varliklar v)
+        {
+            var e = new GameObject("Ekranlar").AddComponent<Ekranlar>();
+            e._v = v;
+            if (Keyboard.current != null) Keyboard.current.onTextInput += e.Harf;
+            return e;
+        }
+
+        void OnDestroy() { if (Keyboard.current != null) Keyboard.current.onTextInput -= Harf; }
+
+        public void Kapat()
+        {
+            if (_acik != null) { _acik.SetActive(false); Destroy(_acik); _acik = null; }
+            if (_portre != null) { Destroy(_portre.gameObject); _portre = null; }
+            _her = null; _adAcik = false;
+            if (_tus != null) { _tus.active = false; _tus = null; }
+        }
+
+        void Update() { _her?.Invoke(Time.deltaTime); if (_adAcik) AdYaz(); }
+
+        RectTransform Yeni(string ad, float karartma)
+        {
+            Kapat();
+            var k = Parca.Ekran(ad, 2, out var tuval);
+            _acik = tuval.gameObject;
+            var p = Parca.Resim(tuval.transform, null, new Color(0.02f, 0.04f, 0.09f, karartma), Orta, Vector2.zero, Vector2.zero);
+            Parca.Yay(p.rectTransform); p.transform.SetAsFirstSibling();
+            return k;
+        }
+
+        Image Kutu(Transform ust, Color renk, Vector2 kose, Vector2 yer, Vector2 boy, float yuvarlak = 34f)
+        {
+            var i = Parca.Resim(ust, Parca.Hap, renk, kose, yer, boy);
+            i.pixelsPerUnitMultiplier = 32f / yuvarlak;
+            return i;
+        }
+
+        Text Yaz(Transform ust, bool buyuk, int punto, string s, TextAnchor hiza, Vector2 kose, Vector2 yer, Vector2 boy, int golge = 0) =>
+            Parca.Yazi(ust, buyuk ? _v.buyukYazi : _v.kucukYazi, punto, s, hiza, kose, yer, boy, golge);
+
+        static void Basilir(Image i, Action f) { i.raycastTarget = true; i.gameObject.AddComponent<BasmaTepkisi>().Basildi = f; i.rectTransform.pivot = Orta; }
+
+        RectTransform Dugme(Transform ust, string s, Color renk, Vector2 yer, Vector2 boy, Action f) => Parca.Dugme(ust, _v.buyukYazi, s, renk, Orta, yer, boy, f);
+
+        // ---------------------------------------------------------------- ana ekran
+        public void Ana(bool pistVar, List<(string ad, float sure)> skor, Func<string> durum, Action yaris, Action yakala, Action kesif, Action garaj)
+        {
+            var k = Yeni("AnaEkran", 0.38f);
+            Yaz(k, true, 92, "MİNİ PİST", TextAnchor.MiddleLeft, SolUst, new Vector2(70, -26), new Vector2(700, 110), 6);
+            if (durum != null) { var dy = Yaz(k, false, 24, durum(), TextAnchor.MiddleCenter, OrtaAlt, new Vector2(0, 8), new Vector2(900, 30), 2); dy.color = Soluk; _her = _ => Parca.Yaz(dy, durum()); }
+            if (!pistVar)
+            {
+                _portre = Portre.Kur(_v, 1, 512);
+                _portre.Araba(0, new Takili());
+                _portre.Resim(k, 0, Orta, new Vector2(330, 10), 520);
+                Yaz(k, true, 54, "Pisti sen çiz", TextAnchor.MiddleLeft, Orta, new Vector2(-330, 96), new Vector2(640, 70), 4);
+                Yaz(k, false, 30, "Odada bir tur at, geçtiğin yol pist olsun.", TextAnchor.MiddleLeft, Orta, new Vector2(-330, 36), new Vector2(640, 44), 3);
+                Dugme(k, "BAŞLAT", Ayarlar.AnaDugme, new Vector2(-460, -76), new Vector2(380, 124), kesif);
+                return;
+            }
+            _portre = Portre.Kur(_v, 2, 420);
+            _portre.Araba(0, new Takili());
+            var y = _portre.Yaratik(1, "Alien"); y.Oynat("Dance");
+            Kart(k, 0, "YARIŞ", Ayarlar.KartMavi, -365, yaris);
+            Kart(k, 1, "YAKALA", Ayarlar.KartYesil, 365, yakala);
+            if (garaj != null) Parca.Dugme(k, _v.buyukYazi, "GARAJ", Ayarlar.KoyuDugme, SagUst, new Vector2(-130, -40), new Vector2(230, 76), garaj);
+
+            var s = Kutu(k, Ayarlar.Panel, OrtaAlt, new Vector2(0, 50), new Vector2(1420, 84));
+            Yaz(s.transform, false, 26, skor.Count > 0 ? "EN HIZLILAR" : "Henüz kimse yarışmadı. İlk sen ol.", TextAnchor.MiddleLeft, new Vector2(0, 0.5f), new Vector2(40, 0), new Vector2(240, 60)).color = Soluk;
+            for (int i = 0; i < skor.Count; i++)
+            {
+                Yaz(s.transform, false, 30, $"{i + 1}. {skor[i].ad}", TextAnchor.MiddleLeft, new Vector2(0, 0.5f), new Vector2(270 + i * 380, 0), new Vector2(240, 60)).color = i == 0 ? Ayarlar.Altin : Color.white;
+                Yaz(s.transform, true, 30, Hud.Sure(skor[i].sure), TextAnchor.MiddleRight, new Vector2(0, 0.5f), new Vector2(450 + i * 380, 0), new Vector2(160, 60));
+            }
+        }
+
+        void Kart(Transform k, int portre, string ad, Color renk, float x, Action f)
+        {
+            Kutu(k, new Color(0f, 0f, 0f, 0.35f), Orta, new Vector2(x, 2), new Vector2(690, 380), 44f);
+            var i = Kutu(k, renk, Orta, new Vector2(x, 12), new Vector2(690, 380), 44f);
+            Basilir(i, f);
+            _portre.Resim(i.transform, portre, Orta, new Vector2(150, 4), 400);
+            Yaz(i.transform, true, 88, ad, TextAnchor.LowerLeft, SolAlt, new Vector2(38, 22), new Vector2(500, 110), 6);
+        }
+
+        // ---------------------------------------------------------------- ad ve sürücü
+        static readonly string[] AcikSurucu = { "Cactus", "Panda", "Mushroom" };
+
+        /// <param name="bak">bu adla daha önce oynanmışsa o kişi, yoksa null</param>
+        public void Ad(string oyun, string ilkAd, Func<string, Kisi> bak, Action<string, string> basla, Action geri)
+        {
+            var k = Yeni("AdEkrani", 0.55f);
+            _ad = ilkAd ?? "";
+            string surucu = null;
+            Yaz(k, true, 62, "ADIN NE?", TextAnchor.MiddleLeft, Orta, new Vector2(-390, 262), new Vector2(620, 80), 4);
+            var alan = Kutu(k, Color.white, Orta, new Vector2(-390, 170), new Vector2(620, 108), 30f);
+            Basilir(alan, KlavyeAc);
+            _adYazi = Yaz(alan.transform, false, 54, "", TextAnchor.MiddleLeft, Orta, Vector2.zero, new Vector2(550, 100));
+            _adYazi.color = Ayarlar.Kontur;
+            var bilgi = Yaz(k, false, 28, "", TextAnchor.MiddleLeft, Orta, new Vector2(370, 170), new Vector2(800, 60), 3);
+
+            Yaz(k, false, 30, "Sürücünü seç", TextAnchor.MiddleLeft, Orta, new Vector2(-390, 74), new Vector2(620, 44), 3);
+            var sira = new List<string>(AcikSurucu);
+            _portre = Portre.Kur(_v, 3, 300);
+            var kart = new Image[3]; var model = new YaratikModeli[3];
+            void Sec(string ad)
+            {
+                surucu = ad;
+                for (int i = 0; i < 3; i++)
+                {
+                    bool bu = sira[i] == surucu;
+                    kart[i].color = bu ? Ayarlar.Altin : Ayarlar.KoyuDugme;
+                    model[i].Oynat(bu ? "Dance" : "Idle");
+                }
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                int no = i;
+                kart[i] = Kutu(k, Ayarlar.KoyuDugme, Orta, new Vector2(-575 + i * 250, -92), new Vector2(230, 250), 30f);
+                Kutu(kart[i].transform, Ayarlar.Renk(0x16203A), Orta, Vector2.zero, new Vector2(212, 232), 24f);
+                _portre.Resim(kart[i].transform, i, Orta, Vector2.zero, 222);
+                model[i] = _portre.Yaratik(i, sira[i]);
+                Basilir(kart[i], () => Sec(sira[no]));
+            }
+            Sec(AcikSurucu[0]);
+            string gosterilen = AcikSurucu[0];
+            _adDegisti = () =>
+            {
+                var kisi = _ad.Trim() == "" ? null : bak(_ad);
+                Parca.Yaz(bilgi, kisi != null ? $"Tekrar hoş geldin. {kisi.para} paran var." : "");
+                string ilk = kisi != null && Array.IndexOf(AcikSurucu, kisi.takili.surucu) < 0 ? kisi.takili.surucu : AcikSurucu[0];
+                if (ilk != gosterilen) { gosterilen = sira[0] = ilk; model[0] = _portre.Yaratik(0, ilk); }
+                if (kisi != null) Sec(kisi.takili.surucu); else if (sira.IndexOf(surucu) < 0) Sec(sira[0]);
+            };
+            bool basildi = false;
+            _adTamam = () => { if (basildi) return; basildi = true; basla(_ad, surucu); };
+            Dugme(k, "BAŞLA", Ayarlar.AnaDugme, new Vector2(490, -92), new Vector2(420, 150), _adTamam);
+            Parca.Dugme(k, _v.buyukYazi, "GERİ", Ayarlar.KoyuDugme, SolAlt, new Vector2(60, 34), new Vector2(190, 70), geri);
+            Yaz(k, true, 40, oyun, TextAnchor.MiddleCenter, Orta, new Vector2(490, 22), new Vector2(420, 60), 4).color = Soluk;
+            _adAcik = true; _adDegisti();
+            if (Application.isMobilePlatform && _ad == "") KlavyeAc();
+        }
+
+        void KlavyeAc()
+        {
+            if (TouchScreenKeyboard.isSupported) _tus = TouchScreenKeyboard.Open(_ad, TouchScreenKeyboardType.Default, false, false, false, false, "Adın", Ayarlar.AdHarf);
+        }
+
+        void Harf(char c)
+        {
+            if (!_adAcik || _tus != null) return;
+            if (c == '\b') { if (_ad.Length > 0) _ad = _ad.Substring(0, _ad.Length - 1); }
+            else if (c == '\r' || c == '\n') { _adTamam?.Invoke(); return; }
+            else if ((char.IsLetterOrDigit(c) || (c == ' ' && _ad.Length > 0)) && _ad.Length < Ayarlar.AdHarf) _ad += _ad.Length == 0 ? char.ToUpper(c, Hud.Tr) : c;
+            else return;
+            _adDegisti?.Invoke();
+        }
+
+        /// <summary>Deneme: klavyeden yazılmış gibi.</summary>
+        public void AdKoy(string ad) { _ad = ad; _adDegisti?.Invoke(); }
+        public void AdTamamla() => _adTamam?.Invoke();
+
+        void AdYaz()
+        {
+            if (_tus != null)
+            {
+                string t = _tus.text.Length > Ayarlar.AdHarf ? _tus.text.Substring(0, Ayarlar.AdHarf) : _tus.text;
+                if (t != _ad) { _ad = t; _adDegisti?.Invoke(); }
+                if (_tus.status != TouchScreenKeyboard.Status.Visible) _tus = null;
+            }
+            bool imlec = Mathf.Repeat(Time.unscaledTime, 1f) < 0.5f;
+            Parca.Yaz(_adYazi, _ad + (imlec ? "|" : ""));
+        }
+
+        // ---------------------------------------------------------------- yarış sonucu
+        public void Sonuc(int sira, List<(string ad, float sn, bool ben, bool hayalet)> l, float sure, float enIyiTur, int altin, int para, bool rekor, Action devam)
+        {
+            var k = Yeni("SonucEkrani", 0.5f);
+            var sol = Kutu(k, Ayarlar.Panel, Orta, new Vector2(-400, 46), new Vector2(660, 520));
+            var ust = new Vector2(0.5f, 1f);
+            Yaz(sol.transform, true, 92, sira + ". OLDUN", TextAnchor.MiddleCenter, ust, new Vector2(0, -34), new Vector2(620, 110), 5).color = sira == 1 ? Ayarlar.Altin : Color.white;
+            Yaz(sol.transform, false, 30, rekor ? "Pist rekoru senin" : sira == 1 ? "Herkesi geçtin" : "Bir daha dene, yetişirsin", TextAnchor.MiddleCenter, ust, new Vector2(0, -148), new Vector2(620, 40)).color = rekor ? Ayarlar.Altin : Soluk;
+            void Kutucuk(int i, string ad, string deger, Color c)
+            {
+                var b = Kutu(sol.transform, Satir, ust, new Vector2(i % 2 == 0 ? -152 : 152, -216 - i / 2 * 142), new Vector2(288, 126), 24f);
+                Yaz(b.transform, false, 24, ad, TextAnchor.MiddleCenter, ust, new Vector2(0, -14), new Vector2(280, 30)).color = Soluk;
+                Yaz(b.transform, true, 46, deger, TextAnchor.MiddleCenter, ust, new Vector2(0, -48), new Vector2(280, 60)).color = c;
+            }
+            Kutucuk(0, "Süre", Hud.Sure(sure), Color.white);
+            Kutucuk(1, "En iyi tur", enIyiTur > 0f ? Hud.Sure(enIyiTur) : "yok", Color.white);
+            Kutucuk(2, "Altın", altin.ToString(), Ayarlar.Altin);
+            Kutucuk(3, "Para", "+" + para, Ayarlar.RakipRengi);
+
+            var sag = Kutu(k, Ayarlar.Panel, Orta, new Vector2(350, 46), new Vector2(760, 520));
+            float h = l.Count > 4 ? 92f : 106f, bas = (l.Count - 1) * h * 0.5f;
+            for (int i = 0; i < l.Count; i++)
+            {
+                var s = Kutu(sag.transform, l[i].ben ? Ayarlar.AnaDugme : Satir, Orta, new Vector2(0, bas - i * h), new Vector2(700, h - 12f), 24f);
+                Yaz(s.transform, true, 40, (i + 1).ToString(), TextAnchor.MiddleCenter, new Vector2(0, 0.5f), new Vector2(18, 0), new Vector2(60, 60));
+                Yaz(s.transform, false, 34, l[i].ad, TextAnchor.MiddleLeft, new Vector2(0, 0.5f), new Vector2(96, 0), new Vector2(300, 60));
+                if (l[i].hayalet) Yaz(s.transform, false, 22, "kayıt", TextAnchor.MiddleLeft, new Vector2(0, 0.5f), new Vector2(400, 0), new Vector2(100, 60)).color = Soluk;
+                Yaz(s.transform, true, 36, Hud.Sure(l[i].sn), TextAnchor.MiddleRight, new Vector2(1, 0.5f), new Vector2(-28, 0), new Vector2(200, 60));
+            }
+            Dugme(k, "DEVAM", Ayarlar.AnaDugme, new Vector2(0, -284), new Vector2(420, 108), devam);
+        }
+    }
+}

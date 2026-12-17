@@ -28,7 +28,7 @@ namespace HizliOyun
         public AudioClip[] sesler = Array.Empty<AudioClip>();
         public AudioClip muzikYaris, muzikYakala, muzikMenu;
         public Font buyukYazi, kucukYazi;
-        public Shader toon, pist, parcacik, cizgi, temasGolgesi;
+        public Shader toon, pist, parcacik, cizgi, temasGolgesi, hayalet, arka;
 
         public YaratikVarligi Yaratik(string ad) => Array.Find(yaratiklar, y => y.ad == ad);
         public AudioClip Ses(string ad) => Array.Find(sesler, s => s != null && s.name == ad);

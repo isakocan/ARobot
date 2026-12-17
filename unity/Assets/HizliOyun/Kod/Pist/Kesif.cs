@@ -1,0 +1,133 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace HizliOyun
+{
+    public enum KesifDurumu { Kapi, GeriSayim, Surus, Hazir, Red }
+
+    /// <summary>
+    /// Keşif turu: pist yokken ilk oyuncu odada bir tur atar, geçtiği yol pist olur. Robot yalnız GAZ basılıyken hareket eder.
+    /// Ekran bilmez, zamanı dışarıdan alır.
+    /// </summary>
+    public sealed class Kesif
+    {
+        readonly ISurusKaynagi _k;
+        readonly DonusTablosu _tablo;
+        int _pozNo = -1;
+        float _sure, _enYakin, _durma, _onKapali;
+        bool _basladi, _yerlesti;
+
+        public KesifDurumu Durum { get; private set; }
+        public Vector2 KapiYer { get; private set; }
+        public float KapiYaw { get; private set; }
+        public readonly List<Vector2> Yol = new List<Vector2>();
+        public float Boy { get; private set; }
+        public bool KapiyaDon => Durum == KesifDurumu.Surus && Boy >= Ayarlar.PistEnKisa;
+        public string Duraklama { get; private set; }
+        public string Hata { get; private set; } = "";
+        public Pist Pist { get; private set; }
+        public int GeriSayi => Mathf.CeilToInt(_sure);
+        public float DurumYasi { get; private set; }
+
+        public Kesif(ISurusKaynagi k, DonusTablosu tablo) { _k = k; _tablo = tablo; _k.KesifBasla(); Bastan(); }
+        /// <summary>Kapının yeri belli mi (konum geldi mi).</summary>
+        public bool KapiVar => _yerlesti;
+
+        void Gec(KesifDurumu d) { Durum = d; DurumYasi = 0f; }
+
+        /// <summary>Kapıyı robotun önüne yeniden kurar.</summary>
+        public void Bastan()
+        {
+            Yerles();
+            Yol.Clear(); Boy = 0f; _basladi = false; _enYakin = float.MaxValue; _durma = 0f; Pist = null;
+            _sure = Ayarlar.GeriSayim;
+            Gec(KesifDurumu.Kapi);
+        }
+
+        void Yerles()
+        {
+            _yerlesti = _k.KonumVar;
+            float a = _k.YawDerece * Mathf.Deg2Rad;
+            KapiYaw = _k.YawDerece;
+            KapiYer = _k.Konum + new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * Ayarlar.KapiUzak;
+        }
+
+        public void Guncelle(float dt, Girdi g)
+        {
+            _k.Guncelle(dt);
+            DurumYasi += dt;
+            _onKapali = _k.OnKapali ? _onKapali + dt : 0f;
+            Duraklama = !_k.Hazir ? "Robot bağlantısı zayıf" : !_k.KonumVar ? "İşaret aranıyor" : _onKapali > Ayarlar.OnKapaliSure ? "Önün kapalı, yana dön" : null;
+            bool kopuk = !_k.Hazir || !_k.KonumVar;
+            if (!kopuk)
+            {
+                if (!_yerlesti) { Yerles(); DurumYasi = 0f; }
+                if (Durum == KesifDurumu.Kapi && DurumYasi > 0.7f) Gec(KesifDurumu.GeriSayim);
+                else if (Durum == KesifDurumu.GeriSayim && (_sure -= dt) <= 0f) Gec(KesifDurumu.Surus);
+            }
+            if (_k.KonumVar && _k.PozNo != _pozNo) { _pozNo = _k.PozNo; if (Durum == KesifDurumu.Surus) Isle(); }
+            if (Durum == KesifDurumu.Surus) _durma = g.Gaz ? 0f : _durma + dt;
+            if (KapiyaDon && _durma > 1f && Vector2.Distance(_k.Konum, Yol[0]) < Ayarlar.PistKapanma) Kapat();
+
+            if (kopuk || !g.Gaz || Durum != KesifDurumu.Surus) { _k.Durdur(); return; }
+            float c = Mathf.Clamp(g.Cubuk, -1f, 1f), v = Mathf.Abs(c) > 0.8f ? Ayarlar.KesifDarHiz : Ayarlar.KesifHiz;
+            if (_k.OnKapali) v = 0f;
+            float d = Mathf.Abs(c) < 0.05f ? 0f : _tablo.Fark(c * Ayarlar.KesifDonus), sol = v + d * 0.5f, sag = v - d * 0.5f, f = Mathf.Max(0f, Mathf.Max(sol, sag) - Ayarlar.TekerEnCok);
+            _k.Teker(sol - f, sag - f);
+        }
+
+        void Isle()
+        {
+            var p = _k.Konum;
+            if (!_basladi)
+            {
+                // Yol kapının altından başlar: çizgi kapının olduğu yer olur
+                float a = KapiYaw * Mathf.Deg2Rad;
+                if (Vector2.Dot(p - KapiYer, new Vector2(Mathf.Sin(a), Mathf.Cos(a))) < -0.03f && Vector2.Distance(p, KapiYer) < 1f) return;
+                _basladi = true; Yol.Add(p);
+                return;
+            }
+            float m = Vector2.Distance(p, Yol[Yol.Count - 1]);
+            if (m < Ayarlar.PistAdim) return;
+            Yol.Add(p); Boy += m;
+            if (Boy < Ayarlar.PistEnKisa) return;
+            float u = Vector2.Distance(p, Yol[0]);
+            if (u < Ayarlar.PistKapanma) _enYakin = Mathf.Min(_enYakin, u);
+            if (_enYakin < Ayarlar.PistKapanma && u > _enYakin + 0.08f) Kapat();       // en yakın yeri geçti
+            else if (Boy > Ayarlar.PistEnUzun + 3f) Reddet("Yol çok uzadı, kapıya dön");
+        }
+
+        void Kapat()
+        {
+            var p = PistCikarici.Cikar(Yol, out string hata);
+            if (p == null) { Reddet(hata); return; }
+            Pist = p; Gec(KesifDurumu.Hazir);
+        }
+
+        void Reddet(string hata) { Hata = hata; Gec(KesifDurumu.Red); }
+    }
+
+    /// <summary>Denemede keşif turunu insan gibi çizer: verilen kapalı yolu çubukla izler.</summary>
+    public sealed class KesifOyuncusu
+    {
+        readonly List<Vector2> _yol; int _i;
+        public KesifOyuncusu(List<Vector2> yol) { _yol = yol; }
+
+        public Girdi Karar(ISurusKaynagi k)
+        {
+            int n = _yol.Count, en = _i; float e = float.MaxValue;
+            for (int j = 0; j < 60; j++) { float m = (_yol[(_i + j) % n] - k.Konum).sqrMagnitude; if (m < e) { e = m; en = _i + j; } }
+            _i = en;
+            var f = _yol[(en + 18) % n] - k.Konum;        // ~35 cm ileri
+            float a = Mathf.DeltaAngle(k.YawDerece, Mathf.Atan2(f.x, f.y) * Mathf.Rad2Deg);
+            return new Girdi { Gaz = true, Cubuk = Mathf.Clamp(a / 35f, -1f, 1f) };
+        }
+
+        /// <summary>Robotun kapının gerisinde duracağı yer ve yön.</summary>
+        public static (Vector2 yer, float yaw) Baslangic(List<Vector2> yol)
+        {
+            var d = (yol[10] - yol[0]).normalized;
+            return (yol[0] - d * Ayarlar.KapiUzak, Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg);
+        }
+    }
+}

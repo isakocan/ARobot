@@ -120,57 +120,61 @@ Kullanıcının asıl derdi. Yalnız bu iş bitmeden başka şeye geçme.
 
 **İyi:** `denge.sh` çıktısı şuna benzer (±4 sn, ±2 yarış): orta robot, Gaz 105 sn 0/2/10, Orta 107 sn 9/3/0, İyi 99 sn 10/2/0. Hiçbir yarış 150 sn'ye dayanmaz (yalnız en kötü robotta Gaz dayanabilir). Altın tam gövdenin üstünden geçerken kaybolur. Görüntüde bayraklar yolun dışında, pist hâlâ ilk bakışta okunuyor. **Kötü:** iyi oyuncu 12'de 7'nin altındaysa iki kişiliği 0,03 düşür. Gaz 12'de 1'den çok birinciyse 0,03 artır. Ekran kalabalıksa bayrak aralığı 60 → 90 cm.
 
-## Aşama 3: Keşif turu, ad, hayalet, skor
+## Aşama 3: Keşif turu, ad, hayalet, skor (bitti, 18 Ara)
 
-- [ ] **Keşif turu** (`Kesif.cs`, kurallar 1. belgede, çıkarma 2. belgenin 1. bölümünde) sanal robotla. Sürüş: GAZ basılıysa `v = 0,30`, çubuk `w = 1,0 rad/sn × çubuk`, teker farkı `DonusTablosu.Fark(w)`, büyük teker 0,44'ü aşarsa ikisinden fazlası düşülür. GAZ yokken çubuk robotu yerinde **döndürmez**, robot yalnız GAZ ile hareket eder. `|çubuk| > 0,8` ise `v = 0,12` (dar dönebilsin). `Goz`'e pist yerine `null` verilir, bakış robotun yönüdür.
-- [ ] Kapı: 36 cm damalı kemer (`PistAgi`'deki kemer), robotun 60 cm önünde, 0,5 sn'de yerden yükselir. Geçilen yol, her 5 cm'de bir kesitle arkada mavi şerit olur (geçici ağ, kenar taşsız, robotun 25 cm gerisinde başlar). 5 m'yi geçince kapıyı gösteren ok ekranın üst ortasında.
-- [ ] Kapanınca: şerit 0,4 sn'de solar, `PistAgi` 0,8 sn'de yerden kalkar (y ölçeği 0 → 1, başlangıçtan ileri doğru dalga), altınlar sırayla düşer, "PİST HAZIR". Reddedilirse nedenini söyle, şerit silinir, aynı kişi yeniden.
-- [ ] `Kayitlar` (2. belge, 6. bölüm), ad ve sürücü ekranı (masaüstünde klavye, telefonda `TouchScreenKeyboard`), sonuç ekranı, günün skor tablosu, SIRADAKİ ve TEKRAR.
-- [ ] `Hayalet`: kayıt ve oynatma, en çok iki hayalet, **iki bilgisayar rakibi de yarışta kalır**, sıra en çok beş kişi. Hayalet arabası `HizliOyun/Hayalet`, üstünde ad. Fark yazısı önce hayaleti, yoksa en yakın rakibi gösterir.
-- [ ] `Uygulama` durum makinesi: `Ana → (pist yoksa Kesif) → Ad → Yaris → Sonuc → Ana`. Her geçiş 0,25 sn kararma ile.
-- [ ] `Deneme` modları: `kesif` (bot dört şekli elle sürer gibi çizer, iki köşeyi geniş alır) ve `hayalet` ("Ahmet" `gaz` tipiyle, ardından "Mehmet" iyi tiple, sonra "Ahmet" yeniden). Kayıtlar geçici klasöre yazılır, gerçek skora dokunmaz.
+- [x] **Keşif turu** (`Kesif.cs`, kurallar 1. belgede, çıkarma 2. belgenin 1. bölümünde) sanal robotla. Sürüş: GAZ basılıysa `v = 0,30`, çubuk `w = 1,0 rad/sn × çubuk`, teker farkı `DonusTablosu.Fark(w)`, büyük teker 0,44'ü aşarsa ikisinden fazlası düşülür. GAZ yokken çubuk robotu yerinde **döndürmez**, robot yalnız GAZ ile hareket eder. `|çubuk| > 0,8` ise `v = 0,12` (dar dönebilsin). `Goz`'e pist yerine `null` verilir, bakış robotun yönüdür.
+- [x] Kapı: 36 cm damalı kemer (`PistAgi`'deki kemer), robotun 60 cm önünde, 0,5 sn'de yerden yükselir. Geçilen yol, her 5 cm'de bir kesitle arkada mavi şerit olur (geçici ağ, kenar taşsız, robotun 25 cm gerisinde başlar). 5 m'yi geçince kapıyı gösteren ok ekranın üst ortasında.
+- [x] Kapanınca: şerit 0,4 sn'de solar, `PistAgi` 0,8 sn'de yerden kalkar (y ölçeği 0 → 1, başlangıçtan ileri doğru dalga), altınlar sırayla düşer, "PİST HAZIR". Reddedilirse nedenini söyle, şerit silinir, aynı kişi yeniden.
+- [x] `Kayitlar` (2. belge, 6. bölüm), ad ve sürücü ekranı (masaüstünde klavye, telefonda `TouchScreenKeyboard`), sonuç ekranı, günün skor tablosu, SIRADAKİ ve TEKRAR.
+- [x] `Hayalet`: kayıt ve oynatma, en çok iki hayalet, **iki bilgisayar rakibi de yarışta kalır**, sıra en çok beş kişi. Hayalet arabası `HizliOyun/Hayalet`, üstünde ad. Fark yazısı önce hayaleti, yoksa en yakın rakibi gösterir.
+- [x] `Uygulama` durum makinesi: `Ana → (pist yoksa Kesif) → Ad → Yaris → Sonuc → Ana`. Her geçiş 0,25 sn kararma ile.
+- [x] `Deneme` modları: `kesif` (bot dört şekli elle sürer gibi çizer, iki köşeyi geniş alır) ve `hayalet` ("Ahmet" `gaz` tipiyle, ardından "Mehmet" iyi tiple, sonra "Ahmet" yeniden). Kayıtlar geçici klasöre yazılır, gerçek skora dokunmaz.
 
 **İyi:** dört şeklin dördünde keşif turundan pist çıkar, bot hemen yarışır. 2. yarışta mavi yarı saydam araba pistte akıcı gider, üstünde "Ahmet" yazar, harita noktası doğru yerde. Bitişte fark yazısı, iki sürenin farkına 0,2 sn içinde eşit. Uygulama kapanıp açılınca hayalet duruyor. **Kötü:** hayalet titriyor → ara değeri `S` yerine nokta numarasıyla yapıyorsun. Yarış başında ileride doğuyor → süre BAŞLA'dan önce işliyor. Keşifte tur kapanmıyor → kapanma uzaklığı 45 → 60 cm.
 
 **Haber ver, bekleme:** "keşif turu ve hayalet hazır, bilgisayarda deneyebilirsin".
 
-## Aşama 3b: Gerçek robota ve gerçek görüntüye bağlama (robot hareket etmeden)
+## Aşama 3b: Gerçek robota ve gerçek görüntüye bağlama (robot hareket etmeden) (bitti, 18 Ara)
 
 En büyük bilinmeyen robotun kendisi. Bu yüzden ses ve yaratıklardan önce yapılır.
 
-- [ ] `RobotSurus : ISurusKaynagi`: yukarıdaki "Altyapıyı bağlama" 1-8. `PozNo` her başarılı `SonucUygula`'da artar. `Konum` ve `YawDerece` doğrudan `aruco`'dan. `Hiz` son dört konumdan.
-- [ ] `Yansitma.cs` ve iki yoklamalı fren (2. belge, 8. bölüm, kod orada).
-- [ ] `HizliOyun/Arka` gölgelendiricisi (3. belge) bu aşamada yazılır, yoksa kayıt denemesinde pist okunmaz.
-- [ ] Başlangıçta kaynak seçimi: `AROBOT_ROBOT` doluysa ya da ekip menüsünden robot seçildiyse `RobotSurus`, değilse `SanalRobot`. Telefonda açılış sanal robotladır, robot **hiçbir zaman** kendiliğinden aranmaz.
-- [ ] Teker komutu yalnız şu dördü birlikte doğruysa sıfırdan farklı olabilir: GAZ basılı, `KonumVar`, duraklama yok, `AROBOT_OTOTUR` kapalı. Bu denetim `RobotSurus.Teker`'in **içinde** de vardır, oyun kuralına güvenilmez.
-- [ ] Kayıtla deneme: `AROBOT_OTOTUR=1` iken uygulama kayda bağlanır ve motor komutu yollamaz. Ekranda iki şey çizilir: robotun geçtiği yol (keşif turundaki mavi şerit) ve robotun önünde, ilk güvenilir konumdan ileri doğru 3 m'lik düz bir deneme yolu (kenar taşlı, üç altınlı). Zemine oturma bu ikincisinde görülür. `pwsh -NoProfile -File tools/oyun_deneme/tekrar.ps1 -oyun build/HizliOyun/HizliOyun.exe -kayit C:\Users\PC\Desktop\ARobot\veri_setleri\turlar\2026-12-15_22-49-15 -sure 80 -cikti <TAM adres>/build/deneme_cikti/hizli_kayit`. İşe yarar yer kaydın 47-64. saniyesi (5,5 m kesintisiz sürüş).
-- [ ] Aynı koşuda 15 sn'lik video (2b'deki yöntem, ama `captureFramerate` **kullanılmaz**, kayıt gerçek zamanlı akar: ekran `ffmpeg -f gdigrab -framerate 60 -i title="Mini Pist"` ile alınır, pencere bu denemede ekranın içinde açılır) ve `video_akis.py`. Görüntü siyah çıkarsa masaüstünün tamamı **çekilmez**: oyun kendi ekranını 480×216'ya küçültüp `AsyncGPUReadback` ile belleğe alır (900 kare, ~370 MB), sonda ham dosyaya yazar, `ffmpeg` birleştirir.
+- [x] `RobotSurus : ISurusKaynagi`: yukarıdaki "Altyapıyı bağlama" 1-8. `PozNo` her başarılı `SonucUygula`'da artar. `Konum` ve `YawDerece` doğrudan `aruco`'dan. `Hiz` son dört konumdan.
+- [x] `Yansitma.cs` ve iki yoklamalı fren (2. belge, 8. bölüm, kod orada).
+- [x] `HizliOyun/Arka` gölgelendiricisi (3. belge) bu aşamada yazılır, yoksa kayıt denemesinde pist okunmaz.
+- [x] Başlangıçta kaynak seçimi: `AROBOT_ROBOT` doluysa ya da ekip menüsünden robot seçildiyse `RobotSurus`, değilse `SanalRobot`. Telefonda açılış sanal robotladır, robot **hiçbir zaman** kendiliğinden aranmaz.
+- [x] Teker komutu yalnız şu dördü birlikte doğruysa sıfırdan farklı olabilir: GAZ basılı, `KonumVar`, duraklama yok, `AROBOT_OTOTUR` kapalı. Bu denetim `RobotSurus.Teker`'in **içinde** de vardır, oyun kuralına güvenilmez.
+- [x] Kayıtla deneme: `AROBOT_OTOTUR=1` iken uygulama kayda bağlanır ve motor komutu yollamaz. Ekranda iki şey çizilir: robotun geçtiği yol (keşif turundaki mavi şerit) ve robotun önünde, ilk güvenilir konumdan ileri doğru 3 m'lik düz bir deneme yolu (kenar taşlı, üç altınlı). Zemine oturma bu ikincisinde görülür. `pwsh -NoProfile -File tools/oyun_deneme/tekrar.ps1 -oyun build/HizliOyun/HizliOyun.exe -kayit C:\Users\PC\Desktop\ARobot\veri_setleri\turlar\2026-12-15_22-49-15 -sure 80 -cikti <TAM adres>/build/deneme_cikti/hizli_kayit`. İşe yarar yer kaydın 47-64. saniyesi (5,5 m kesintisiz sürüş).
+- [ ] (video alınamadı, pencere yakalama oyun yerine masaüstünü çekti. Yerine kamera akıcılığı oyunun içinde ölçüldü) Aynı koşuda 15 sn'lik video (2b'deki yöntem, ama `captureFramerate` **kullanılmaz**, kayıt gerçek zamanlı akar: ekran `ffmpeg -f gdigrab -framerate 60 -i title="Mini Pist"` ile alınır, pencere bu denemede ekranın içinde açılır) ve `video_akis.py`. Görüntü siyah çıkarsa masaüstünün tamamı **çekilmez**: oyun kendi ekranını 480×216'ya küçültüp `AsyncGPUReadback` ile belleğe alır (900 kare, ~370 MB), sonda ham dosyaya yazar, `ffmpeg` birleştirir.
 
 **İyi:** pist halının deseniyle birlikte kayar, donuk kare %10 altı, işaret kâğıtları görüntüde iki kare arasında zıplamaz. Duruş koşullarının her biri (bağlantı kop, işaret kaybol, önü kapat, arka plan) sahte kaynakla zorlanınca teker isteği aynı karede sıfır olur. **Kötü:** 2. belgenin 8. bölümünde. Duruş koşullarından biri bile robotu durdurmuyorsa ileri geçme.
 
 **Haber ver, bekleme:** "gerçek robotla 15 dakikalık ilk deneme yapılabilir, uygun olunca robotun başında *hazırım* yaz" (5. belge). Kullanıcı gelene kadar 4'e devam.
 
-## Aşama 4: Görünüm, ses, his
+**Sonuç (18 Ara, 15 Ara kaydıyla):** 6 işaretin 6'sı bulundu, pist halıya oturuyor, hata 0, tekerlere giden istek hep 0. Karelerin %95'i 8 ms altında, kamera sıçraması %95'te 34 mm/sn ve 1,6 °/sn. Sekiz duruş denemesinde (gaz bırakma, bağlantı kopması, işaret kaybı, ön kapanması, yarış ve keşif) ileri hareket aynı karede kesildi: `bash tools/hizli_oyun/denge/denge.sh durus`.
 
-- [ ] Kalan gölgelendiriciler (`Hayalet`, varsa eksikler), iki tema, görünürlük, `Efekt.Ver` tablosu, müzik ve sesler. `Uygulama`'daki geçici parçacık kodu `Efekt`'e taşınır.
-- [ ] Sesleri tek dosyada diz (her birinden önce 0,4 sn boşluk, yanında sıra listesi), kullanıcıya gönder, beklemeden devam et.
-- [ ] Aynı kayıtla gerçek görüntü üstünde bakış.
+## Aşama 4: Görünüm, ses, his (bitti, 18 Ara, sesleri kullanıcı dinleyecek)
+
+- [x] Kalan gölgelendiriciler (`Hayalet`, varsa eksikler), iki tema, görünürlük, `Efekt.Ver` tablosu, müzik ve sesler. `Uygulama`'daki geçici parçacık kodu `Efekt`'e taşınır.
+- [x] Sesleri tek dosyada diz (her birinden önce 0,4 sn boşluk, yanında sıra listesi), kullanıcıya gönder, beklemeden devam et.
+- [x] Aynı kayıtla gerçek görüntü üstünde bakış.
 
 **İyi:** görüntü `hizli-onizleme` taslağıyla yan yana konunca aynı oyun gibi durur. Altın ve rakip ilk bakışta seçilir. Gerçek kayıtta pist halıya yapışık, dolap ve duvarın arkasında kalan kısmı solmuş. Nitro tek kareden anlaşılır. Sesler açıkken hiçbir olayda kamera oynamaz (2b ölçüleri aynen tutar). **Kötü:** pist duvarın üstüne çiziliyor → görünürlük kesitlere işlememiş. Pist yanıp sönüyor → yumuşatma 0,25'ten 0,5 sn'ye. Ekran kalabalık → önce viraj oklarını yarıya indir, sonra altın yıldızını 4'ten 2'ye.
 
-## Aşama 5: Yakala ve kozmetik
+## Aşama 5: Yakala ve kozmetik (kozmetik bitti, yakala baştan tasarlanacak)
+
+> Yakalama kodu **yer tutucudur**, bitmiş sayılmaz. Pistsiz, ayrı bir konsept olarak yeniden tasarlanacak (0. belge, "Yüksek eforda yeniden tasarlanacaklar").
 
 - [ ] Yaratık çıkma, halka, dokunma, top, seri, son 15 saniye, YellowDragon, podyum. Robot 0,22 m/sn, kamera yine `Goz`, en yakın yaratığa dönüş `Goz` hedefine eklenir (en çok 25°, toplam ayrılma yine 35°).
-- [ ] Kasa, garaj, ödül sandığı, şapkalar (koni, silindir, küre ile kurulur), iz biçimleri, korna, taç.
+- [x] Kasa, garaj, ödül sandığı, şapkalar (koni, silindir, küre ile kurulur), iz biçimleri, korna, taç.
 - [ ] `Deneme` modu `yakala` (halka %45'teyken dokunur, beşte birinde erken) ve `garaj`.
 
 **İyi:** 90 saniyede deneme oyuncusu 15-30 yaratık yakalar, ekranda her an en az iki yaratık ya da ok var, yakalama 1 sn'yi geçmez ve yeni dokunuşu engellemez. Kasadaki sürücü yarışta görünür, hayalette de takılı eşyalar görünür. **Kötü:** 10'un altıysa halka süresini 1,1'den 1,4'e çıkar. Yaratık havada duruyorsa ayak altı kutuya göre hizala (`Idle` hareketinin ilk karesinde ölç).
 
-## Aşama 6: Ekip menüsü ve gösteri ekranı
+## Aşama 6: Ekip menüsü ve gösteri ekranı (bitti, 18 Ara)
 
-- [ ] Robota bağlan (`link.FindRobot`, `UseRobot`), **sanal robotla oyna** (yedek plan), yeniden çiz, ısınma turu ve işaret denetimi, dönüş ayarı, tema, skorları sil (iki kez onay), bağlantı gücü yazısı (pil ölçümü robotta yok, yerine "pili ölç" hatırlatması).
-- [ ] Gösteri: 40 sn dokunulmazsa kuşbakışı pistte son hayaletler yarışır, skor tablosu. Robot hareket etmez.
-- [ ] `Deneme` modu `kurulum`: sanal robotla çiz → kullan → ısınma → yarış. Görüntüler.
+- [x] Robota bağlan (`link.FindRobot`, `UseRobot`), **sanal robotla oyna** (yedek plan), yeniden çiz, ısınma turu ve işaret denetimi, dönüş ayarı, tema, skorları sil (iki kez onay), bağlantı gücü yazısı (pil ölçümü robotta yok, yerine "pili ölç" hatırlatması).
+- [x] Gösteri: 40 sn dokunulmazsa kuşbakışı pistte son hayaletler yarışır, skor tablosu. Robot hareket etmez.
+- [x] `Deneme` modu `kurulum`: sanal robotla çiz → kullan → ısınma → yarış. Görüntüler.
 
 **İyi:** sıfırdan yarışa ekip işi 3 dakikadan kısa. Oyuncu ekip menüsüne yanlışlıkla giremiyor. **Kötü:** menüde 8'den çok satır varsa ikiye böl.
 

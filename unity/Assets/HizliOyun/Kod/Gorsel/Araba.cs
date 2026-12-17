@@ -8,14 +8,16 @@ namespace HizliOyun
     {
         Transform _ic, _govde, _golge;
         Renderer[] _cizim;
+        Material _hayalet;
         readonly List<(Transform t, bool on, Quaternion bas)> _teker = new List<(Transform, bool, Quaternion)>();
         float _yatma, _yatmaHiz, _burun, _burunHiz, _hiz, _teker360, _yay, _yayHiz, _uzama;
         public YaratikModeli Surucu { get; private set; }
         public Material Malzeme { get; private set; }
 
-        public static Araba Kur(Varliklar v, int model, string surucu)
+        public static Araba Kur(Varliklar v, Takili k, bool surucuVar = true)
         {
-            var a = new GameObject("Araba " + surucu).AddComponent<Araba>();
+            int model = k.araba;
+            var a = new GameObject("Araba").AddComponent<Araba>();
             a._ic = new GameObject("Ic").transform;
             a._ic.SetParent(a.transform, false);
             var g = v.Kur(v.araclar[model], v.aracDokusu, a._ic);
@@ -26,16 +28,36 @@ namespace HizliOyun
                 if (t.name == "body") a._govde = t;
                 else if (t.name.StartsWith("wheel-")) a._teker.Add((t, t.name.Contains("front"), t.localRotation));
             }
-            a.Surucu = YaratikModeli.Kur(v, surucu, a._govde, Ayarlar.SurucuBoy / Ayarlar.ArabaOlcek);
-            a.Surucu.transform.localPosition = model == 4 ? new Vector3(0f, 0.5f, -0.35f) : new Vector3(0f, 0.12f, -0.72f);
+            a.Surucu = YaratikModeli.Kur(v, k.surucu, a._govde, Ayarlar.SurucuBoy / Ayarlar.ArabaOlcek);
+            Sapka.Tak(v, a.Surucu, k.sapka, Ayarlar.SurucuBoy / Ayarlar.ArabaOlcek);
+            if (!surucuVar) a.Surucu.gameObject.SetActive(false);
+            a.Surucu.transform.localPosition = model == 4 ? new Vector3(0f, 0.5f, -0.35f) : model == 2 ? new Vector3(0f, 1.15f, -0.45f) : new Vector3(0f, 0.12f, -0.72f);
             a._cizim = a._ic.GetComponentsInChildren<Renderer>();
             a._golge = Bicim.Golge(v, a.transform, 0.19f, 0.30f);
             return a;
         }
 
+        /// <summary>Bütün araba yarı saydam ve tek renk olur.</summary>
+        public void HayaletYap(Varliklar v)
+        {
+            _hayalet = new Material(v.hayalet);
+            _hayalet.SetColor("_Renk", Ayarlar.HayaletRengi);
+            foreach (var r in _cizim)
+            {
+                var d = new Material[r.sharedMaterials.Length];
+                for (int i = 0; i < d.Length; i++) d[i] = _hayalet;
+                r.sharedMaterials = d;
+            }
+            _golge.localScale *= 0.8f;
+        }
+
+        public void GolgeYok() => _golge.gameObject.SetActive(false);
+
         /// <summary>0 görünür, 1 yok.</summary>
         public void Saydam(float u)
         {
+            _ic.gameObject.SetActive(u < 0.99f);
+            if (_hayalet != null) { _hayalet.SetFloat("_Guc", Ayarlar.HayaletGuc * (1f - u)); _golge.gameObject.SetActive(u < 0.5f); return; }
             foreach (var r in _cizim) r.sharedMaterial.SetFloat("_Cozulme", u);
             _golge.gameObject.SetActive(u < 0.5f);
         }
