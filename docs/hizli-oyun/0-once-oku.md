@@ -77,6 +77,9 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 - Robot nesnesi sahnede **kapalı** durur. `RealRobotLink` açılır açılmaz robotu kendisi arıyor, bu yüzden nesneyi yalnız ekip menüsü açar (6. aşama).
 - Modellerin kendi malzemesi içe aktarılmaz, `Varliklar.Kur` çalışırken hepsine `HizliOyun/Toon` verir.
 - Yaratık dokuları arabalardan belirgin koyu. 4. aşamada yaratıklarda `_Renk` 1,4 ile başlanıp bakılacak.
+- Viraja bakış 4. aşamadan 1. aşamaya alındı, çünkü araba keskin virajda ekrandan çıkıyordu. Ayrıca görüntü arabayı hep ortadan en çok 24° uzakta tutar (`ArabaKadraj`). Gerçek robotta da aynı kural geçerli olacak, görüntü 360° olduğu için mümkün.
+- Sanal robotun konumu görüntülü denemede daha az gürültülüdür (0,15 kat), ölçümde tam gürültü kullanılır.
+- `oyna.ps1 -mod pist -tek 0..3` dört deneme pistinden birini seçer.
 - `varlik_indir.py` 17 Ara akşamı yaratık paketinde takıldı (OpenGameArt yanıt vermedi). Varlıklar artık depoda, yeniden indirmek gerekmez.
 
 ## Çözülemeyenler

@@ -66,14 +66,16 @@ public interface ISurusKaynagi {
 
 **İyi:** uygulama açılır, adı ve simgesi kendinindir, günlükte hata yok. Simge: koyu mavi zeminde damalı bayrak ve altın, `System.Drawing` ya da PIL ile üretilir. **Kötü:** pembe malzeme (gölgelendirici `Varliklar`'a bağlanmamış), `opencv_world` hatası (dosya kopyalanmamış).
 
-## Aşama 1: Pist ve sürüş (robotsuz)
+## Aşama 1: Pist ve sürüş (robotsuz, bitti, 17 Ara)
 
-- [ ] `PistCikarici`, `Pist`, `OtoPilot`, `DonusTablosu`: `pist_dene.py`'nin karşılığı.
-- [ ] `SanalRobot`: `pist_dene.py`'deki `Robot` sınıfı (gecikme, gürültü, üç dönüş tipi: `AROBOT_SANAL=iyi|orta|kotu`, varsayılan `kotu`). `SanalOda`: aydınlık, sade bir oda. 5 × 4 m, açık gri duvar, halı dokulu zemin, iki dolap, bir masa, bir koltuk, duvarda dört işaret. Korku evine (`SimulasyonEv`) dokunma.
-- [ ] `PistAgi`: yol, kenar taşı, orta çizgi, kemer, viraj okları, tek ağda.
-- [ ] `Deneme` modu `olc`: dört şekli çizip üçer tur atar, 20 kat hızda, sonucu `olc.csv`'ye yazar.
+- [x] `PistCikarici`, `Pist`, `OtoPilot`, `DonusTablosu`: `pist_dene.py`'nin karşılığı.
+- [x] `SanalRobot`: `pist_dene.py`'deki `Robot` sınıfı (gecikme, gürültü, üç dönüş tipi: `AROBOT_SANAL=iyi|orta|kotu`, varsayılan `kotu`). `SanalOda`: aydınlık, sade bir oda. 5 × 4 m, açık gri duvar, halı dokulu zemin, iki dolap, bir masa, bir koltuk, duvarda dört işaret. Korku evine (`SimulasyonEv`) dokunma.
+- [x] `PistAgi`: yol, kenar taşı, orta çizgi, kemer, viraj okları, tek ağda.
+- [x] `Deneme` modu `olc`: dört şekli çizip üçer tur atar, 20 kat hızda, sonucu `olc.csv`'ye yazar.
 
 **İyi:** `olc.csv` tur süreleri 2. belgedeki tablonun ±%10'u içinde, şerit hatası (100'de 95) 22 cm altında, ekranda pist yere yapışık, kıvrımı kırıksız. **Kötü:** robot bir köşede yerinde salınıyor → `ileri`yi 0,22'den 0,28'e çıkar. Köşede takılıyor → 55° eşiğini 70° yap. Python'da olup C#'ta olmuyorsa işaret hatası ara (`n = (tz, −tx)`, yaw derece ya da radyan).
+
+**Ölçülen (17 Ara, Unity):** dört pistte, iki çizimle, üç robot tipinde 24 denemenin hepsi üç turu bitirdi. Aynı ayarlı Python sonucuyla benzer: 7,4 m dikdörtgende tur 26 / 27 / 34 sn. Şerit hatasının 100'de 95'i ideal ve orta robotta 9-12 cm, en zor robotta 20-24 cm (hedef 22, sekiz denemenin ikisi az aştı). Bu ölçüm robotu ±14 cm şerit değiştirmeye zorlar, oyunda en çok 8 cm istenir. GAZ bırakılınca robot ~10 cm daha gider.
 
 ## Aşama 2: Yarış çekirdeği
 

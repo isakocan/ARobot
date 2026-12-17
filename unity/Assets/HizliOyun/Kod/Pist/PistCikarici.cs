@@ -1,0 +1,120 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace HizliOyun
+{
+    /// <summary>Robotun gezdiği yoldan kapalı ve yumuşak pist çıkarır. pist_dene.py'deki pist_cikar'ın karşılığı.</summary>
+    public static class PistCikarici
+    {
+        public static Pist Cikar(IList<Vector2> poz, out string hata)
+        {
+            hata = "Başladığın yere dön";
+            if (poz.Count < 8) return null;
+            var t = new List<Vector2> { poz[0] };
+            for (int i = 1; i < poz.Count; i++) if (Vector2.Distance(poz[i], t[t.Count - 1]) >= Ayarlar.PistAdim) t.Add(poz[i]);
+
+            float yol = 0f, enYakin = float.MaxValue; int bit = -1;
+            for (int i = 1; i < t.Count; i++)
+            {
+                yol += Vector2.Distance(t[i], t[i - 1]);
+                float m = Vector2.Distance(t[i], t[0]);
+                if (yol >= Ayarlar.PistEnKisa && m <= Ayarlar.PistKapanma) { if (m < enYakin) { enYakin = m; bit = i; } }
+                else if (bit >= 0) break;
+            }
+            if (bit < 0) return null;
+
+            var ham = Ornekle(t.GetRange(0, bit + 1).ToArray());
+            while (Kesisim(ham, out int a, out int b))      // ilmek: iki parçadan uzun olan kalır
+            {
+                var l = new List<Vector2>();
+                if (b - a > ham.Length / 2f) for (int i = a + 1; i <= b; i++) l.Add(ham[i]);
+                else { for (int i = 0; i <= a; i++) l.Add(ham[i]); for (int i = b + 1; i < ham.Length; i++) l.Add(ham[i]); }
+                ham = l.ToArray();
+            }
+            var pist = new Pist(Ornekle(Gauss(Yumusat(Ornekle(ham)))));
+            if (pist.Boy < Ayarlar.PistEnKisa) { hata = "Pist çok kısa"; return null; }
+            if (pist.Boy > Ayarlar.PistEnUzun) { hata = "Pist çok uzun"; return null; }
+            if (KollarYakin(pist)) { hata = "Yol çok dar, biraz daha açık geç"; return null; }
+            hata = "";
+            return pist;
+        }
+
+        static Vector2[] Yumusat(Vector2[] ham)
+        {
+            int n = ham.Length; var p = (Vector2[])ham.Clone(); var yeni = new Vector2[n]; var w = new float[n];
+            const float esik = Ayarlar.PistRmin * 1.6f;
+            for (int tur = 0; tur < Ayarlar.PistYumusatma; tur++)
+            {
+                var r = Pist.YaricapBul(p, 3);
+                for (int i = 0; i < n; i++) w[i] = Mathf.Clamp((esik - r[i]) / esik, 0.05f, 1f) * 0.5f;
+                for (int i = 0; i < n; i++)
+                {
+                    int g = (i + n - 1) % n, s = (i + 1) % n;
+                    var q = Vector2.Lerp(p[i], (p[g] + p[s]) * 0.5f, (w[g] + w[i] + w[s]) / 3f);
+                    int j = 0; float e = float.MaxValue;
+                    for (int k = 0; k < n; k++) { float m = (q - ham[k]).sqrMagnitude; if (m < e) { e = m; j = k; } }
+                    if (e > Ayarlar.PistSapma * Ayarlar.PistSapma) q = ham[j] + (q - ham[j]) * (Ayarlar.PistSapma / Mathf.Sqrt(e));
+                    yeni[i] = q;
+                }
+                (p, yeni) = (yeni, p);
+            }
+            return p;
+        }
+
+        static Vector2[] Gauss(Vector2[] p)
+        {
+            int n = p.Length; var c = new Vector2[n];
+            for (int i = 0; i < n; i++)
+            {
+                float top = 0f;
+                for (int k = -9; k <= 9; k++)
+                {
+                    float o = k / Ayarlar.PistSonGauss, g = Mathf.Exp(-0.5f * o * o);
+                    c[i] += p[((i + k) % n + n) % n] * g; top += g;
+                }
+                c[i] /= top;
+            }
+            return c;
+        }
+
+        /// <summary>Kapalı eğriyi eşit aralıklı noktalara böler.</summary>
+        static Vector2[] Ornekle(Vector2[] p)
+        {
+            int m = p.Length; var d = new float[m + 1];
+            for (int i = 0; i < m; i++) d[i + 1] = d[i] + Vector2.Distance(p[i], p[(i + 1) % m]);
+            int n = Mathf.Max(8, Mathf.RoundToInt(d[m] / Ayarlar.PistAdim)), j = 0; var c = new Vector2[n];
+            for (int i = 0; i < n; i++)
+            {
+                float s = d[m] * i / n;
+                while (j < m - 1 && d[j + 1] < s) j++;
+                c[i] = Vector2.Lerp(p[j], p[(j + 1) % m], (s - d[j]) / Mathf.Max(1e-6f, d[j + 1] - d[j]));
+            }
+            return c;
+        }
+
+        static float Carp(Vector2 u, Vector2 v) => u.x * v.y - u.y * v.x;
+
+        static bool Kesisim(Vector2[] p, out int a, out int b)
+        {
+            int n = p.Length;
+            for (a = 0; a < n; a++)
+                for (b = a + 2; b < n; b++)
+                {
+                    if (a == 0 && b == n - 1) continue;
+                    Vector2 a0 = p[a], a1 = p[(a + 1) % n], b0 = p[b], b1 = p[(b + 1) % n];
+                    if (Carp(a1 - a0, b0 - a0) * Carp(a1 - a0, b1 - a0) < 0f && Carp(b1 - b0, a0 - b0) * Carp(b1 - b0, a1 - b0) < 0f) return true;
+                }
+            a = b = -1;
+            return false;
+        }
+
+        static bool KollarYakin(Pist p)
+        {
+            int ara = Mathf.RoundToInt(Ayarlar.PistKolYolu / p.Adim);
+            for (int i = 0; i < p.N; i++)
+                for (int j = i + ara; j < p.N && i + p.N - j >= ara; j++)
+                    if (Vector2.Distance(p.Orta[i], p.Orta[j]) < Ayarlar.PistKolArasi) return true;
+            return false;
+        }
+    }
+}
