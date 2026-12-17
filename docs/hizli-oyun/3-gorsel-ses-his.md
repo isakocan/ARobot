@@ -6,13 +6,15 @@ Hedef görünüm: `preview_start` ile `hizli-onizleme`, adres `?stil=oyuncak`, `
 
 Kamera görüntüsü yumuşak ve düşük çözünürlüklü. Onunla yarışmak yerine **geri çekilir**: soluk ve koyu. AR nesneleri tam tersine iri, parlak, düz renkli, ince koyu konturlu. Göz hep nesnelere gider, kameranın zayıflığı tercih gibi görünür.
 
+**Sakinlik kuralı (kullanıcı, 17 Ara gece):** ekran sallanmaz, savrulmaz, titremez. Kamerayı yalnız `Goz` oynatır (2. belge, 8. bölüm), başka hiçbir olay kameraya dokunmaz. Boşta titreyen hiçbir şey yok. Coşku nesnelerden gelir: küçük araba zıplar, sayı büyür, parçacık saçılır, ses ve titreşim çalar.
+
 ## Renk ve ölçü
 
 | | Oyuncak (varsayılan) | Gece |
 |---|---|---|
 | Kamera doygunluk / parlaklık | 0,35 / 0,62 (Yakala'da 0,85) | 0,15 / 0,34 |
 | Yol | `#2B50D8`, saydamlık 0,84 | `#0A0F24`, 0,72 |
-| Kenar taşı | `#FF5A36` ve beyaz, 20 cm'de bir değişir, 2,2 cm yüksek | `#25F0E0` ışıklı çizgi, 11 cm yumuşak parıltı |
+| Kenar taşı | `#FF5A36` ve beyaz, 10 cm'de bir değişir, 2,2 cm yüksek | `#25F0E0` ışıklı çizgi, 11 cm yumuşak parıltı |
 | Orta çizgi | beyaz kesik | `#FF2FA8` kesik |
 | Ana düğme | `#FF4B3E` | `#FF2FA8` |
 | Nitro, hız şeridi | `#29C7FF` | `#25F0E0` |
@@ -28,11 +30,11 @@ Yazı tipi: büyük yazı ve sayı `Kanit BlackItalic`, küçük yazı `Kanit Ex
 | Ad | İş |
 |---|---|
 | `HizliOyun/Arka` | Kamera görüntüsü: `ARakiFenerKaranlik.shader`'daki kenar netleştirme satırları aynen alınır, karanlık ve fener alınmaz. Sonra doygunluk, parlaklık, ton, kenar karartma |
-| `HizliOyun/Pist` | Köşe rengi + köşe saydamlığı, saydam kuyruk, derinliğe yazmaz. Yarış yönünde akan hafif ışık dalgası |
+| `HizliOyun/Pist` | Köşe rengi + köşe saydamlığı, saydam kuyruk, derinliğe yazmaz. Oyuncuya doğru akan hafif ışık dalgası (aşağıda "Hız hissi") |
 | `HizliOyun/Toon` | Doku × renk, üç kademeli gölge, doygunluk ×1,3, kenar ışığı, parlama, saydamlıkla çözülme. İkinci geçiş: 3 mm şişirilmiş, ters yüzlü koyu kontur `#1A1D2B` |
 | `HizliOyun/Hayalet` | Kenarı parlak saydam, önce derinlik geçişi (iç yüzler üst üste binmesin) |
 | `HizliOyun/Parcacik` | Köşe rengi × doku, toplama ya da normal karışım |
-| `HizliOyun/Cizgi` | Tam ekran hız çizgileri, yalnız nitroda, ortası boş |
+| `HizliOyun/Cizgi` | Tam ekran hız çizgileri, yalnız nitroda, ortası boş. Saniyede 14 yerine 8 kez değişir, saydamlık en çok 0,45, 0,3 sn'de gelir gider. Nitro dışında kapalı |
 
 Kenney ve yaratık modelleri içe aktarılınca malzemeleri `HizliOyun/Toon` ile değiştirilir, dokuları korunur.
 
@@ -42,21 +44,21 @@ Kenney ve yaratık modelleri içe aktarılınca malzemeleri `HizliOyun/Toon` ile
 
 ## His tablosu
 
-Tek giriş noktası: `Efekt.Ver(olay, yer)`. Başka hiçbir yer ses, sarsıntı, parçacık başlatmaz. Sarsıntı gücü `travma²`, gerçek zamanla söner (saniyede 1,6). Saniyede en çok 3 parlama. **Zaman yavaşlatma yok**, çünkü gerçek robot yavaşlamaz.
+Tek giriş noktası: `Efekt.Ver(olay, yer)`. Başka hiçbir yer ses, parçacık, titreşim başlatmaz. Saniyede en çok 3 parlama. **Zaman yavaşlatma yok**, çünkü gerçek robot yavaşlamaz.
 
-Sarsıntı kamera görüntüsünü değil **arabayı ve arayüzü** sallar. Kamerayı sallamak AR nesnelerini odadan koparır.
+Kamera ve arayüz sarsıntısı **yok**. Vuruş hissi küçük arabanın tek zıplaması (`Govde.Sars`), ses ve telefon titreşimiyle verilir.
 
 | Olay | Görüntü | Ses | Telefon titreşimi | Robotun kendisi |
 |---|---|---|---|---|
 | Altın | 4 yıldız, sayı %25 zıplar, altın arayüze uçar | `dijital/powerUp2`, dizide her altında perde +%6 | 15 ms | |
-| Nitro | hız çizgisi, görüş 88°→95°, araba arkası alev, araba %8 uzar | `dijital/phaserUp5` + motor perdesi +%35 | 60 ms | farlar bir kez parlar |
+| Nitro | hız çizgisi, görüş 88°→92° (0,5 sn'de, başı ve sonu yumuşak), yol ışığı hızlanır, araba arkası alev | `dijital/phaserUp5` + motor perdesi +%35 | 60 ms | farlar bir kez parlar |
 | Hız şeridi | şerit parlar, mavi halka | `dijital/phaserUp3` | 40 ms | |
 | Viraj kıvılcımı | arka tekerden mavi, dolunca turuncu kıvılcım, iz | `skid` kısık | yok | |
-| Engel | araba 360°, 3 altın saçılır, travma 0,45 | `impact` + `dijital/lowDown` | 120 ms | `EF_HASAR` |
+| Engel | küçük araba 360° döner ve bir kez zıplar, 3 altın saçılır, toz | `impact` + `dijital/lowDown` | 120 ms | `EF_HASAR` |
 | Rakip ya da hayalet geçildi | adıyla kısa yazı, 8 kıvılcım | `dijital/twoTone2` | 30 ms | |
 | Geri sayım | rakam büyüyüp söner | `dijital/tone1`, BAŞLA'da `threeTone2` | 30 / 90 ms | `EF_TIK`, BAŞLA'da `EF_ZIL` |
 | Son tur | ekran kenarı bir kez parlar, "SON TUR" | `fanfar/jingles_HIT05`, müzik %8 hızlanır | 60 ms | |
-| Bitiş | 40 konfeti, travma 0,7, kamera 360° | `fanfar/jingles_PIZZA07`, birinciyse `jingles_STEEL10` | 200 ms | takılı korna, farlar 3 kez |
+| Bitiş | 40 konfeti, "KAZANDIN" | `fanfar/jingles_PIZZA07`, birinciyse `jingles_STEEL10` | 200 ms | takılı korna, farlar 3 kez |
 | Yaratık çıktı | duman halkası, 6 toz | `dijital/pepSound1-5` rastgele | yok | |
 | Yakalandı | yaratık topa emilir, top 2 kez sallanır, 12 yıldız, "+40" | `dijital/powerUp7` | 60 ms | her 5 yakalamada `EF_YAKALANDI` |
 | Mükemmel | yeşil halka, 20 yıldız, "MÜKEMMEL" | `dijital/powerUp11` | 90 ms | |
@@ -69,11 +71,25 @@ Motor sesi `engine`: perde 0,7 (dur) → 1,5 (tam hız) → 2,0 (nitro), ses 0,3
 
 ## Arabanın canlılığı
 
-Yatma: çubuk × 14° (yumuşatma 0,10 sn). Ön tekerler çubuk × 30°. Tekerler hıza göre döner. Hızlanınca burun 4° kalkar, durunca 4° iner. Boşta 1 cm'lik motor titremesi. Takladan sonra iki kez yaylanır. Sürücü yaratık kasada oturur (boy 7 cm): normalde `Idle`, birinciyken `Dance`, çarpınca `HitRecieve`, bitişte `Yes` ya da `No` (o hareket yoksa `Idle`). Kasa modelde arkadadır, oyuncu sürücüyü arkadan görür, geçtiği rakiplerin sürücüsünü önden.
+Yatma: çubuk × 14° (yumuşatma 0,10 sn). Ön tekerler çubuk × 30°. Tekerler hıza göre döner. Hızlanınca burun 4° kalkar, durunca 4° iner. Boşta titreme yok. Takladan sonra iki kez yaylanır. Sürücü yaratık kasada oturur (boy 7 cm): normalde `Idle`, birinciyken `Dance`, çarpınca `HitRecieve`, bitişte `Yes` ya da `No` (o hareket yoksa `Idle`). Kasa modelde arkadadır, oyuncu sürücüyü arkadan görür, geçtiği rakiplerin sürücüsünü önden.
 
-Viraja bakış: `BakisYaw = 10° × çubuk + 0,35 × (1 m ilerideki pist yönü − robot yönü)`, en çok ±14°, 0,18 sn yumuşak. Görüntü 360° kameradan geldiği için anında döner, gecikmeyi gizler.
+Bakış: 2. belgenin 8. bölümü. Çubuk kamerayı döndürmez, gövdeyi yatırır.
 
-Görüş açısı: ana kamera yatay 88°'ye daraltılır, nitroda 0,25 sn'de 95°'ye açılır. Arka plan düzlemi kameranın çocuğu olduğu için görüntü ve AR birlikte büyür, hizası bozulmaz.
+## Hız hissi
+
+Robot en çok 0,44 m/sn gidiyor, his görüntüyle büyütülür. Araştırmaya göre hızı en çok **yol kenarından geçen şeylerin sıklığı** hissettirir, sallama ve bulanıklık gerekmez (6. belge).
+
+| Ne | Değer |
+|---|---|
+| Kenar taşı | 10 cm'de bir renk (var) |
+| Yolda akan ışık | enine yumuşak bantlar **oyuncuya doğru** akar. Hız = 0,5 × (oyuncu hızı / 0,33) m/sn, nitroda 1,6. Parlaklık 0,10, nitroda 0,28, geçiş 0,5 sn. Robot durunca durur |
+| Kenar bayrağı | pistin iki yanında, ortadan 36 cm uzakta, 60 cm'de bir, 11 cm boyunda ince direk ve üçgen bayrak. Renk sırayla turuncu, sarı, beyaz. Pistin öbür koluna 34 cm'den yakın düşen dikilmez |
+| Motor sesi | hızla incelir (aşağıda) |
+| Teker tozu | var, altın hızı doluyken iki kat |
+
+Akan ışıkta `_Time × hız` yazılmaz, hız değişince sıçrar. Yol C#'ta biriktirilir (`akis += hız × dt`) ve `_HizliAkis` adıyla gönderilir, gölgelendiricide `sin((yol + _HizliAkis) × 4,2)`. Şimdiki satır ters yöne akıyor (`yol − zaman`), düzeltilir.
+
+Görüş açısı: ana kamera yatay 88°, nitroda 0,5 sn'de 92°. Arka plan düzlemi kameranın çocuğu olduğu için görüntü ve AR birlikte büyür, hizası bozulmaz.
 
 ## Ekran yerleşimi (1600×720 ölçek, `uGUI`, Canvas Scaler yüksekliğe göre)
 

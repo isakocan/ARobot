@@ -4,6 +4,8 @@
 
 Düşünme işi bitti. Burada yazanları sırayla uygula, tasarımı yeniden tartışma, yeni özellik ekleme.
 
+> **Buradan başla (17 Ara gece):** Aşama 0, 1, 2 bitti. Sıradaki iş [`4-yapim-adimlari.md`](4-yapim-adimlari.md) içindeki **Aşama 2b: akıcı ve sakin görüntü**. Kullanıcı ilk denemede "ekran titriyor, çok rahatsız edici" dedi. Nedeni ölçüldü, çözümü gerçek kayıtta sınandı, sınıfı yazıldı (`tools/hizli_oyun/denge/Goz.cs`). Sonra 2c, 3, 3b, 4, 5, 6, 7, 8 arka arkaya, kullanıcıyı beklemeden.
+
 | Dosya | İçinde ne var |
 |---|---|
 | [`1-tasarim.md`](1-tasarim.md) | İki oyunun kuralları, ekran akışı, bütün oyun sayıları |
@@ -13,7 +15,7 @@ Düşünme işi bitti. Burada yazanları sırayla uygula, tasarımı yeniden tar
 | [`5-robotla-denenecekler.md`](5-robotla-denenecekler.md) | Yalnız kullanıcı robot başındayken |
 | [`6-kaynaklar.md`](6-kaynaklar.md) | Modeller, sesler, repolar, skill'ler, lisanslar, araştırma bulguları |
 
-Hazır araçlar: `tools/hizli_oyun/pist_dene.py` (pist ve sürüş kurallarının çalışan örneği, C# bunun aynısı olacak), `tools/hizli_oyun/varlik_indir.py` (bütün modeller, sesler, yazı tipi), `tools/hizli_oyun/onizleme/` (hedef görünüm sayfası, sunucu adı `hizli-onizleme`).
+Hazır araçlar: `tools/hizli_oyun/denge/denge.sh` (Unity açmadan 5 saniyede 108 yarış, oyunun kendi koduyla), `tools/hizli_oyun/video_akis.py` (ekran videosu akıcı mı), `tools/hizli_oyun/yansitma_dene.py` (kamera görüntüsünü ara karelere taşımanın çalışan örneği), `tools/hizli_oyun/pist_dene.py` (pist ve sürüş kurallarının çalışan örneği, C# bunun aynısı olacak), `tools/hizli_oyun/varlik_indir.py` (bütün modeller, sesler, yazı tipi), `tools/hizli_oyun/onizleme/` (hedef görünüm sayfası, sunucu adı `hizli-onizleme`).
 
 ## Karar durumu
 
@@ -23,7 +25,10 @@ Hazır araçlar: `tools/hizli_oyun/pist_dene.py` (pist ve sürüş kurallarını
 | Pist işaretler okutulurken otomatik oluşsun | **karar** (kullanıcı) |
 | **Keşif turu:** pist yokken ilk kişi Başlat'a basar, kapı gelir, 3-2-1, odada bir tur sürer, pist arkasında oluşur. Aynı kişi hemen ardından yarışır, hayaleti **o yarıştan** kaydedilir. Sonraki herkes doğrudan yarışır | **karar** (kullanıcı, 17 Ara) |
 | Aynı Unity projesi içinde ayrı klasör ve ayrı paket | öneri, plan buna göre |
-| Robot yolu kendisi izler, oyuncu gaz, nitro ve şerit kullanır | öneri, plan buna göre. Hocanın zorlanmasına cevap bu |
+| Oyuncu robotun üstünden bakar, çubuk robotu pist içinde gerçekten götürür, yol tutma yardımı sürer | **karar** (kullanıcı, 17 Ara). Hocanın zorlanmasına cevap bu |
+| **Görüntü akıcı ve sakin olacak, ekran hiçbir durumda sallanmayacak** | **karar** (kullanıcı, 17 Ara gece) |
+| Bakışın robotun burnuna değil pistin yönüne bağlanması | öneri, ölçüldü, plan buna göre (2. belge, 8. bölüm) |
+| Hayalet varken de iki bilgisayar rakibi kalır | **karar** (kullanıcı, 17 Ara) |
 | Görsel yön "Oyuncak pist", ikinci tema "Gece pisti" | **karar** (kullanıcı, 17 Ara): varsayılan Oyuncak pist. Gece pisti ekip menüsünde ikinci tema, öneri |
 | Uygulama adı | açık, gelene kadar Mini Pist |
 
@@ -55,6 +60,9 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 | İş | Komut | Süre |
 |---|---|---|
 | Varlıkları indir | `python tools/hizli_oyun/varlik_indir.py unity/Assets/HizliOyun/Varlik` | 1-2 dk, ~30 MB |
+| Yarış dengesini ölç | `bash tools/hizli_oyun/denge/denge.sh` (sonuna `HizNormal=0.35` gibi yazınca yalnız o koşuda dener, `ayrinti` her pisti yazar) | 5 sn |
+| Kameranın akıcılığını ölç | `bash tools/hizli_oyun/denge/denge.sh akis` | 10 sn |
+| Ekran videosunu ölç | `python tools/hizli_oyun/video_akis.py <video.mp4>` | 1 dk |
 | Pist ve sürüş kuralını sına | `PYTHONIOENCODING=utf8 python tools/hizli_oyun/pist_dene.py build/pist.png` | 5 sn |
 | C# hatası var mı | `bash tools/hizli_oyun/kontrol.sh` (0. aşamada yazılır) | 10 sn |
 | Deneme derlemesi | `bash tools/hizli_oyun/derle.sh windows` (0. aşamada yazılır) | 2 dk, ilki 10-25 dk |
@@ -64,7 +72,7 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 
 ## Bilinen tuzaklar
 
-- **Disk: C'de 17 Ara'da 15 GB boş vardı.** Bu klasörde Unity ilk kez açılacak, `Library` ilk açılışta 3-4 GB, Windows ve Android derlemeleriyle zamanla 15 GB'ye kadar çıkar (öteki iki ağaçta ölçülen 14,8 ve 16 GB, çoğu `Library/Bee`). 8 GB altına düşerse dur ve kullanıcıya söyle, kendin bir şey silme.
+- **Disk: temizlikten sonra C'de 34 GB boş (17 Ara gece).** Android derlemesi `Library`'yi 15 GB'ye kadar büyütebilir. 8 GB altına düşerse dur ve kullanıcıya söyle, kendin bir şey silme.
 - Git dışı tek gerekli dosya: `unity/Assets/Plugins/x86_64/opencv_world4110.dll` (65 MB) ve `.meta`'sı. `../antigravity-test-issues-c5a7e6/` içinden aynı yere kopyala. Yoksa Windows'ta konum motoru çalışmaz.
 - İki Unity işi aynı anda çalışmaz. Başka oturumun Unity'si açıksa bekle.
 - Derlemeden sonra `git checkout -- unity/ProjectSettings` (başka dosyan yoksa). Commit edilmeyecek kendiliğinden değişenler: `Stillhouse.unity`, `ARaki_URP.asset`, `ARaki_URP_Mobile.asset`, `UniversalRenderPipelineGlobalSettings.asset`, `RobotFirmware.txt`, `EditorBuildSettings.asset`, `GraphicsSettings.asset`, `ShaderGraphSettings.asset`.
@@ -78,23 +86,36 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 - **Robotun üstünden bakış (yapıldı):** oyuncu robotun üstünden bakar, önde ayrı bir araba yok. Altta küçük, şirin bir araba gövdesi ve sürücü yaratık görünür, yolu kapatmaz (kullanıcı "araba gibi olsun gövde ama yolu kapamayacak şekilde şirin tatlı küçük" dedi, gidon ve kaput seçilmedi).
 - **Gerçek sürüş (yapıldı):** çubuk robotu pist içinde gerçekten sağa sola götürür, yolu tutmaya yardım sürer. Kullanıcı "yapabilecekse ve güzel duracaksa okey" dedi.
 - **Rakipler:** hayalet gelince de bilgisayar rakipleri kalır, yarış iki kişiye düşmez (kullanıcı kararı).
-- **Hız çok yavaş geldi (yapıldı):** normal hız 0,36, altınla 0,42, nitro 0,44 m/sn. **Sınır fiziksel:** robot dönerken dış teker sınıra dayanır, hız en çok ~0,30 m/sn olur. Bu yüzden nitro yalnız düz yolda kazandırır. Gerisi his: 10 cm'lik sık kenar taşları, gazda hafif hız çizgisi, titreyen gövde.
-- **Denge (36 hızlandırılmış yarış, 17 Ara gece):** yalnız GAZ 2. ya da 3., iyi oynayan 12 yarışın 7'sinde 1., 5'inde 2. Süre 84-150 sn. **Bilinen zayıflık:** temiz süren ile yalnız GAZ'a basanın süresi hâlâ birbirine yakın, çünkü sağa sola gitmek de yavaşlatıyor. Hayalet aşamasında gerçek oyuncularla bakılacak. Ekrandaki sanal robot bilerek en kötü dönen tiptir, orta tipte yarış ~30 sn kısa.
+- **Hız çok yavaş geldi:** robot en çok 0,44 m/sn gidebiliyor. Altınla 0,41, nitro 0,44. **Sınır fiziksel:** robot dönerken dış teker sınıra dayanır, hız en çok ~0,30 m/sn olur. Bu yüzden nitro yalnız düz yolda kazandırır. Gerisi his: sık kenar taşı, yolda oyuncuya doğru akan ışık, kenarda bayraklar, motor sesi (3. belge, "Hız hissi"). Gövde titremesi ve kamera sarsıntısı **kaldırılıyor**.
+- **Ekran titriyor (2b'de çözülüyor):** robotun konumu saniyede 15 kez geliyor, görüntü de o kadar adım atıyordu. Gerçek kayıtta ekran karelerinin %83'ü donuk, sonra birden sıçrıyor. Üstüne çarpınca kamera ±16° savruluyor, gövde ve rakipler titriyordu. Yeni kamerada donuk kare %0, sıçrama 687'den 13 mm/sn'ye iniyor.
+- **Denge:** ilk ayarda yalnız GAZ'a basan ile iyi oynayanın süresi birbirine yakındı. 2c'deki sayılarla iyi oynayan 108 denemede ortalama 5-13 sn önde, yalnız GAZ hep 2. ya da 3.
+- **Sanal robot:** ekrandaki robot en kötü dönen tipti. Yedi gerçek kayıttan ölçülen dönüş **orta tipe** uyuyor (`k` 3,49, `e` 0,25). Varsayılan artık orta tip olacak, yarış ~15-25 sn kısalır.
 - Pist açık zemine çizilecekse eşyanın arkasında gizleme şart değil.
 - Yedi gerçek kayıtta ölçülen: ileri hız en çok 0,45-0,46 m/sn, giderken dönüş ortanca 7-19, en çok 15-43 derece/sn, yerinde dönüş ortanca 22-42, en çok 67-80 derece/sn. Hiçbirinde yarış pisti gibi temiz bir tur yok, yani kayıt yalnız "pist yere oturuyor mu" sorusuna yarar.
+
+## Riskler ve cevapları
+
+| Risk | Cevap | Nerede |
+|---|---|---|
+| Görüntü akıcı ama gerçek robotta yakın eşya hafif yüzer | Kaydırma zemin ve 2,5 m'lik duvar varsayar. Zemin tam oturur (hata 12,9 → 5,8), yakın eşyada ufak esneme kalır. Göze batarsa göz süresi 0,12 → 0,08 sn | 2. belge, 8. bölüm |
+| Bakış burundan ayrılınca çarpışma freni yanlış yöne bakar | Bakış burundan en çok 35° ayrılır, burun yönü ayrıca yoklanır, ikisinden biri kapalıysa robot ilerlemez | 2. belge, 8. bölüm |
+| Giderken dönüş gerçek robotta hiç iyi ölçülmedi (kayıtta 5 örnek) | Robotlu ilk iş dönüş ayarı. O zamana dek ölçülen değer varsayılan | 5. belge, 1. sıra |
+| İşaret bir an kaybolup konum sıçrar | 40 cm'den küçük sıçrama 0,3 sn'de akar. Büyükse görüntü 0,2 sn kararıp yeni yerde açılır | 2. belge, 8. bölüm |
+| Kural değişince eski hayalet haksız olur | Her koşuya `kural` sayısı yazılır, farklıysa o hayalet gösterilmez | 2. belge, 5. bölüm |
+| İlk oynayan ne yapacağını bilemez | İki ipucu yeter: GAZ'a basılana kadar "BASILI TUT", ilk altın dizisinden önce "SAĞA SOLA KAYDIR" | 1. belge |
+| Jüri günü robot ya da ağ çalışmaz | Aynı uygulama sanal robotla da yarışır, ekip menüsünden tek dokunuş | 4. belge, aşama 6 |
 
 ## Verilen küçük kararlar
 
 - Robot nesnesi sahnede **kapalı** durur. `RealRobotLink` açılır açılmaz robotu kendisi arıyor, bu yüzden nesneyi yalnız ekip menüsü açar (6. aşama).
 - Modellerin kendi malzemesi içe aktarılmaz, `Varliklar.Kur` çalışırken hepsine `HizliOyun/Toon` verir.
 - Yaratık dokuları arabalardan belirgin koyu. 4. aşamada yaratıklarda `_Renk` 1,4 ile başlanıp bakılacak.
-- Viraja bakış 4. aşamadan 1. aşamaya alındı, çünkü araba keskin virajda ekrandan çıkıyordu. Ayrıca görüntü arabayı hep ortadan en çok 24° uzakta tutar (`ArabaKadraj`). Gerçek robotta da aynı kural geçerli olacak, görüntü 360° olduğu için mümkün.
+- Görüntü 360° olduğu için bakış robotun burnundan bağımsızdır. Önce viraja biraz dönüyordu, 2b'den sonra hep pistin yönüne bakar (`Goz`).
 - Sanal robotun konumu görüntülü denemede daha az gürültülüdür (0,15 kat), ölçümde tam gürültü kullanılır.
 - `oyna.ps1 -mod pist -tek 0..3` dört deneme pistinden birini seçer.
-- **Yarış sayıları ölçümle değişti (aşama 2).** İlk sayılarla iyi oynayan, yalnız GAZ'a basanla aynı sürede bitiriyordu, hayalet yarışı anlamsız olurdu. Normal hız 0,33 → 0,30, robotun yana kayması %45 → %20, çarpma cezası %45 → %15 hız. Artık iyi oynayan 3-9 sn hızlı. 2. belgenin 7. bölümündeki tur tablosu eski hızladır (0,33).
+- Yarış sayıları üç kez ölçümle değişti, geçerli olan 1. belgedeki tablodur.
 - Klavye: W ya da yukarı ok gaz, Boşluk ya da Shift nitro, A ve D yön.
-- Rakipler ekranda yalnız yeni pozda ilerler, kamera ile birlikte oynar, yoksa titrer.
-- Araba görüntü ortasından en çok 17° uzakta tutulur (24 idi), NİTRO düğmesinin altına girmesin.
+- Rakipler 2b'ye kadar yalnız yeni pozda ilerliyordu. `Goz` gelince her ekran karesinde akarlar, çünkü kamera da akar.
 - `oyna.ps1 -mod yaris -tek iyi0` gibi: oyuncu tipi (gaz, orta, iyi) ve pist numarası. `-mod denge`: 36 hızlandırılmış yarış, `denge.csv`. Eski `pist` modu kalktı.
 - `varlik_indir.py` 17 Ara akşamı yaratık paketinde takıldı (OpenGameArt yanıt vermedi). Varlıklar artık depoda, yeniden indirmek gerekmez.
 

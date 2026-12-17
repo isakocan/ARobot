@@ -8,7 +8,7 @@ Telefonu alan kişi adını yazar, GAZ'a basar, salonun ortasında beliren pistt
 
 ## Neden robot yolu kendisi izliyor
 
-Gerçek robot yavaş (en çok 0,45 m/sn), giderken zor dönüyor (15 Ara ölçümü: iç teker yavaş ileriyken saniyede yalnız ~10°) ve görüntü 0,15 sn geriden geliyor. Üçü birleşince elle sürmek acemi için zor, hocada olan buydu. Çözüm, işi ikiye bölmek:
+Gerçek robot yavaş (en çok 0,45 m/sn), giderken zor dönüyor (15 Ara ölçümü: iç teker yavaş ileriyken saniyede yalnız ~10°) ve görüntü 0,15 sn geriden geliyor. Üçü birleşince elle sürmek acemi için zor, hocada olan buydu ("bizim robot zor dönüyor" ölçümle de doğrulandı, 2. belge). Çözüm, işi ikiye bölmek:
 
 - **Robot** pisti kendisi izler, yalnız GAZ basılıyken yürür.
 - **Oyuncu robotun üstünden bakar.** Ekranın altında küçük bir araba gövdesi görünür, bu gövde robotun kendisidir. Çubuk robotu pist içinde gerçekten sağa sola götürür, bırakınca robot o şeritte yolu izler ve yoldan çıkmaz.
@@ -20,7 +20,7 @@ Yani yolu robot tutar, yolun içinde nereden gideceğine oyuncu karar verir. Oyu
 ```
 Bağlantı → Ana ekran → Ad ve sürücü → 3-2-1 → Oyun → Sonuç ve ödül → Ana ekran
                ↑ 40 sn dokunulmazsa: gösteri (kuşbakışı pistte hayaletler yarışır, skor tablosu)
-Ekip menüsü (sağ üst köşeye 1,5 sn basılı tut): pist çiz, ısınma turu, dönüş ayarı, sürüş tipi, tema, robot, skorları sil
+Ekip menüsü (sağ üst köşeye 1,5 sn basılı tut): pist çiz, ısınma turu, dönüş ayarı, tema, robot ya da sanal robot, skorları sil
 ```
 
 - **Ana ekran:** iki büyük kart, YARIŞ ve YAKALA. Altta günün en iyi üç adı. Arkada canlı robot görüntüsü ve pist görünür.
@@ -45,24 +45,28 @@ Ekip isterse keşif turunu jüri gelmeden kendisi atar. "Yeniden çiz" ekip men�
 | Tur sayısı | `round(100 / tahmini tur süresi)`, en az 2, en çok 6. 7-9 m pistte 3 tur |
 | Üst sınır | 150 sn. Dolunca yarış o anki sıraya göre biter |
 | Başlangıç | 3-2-1-BAŞLA. GAZ'a ilk basış son 0,6 sn içindeyse **roket kalkış**: 1,0 sn bedava nitro. Robot BAŞLA'dan önce asla yürümez |
-| Hız | Normal 0,36 m/sn, 10 altınla 0,42, nitro 0,44. Çarpınca altın hızı sıfırlanır. Virajda yardım hızı kendisi düşürür (2. belge) |
+| Hız | Normal 0,33 m/sn, 5 altınla 0,41, nitro 0,44. Çarpınca altın hızı sıfırlanır. Virajda yardım hızı kendisi düşürür (2. belge) |
 | Şerit | Çubuk robotun şeridini saniyede 22 cm kaydırır, ortadan en çok 17 cm |
-| Altın | 5'li dizi, 16 cm aralık, dizi başına şerit −14 / 0 / +14 cm, her 1,3 m'de bir dizi. Her turda yeniden çıkar. Toplama: boyuna 9 cm, yana 9 cm |
-| Nitro deposu | Altın başına +%12. En az %25 doluyken basılır, basılıyken saniyede %45 boşalır |
+| Altın | 7'li dizi, 16 cm aralık, dizi başına şerit −15 / 0 / +15 cm, her 2,4 m'de bir dizi. Her turda yeniden çıkar. Toplama: boyuna 9 cm, yana 8 cm. Seyrek ve uzun dizi bilerek: sık şerit değiştirmek robotu yavaşlatıyor, iyi oynayan kazanamıyordu |
+| Nitro deposu | Altın başına +%12. En az %25 doluyken basılır, basılıyken saniyede %30 boşalır |
 | Hız şeridi | Pistte 2 tane, düz yerlerde. Üstünden geçince 0,9 sn bedava nitro |
 | Viraj kıvılcımı | Yarıçapı 0,7 m altındaki virajda çubuk en az %50 içe yatıkken birikir. 0,8 sn dolunca viraj çıkışında 0,8 sn bedava nitro |
-| Engel | Koni ya da yağ lekesi, her 2,4 m'de bir, altın dizisinin **olmadığı** şeritte, en az biri orta şeritte. Çarpınca gövde 360° döner, robot 1,6 sn durur, 3 altın saçılır. Sonraki 1,5 sn yeniden çarpılmaz |
-| Rakip | 2 yapay araba (Turbo, Fıstık), hayalet varken de kalır. Oyuncunun hızına göre ayarlanır: 1,2 m'den çok öndeyse %10 yavaş, gerideyse %10 hızlı |
+| Engel | Koni ya da yağ lekesi, her 2,4 m'de bir, altın dizisinin **olmadığı** şeritte, en az biri orta şeritte. Çarpınca ekrandaki küçük araba 360° döner, robot 1,8 sn durur, 3 altın saçılır. **Kamera sallanmaz.** Sonraki 1,5 sn yeniden çarpılmaz |
+| Rakip | 2 yapay araba (Turbo, Fıstık), hayalet varken de kalır. Oyuncunun hızına göre ayarlanır: 1,2 m'den çok öndeyse %6 yavaş, gerideyse %6 hızlı |
 | Hayalet | En çok 2: bu pistin **en iyisi** ve **son oynayanı**. Yarı saydam, üstünde adı. Çarpışma yok |
-| Çarpışma | Arabalar birbirine değince yalnız kıvılcım ve 6 cm yana itme. Gerçek robotu etkilemez |
+| Çarpışma | Arabalar birbirine değince kıvılcım ve 5 cm yana itme (robotun şeridi de 5 cm kayar) |
 | Sıra | Toplam pist yoluna göre: oyuncu, rakipler ve hayaletler birlikte (2/5 gibi) |
 | Süre yazısı | Üst ortada. Altında tek satır: "Ahmet 0,8 sn önde" ya da "Ahmet'i 0,4 sn geçtin". 0,5 sn'de bir yenilenir |
-| Bitiş | Çizgiyi geçince süre donar, robot (GAZ basılıysa) başlangıç çizgisine kadar gidip durur, konfeti, gerçek kornadan fanfar, farlar yanıp söner. Kamera 3 sn'de 360° döner |
+| Bitiş | Çizgiyi geçince süre donar, robot (GAZ basılıysa) başlangıç çizgisine kadar gidip durur, konfeti, gerçek kornadan fanfar, farlar yanıp söner. Kamera dönmez |
 | Para | Altın × 10 + sıra ödülü 100 / 60 / 30 |
 
 **Durursa kimse kaybetmez.** Robot işaret göremezse, bağlantı zayıflarsa ya da önüne biri çıkarsa yarış saati, rakipler ve hayaletler birlikte donar, ekranda tek cümle çıkar. GAZ'ı bırakmak duraklatmaz.
 
 **Usta sürüş** kalktı: çubuk artık herkes için robotu gerçekten götürüyor.
+
+**Öğretme yok, iki ipucu var.** Geri sayımda GAZ düğmesi yavaşça büyüyüp küçülür, üstünde "BASILI TUT" yazar, basınca kaybolur. İlk altın dizisine 1,2 m kala çubuğun üstünde "SAĞA SOLA KAYDIR" çıkar, çubuk bir kez oynayınca kaybolur. Aynı adla ikinci yarışta ikisi de çıkmaz.
+
+**Ölçülen denge (17 Ara gece, 3 robot × 4 pist × 3 çizim × 3 oyuncu = 108 yarış):** orta robotta yalnız GAZ 105 sn, iyi oynayan 99 sn. Yalnız GAZ 2 kez ikinci, 10 kez üçüncü. Orta oyuncu 12'de 9, iyi oyuncu 12'de 10 birinci. Kazanmak kolay tutuldu: jüri üyesi ilk denemesinde kazanabilmeli, asıl yarış hayaletle.
 
 ## Oyun 2: Yakala
 
@@ -79,7 +83,7 @@ Ekip isterse keşif turunu jüri gelmeden kendisi atar. "Yeniden çiz" ekip men�
 | Seri | Arka arkaya yakalama ×1, ×1,5, ×2, ×2,5, ×3. Kaçırınca ×1 |
 | Yaklaşınca | Robot 45 cm'ye gelince yaratık pist boyunca 0,9 m ileri kaçar. Üçüncüde kaybolur |
 | Ömür | 12 sn |
-| Bakış | Görüntü en yakın yaratığa doğru kendisi en çok 25° döner. Ekran dışındaki yaratık için kenarda renkli ok |
+| Bakış | Görüntü en yakın yaratığa doğru kendisi, 0,4 sn'lik yumuşak geçişle en çok 25° döner. Ekran dışındaki yaratık için kenarda renkli ok |
 | Bitiş | Yakalananlar sırayla podyuma zıplar, para sayılır, ödül sandığı |
 
 Yaratıklar (parlak renkli olanlar seçildi, gri olanlar kamera görüntüsünde kayboluyor):

@@ -1,6 +1,8 @@
 # Yapım adımları
 
-Aşamalar sırayla yapılır. Her aşama kendi başına çalışan bir hâl bırakır: 3. aşama bitince elde oynanabilir yarış vardır, zaman biterse orada durulabilir.
+Aşamalar sırayla yapılır: **2b → 2c → 3 → 3b → 4 → 5 → 6 → 7 → 8**. Her aşama kendi başına çalışan bir hâl bırakır, zaman biterse orada durulabilir. Kullanıcı beklenmez, her aşamanın sonunda kısa haber verilir.
+
+Her aşamanın sonunda aynı beş iş: `kontrol.sh`, Windows derle, deneme modunu koştur, görüntüleri **açıp bak**, kutuları işaretleyip commit ve push. Derlemeden sonra `git checkout -q -- unity/ProjectSettings unity/Assets/_Project unity/Assets/UniversalRenderPipelineGlobalSettings.asset`.
 
 ## Dosya düzeni (`unity/Assets/HizliOyun/`)
 
@@ -9,13 +11,13 @@ Kod/       HizliOyun.Runtime.asmdef  (başvuru: ARaki.Runtime, Unity.InputSystem
   Ayarlar.cs        bütün sayılar burada, başka dosyada çıplak sayı yok
   Varliklar.cs      sahnedeki tek başvuru bileşeni: modeller, sesler, gölgelendiriciler, yazı tipleri
   Uygulama.cs       durum makinesi ve bağlama
-  Kaynak/           ISurusKaynagi.cs  RobotSurus.cs  SanalRobot.cs  SanalOda.cs
-  Pist/             PistCikarici.cs  Pist.cs  Kayitlar.cs (bütün json)
+  Kaynak/           ISurusKaynagi.cs  RobotSurus.cs (3b)  SanalRobot.cs  SanalOda.cs
+  Pist/             PistCikarici.cs  Pist.cs  Kayitlar.cs (3, bütün json)  Kesif.cs (3)
   Surus/            OtoPilot.cs  DonusTablosu.cs
-  Yaris/            YarisOyunu.cs  Rakip.cs  Hayalet.cs  PistNesneleri.cs
-  Yakala/           YakalaOyunu.cs  Yaratik.cs  Top.cs
-  Gorsel/           PistAgi.cs  Araba.cs  Efekt.cs  KameraHissi.cs  Gorunurluk.cs
-  Arayuz/           Parca.cs  Hud.cs  Ekranlar.cs  EkipMenusu.cs
+  Yaris/            YarisOyunu.cs  Rakip.cs  DenemeOyuncusu.cs  PistNesneleri.cs  Hayalet.cs (3)
+  Yakala/           YakalaOyunu.cs  Yaratik.cs  Top.cs (5)
+  Gorsel/           PistAgi.cs  Araba.cs  Govde.cs  Bicim.cs  Parcaciklar.cs  Goz.cs (2b)  Yansitma.cs (3b)  Efekt.cs  Gorunurluk.cs (4)
+  Arayuz/           Parca.cs  Hud.cs  Ekranlar.cs (3)  EkipMenusu.cs (6)
   Ses.cs  Deneme.cs
 Editor/    HizliOyun.Editor.asmdef  SahneKurucu.cs  (başvuru: HizliOyun.Runtime, ARaki.Runtime, ARaki.Editor, URP, InferenceEngine)
 Golgelendirici/  Varlik/ (indirilenler)  Sahne/HizliOyun.unity
@@ -45,7 +47,7 @@ public interface ISurusKaynagi {
 Örnek kod: `_Project/Scripts/Stillhouse/Uygulama/StillhouseUygulama.cs` (Awake, `VideoKaresiSunuldu`, `RobotlaOyna`, Update başı) ve `OyunKaynagi.cs` (`RobotKaynagi`). Yapılacaklar:
 
 1. `new ArucoKonumlayici("hizli_oda.json", kaliciKayit: false)`. `EgimKalibreEdildi` → `RobotCameraMount.DinamikEgimAyarla(yan, ileri)`.
-2. `video.ArkaKareIsleyici = aruco.ArkaKareIsle`. `video.KareSunuldu` → `aruco.SonucUygula(sonuc)` başarılıysa aynı anda `canli.KonumAyarla(aruco.Konum, aruco.YawDerece)`. Görüntü ile AR bu sayede ayrışmaz, araya başka poz yumuşatma koyma.
+2. `video.ArkaKareIsleyici = aruco.ArkaKareIsle`. `video.KareSunuldu` → `aruco.SonucUygula(sonuc)` ile kare ve konumu birlikte alınır. Kamerayı `Goz` yürütür, görüntüyü `Yansitma` aynı yere kaydırır (2. belge, 8. bölüm). İkisi **birlikte** yapılır: yalnız kamerayı yumuşatıp görüntüyü kaydırmamak pisti zeminden koparır.
 3. Her karede `aruco.RobotDuruyor` motor durumundan yazılır, bağlıyken `aruco.Guncelle(link.Status, dt)` çağrılır.
 4. `CanliOnKamera.Kur(video, kure, kamera, arkaPlan, uyum, midas)`, `canli.IsaretleriYaz` → `aruco.GorunenYuzleriYaz(liste, 0.30f)`. MiDaS'ın `DerinlikHazir`'ı derinlik sistemine Stillhouse'taki gibi bağlanır. Yerel konum motoru açıkken `VoKaresiGeldi` boş bırakılır.
 5. `RobotSurus.Teker` komutu `link.SendDrive` ile her Unity karesinde yollar (son istek tekrarlanır). `RobotKaynagi.Sur` **kullanılmaz**, onun dönüş karışımı zayıf olan hâlidir. Kurulurken `PwmLimit = 1`, `State.ReverseBeep`, `EngineSound`, `AutoEffects` kapalı.
@@ -87,51 +89,97 @@ public interface ISurusKaynagi {
 
 **İyi:** yarış 80-130 sn sürer. Hiçbir şeye dokunmadan yalnız GAZ'a basan da bitirir ve sonuncu ya da sondan ikinci olur. İyi oynayan birinci olur, aradaki fark 5-15 sn. **Kötü:** GAZ'a basan birinci oluyorsa rakip kişilikleri +0,05. Deneme oyuncusu hep kaybediyorsa −0,05. Yarış 130 sn'yi geçiyorsa hedef 100'ü 85 yap.
 
-**Ölçülen (17 Ara, sanal robot):** dört pist, üç robot, üç oyuncu tipiyle 36 yarış. Süre 78-130 sn. İyi oynayan hep birinci, en yakın rakipten 3-8 sn önde. Yalnız GAZ'a basan ikinci ya da üçüncü. Gerçek hızda iki yarış: hata yok, en kötü kare 39 ms. Dokunma, kol ve duraklatma kodda, **denenmedi**.
+Sonradan robotun üstünden bakış ve çubukla gerçek sürüş eklendi (17 Ara akşam). Dokunma, kol ve duraklatma kodda, **denenmedi**.
 
-## Aşama 3: Ad, hayalet, skor
+## Aşama 2b: Akıcı ve sakin görüntü (SIRADAKİ İŞ)
 
-- [ ] **Keşif turu** sanal robotla (1. belge): kapı, elle sürüş, arkada beliren yol, kapanış, ardından ad ve yarış. Gerçek robota 6. aşamada bağlanır.
-- [ ] Ad ve sürücü ekranı (telefonda `TouchScreenKeyboard`), `Kayitlar`, hayalet kaydı ve oynatma, fark yazısı, sonuç ekranı, günün skor tablosu.
-- [ ] `Deneme` modu `hayalet`: "Ahmet" `gaz` tipiyle, ardından "Mehmet" iyi tiple yarışır, sonra "Ahmet" yeniden. Görüntüler 2. ve 3. yarıştan.
+Kullanıcının asıl derdi. Yalnız bu iş bitmeden başka şeye geçme.
 
-**İyi:** 2. yarışta mavi yarı saydam araba pistte akıcı gider, üstünde "Ahmet" yazar, harita noktası doğru yerde. Bitişte fark yazısı, iki sürenin farkına 0,2 sn içinde eşit. Uygulama kapanıp açılınca hayalet duruyor. **Kötü:** hayalet titriyor → ara değeri `S` yerine nokta numarasıyla yapıyorsun. Yarış başında ileride doğuyor → süre BAŞLA'dan önce işliyor.
+- [ ] `git mv tools/hizli_oyun/denge/Goz.cs unity/Assets/HizliOyun/Kod/Gorsel/Goz.cs`. `denge.sh` yeni yeri kendiliğinden bulur. Sınıf değiştirilmez, yalnız varsayılan sayılar `Ayarlar`'a taşınır (`GozKonum .12`, `GozBakis .30`, `GozIleri .60`, `GozYan .7`, `GozAyrilma 35`).
+- [ ] `Uygulama.Update` sırası: `_oyun.Guncelle` → `PozNo` değiştiyse `_goz.Poz(_kaynak.Konum, _kaynak.YawDerece)` → `_goz.Guncelle(dt, _pist, _oyun.Oto.S, _oyun.Oto.Yan)` → kamera yeri `(Konum.x, KameraYukseklik, Konum.y)`, yönü `Euler(Egim, Yaw, 0)`.
+- [ ] Sil: `_rakipYer` (rakipler `Rakip.S` ve `Rakip.D` ile her karede çizilir), `Bak` içindeki çubuk ve viraj bakışı, `_sarsinti` ve `salla`, `Ayarlar`'da `BakisCubuk`, `BakisViraj`, `BakisIleri`, `BakisEnCok`, `BakisYumusatma`.
+- [ ] `Govde`: `titre` silinir. Gövde açısına `clamp(DeltaAngle(goz.Yaw, goz.RobotYaw) × 0,6, ±18°)` eklenir (0,10 sn yumuşak). `Sars` kalır, yalnız gövdeyi zıplatır. `Araba`: `Sin(Time.time × 34)` silinir.
+- [ ] Nitro: `NitroGorus` 92, `SmoothDamp` 0,25 sn (yaklaşık 0,5 sn'de yerleşir). `Hud` hız çizgisi yalnız nitroda (3. belge).
+- [ ] Ekran hızı: masaüstünde `QualitySettings.vSyncCount = 1`. Telefonda `vSyncCount = 0`, `targetFrameRate = 60`.
+- [ ] Sanal robot: `Tip.Orta` → `(3.49f, 0.25f)`, `DonusE` → 0,25, `Uygulama`'da varsayılan tip `Orta`, poz gürültüsü 0,15 → 0,3. `oyna.ps1`'e `-sanal iyi|orta|kotu` parametresi (betik `AROBOT_` değişkenlerini temizlediği için dışarıdan verilen değer kayboluyor, temizlikten sonra yazılmalı).
+- [ ] `Goruntule` yarış boyunca her karede kamera hızını ve dönüşünü ölçer, günlüğe tek satır yazar: `akicilik: hiz sicramasi ort / p95 mm/sn, donus sicramasi ort / p95 der/sn`. 25 ms'den uzun kare ve ardındaki kare sayılmaz (ekran görüntüsü takılması). Gerçek kare hızı 60 değilse sıçrama 1/60 sn'ye çevrilir.
+- [ ] `-tek iyi0video`: `Time.captureFramerate = 60`, 8. saniyeden sonra 900 kare (15 sn) `ScreenCapture.CaptureScreenshotAsTexture` ile jpg, sonra uygulama kapanır. `ffmpeg -framerate 60 -i k%04d.jpg -c:v libx264 -crf 20 -pix_fmt yuv420p akici.mp4`, ardından `python tools/hizli_oyun/video_akis.py akici.mp4`. Jpg'ler silinir.
 
-**Burada dur ve kullanıcıya haber ver:** oynanabilir yarış hazır, bilgisayarda kendisi deneyebilir.
+**İyi:** `denge.sh akis` "goz" satırları hız sıçraması ort 12, %95'i 34 civarı. Oyunun kendi günlüğünde ort ≤ 25, %95'i ≤ 60 mm/sn, dönüş ort ≤ 1,0, %95'i ≤ 3,0 °/sn. Videoda donuk kare %2 altı, alt dikey sıçrama 0,4 altı. Çarpma anının on karesi yan yana konunca ufuk çizgisi yerinden oynamaz. **Kötü:** kamera yağ gibi ama geç kalıyorsa `GozKonum` 0,12 → 0,08. Viraja geç bakıyorsa `GozBakis` 0,30 → 0,22. Yol köşede ekranın kenarına kaçıyorsa `GozAyrilma` 35 kalır, `GozIleri` 0,60 → 0,50. Rakip arabalar titriyorsa hâlâ 15 Hz'lik bir yer okunuyordur.
+
+**Bitince:** videoyu kullanıcıya gönder, "titreme gitti mi, oyunu açıp bakabilirsin" de, **beklemeden** 2c'ye geç.
+
+## Aşama 2c: Denge ve hız hissi
+
+- [ ] `Ayarlar`: `HizNormal .33`, `AltinHiz .08`, `AltinDolu 5`, `AltinDizi 7`, `AltinDiziAralik 2.4`, `AltinYana .08`, `EngelSure 1.8`, `DengeGuc .06`, `TurboKisilik 1.16`, `FistikKisilik 1.07`, `ArabaIleri .36`. Yeni sabit `KuralSurumu = 1`.
+- [ ] `Hud`'daki altın hızı ve fark göstergeleri yeni sayılarla doğru mu bak (`AltinDolu` 10 sanan çıplak sayı kalmasın).
+- [ ] Hız hissi tablosu (3. belge): akan ışığın yönü ve `_HizliAkis`, kenar bayrakları (tek ağda birleştirilir, `HizliOyun/Toon`), teker tozu.
+- [ ] İki ipucu: "BASILI TUT" ve "SAĞA SOLA KAYDIR" (1. belge).
+
+**İyi:** `denge.sh` çıktısı şuna benzer (±4 sn, ±2 yarış): orta robot, Gaz 105 sn 0/2/10, Orta 107 sn 9/3/0, İyi 99 sn 10/2/0. Hiçbir yarış 150 sn'ye dayanmaz (yalnız en kötü robotta Gaz dayanabilir). Altın tam gövdenin üstünden geçerken kaybolur. Görüntüde bayraklar yolun dışında, pist hâlâ ilk bakışta okunuyor. **Kötü:** iyi oyuncu 12'de 7'nin altındaysa iki kişiliği 0,03 düşür. Gaz 12'de 1'den çok birinciyse 0,03 artır. Ekran kalabalıksa bayrak aralığı 60 → 90 cm.
+
+## Aşama 3: Keşif turu, ad, hayalet, skor
+
+- [ ] **Keşif turu** (`Kesif.cs`, kurallar 1. belgede, çıkarma 2. belgenin 1. bölümünde) sanal robotla. Sürüş: GAZ basılıysa `v = 0,30`, çubuk `w = 1,0 rad/sn × çubuk`, teker farkı `DonusTablosu.Fark(w)`, büyük teker 0,44'ü aşarsa ikisinden fazlası düşülür. GAZ yokken çubuk robotu yerinde **döndürmez**, robot yalnız GAZ ile hareket eder. `|çubuk| > 0,8` ise `v = 0,12` (dar dönebilsin). `Goz`'e pist yerine `null` verilir, bakış robotun yönüdür.
+- [ ] Kapı: 36 cm damalı kemer (`PistAgi`'deki kemer), robotun 60 cm önünde, 0,5 sn'de yerden yükselir. Geçilen yol, her 5 cm'de bir kesitle arkada mavi şerit olur (geçici ağ, kenar taşsız, robotun 25 cm gerisinde başlar). 5 m'yi geçince kapıyı gösteren ok ekranın üst ortasında.
+- [ ] Kapanınca: şerit 0,4 sn'de solar, `PistAgi` 0,8 sn'de yerden kalkar (y ölçeği 0 → 1, başlangıçtan ileri doğru dalga), altınlar sırayla düşer, "PİST HAZIR". Reddedilirse nedenini söyle, şerit silinir, aynı kişi yeniden.
+- [ ] `Kayitlar` (2. belge, 6. bölüm), ad ve sürücü ekranı (masaüstünde klavye, telefonda `TouchScreenKeyboard`), sonuç ekranı, günün skor tablosu, SIRADAKİ ve TEKRAR.
+- [ ] `Hayalet`: kayıt ve oynatma, en çok iki hayalet, **iki bilgisayar rakibi de yarışta kalır**, sıra en çok beş kişi. Hayalet arabası `HizliOyun/Hayalet`, üstünde ad. Fark yazısı önce hayaleti, yoksa en yakın rakibi gösterir.
+- [ ] `Uygulama` durum makinesi: `Ana → (pist yoksa Kesif) → Ad → Yaris → Sonuc → Ana`. Her geçiş 0,25 sn kararma ile.
+- [ ] `Deneme` modları: `kesif` (bot dört şekli elle sürer gibi çizer, iki köşeyi geniş alır) ve `hayalet` ("Ahmet" `gaz` tipiyle, ardından "Mehmet" iyi tiple, sonra "Ahmet" yeniden). Kayıtlar geçici klasöre yazılır, gerçek skora dokunmaz.
+
+**İyi:** dört şeklin dördünde keşif turundan pist çıkar, bot hemen yarışır. 2. yarışta mavi yarı saydam araba pistte akıcı gider, üstünde "Ahmet" yazar, harita noktası doğru yerde. Bitişte fark yazısı, iki sürenin farkına 0,2 sn içinde eşit. Uygulama kapanıp açılınca hayalet duruyor. **Kötü:** hayalet titriyor → ara değeri `S` yerine nokta numarasıyla yapıyorsun. Yarış başında ileride doğuyor → süre BAŞLA'dan önce işliyor. Keşifte tur kapanmıyor → kapanma uzaklığı 45 → 60 cm.
+
+**Haber ver, bekleme:** "keşif turu ve hayalet hazır, bilgisayarda deneyebilirsin".
+
+## Aşama 3b: Gerçek robota ve gerçek görüntüye bağlama (robot hareket etmeden)
+
+En büyük bilinmeyen robotun kendisi. Bu yüzden ses ve yaratıklardan önce yapılır.
+
+- [ ] `RobotSurus : ISurusKaynagi`: yukarıdaki "Altyapıyı bağlama" 1-8. `PozNo` her başarılı `SonucUygula`'da artar. `Konum` ve `YawDerece` doğrudan `aruco`'dan. `Hiz` son dört konumdan.
+- [ ] `Yansitma.cs` ve iki yoklamalı fren (2. belge, 8. bölüm, kod orada).
+- [ ] `HizliOyun/Arka` gölgelendiricisi (3. belge) bu aşamada yazılır, yoksa kayıt denemesinde pist okunmaz.
+- [ ] Başlangıçta kaynak seçimi: `AROBOT_ROBOT` doluysa ya da ekip menüsünden robot seçildiyse `RobotSurus`, değilse `SanalRobot`. Telefonda açılış sanal robotladır, robot **hiçbir zaman** kendiliğinden aranmaz.
+- [ ] Teker komutu yalnız şu dördü birlikte doğruysa sıfırdan farklı olabilir: GAZ basılı, `KonumVar`, duraklama yok, `AROBOT_OTOTUR` kapalı. Bu denetim `RobotSurus.Teker`'in **içinde** de vardır, oyun kuralına güvenilmez.
+- [ ] Kayıtla deneme: `AROBOT_OTOTUR=1` iken uygulama kayda bağlanır ve motor komutu yollamaz. Ekranda iki şey çizilir: robotun geçtiği yol (keşif turundaki mavi şerit) ve robotun önünde, ilk güvenilir konumdan ileri doğru 3 m'lik düz bir deneme yolu (kenar taşlı, üç altınlı). Zemine oturma bu ikincisinde görülür. `pwsh -NoProfile -File tools/oyun_deneme/tekrar.ps1 -oyun build/HizliOyun/HizliOyun.exe -kayit C:\Users\PC\Desktop\ARobot\veri_setleri\turlar\2026-12-15_22-49-15 -sure 80 -cikti <TAM adres>/build/deneme_cikti/hizli_kayit`. İşe yarar yer kaydın 47-64. saniyesi (5,5 m kesintisiz sürüş).
+- [ ] Aynı koşuda 15 sn'lik video (2b'deki yöntem, ama `captureFramerate` **kullanılmaz**, kayıt gerçek zamanlı akar: ekran `ffmpeg -f gdigrab -framerate 60 -i title="Mini Pist"` ile alınır, pencere bu denemede ekranın içinde açılır) ve `video_akis.py`. Görüntü siyah çıkarsa masaüstünün tamamı **çekilmez**: oyun kendi ekranını 480×216'ya küçültüp `AsyncGPUReadback` ile belleğe alır (900 kare, ~370 MB), sonda ham dosyaya yazar, `ffmpeg` birleştirir.
+
+**İyi:** pist halının deseniyle birlikte kayar, donuk kare %10 altı, işaret kâğıtları görüntüde iki kare arasında zıplamaz. Duruş koşullarının her biri (bağlantı kop, işaret kaybol, önü kapat, arka plan) sahte kaynakla zorlanınca teker isteği aynı karede sıfır olur. **Kötü:** 2. belgenin 8. bölümünde. Duruş koşullarından biri bile robotu durdurmuyorsa ileri geçme.
+
+**Haber ver, bekleme:** "gerçek robotla 15 dakikalık ilk deneme yapılabilir, uygun olunca robotun başında *hazırım* yaz" (5. belge). Kullanıcı gelene kadar 4'e devam.
 
 ## Aşama 4: Görünüm, ses, his
 
-- [ ] Altı gölgelendirici, iki tema, görünürlük, `Efekt.Ver` tablosu, `KameraHissi`, müzik ve sesler.
-- [ ] Sesleri tek dosyada diz (her birinden önce 0,4 sn boşluk, yanında sıra listesi), kullanıcıya gönder.
-- [ ] Gerçek görüntü üstünde bakış: `tools/oyun_deneme/tekrar.ps1 -oyun build/HizliOyun/HizliOyun.exe -kayit C:\Users\PC\Desktop\ARobot\veri_setleri\turlar\2026-12-15_22-49-15 -sure 60 -cikti build/deneme_cikti/hizli_kayit`. `AROBOT_OTOTUR` açıkken uygulama ID 0'ın önüne 2,2 × 1,4 m oval bir deneme pisti kurar ve görüntü alır, motor komutu yollamaz. Betik şunları verir: `AROBOT_ROBOT` (adres), `AROBOT_KAYIT_YERI` (çıktı klasörü), `AROBOT_EKRAN_ARALIK` (kaç saniyede bir görüntü).
+- [ ] Kalan gölgelendiriciler (`Hayalet`, varsa eksikler), iki tema, görünürlük, `Efekt.Ver` tablosu, müzik ve sesler. `Uygulama`'daki geçici parçacık kodu `Efekt`'e taşınır.
+- [ ] Sesleri tek dosyada diz (her birinden önce 0,4 sn boşluk, yanında sıra listesi), kullanıcıya gönder, beklemeden devam et.
+- [ ] Aynı kayıtla gerçek görüntü üstünde bakış.
 
-**İyi:** görüntü `hizli-onizleme` taslağıyla yan yana konunca aynı oyun gibi durur. Araba ve altın ilk bakışta seçilir. Gerçek kayıtta pist halıya yapışık, dolap ve duvarın arkasında kalan kısmı solmuş. Nitroda hız farkı tek kareden anlaşılır. **Kötü:** pist duvarın üstüne çiziliyor → görünürlük kesitlere işlememiş. Pist yanıp sönüyor → yumuşatma 0,25'ten 0,5 sn'ye. Ekran kalabalık → önce viraj oklarını yarıya indir, sonra altın yıldızını 4'ten 2'ye.
+**İyi:** görüntü `hizli-onizleme` taslağıyla yan yana konunca aynı oyun gibi durur. Altın ve rakip ilk bakışta seçilir. Gerçek kayıtta pist halıya yapışık, dolap ve duvarın arkasında kalan kısmı solmuş. Nitro tek kareden anlaşılır. Sesler açıkken hiçbir olayda kamera oynamaz (2b ölçüleri aynen tutar). **Kötü:** pist duvarın üstüne çiziliyor → görünürlük kesitlere işlememiş. Pist yanıp sönüyor → yumuşatma 0,25'ten 0,5 sn'ye. Ekran kalabalık → önce viraj oklarını yarıya indir, sonra altın yıldızını 4'ten 2'ye.
 
 ## Aşama 5: Yakala ve kozmetik
 
-- [ ] Yaratık çıkma, halka, dokunma, top, seri, son 15 saniye, YellowDragon, podyum.
+- [ ] Yaratık çıkma, halka, dokunma, top, seri, son 15 saniye, YellowDragon, podyum. Robot 0,22 m/sn, kamera yine `Goz`, en yakın yaratığa dönüş `Goz` hedefine eklenir (en çok 25°, toplam ayrılma yine 35°).
 - [ ] Kasa, garaj, ödül sandığı, şapkalar (koni, silindir, küre ile kurulur), iz biçimleri, korna, taç.
 - [ ] `Deneme` modu `yakala` (halka %45'teyken dokunur, beşte birinde erken) ve `garaj`.
 
 **İyi:** 90 saniyede deneme oyuncusu 15-30 yaratık yakalar, ekranda her an en az iki yaratık ya da ok var, yakalama 1 sn'yi geçmez ve yeni dokunuşu engellemez. Kasadaki sürücü yarışta görünür, hayalette de takılı eşyalar görünür. **Kötü:** 10'un altıysa halka süresini 1,1'den 1,4'e çıkar. Yaratık havada duruyorsa ayak altı kutuya göre hizala (`Idle` hareketinin ilk karesinde ölç).
 
-## Aşama 6: Ekip menüsü, gerçek robot, gösteri ekranı
+## Aşama 6: Ekip menüsü ve gösteri ekranı
 
-- [ ] Bağlantı (`link.FindRobot`, `UseRobot`), pist çizme, ısınma turu ve işaret denetimi, dönüş ayarı, tema, skorları sil (iki kez onay), sinyal yazısı (pil ölçümü robotta yok, yerine "pili ölç" hatırlatması).
+- [ ] Robota bağlan (`link.FindRobot`, `UseRobot`), **sanal robotla oyna** (yedek plan), yeniden çiz, ısınma turu ve işaret denetimi, dönüş ayarı, tema, skorları sil (iki kez onay), bağlantı gücü yazısı (pil ölçümü robotta yok, yerine "pili ölç" hatırlatması).
 - [ ] Gösteri: 40 sn dokunulmazsa kuşbakışı pistte son hayaletler yarışır, skor tablosu. Robot hareket etmez.
 - [ ] `Deneme` modu `kurulum`: sanal robotla çiz → kullan → ısınma → yarış. Görüntüler.
-- [ ] Duruş koşullarını sanal robotla tek tek zorla: bağlantı kop, işaret kaybol, önü kapat, arka plana at. Her birinde teker isteği bir karede sıfır olmalı, saat donmalı.
 
-**İyi:** sıfırdan yarışa ekip işi 3 dakikadan kısa. Oyuncu ekip menüsüne yanlışlıkla giremiyor. **Kötü:** duruş koşullarından biri bile robotu durdurmuyorsa 7. aşamaya geçme.
+**İyi:** sıfırdan yarışa ekip işi 3 dakikadan kısa. Oyuncu ekip menüsüne yanlışlıkla giremiyor. **Kötü:** menüde 8'den çok satır varsa ikiye böl.
 
 ## Aşama 7: Telefon
 
 - [ ] Android derle. Yüklemeden önce kullanıcıya haber ver. Robotsuz açılışta sanal robotla `yaris`, kare süresi günlüğe yazılsın.
 
-**İyi:** 60 kare/sn, en kötü %5 kare 22 ms altı, 10 dk'da ısınma uyarısı yok, Türkçe harfler tam, çentik düğmeleri kapatmıyor. **Kötü:** 45 kare altıysa sırayla: kontur geçişini yalnız oyuncu arabasında bırak, kesit görünürlüğünü saniyede 5'e indir, çizim ölçeğini 0,85 yap. Her adımdan sonra ölç.
+**İyi:** 60 kare/sn, en kötü %5 kare 22 ms altı, 10 dk'da ısınma uyarısı yok, Türkçe harfler tam, çentik düğmeleri kapatmıyor, 2b akıcılık ölçüleri telefonda da tutuyor. **Kötü:** 45 kare altıysa sırayla: kontur geçişini yalnız küçük arabada bırak, kesit görünürlüğünü saniyede 5'e indir, çizim ölçeğini 0,85 yap. Her adımdan sonra ölç.
 
 ## Aşama 8: Kapanış
 
-- [ ] Son Windows ve Android sürümü, görüntüler kullanıcıya (`SendUserFile`).
+- [ ] Son Windows ve Android sürümü, görüntüler ve bir yarışın videosu kullanıcıya (`SendUserFile`).
 - [ ] `docs/guncel-durum.md`'ye kısa bölüm (öteki dalla çakışmasın diye yalnız sona eklenir), `CLAUDE.md`'deki satır, Beyin.
-- [ ] 5. belgedeki robotlu denemeler için kullanıcıdan "hazırım" iste.
+- [ ] 5. belgedeki kalan robotlu denemeler için kullanıcıdan "hazırım" iste.

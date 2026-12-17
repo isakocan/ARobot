@@ -120,4 +120,4 @@ Ara Rapor 1 teslim edildi. Ara Rapor 2 bitti (3 Ara), teslim 4 Ara Cuma. Hocanı
 
 ## Hızlı oyun (ayrı uygulama)
 
-17 Ara 2026: plan bitti, kod yazılmadı. Jüriye oynatılacak, hikâyesiz, 2-3 dakikalık iki oyun: yarış (pist odada sürülerek çizilir, önceki oyuncunun hayaletiyle yarışılır) ve yaratık yakalama. Pist çıkarma ve sürüş yardımı masaüstü benzetiminde dört pistte sınandı, gerçek robotta denenmedi. İş emri [`hizli-oyun/0-once-oku.md`](hizli-oyun/0-once-oku.md), dal `claude/game-racing-pokemon-mode-037cd8`.
+17 Ara 2026 gece: bilgisayarda yarış oynanıyor (aşama 0-2 bitti). Jüriye oynatılacak, hikâyesiz, 2-3 dakikalık iki oyun: yarış (pist odada sürülerek çizilir, önceki oyuncunun hayaletiyle yarışılır) ve yaratık yakalama. Kullanıcı ilk denemede ekranın titrediğini söyledi. Nedeni ölçüldü (konum saniyede 15 kez geliyor, kamera da o kadar adım atıyor), çözümü gerçek kayıtta sınandı, oyuna henüz konmadı. Kalan bütün işin planı hazır, sıradaki adım aşama 2b. Gerçek robotta denenmedi. İş emri [`hizli-oyun/0-once-oku.md`](hizli-oyun/0-once-oku.md), dal `claude/game-racing-pokemon-mode-037cd8`.
