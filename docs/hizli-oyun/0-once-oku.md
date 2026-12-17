@@ -73,6 +73,14 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 - Windows PowerShell ve Python çıktısında Türkçe bozulursa `PYTHONIOENCODING=utf8`.
 - `oyna.ps1` deneme penceresini ekranın dışında açar ve ortam değişkenlerini kendi kurar (`AROBOT_SHOT_DIR`, `AROBOT_SHOT_MOD`, `-telefon` ile `AROBOT_MOBIL_ONIZLEME`). Uygulama bunları `ARaki.AR.Ayar.Ortam("SHOT_DIR")` biçiminde okur.
 
+## Kullanıcının ilk denemeden sonraki istekleri (17 Ara akşam)
+
+- **Robotun üstünden bakış:** oyuncu robotun üstünde oturuyor gibi görsün, önde ayrı bir araba olmasın. Taslak: `onizleme/?gorus=motor&o=.12&z=-.11&y=-.035` (gidon) ve `?gorus=kaput&o=.15&z=-.09&y=-.045`. Seçim bekliyor, öneri gidon.
+- **Gerçek sürüş:** çubuk sanal arabayı yana kaydırmasın, robotu gerçekten döndürsün. Öneri (onay bekliyor): pistten çıkmaya yakınken hafif yardım.
+- **Hız çok yavaş geldi.** Öneri (onay bekliyor): normal hız 0,40, robotun sınırı ~0,45 m/sn, gerisi his (alçak bakış, sık şeritler, çizgiler).
+- Pist açık zemine çizilecekse eşyanın arkasında gizleme şart değil.
+- Yedi gerçek kayıtta ölçülen: ileri hız en çok 0,45-0,46 m/sn, giderken dönüş ortanca 7-19, en çok 15-43 derece/sn, yerinde dönüş ortanca 22-42, en çok 67-80 derece/sn. Hiçbirinde yarış pisti gibi temiz bir tur yok, yani kayıt yalnız "pist yere oturuyor mu" sorusuna yarar.
+
 ## Verilen küçük kararlar
 
 - Robot nesnesi sahnede **kapalı** durur. `RealRobotLink` açılır açılmaz robotu kendisi arıyor, bu yüzden nesneyi yalnız ekip menüsü açar (6. aşama).

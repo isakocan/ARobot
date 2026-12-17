@@ -74,11 +74,15 @@ async function arac(n,x,z,yon,o={}){const m=await yuk(n);m.scale.setScalar(o.b||
  if(o.direksiyon)m.traverse(q=>{if(q.name.startsWith('wheel-front'))q.rotation.y=-o.direksiyon;if(q.name=='body')q.rotation.z=o.direksiyon*.22});return m}
 const etiket=(t,x,y,z,c)=>{const v=new T.Vector3(x,y,-z).project(cam);const e=document.createElement('div');e.className='et';e.textContent=t;e.style.left=(v.x*.5+.5)*W+'px';e.style.top=(-v.y*.5+.5)*H+'px';if(c)e.style.background=c;document.getElementById('et').append(e)};
 if(mod=='yaris'){
-await arac('vehicle-truck-red.glb',0,.46,.04,{direksiyon:.35});
+const gorus=Q.get('gorus');
+if(!gorus)await arac('vehicle-truck-red.glb',0,.46,.04,{direksiyon:.35});
+else{ // robotun üstünden bakış: gövde ekranın altında, kamera sürücü gözünde
+ const m=await yuk(gorus=='motor'?'vehicle-motorcycle.glb':'vehicle-truck-red.glb'),o=+(Q.get('o')||.17);m.scale.setScalar(o);m.position.set(0,+(Q.get('y')||0),+(Q.get('z')||0));m.rotation.y=Math.PI;
+ m.traverse(q=>{if(q.isMesh){q.material=q.material.clone();q.material.side=T.FrontSide;q.material.roughness=.5;q.material.metalness=0}if(q.name=='fork')q.rotation.y=-.3});s.add(m)}
 await arac('vehicle-truck-yellow.glb',.2,.74,.10,{hayalet:true});etiket('Ahmet',.2,.16,.74,'#5d6fe0e6');
 await arac('vehicle-truck-green.glb',.02,1.5,.5);
 // kıvılcım ve egzoz izi
-for(let k=0;k<46;k++){const a=Math.random(),y=k%2?1:-1,m=new T.Mesh(new T.CircleGeometry(.003+.006*(1-a),10),isi(k%3?0xffb52e:0xffffff,.95));m.position.set(y*(.055+a*.07),.012+Math.random()*.05*(1-a*.3),-(.37-a*.1));s.add(m)}
+if(!gorus)for(let k=0;k<46;k++){const a=Math.random(),y=k%2?1:-1,m=new T.Mesh(new T.CircleGeometry(.003+.006*(1-a),10),isi(k%3?0xffb52e:0xffffff,.95));m.position.set(y*(.055+a*.07),.012+Math.random()*.05*(1-a*.3),-(.37-a*.1));s.add(m)}
 }
 if(mod=='av'){document.getElementById('s').className='av';document.querySelector('.altin').style.right='44px';document.querySelector('.altin').lastChild.textContent='340';document.querySelector('.sure').textContent='1:12';
  const F=new FBXLoader(),TL=new T.TextureLoader();const bant=new T.DataTexture(new Uint8Array([120,120,120,255,200,200,200,255,255,255,255,255]),3,1);bant.minFilter=bant.magFilter=T.NearestFilter;bant.needsUpdate=true;
