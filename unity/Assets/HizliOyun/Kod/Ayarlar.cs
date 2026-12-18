@@ -59,7 +59,9 @@ namespace HizliOyun
         public const float NitroAltin = 0.12f, NitroEnAz = 0.25f, NitroTuketim = 0.30f, SeritNitro = 0.9f, SeritBoy = 0.34f, SeritEn = 0.17f;
         public const float KivilcimYaricap = 0.70f, KivilcimCubuk = 0.5f, KivilcimDolma = 0.8f, KivilcimNitro = 0.8f, KivilcimAra = 0.25f;
         public const float CarpisBoyuna = 0.17f, CarpisYana = 0.13f, CarpisItme = 0.05f, CarpisAra = 1f;
-        public const float BitisHiz = 0.22f, ZayifPozYasi = 0.7f, ZayifPozHiz = 0.16f, OnKapaliSure = 1f;
+        /// <summary>Bu kadar saniye hiç işaret görülmezse pist gizlenir ve uyarı çıkar, sürüş sürer.</summary>
+        public const float PistGizle = 8f;
+        public const float BitisHiz = 0.22f, ZayifPozYasi = 8f, ZayifPozHiz = 0.16f, OnKapaliSure = 1f;
 
         // Rakipler
         public const float RakipIleri = 0.34f, RakipYan = 0.17f, VerimIlk = 0.87f, VerimEnAz = 0.5f, VerimEnCok = 1.05f, VerimSure = 5f;

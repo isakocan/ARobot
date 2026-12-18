@@ -32,8 +32,12 @@ namespace HizliOyun
             g._yonerge = Parca.Yazi(h.transform, v.kucukYazi, 30, "", TextAnchor.MiddleCenter, Parca.Orta, Vector2.zero, new Vector2(560, 64), 0);
             g._ok = Parca.Resim(g.Kumanda.Oyun, Parca.Ok, Ayarlar.Altin, ust, new Vector2(0, -112), new Vector2(96, 96)).rectTransform;
             g._ok.pivot = Parca.Orta; g._ok.anchoredPosition = new Vector2(0, -158);
+            g._secDugme = Parca.Dugme(g.Kumanda.Oyun, v.buyukYazi, "BURADAN BAŞLA", Ayarlar.AnaDugme, ust, new Vector2(0, -130), new Vector2(380, 84), k.BuradanBasla);
+            g._secDugme.gameObject.SetActive(false);
             return g;
         }
+
+        RectTransform _secDugme;
 
         public void Sil() { Kumanda.Sil(); Destroy(gameObject); }
 
@@ -43,6 +47,13 @@ namespace HizliOyun
         public void Guncelle(Girdi g, float dt)
         {
             if (_k.KapiVar && _kapi == null) { _kapi = PistAgi.KemerKur(_k.KapiYer, _k.KapiYaw, _v, transform); _kapiYas = 0f; }
+            if (_kapi != null && _k.Durum == KesifDurumu.Kapi)
+            {
+                var hedef = new Vector3(_k.KapiYer.x, 0f, _k.KapiYer.y);
+                float p = _k.SecimBekliyor ? 1f - Mathf.Exp(-dt * 8f) : 1f;
+                _kapi.SetPositionAndRotation(Vector3.Lerp(_kapi.position, hedef, p), Quaternion.Slerp(_kapi.rotation, Quaternion.Euler(0f, _k.KapiYaw, 0f), p));
+            }
+            if (_secDugme != null) _secDugme.gameObject.SetActive(_k.SecimBekliyor && _k.Duraklama == null);
             if (_kapi != null)
             {
                 _kapiYas += dt;
@@ -56,7 +67,7 @@ namespace HizliOyun
 
             bool surus = _k.Durum == KesifDurumu.Surus, don = _k.KapiyaDon;
             _hap.SetActive(_k.Durum <= KesifDurumu.Surus && _k.Duraklama == null);
-            Parca.Yaz(_yonerge, don ? "Kapıya dön" : surus && _k.Boy > 1f ? $"Geniş bir tur at, {_k.Boy.ToString("0.0", Hud.Tr)} m" : "Odada bir tur at, kapıya dön");
+            Parca.Yaz(_yonerge, _k.SecimBekliyor ? "Robotu başlamak istediğin yere sür" : don ? "Kapıya dön" : surus && _k.Boy > 1f ? $"Geniş bir tur at, {_k.Boy.ToString("0.0", Hud.Tr)} m" : "Odada bir tur at, kapıya dön");
             _ok.gameObject.SetActive(don);
             if (don)
             {

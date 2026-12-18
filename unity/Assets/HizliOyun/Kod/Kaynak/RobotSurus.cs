@@ -68,7 +68,8 @@ namespace HizliOyun
 
         bool Bagli => _link.IsConnected && !_link.IsWeak;
         public bool Hazir => Bagli && _canli.KareVar;
-        public bool KonumVar => _aruco.KonumKilitli && _aruco.SonGozlemYasi <= 1.5f;
+        // Bir kez kilitlenince işaret görünmese de kamera odometrisiyle sürer (motor komutu kullanılmaz). Uzun körlükte oyun pisti gizleyip uyarır.
+        public bool KonumVar => _aruco.KonumKilitli;
         public float KonumYasi => _aruco.SonGozlemYasi;
         public Vector2 Konum => _aruco.Konum;
         public float YawDerece => _aruco.YawDerece;

@@ -15,7 +15,7 @@ namespace HizliOyun
         readonly DonusTablosu _tablo;
         int _pozNo = -1;
         float _sure, _enYakin, _durma, _onKapali;
-        bool _basladi, _yerlesti;
+        bool _basladi, _yerlesti, _secildi;
 
         public KesifDurumu Durum { get; private set; }
         public Vector2 KapiYer { get; private set; }
@@ -32,6 +32,10 @@ namespace HizliOyun
         public Kesif(ISurusKaynagi k, DonusTablosu tablo) { _k = k; _tablo = tablo; _k.KesifBasla(); Bastan(); }
         /// <summary>Kapının yeri belli mi (konum geldi mi).</summary>
         public bool KapiVar => _yerlesti;
+        /// <summary>Kapı robotun önünde onunla gezer, oyuncu başlangıç yerini seçiyor.</summary>
+        public bool SecimBekliyor => Durum == KesifDurumu.Kapi && _yerlesti && !_secildi;
+        /// <summary>Kapı o anki yerine oturur, geri sayım başlar.</summary>
+        public void BuradanBasla() { if (SecimBekliyor && _k.KonumVar) _secildi = true; }
 
         void Gec(KesifDurumu d) { Durum = d; DurumYasi = 0f; }
 
@@ -39,7 +43,7 @@ namespace HizliOyun
         public void Bastan()
         {
             Yerles();
-            Yol.Clear(); Boy = 0f; _basladi = false; _enYakin = float.MaxValue; _durma = 0f; Pist = null;
+            Yol.Clear(); Boy = 0f; _basladi = false; _secildi = false; _enYakin = float.MaxValue; _durma = 0f; Pist = null;
             _sure = Ayarlar.GeriSayim;
             Gec(KesifDurumu.Kapi);
         }
@@ -63,7 +67,8 @@ namespace HizliOyun
             if (!kopuk)
             {
                 if (!_yerlesti) { Yerles(); DurumYasi = 0f; }
-                if (Durum == KesifDurumu.Kapi && DurumYasi > 0.7f) Gec(KesifDurumu.GeriSayim);
+                if (Durum == KesifDurumu.Kapi && !_secildi) Yerles();       // kapı oyuncu seçene kadar robotun önünde gezer
+                else if (Durum == KesifDurumu.Kapi) Gec(KesifDurumu.GeriSayim);
                 else if (Durum == KesifDurumu.GeriSayim && (_sure -= dt) <= 0f) Gec(KesifDurumu.Surus);
             }
             if (_k.KonumVar && _k.PozNo != _pozNo) { _pozNo = _k.PozNo; if (Durum == KesifDurumu.Surus) Isle(); }
@@ -72,7 +77,8 @@ namespace HizliOyun
 
             _kayip = _k.KonumVar ? 0f : _kayip + dt;
             if (_k.Hazir && _kayip > ElleSurus.Bekle && g.Gaz) { ElleSurus.Sur(_k, g.Cubuk); return; }      // işareti bulana kadar elle çevir
-            if (kopuk || !g.Gaz || Durum != KesifDurumu.Surus) { _k.Durdur(); return; }
+            bool surer = Durum == KesifDurumu.Surus || (Durum == KesifDurumu.Kapi && !_secildi);
+            if (kopuk || !g.Gaz || !surer) { _k.Durdur(); return; }
             float c = Mathf.Clamp(g.Cubuk, -1f, 1f), v = Mathf.Abs(c) > 0.8f ? Ayarlar.KesifDarHiz : Ayarlar.KesifHiz;
             if (_k.OnKapali) v = 0f;
             float d = Mathf.Abs(c) < 0.05f ? 0f : _tablo.Fark(c * Ayarlar.KesifDonus), sol = v + d * 0.5f, sag = v - d * 0.5f, f = Mathf.Max(0f, Mathf.Max(sol, sag) - Ayarlar.TekerEnCok);

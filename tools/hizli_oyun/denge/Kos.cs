@@ -9,7 +9,7 @@ static class Kos {
       foreach (SanalRobot.Tip tip in Enum.GetValues(typeof(SanalRobot.Tip))) foreach (var (ad, kose) in Deneme.Sekiller) {
         var yol = Deneme.CizTuru(kose, false); var (yer, yaw) = KesifOyuncusu.Baslangic(yol); var ro = new SanalRobot(tip, 1f); ro.Yerlestir(yer, yaw);
         var k = new Kesif(ro, new DonusTablosu()); var o = new KesifOyuncusu(yol); float t = 0f; const float dt = 1f/60f;
-        for (; t < 200f && k.Durum != KesifDurumu.Hazir && k.Durum != KesifDurumu.Red; t += dt) k.Guncelle(dt, k.Durum == KesifDurumu.Surus ? o.Karar(ro) : default);
+        for (; t < 200f && k.Durum != KesifDurumu.Hazir && k.Durum != KesifDurumu.Red; t += dt) { k.BuradanBasla(); k.Guncelle(dt, k.Durum == KesifDurumu.Surus ? o.Karar(ro) : default); }
         string s = $"{tip,-5} {ad,-12} {k.Durum} {k.Hata} {t:0} sn, yol {k.Boy:0.0} m";
         if (k.Pist != null) {
           var y = new YarisOyunu(k.Pist, ro, new DonusTablosu()); s += $" | pist {k.Pist.Boy:0.0} m, baslangic {y.Durum}"; var b = new DenemeOyuncusu(DenemeOyuncusu.Tip.Gaz); for (int i = 0; i < 200*60 && y.Durum != YarisDurumu.Bitti; i++) y.Guncelle(dt, b.Karar(y, dt));
@@ -56,8 +56,8 @@ static class Durus {
     foreach (string oyun in new[] { "yaris", "kesif" }) foreach (string kosul in new[] { "gaz birakildi", "baglanti koptu", "isaret kayboldu", "on kapandi" }) {
       var k = new SahteKaynak { R = new SanalRobot(SanalRobot.Tip.Orta, 1f) }; var (yer, yaw) = KesifOyuncusu.Baslangic(yol); if (oyun == "yaris") k.R.Yerlestir(pist.Orta[0], pist.YawS(0f)); else k.R.Yerlestir(yer, yaw);
       var y = oyun == "yaris" ? new YarisOyunu(pist, k, new DonusTablosu()) : null; var f = oyun == "kesif" ? new Kesif(k, new DonusTablosu()) : null; var o = new KesifOyuncusu(yol);
-      void Adim(bool gaz) { if (y != null) y.Guncelle(1f/60f, new Girdi { Gaz = gaz }); else { var g = o.Karar(k); g.Gaz = gaz; f.Guncelle(1f/60f, g); } }
-      bool geriDe = true; for (int i = 0; i < 360; i++) { Adim(true); bool basladi = y != null ? y.Durum == YarisDurumu.Yaris : f.Durum == KesifDurumu.Surus; if (!basladi && k.Istek != Vector2.zero) geriDe = false; }
+      void Adim(bool gaz) { if (y != null) y.Guncelle(1f/60f, new Girdi { Gaz = gaz }); else { var g = o.Karar(k); g.Gaz = gaz; f.BuradanBasla(); f.Guncelle(1f/60f, g); } }
+      bool geriDe = true; for (int i = 0; i < 360; i++) { Adim(true); bool basladi = y != null ? y.Durum == YarisDurumu.Yaris : f.Durum == KesifDurumu.Surus || f.Durum == KesifDurumu.Kapi; if (!basladi && k.Istek != Vector2.zero) geriDe = false; }
       var once = k.Istek; bool gazVar = true;
       switch (kosul) { case "gaz birakildi": gazVar = false; break; case "baglanti koptu": k.Bag = false; break; case "isaret kayboldu": k.Isaret = false; break; default: k.Kapali = true; break; }
       Adim(gazVar); var s = k.Istek; float ileri = (s.x + s.y) * 0.5f; bool iyi = once.magnitude > 0.1f && geriDe && (kosul == "on kapandi" ? ileri <= 0.001f : s == Vector2.zero); if (!iyi) hata++;

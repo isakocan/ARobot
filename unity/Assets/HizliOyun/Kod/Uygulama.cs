@@ -219,6 +219,8 @@ namespace HizliOyun
 
         void KesifGuncelle(float dt)
         {
+            if (_kesif.SecimBekliyor && _deneme != null && _kesif.DurumYasi > 2f) _kesif.BuradanBasla();      // denemede kendiliğinden
+            if (_kesif.SecimBekliyor && Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame) _kesif.BuradanBasla();
             _kesif.Guncelle(dt, _girdi);
             var k = _kesifGorsel.Kumanda;
             if (_kesif.Durum == KesifDurumu.GeriSayim && _kesif.GeriSayi < _tik && _kesif.GeriSayi > 0) { _tik = _kesif.GeriSayi; k.Mesaj(_tik.ToString(), 0.95f, Color.white, 1.5f); _efekt.Ver(Olay.Tik); }
@@ -334,6 +336,23 @@ namespace HizliOyun
         }
 
         // ================================================================ her kare
+        float _korMesaj; bool _kor;
+
+        /// <summary>Uzun süre işaret görülmezse konum kayıyor olabilir: pist gizlenir, oyuncu uyarılır, sürüş sürer.</summary>
+        void KorUyari(float dt, Kumanda k)
+        {
+            bool kor = _robot != null && OyunEkrani && _kaynak.KonumVar && _kaynak.KonumYasi > Ayarlar.PistGizle;
+            if (kor != _kor)
+            {
+                _kor = kor;
+                if (_pistAgi != null) _pistAgi.gameObject.SetActive(!kor);
+                if (_nesneler != null) _nesneler.gameObject.SetActive(!kor);
+                if (!kor && k != null) k.Mesaj("İşaret bulundu", 1f, Color.white, 0.4f);
+                _korMesaj = 0f;
+            }
+            if (kor && k != null && (_korMesaj -= dt) <= 0f) { _korMesaj = 3f; k.Mesaj("İşaretleri göremiyorum, birine yaklaş", 2.6f, Color.white, 0.4f); }
+        }
+
         bool OyunEkrani => _ekran == Ekran.Kesif || _ekran == Ekran.Yaris || _ekran == Ekran.Yakala || _ekran == Ekran.Ayar;
 
         void Update()
@@ -343,6 +362,7 @@ namespace HizliOyun
             var kumanda = _hud != null ? _hud.Kumanda : _kesifGorsel != null ? _kesifGorsel.Kumanda : _ayarEkran != null ? _ayarEkran.Kumanda : YakalaKumandasi;
             _girdi = !OyunEkrani || _karartma.Suruyor ? default : _deneme != null ? _deneme() : kumanda != null ? kumanda.Oku() : default;
             if (_robot != null) _robot.GazBasili = _girdi.Gaz && Application.isFocused;
+            KorUyari(dt, kumanda);
 
             if (_ekran == Ekran.Kesif) KesifGuncelle(dt);
             else if (_oyun != null && (_ekran == Ekran.Yaris || _ekran == Ekran.Sonuc))

@@ -346,6 +346,7 @@ namespace HizliOyun
             float bas = Time.time;
             Gec(() => KesifBaslat(false));
             yield return Ekranda(Ekran.Kesif);
+            yield return new WaitForSecondsRealtime(1.3f); Cek("u1_sec");
             while (_ekran == Ekran.Kesif) yield return null;
             Debug.Log($"[HizliOyun] kurulum: pist {(_pist != null ? _pist.Boy : 0f):0.0} m, {Time.time - bas:0} sn");
             Gec(() => IsinmaBaslat(IsinmaBitti));

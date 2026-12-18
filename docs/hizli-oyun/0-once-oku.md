@@ -103,7 +103,7 @@ Hepsi birlikte düşünülecek, o zamana kadar kod yazılmaz.
 3. **Keşif turunda yol çizilmesin:** yol önceden bilinmediği için arkadan uzayan mavi şerit kötü duruyor. Tur sırasında ne gösterileceği, en iyi görünecek biçimde baştan tasarlanacak. Pist tur bitince ortaya çıkar.
 4. **Her şey daha canlı ve etkileşimli olsun (Mario Kart gibi):** pist, çevresi ve nesneler süs gibi durmasın, oyuncuya tepki versin. Görüntü yine sakin kalır, ekran sallanmaz (önceki karar geçerli).
 5. **Sağ çubukla etrafa bakma ve 360° AR:** gamepad'in sağ çubuğu bakışı robotun çevresinde döndürür. AR nesneleri her yönde çizilir, bol AR efekti ve çizim olur.
-6. **Başlangıç yerini oyuncu seçer:** keşif turunda kapı robotun önüne kendiliğinden konmaz, oyuncu nereden başlayacağını seçer.
+6. **İşaret tanıtma turu ve önerilen pist:** önce işaretler bir turda tanıtılır, sonra oyun görülen açık zeminden kendisi bir pist önerir.
 
 ## Riskler ve cevapları
 
@@ -139,6 +139,7 @@ Hepsi birlikte düşünülecek, o zamana kadar kod yazılmaz.
 - Ekip menüsünde "Robotun Wi-Fi'ı": robotun gördüğü ağlar, şifre, iki basışla bağlan, 5 GHz uyarısı. Robotun paneliyle Stillhouse'taki gibi konuşur.
 - Menüler gamepad'le de kullanılır (kullanıcı, 18 Ara): yön tuşu ya da sol çubuk gezer, A basar, B geri, Select ile Start'a 1,5 sn basınca ekip menüsü. Ad boş bırakılırsa "Misafir N" olur. Wi-Fi şifresi yalnız klavyeyle yazılır. `oyna.ps1 -mod gamepad` sanal kolla dener.
 - 0 numaralı işaret şart değil (kullanıcı, 18 Ara): yeni pist çizilirken robotun 3 m içinde ilk gördüğü düz işaret başlangıç olur. Pistle birlikte bu işaretin numarası kaydedilir, sonraki açılışlarda konum o işaretten başlar. Stillhouse'ta yine yalnız 0 numaralı işaret. Konum yokken (işaret aranırken) gaz ve çubukla yavaş elle sürülür. İşaret kaybolunca robot önce 1 sn durur.
+- Başlangıcı oyuncu seçer (kullanıcı, 18 Ara): keşifte kapı robotun önünde onunla gezer, BURADAN BAŞLA ya da kolda A ile yerine oturur. İşaret kaybolunca konum kamera odometrisiyle sürer, 8 sn hiç işaret görülmezse pist gizlenir ve uyarı çıkar, sürüş durmaz.
 
 ## Çözülemeyenler
 
