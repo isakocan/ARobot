@@ -133,6 +133,8 @@ Dördü birlikte düşünülecek, o zamana kadar kod yazılmaz.
 - Oyuncunun hizasından geride kalan rakip saydamlaşıp kaybolur, ekranı kapatmaz.
 - Mor araçta sürücü tavanda oturur, kasası kapalı.
 - `oyna.ps1 -tek hizli` denemeyi 3 kat hızlı oynatır, `gece` gece temasıyla açar.
+- Açılışta gerçek robot kendiliğinden aranır (kullanıcı, 18 Ara). Ekip menüsünden sanal robota geçilirse bu seçim saklanır. Robot hazır değilken ana ekranda ROBOT AYARI düğmesi çıkar.
+- Ekip menüsünde "Robotun Wi-Fi'ı": robotun gördüğü ağlar, şifre, iki basışla bağlan, 5 GHz uyarısı. Robotun paneliyle Stillhouse'taki gibi konuşur.
 
 ## Çözülemeyenler
 

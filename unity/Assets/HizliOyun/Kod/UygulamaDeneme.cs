@@ -354,6 +354,12 @@ namespace HizliOyun
             while (!_kaynak.KonumVar) { if ((log += Time.unscaledDeltaTime) > 3f) { log = 0f; Debug.Log($"[HizliOyun] kayit: {_robot.Durum}"); Cek($"r_bekle{n++}"); } yield return null; }
             yield return new WaitForSecondsRealtime(1f);
             Debug.Log($"[HizliOyun] kayit: konum geldi, {Time.unscaledTime - bas:0} sn");
+            if (Ayar.Ortam("DENEME_WIFI") == "1")      // Wi-Fi ekranının görüntüsü
+            {
+                WifiGoster(); yield return new WaitForSecondsRealtime(4f); Cek("w0");
+                _ekranlar.WifiSec(1, "deneme123"); yield return new WaitForSecondsRealtime(1f); Cek("w1");
+                yield break;
+            }
             KesifBaslat(false);
             yield return new WaitForSecondsRealtime(0.5f);
             var kareler = new List<float>(); float son = -9f; n = 0; bool kuruldu = false;

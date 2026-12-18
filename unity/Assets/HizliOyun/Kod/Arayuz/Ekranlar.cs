@@ -31,7 +31,7 @@ namespace HizliOyun
         {
             if (_acik != null) { _acik.SetActive(false); Destroy(_acik); _acik = null; }
             if (_portre != null) { Destroy(_portre.gameObject); _portre = null; }
-            _her = null; _adAcik = false;
+            _her = null; _adAcik = _sifreAcik = false;
             if (_tus != null) { _tus.active = false; _tus = null; }
         }
 
@@ -62,11 +62,17 @@ namespace HizliOyun
         RectTransform Dugme(Transform ust, string s, Color renk, Vector2 yer, Vector2 boy, Action f) => Parca.Dugme(ust, _v.buyukYazi, s, renk, Orta, yer, boy, f);
 
         // ---------------------------------------------------------------- ana ekran
-        public void Ana(bool pistVar, List<(string ad, float sure)> skor, Func<string> durum, Action yaris, Action yakala, Action kesif, Action garaj)
+        public void Ana(bool pistVar, List<(string ad, float sure)> skor, Func<string> durum, Action yaris, Action yakala, Action kesif, Action garaj, Func<bool> robotSorunlu = null, Action robotAyar = null)
         {
             var k = Yeni("AnaEkran", 0.38f);
             Yaz(k, true, 92, "MİNİ PİST", TextAnchor.MiddleLeft, SolUst, new Vector2(70, -26), new Vector2(700, 110), 6);
-            if (durum != null) { var dy = Yaz(k, false, 24, durum(), TextAnchor.MiddleCenter, OrtaAlt, new Vector2(0, 8), new Vector2(900, 30), 2); dy.color = Soluk; _her = _ => Parca.Yaz(dy, durum()); }
+            if (durum != null)
+            {
+                var dy = Yaz(k, false, 24, durum(), TextAnchor.MiddleCenter, OrtaAlt, new Vector2(0, 8), new Vector2(900, 30), 2); dy.color = Soluk;
+                // robot bulunamazsa ya da hazır değilse ayar düğmesi görünür (Wi-Fi, sanal robota geçiş)
+                var ayar = robotAyar != null ? Parca.Dugme(k, _v.buyukYazi, "ROBOT AYARI", Ayarlar.KoyuDugme, SolAlt, new Vector2(150, 50), new Vector2(260, 70), robotAyar) : null;
+                _her = _ => { Parca.Yaz(dy, durum()); if (ayar != null) ayar.gameObject.SetActive(robotSorunlu()); };
+            }
             if (!pistVar)
             {
                 _portre = Portre.Kur(_v, 1, 512);
@@ -167,6 +173,7 @@ namespace HizliOyun
 
         void Harf(char c)
         {
+            if (_sifreAcik && _tus == null) { SifreHarf(c); return; }
             if (!_adAcik || _tus != null) return;
             if (c == '\b') { if (_ad.Length > 0) _ad = _ad.Substring(0, _ad.Length - 1); }
             else if (c == '\r' || c == '\n') { _adTamam?.Invoke(); return; }

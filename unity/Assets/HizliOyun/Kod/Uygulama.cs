@@ -10,7 +10,7 @@ using UnityEngine.InputSystem;
 
 namespace HizliOyun
 {
-    public enum Ekran { Ana, Kesif, Ad, Yaris, Sonuc, Yakala, Odul, Garaj, Ekip, Ayar, Gosteri }
+    public enum Ekran { Ana, Kesif, Ad, Yaris, Sonuc, Yakala, Odul, Garaj, Ekip, Ayar, Gosteri, Wifi }
 
     /// <summary>
     /// Uygulamanın girişi ve durum makinesi: Ana → (pist yoksa keşif) → Ad → Yarış → Sonuç → Ödül → Ana.
@@ -84,7 +84,7 @@ namespace HizliOyun
             BasmaTepkisi.Ses = () => _efekt.Ver(Olay.Dugme);
             _karartma = Karartma.Kur();
             _ekranlar = Ekranlar.Kur(varliklar);
-            KaynakKur(!string.IsNullOrEmpty(Ayar.Ortam("ROBOT")));
+            KaynakKur(!string.IsNullOrEmpty(Ayar.Ortam("ROBOT")) || (string.IsNullOrEmpty(klasor) && PlayerPrefs.GetInt("hizli_robot", 1) == 1));      // açılışta gerçek robot aranır, ekip menüsünden sanala geçilir
             if (!string.IsNullOrEmpty(klasor)) DenemeBaslat(klasor, mod, Ayar.Ortam("SHOT_TEK") ?? "");
             else if (_robot != null && Ayar.Ortam("OTOTUR") == "1") KayitlaDeneme();
             else AnaGoster();
@@ -182,7 +182,8 @@ namespace HizliOyun
             Ayarlar.ArkaAyarla(false);
             _efekt.Ses.Muzik(varliklar.muzikMenu, Ayarlar.MuzikSes);
             var skor = _pist != null ? _kayit.Skorlar(_pist.Id, YarisOyunu.TurHesapla(_pist), 3) : new List<(string, float)>();
-            _ekranlar.Ana(_pist != null, skor, _robot != null ? () => _robot.Durum : (Func<string>)null, () => AdSec(false), () => AdSec(true), () => Gec(() => KesifBaslat(true)), _kisi != null ? () => Gec(() => GarajGoster(AnaGoster)) : null);
+            _ekranlar.Ana(_pist != null, skor, _robot != null ? () => _robot.Durum : (Func<string>)null, () => AdSec(false), () => AdSec(true), () => Gec(() => KesifBaslat(true)), _kisi != null ? () => Gec(() => GarajGoster(AnaGoster)) : null,
+                () => _robot != null && !(_robot.Hazir && _robot.KonumVar), () => { _ekipNot = ""; Gec(EkipGoster); });
         }
 
         void AdSec(bool yakala) => Gec(() =>
@@ -353,6 +354,7 @@ namespace HizliOyun
             else { _kaynak.Guncelle(dt); _kaynak.Durdur(); }
 
             KoseBak(dt);
+            WifiGuncelle(dt);
             Bekle(dt);
         }
 

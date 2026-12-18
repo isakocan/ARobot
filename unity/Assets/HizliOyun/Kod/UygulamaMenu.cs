@@ -80,7 +80,8 @@ namespace HizliOyun
             bool r = _robot != null, pist = _pist != null;
             var l = new List<(string, bool, Action)>
             {
-                (r ? "Sanal robotla oyna" : "Gerçek robota bağlan", true, () => Gec(() => { KaynakKur(!r); _ekipNot = ""; EkipGoster(); })),
+                (r ? "Sanal robotla oyna" : "Gerçek robota bağlan", true, () => Gec(() => { PlayerPrefs.SetInt("hizli_robot", r ? 0 : 1); PlayerPrefs.Save(); KaynakKur(!r); _ekipNot = ""; EkipGoster(); })),
+                ("Robotun Wi-Fi'ı", RobotBagli, () => Gec(WifiGoster)),
                 (pist ? "Pisti yeniden çiz" : "Pisti çiz", true, () => Gec(() => KesifBaslat(false))),
                 ("Isınma turu ve işaret denetimi", pist, () => Gec(() => IsinmaBaslat(IsinmaBitti))),
                 ("Dönüş ayarı (40 saniye, 1,5 m boş yer)", true, () => Gec(DonusAyariBaslat)),

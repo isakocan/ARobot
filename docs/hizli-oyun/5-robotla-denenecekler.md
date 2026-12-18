@@ -2,7 +2,7 @@
 
 **Kendin başlatma.** Kullanıcı robotun başında "hazırım" yazınca, her başlatma için ayrı onayla. Önce pil ölçülür (15,0 V altıysa başlanmaz), robot 2,4 GHz'de mi bakılır.
 
-**İlk denemeler PC'den yapılır** (klavye: W gaz, A ve D yön, Boşluk nitro), çünkü robotun videosu yalnız PC'de kaydedilir. `build/HizliOyun/HizliOyun.exe` açılır, sağ üst köşeye 1,5 sn basılır, "Gerçek robota bağlan". Kayıt kendiliğinden başlar, alttaki satırda "kayıt açık" yazar. Kayıt `C:/Users/PC/Desktop/ARobot/veri_setleri/turlar/TARIH_hizli/` içindedir.
+**İlk denemeler PC'den yapılır** (klavye: W gaz, A ve D yön, Boşluk nitro), çünkü robotun videosu yalnız PC'de kaydedilir. `build/HizliOyun/HizliOyun.exe` açılır, robotu kendisi arar. Bulamazsa ana ekrandaki ROBOT AYARI düğmesiyle ekip menüsü açılır, Wi-Fi oradan ayarlanır. Kayıt kendiliğinden başlar, alttaki satırda "kayıt açık" yazar. Kayıt `C:/Users/PC/Desktop/ARobot/veri_setleri/turlar/TARIH_hizli/` içindedir.
 
 Yer: en az 3 × 2,5 m boş alan, ID 0 ve en az iki işaret daha, hepsi sabitlenmiş. Robotun iki yanında 30 cm boşluk.
 
