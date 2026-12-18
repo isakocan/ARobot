@@ -57,7 +57,7 @@ namespace HizliOyun
             _k.Guncelle(dt);
             DurumYasi += dt;
             _onKapali = _k.OnKapali ? _onKapali + dt : 0f;
-            Duraklama = !_k.Hazir ? "Robot bağlantısı zayıf" : !_k.KonumVar ? "İşaret aranıyor" : _onKapali > Ayarlar.OnKapaliSure ? "Önün kapalı, yana dön" : null;
+            Duraklama = !_k.Hazir ? "Robot bağlantısı zayıf" : !_k.KonumVar ? (Durum == KesifDurumu.Kapi ? "Robotu 0 numaralı işarete çevir" : "İşaret aranıyor") : _onKapali > Ayarlar.OnKapaliSure ? "Önün kapalı, yana dön" : null;
             bool kopuk = !_k.Hazir || !_k.KonumVar;
             if (!kopuk)
             {

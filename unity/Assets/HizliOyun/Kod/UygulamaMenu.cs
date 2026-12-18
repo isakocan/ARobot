@@ -97,7 +97,7 @@ namespace HizliOyun
             _ekranlar.Ekip(EkipDurum, l, () => Gec(AnaGoster));
         }
 
-        string EkipDurum() => (_robot == null ? "Sanal robot. Gerçek robot aranmıyor." : _robot.Durum + (_robot.Sinyal != 0 ? $", sinyal {_robot.Sinyal} dBm" : "") + (_tur != null && _tur.Goruntulu ? ", kayıt açık" : "") + ". Pili ölçü aletiyle ölç, 15,0 V altındaysa değiştir.")
+        string EkipDurum() => (_robot == null ? "Sanal robot. Gerçek robot aranmıyor." : _robot.Durum + ". Pil 15,0 V altındaysa değiştir.")
             + "\n" + (_ekipNot != "" ? _ekipNot : _pist == null ? "Pist yok." : $"Pist {_pist.Boy.ToString("0.0", Hud.Tr)} m, {YarisOyunu.TurHesapla(_pist)} tur.");
 
         void TemaDegis()

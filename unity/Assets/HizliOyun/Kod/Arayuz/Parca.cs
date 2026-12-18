@@ -21,7 +21,7 @@ namespace HizliOyun
             var s = g.GetComponent<CanvasScaler>();
             s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             s.referenceResolution = new Vector2(Ayarlar.EkranEn, Ayarlar.EkranBoy);
-            s.matchWidthOrHeight = 1f;
+            s.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;      // dar ekranda da hiçbir şey taşmaz
             if (EventSystem.current == null) new GameObject("OlaySistemi", typeof(EventSystem), typeof(InputSystemUIInputModule));
             // çentik payı
             var k = Bos(g.transform, "Guvenli", Vector2.zero, Vector2.zero, Vector2.zero);
