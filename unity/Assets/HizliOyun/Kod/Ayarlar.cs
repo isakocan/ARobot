@@ -19,7 +19,7 @@ namespace HizliOyun
         public const float TurKatsayi = 1.15f;
 
         // Sürüş yardımı
-        public const float HizNormal = 0.33f, HizNitro = 0.44f, AltinHiz = 0.08f, HizYavas = 0.22f, HizEnAz = 0.14f, TekerEnCok = 0.44f;
+        public const float HizNormal = 0.44f, HizNitro = 0.44f, AltinHiz = 0.08f, HizYavas = 0.22f, HizEnAz = 0.14f, TekerEnCok = 0.44f;
         public const float IleriTaban = 0.22f, IleriHiz = 0.35f, VirajBakis = 0.50f, VirajYaricap = 0.50f;
         public const float YerindeAci = 55f, YerindeDonus = 1.1f, DonusEnCok = 1.3f, DonusEnAzHiz = 0.16f;
         public const float SeritHiz = 0.22f, SeritEnCok = 0.17f, SeritOnde = 0.15f;   // çubuk robotun şeridini saniyede 22 cm kaydırır
@@ -35,7 +35,7 @@ namespace HizliOyun
         public const float GovdeDonusPay = 0.6f, GovdeDonusEnCok = 18f;
 
         // Keşif turu
-        public const float KapiUzak = 0.60f, KesifHiz = 0.30f, KesifDarHiz = 0.12f, KesifDonus = 1.0f;
+        public const float KapiUzak = 0.60f, KesifHiz = 0.44f, KesifDarHiz = 0.12f, KesifDonus = 1.0f;
         public const float KayitAralik = 1f / 15f;      // hayalet kaydı
 
         // Pist görünümü
