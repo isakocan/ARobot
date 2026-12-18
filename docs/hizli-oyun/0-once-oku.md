@@ -96,12 +96,14 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 
 ## Yüksek eforda yeniden tasarlanacaklar (kullanıcı, 18 Ara)
 
-Dördü birlikte düşünülecek, o zamana kadar kod yazılmaz.
+Hepsi birlikte düşünülecek, o zamana kadar kod yazılmaz.
 
 1. **Yakalama oyunu:** pistsiz, yarıştan ayrı bir konsept. Koddaki pistli hâli yer tutucu. Yaratık modelleri, garaj, para ve kayıtlar yeniden kullanılabilir.
 2. **İşaretlerin üstü oyunda kapansın:** her ArUco işaretinin yerine animasyonlu, güzel bir şey konsun (kullanıcının örnekleri: süre göstergesi, seyirci, ilginç bir şey). Robot işareti ham videodan okur, ekranda kapatmak konumu bozmaz. Yerleri `ISurusKaynagi.Isaretler`, görünen yüzleri `GorunenYuzleriYaz` verir.
 3. **Keşif turunda yol çizilmesin:** yol önceden bilinmediği için arkadan uzayan mavi şerit kötü duruyor. Tur sırasında ne gösterileceği, en iyi görünecek biçimde baştan tasarlanacak. Pist tur bitince ortaya çıkar.
 4. **Her şey daha canlı ve etkileşimli olsun (Mario Kart gibi):** pist, çevresi ve nesneler süs gibi durmasın, oyuncuya tepki versin. Görüntü yine sakin kalır, ekran sallanmaz (önceki karar geçerli).
+5. **Sağ çubukla etrafa bakma ve 360° AR:** gamepad'in sağ çubuğu bakışı robotun çevresinde döndürür. AR nesneleri her yönde çizilir, bol AR efekti ve çizim olur.
+6. **Başlangıç yerini oyuncu seçer:** keşif turunda kapı robotun önüne kendiliğinden konmaz, oyuncu nereden başlayacağını seçer.
 
 ## Riskler ve cevapları
 
