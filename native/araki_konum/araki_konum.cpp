@@ -212,6 +212,11 @@ constexpr int MAKS_ID = 20;
 inline int yer_no(int id) { return id >= 0 && id <= 7 ? id : id >= 11 && id <= 16 ? id - 3 : id >= 31 && id <= 36 ? id - 17 : -1; }
 inline int isaret_no(int yer) { return yer < 8 ? yer : yer < 14 ? yer + 3 : yer + 17; }
 inline int kule_no(int yer) { return yer < 8 ? yer : yer < 14 ? yer - 7 : yer - 13; }
+// Serbest baslangic (hizli oyun): Kapi sart degil, ilk yakin gorulen duz levha baslangic olur.
+// Suzgec hep 0. yerden baslar, o levha ile 0 numara yalniz giriste ve cikista yer degistirir.
+static int g_kok_istek = -2;    // -2: yalniz Kapi, -1: herhangi bir duz levha, k: basili k numarali levha
+static int g_takas = -1;
+inline int takas(int yer) { return g_takas <= 0 ? yer : yer == g_takas ? 0 : yer == 0 ? g_takas : yer; }
 constexpr int ND = 5 + 4 * MAKS_ID;    // x, z, yaw, artik yan egim, artik ileri egim + isaret basina x, z, aci, y
 using VecN = cv::Vec<double, ND>;
 using MatN = cv::Matx<double, ND, ND>;
@@ -1290,6 +1295,20 @@ struct ArakiHam {
 ARAKI_API void araki_sifirla() {
     std::lock_guard<std::mutex> k(g_kilit);
     motor().sifirla();
+    g_takas = -1;
+}
+
+/// Baslangic levhasi. -2: yalniz Kapi (Stillhouse), -1: ilk yakin gorulen duz levha, 0-7: o levha (kayitli pist icin).
+ARAKI_API void araki_kok_iste(int istek) {
+    std::lock_guard<std::mutex> k(g_kilit);
+    g_kok_istek = istek >= -1 && istek < 8 ? istek : -2;
+    if (!motor().inited) g_takas = -1;
+}
+
+/// Baslangic yapilan levhanin basili numarasi, henuz yoksa -1.
+ARAKI_API int araki_kok_oku() {
+    std::lock_guard<std::mutex> k(g_kilit);
+    return g_takas < 0 ? -1 : isaret_no(g_takas);
 }
 
 /// Onceki turda ogrenilen kamera egimi (derece, montaj dahil). Bir sonraki araki_sifirla ile gecerli olur.
@@ -1327,7 +1346,7 @@ ARAKI_API int araki_harita_oku(ArakiIsaret* out_list, int max_n) {
         if (!m.isaret_net(i)) continue;
         const int b = KonumMotoru::mi(i);
         out_list[n++] = ArakiIsaret{
-            isaret_no(i),
+            isaret_no(takas(i)),
             static_cast<float>(m.X[b]),
             static_cast<float>(m.X[b + 3]),
             static_cast<float>(m.X[b + 1]),
@@ -1348,7 +1367,7 @@ ARAKI_API void araki_ham_oku(ArakiHam* h) {
     for (const auto& t : m.son_tespit) {
         if (h->n >= 8) break;
         int i = h->n++;
-        h->id[i] = isaret_no(t.id);
+        h->id[i] = isaret_no(takas(t.id));
         h->tx[i] = static_cast<float>(t.tx); h->ty[i] = static_cast<float>(t.ty); h->tz[i] = static_cast<float>(t.tz);
         h->aci[i] = static_cast<float>(t.aci); h->aci2[i] = static_cast<float>(t.aci2);
         h->px[i] = static_cast<float>(t.kenar_px); h->err[i] = static_cast<float>(t.err);
@@ -1358,13 +1377,25 @@ ARAKI_API void araki_ham_oku(ArakiHam* h) {
     h->fx = static_cast<float>(m.X[0]); h->fz = static_cast<float>(m.X[1]); h->fyaw = static_cast<float>(m.X[2] * RAD2DEG);
 }
 
+/// Serbest baslangicta ilk kilitten once baslangic levhasini secer, sonra butun tespitleri suzgec yerine cevirir.
+static void kok_takasi(KonumMotoru& m) {
+    if (g_kok_istek == -2) return;
+    if (!m.inited && g_takas < 0) {
+        const Tespit* en = nullptr;
+        for (const auto& t : m.son_tespit)
+            if (t.id >= 0 && t.id < 8 && t.mesafe <= 3.0 && (g_kok_istek < 0 || t.id == g_kok_istek) && (!en || t.mesafe < en->mesafe)) en = &t;
+        if (en) g_takas = en->id;      // 0 gorulduyse takas 0 olur, yani degisiklik yok
+    }
+    for (auto& t : m.son_tespit) t.id = takas(t.id);
+}
+
 static void suzgec_ve_sonuc(KonumMotoru& m, ArakiPozSonuc* out) {
     double min_d = -1.0;
     int bilinen = m.adim_uygula(m.son_tespit, min_d);
 
     int maske = 0, harita_n = 0;
     // Bit 0-7: o kulenin herhangi bir yuzu goruluyor. Bit 8-19: ayaktaki yuzun kendisi
-    for (const auto& t : m.son_tespit) maske |= (1 << kule_no(t.id)) | (1 << t.id);
+    for (const auto& t : m.son_tespit) { int y = takas(t.id); maske |= (1 << kule_no(y)) | (1 << y); }
     for (int i = 0; i < MAKS_ID; ++i) if (m.isaret_net(i)) harita_n++;
 
     out->x = static_cast<float>(m.gx);
@@ -1397,11 +1428,13 @@ ARAKI_API void araki_tekrar(const ArakiHam* h, int stationary, ArakiPozSonuc* ou
         Tespit t;
         t.id = yer_no(h->id[i]);
         if (t.id < 0) continue;
+        t.id = takas(t.id);       // ham kayit disari verilirken geri cevrilmisti
         t.tx = h->tx[i]; t.ty = h->ty[i]; t.tz = h->tz[i]; t.aci = h->aci[i]; t.aci2 = h->aci2[i];
         t.kenar_px = h->px[i]; t.err = h->err[i]; t.belirsiz = h->belirsiz[i] != 0; t.mesafe = std::hypot(t.tx, t.tz);
         for (int j = 0; j < 12; ++j) t.yon[j / 3][j % 3] = h->yon[i][j];
         m.son_tespit.push_back(t);
     }
+    kok_takasi(m);
     suzgec_ve_sonuc(m, out);
 }
 
@@ -1439,6 +1472,7 @@ ARAKI_API int araki_adim(const uint8_t* y_data, int w, int h, int stride, int st
 
     // 2) Isaretler + suzgec
     m.tespit_et(gri, m.son_tespit);
+    kok_takasi(m);
     suzgec_ve_sonuc(m, out);
     out->islem_ms = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - t0).count();
     return 1;

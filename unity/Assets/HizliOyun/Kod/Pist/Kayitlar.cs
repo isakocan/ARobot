@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace HizliOyun
 {
-    [Serializable] public sealed class PistKaydi { public int surum = 1; public string pistId, tarih; public List<Vector2> noktalar = new List<Vector2>(); public List<IsaretYeri> isaretler = new List<IsaretYeri>(); }
+    [Serializable] public sealed class PistKaydi { public int surum = 1; public string pistId, tarih; public List<Vector2> noktalar = new List<Vector2>(); public List<IsaretYeri> isaretler = new List<IsaretYeri>(); public int kok; }
     [Serializable] public sealed class DonusKaydi { public float k, e; public string tarih; }
     [Serializable] public sealed class YakalaSkoru { public string ad, tarih; public int para, adet; }
 
@@ -62,8 +62,9 @@ namespace HizliOyun
         public bool Sanal;
         string PistDosyasi => Sanal ? "pist_sanal.json" : "pist.json";
         public PistKaydi PistOku() { var p = Oku<PistKaydi>(PistDosyasi); return p != null && p.noktalar.Count > 8 ? p : null; }
-        public void PistYaz(Pist p, List<IsaretYeri> isaretler) =>
-            Yaz(PistDosyasi, new PistKaydi { pistId = p.Id, tarih = Simdi, noktalar = new List<Vector2>(p.Orta), isaretler = isaretler ?? new List<IsaretYeri>() });
+        /// <summary>kok: pistin çizildiği başlangıç işareti. Konum her açılışta ona göre kurulur.</summary>
+        public void PistYaz(Pist p, List<IsaretYeri> isaretler, int kok = 0) =>
+            Yaz(PistDosyasi, new PistKaydi { pistId = p.Id, tarih = Simdi, noktalar = new List<Vector2>(p.Orta), isaretler = isaretler ?? new List<IsaretYeri>(), kok = kok });
         public void PistSil() { string y = Path.Combine(_kok, PistDosyasi); if (File.Exists(y)) File.Delete(y); }
 
         public DonusTablosu Donus() { var d = Oku<DonusKaydi>("donus.json"); return d != null && d.k > 1f ? new DonusTablosu { K = d.k, E = d.e } : new DonusTablosu(); }

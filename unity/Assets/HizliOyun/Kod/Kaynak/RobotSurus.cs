@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using ARaki.AR;
 using ARaki.Robot;
@@ -76,19 +77,34 @@ namespace HizliOyun
         public bool OnKapali => _derinlik.CarpismaFreniAktif || _burunKapali > 0.3f;
         public int Sinyal => _link.Status != null ? _link.Status.sinyal : 0;
         public string Durum => !_link.IsConnected ? (string.IsNullOrEmpty(_link.SearchText) ? "Robot aranıyor" : char.ToUpper(_link.SearchText[0], Hud.Tr) + _link.SearchText.Substring(1))
-            : _link.IsWeak ? "Robot sinyali zayıf" : !_canli.KareVar ? "Robot bağlı, kamera açılıyor" : !_aruco.KonumKilitli ? "Robot bağlı, 0 numaralı işarete bakmalı" : $"Robot hazır, {_aruco.HaritaSayisi} işaret biliniyor";
+            : _link.IsWeak ? "Robot sinyali zayıf" : !_canli.KareVar ? "Robot bağlı, kamera açılıyor" : !_aruco.KonumKilitli ? "Robot bağlı, " + IsaretAdi + " bakmalı" : $"Robot hazır, {_aruco.HaritaSayisi} işaret biliniyor";
 
         public List<IsaretYeri> Isaretler
         {
             get
             {
                 _isaret.Clear();
-                foreach (var i in _aruco.Isaretler) _isaret.Add(new IsaretYeri { id = i.id, x = i.x, z = i.z });
+                foreach (var i in _aruco.Isaretler)
+                    if (i.id != 0 || Kok == 0 || i.x != 0f || i.z != 0f)       // Stillhouse'un sabit 0 kaydı, başlangıç başka işaretse sahte
+                        _isaret.Add(new IsaretYeri { id = i.id, x = i.x, z = i.z });
                 return _isaret;
             }
         }
 
-        public void KesifBasla() { _aruco.TurHaritasiniSifirla(); _derinlik.HaritayiSifirla(); _n = 0; }
+        [DllImport("araki_konum", CallingConvention = CallingConvention.Cdecl)] static extern void araki_kok_iste(int istek);
+        [DllImport("araki_konum", CallingConvention = CallingConvention.Cdecl)] static extern int araki_kok_oku();
+        int _kokIstek = -1;
+
+        /// <summary>Konumun başladığı işaret (-1: henüz yok). Pistle birlikte kaydedilir.</summary>
+        public int Kok { get { try { return araki_kok_oku(); } catch (Exception) { return 0; } } }
+
+        /// <summary>-1: ilk görülen düz işaret başlangıç olur (yeni pist). 0-7: kayıtlı pistin başlangıç işareti.</summary>
+        public void KokIste(int istek) { _kokIstek = istek; try { araki_kok_iste(istek); } catch (Exception) { } }
+
+        string IsaretAdi => _kokIstek < 0 ? "bir işarete" : _kokIstek + " numaralı işarete";
+        public string IsaretIpucu => _aruco.KonumKilitli ? "İşaret aranıyor, gazla çevir" : "Gaza bas, çubukla " + IsaretAdi + " çevir";
+
+        public void KesifBasla() { KokIste(-1); _aruco.TurHaritasiniSifirla(); _derinlik.HaritayiSifirla(); _n = 0; }
 
         /// <summary>Yeni video karesi ekrana konacak: o karenin çekildiği yer saklanır.</summary>
         void KareGeldi(object sonuc)
@@ -148,6 +164,13 @@ namespace HizliOyun
         {
             _tekerGeldi = true;
             if (Kilitli || !GazBasili || !Hazir || !KonumVar) { solMs = sagMs = 0f; }
+            Yolla(solMs, sagMs);
+        }
+
+        public void ElleTeker(float solMs, float sagMs)
+        {
+            _tekerGeldi = true;
+            if (Kilitli || !GazBasili || !Hazir) { solMs = sagMs = 0f; }
             Yolla(solMs, sagMs);
         }
 

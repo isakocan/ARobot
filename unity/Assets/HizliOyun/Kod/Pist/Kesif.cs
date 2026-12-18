@@ -52,12 +52,13 @@ namespace HizliOyun
             KapiYer = _k.Konum + new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * Ayarlar.KapiUzak;
         }
 
+        float _kayip;
         public void Guncelle(float dt, Girdi g)
         {
             _k.Guncelle(dt);
             DurumYasi += dt;
             _onKapali = _k.OnKapali ? _onKapali + dt : 0f;
-            Duraklama = !_k.Hazir ? "Robot bağlantısı zayıf" : !_k.KonumVar ? (Durum == KesifDurumu.Kapi ? "Robotu 0 numaralı işarete çevir" : "İşaret aranıyor") : _onKapali > Ayarlar.OnKapaliSure ? "Önün kapalı, yana dön" : null;
+            Duraklama = !_k.Hazir ? "Robot bağlantısı zayıf" : !_k.KonumVar ? _k.IsaretIpucu : _onKapali > Ayarlar.OnKapaliSure ? "Önün kapalı, yana dön" : null;
             bool kopuk = !_k.Hazir || !_k.KonumVar;
             if (!kopuk)
             {
@@ -69,6 +70,8 @@ namespace HizliOyun
             if (Durum == KesifDurumu.Surus) _durma = g.Gaz ? 0f : _durma + dt;
             if (KapiyaDon && _durma > 1f && Vector2.Distance(_k.Konum, Yol[0]) < Ayarlar.PistKapanma) Kapat();
 
+            _kayip = _k.KonumVar ? 0f : _kayip + dt;
+            if (_k.Hazir && _kayip > ElleSurus.Bekle && g.Gaz) { ElleSurus.Sur(_k, g.Cubuk); return; }      // işareti bulana kadar elle çevir
             if (kopuk || !g.Gaz || Durum != KesifDurumu.Surus) { _k.Durdur(); return; }
             float c = Mathf.Clamp(g.Cubuk, -1f, 1f), v = Mathf.Abs(c) > 0.8f ? Ayarlar.KesifDarHiz : Ayarlar.KesifHiz;
             if (_k.OnKapali) v = 0f;

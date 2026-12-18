@@ -48,7 +48,7 @@ class SahteKaynak : ISurusKaynagi {
   public SanalRobot R; public bool Bag = true, Isaret = true, Kapali; public Vector2 Istek;
   public bool Hazir => Bag; public string Durum => ""; public bool KonumVar => Isaret; public float KonumYasi => 0f; public Vector2 Konum => R.Konum; public float YawDerece => R.YawDerece; public float Hiz => R.Hiz;
   public bool OnKapali => Kapali; public int PozNo => R.PozNo; public List<IsaretYeri> Isaretler => R.Isaretler; public void KesifBasla() { }
-  public void Teker(float l, float r) { Istek = new Vector2(l, r); R.Teker(l, r); } public void Durdur() => Teker(0f, 0f); public void Guncelle(float dt) => R.Guncelle(dt);
+  public void Teker(float l, float r) { Istek = new Vector2(l, r); R.Teker(l, r); } public void ElleTeker(float l, float r) => Teker(l, r); public string IsaretIpucu => ""; public void Durdur() => Teker(0f, 0f); public void Guncelle(float dt) => R.Guncelle(dt);
 }
 static class Durus {
   public static void Kos() {

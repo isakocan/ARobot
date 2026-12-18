@@ -17,6 +17,10 @@ namespace HizliOyun
         bool OnKapali { get; }         // derinlik freni
         int PozNo { get; }             // her yeni pozda artar
         void Teker(float solMs, float sagMs);
+        /// <summary>Konum yokken oyuncu robotu yavaşça elle çevirir (işaret aramak için). Gaz bırakılınca durur.</summary>
+        void ElleTeker(float solMs, float sagMs);
+        /// <summary>Konum yokken oyuncuya ne yapacağı ("Gaza bas, çubukla ... çevir").</summary>
+        string IsaretIpucu { get; }
         void Guncelle(float dt);
         void Durdur();
         System.Collections.Generic.List<IsaretYeri> Isaretler { get; }   // bulunan işaretler

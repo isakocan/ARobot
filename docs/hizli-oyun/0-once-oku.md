@@ -136,6 +136,7 @@ Dördü birlikte düşünülecek, o zamana kadar kod yazılmaz.
 - Açılışta gerçek robot kendiliğinden aranır (kullanıcı, 18 Ara). Ekip menüsünden sanal robota geçilirse bu seçim saklanır. Robot hazır değilken ana ekranda ROBOT AYARI düğmesi çıkar.
 - Ekip menüsünde "Robotun Wi-Fi'ı": robotun gördüğü ağlar, şifre, iki basışla bağlan, 5 GHz uyarısı. Robotun paneliyle Stillhouse'taki gibi konuşur.
 - Menüler gamepad'le de kullanılır (kullanıcı, 18 Ara): yön tuşu ya da sol çubuk gezer, A basar, B geri, Select ile Start'a 1,5 sn basınca ekip menüsü. Ad boş bırakılırsa "Misafir N" olur. Wi-Fi şifresi yalnız klavyeyle yazılır. `oyna.ps1 -mod gamepad` sanal kolla dener.
+- 0 numaralı işaret şart değil (kullanıcı, 18 Ara): yeni pist çizilirken robotun 3 m içinde ilk gördüğü düz işaret başlangıç olur. Pistle birlikte bu işaretin numarası kaydedilir, sonraki açılışlarda konum o işaretten başlar. Stillhouse'ta yine yalnız 0 numaralı işaret. Konum yokken (işaret aranırken) gaz ve çubukla yavaş elle sürülür. İşaret kaybolunca robot önce 1 sn durur.
 
 ## Çözülemeyenler
 

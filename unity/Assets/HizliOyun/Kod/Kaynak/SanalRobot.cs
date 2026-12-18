@@ -53,6 +53,8 @@ namespace HizliOyun
         }
 
         public void Teker(float solMs, float sagMs) { _istekSol = solMs; _istekSag = sagMs; }
+        public void ElleTeker(float solMs, float sagMs) => Teker(solMs, sagMs);
+        public string IsaretIpucu => "İşaret aranıyor";
         public void Durdur() => Teker(0f, 0f);
 
         public void Guncelle(float dt)

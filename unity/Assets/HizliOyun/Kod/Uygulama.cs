@@ -108,6 +108,7 @@ namespace HizliOyun
                 kamera.backgroundColor = Color.black;
                 _robot = new RobotSurus(link, video, kure, kamera, arkaPlan, uyum, midas, derinlik, _goz);
                 _kaynak = _robot; _efekt.Robot = _robot;
+                _robot.KokIste(kayitli != null ? kayitli.kok : -1);      // kayıtlı pist hangi işarete göre çizildiyse konum ondan başlar
                 TurKaydiAc();
             }
             else SanalKur(pist, Vector2.zero, new Vector2(1.9f, 1.5f), new Vector2(-1.3f, -1f), 0f);
@@ -234,7 +235,7 @@ namespace HizliOyun
                 if (_kesif.Durum == KesifDurumu.Red) { k.Mesaj(_kesif.Hata, 2.6f, Color.white, 0.5f); _efekt.Ver(Olay.Kacti, kamera.transform.position + kamera.transform.forward * 0.5f); _redYas = 0f; }
                 if (_kesif.Durum == KesifDurumu.Hazir)
                 {
-                    _kayit.PistYaz(_kesif.Pist, new List<IsaretYeri>(_kaynak.Isaretler));
+                    _kayit.PistYaz(_kesif.Pist, new List<IsaretYeri>(_kaynak.Isaretler), _robot != null ? Mathf.Max(0, _robot.Kok) : 0);
                     PistKur(_kesif.Pist, true);
                     k.OyunGoster(false);
                     k.Mesaj("PİST HAZIR", 2f, Ayarlar.Altin);
