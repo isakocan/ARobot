@@ -29,13 +29,14 @@ namespace HizliOyun
 
         public void Kapat()
         {
+            GpBirak();
             if (_acik != null) { _acik.SetActive(false); Destroy(_acik); _acik = null; }
             if (_portre != null) { Destroy(_portre.gameObject); _portre = null; }
             _her = null; _adAcik = _sifreAcik = false;
             if (_tus != null) { _tus.active = false; _tus = null; }
         }
 
-        void Update() { _her?.Invoke(Time.deltaTime); if (_adAcik) AdYaz(); }
+        void Update() { _her?.Invoke(Time.deltaTime); if (_adAcik) AdYaz(); GamepadGuncelle(); }
 
         RectTransform Yeni(string ad, float karartma)
         {

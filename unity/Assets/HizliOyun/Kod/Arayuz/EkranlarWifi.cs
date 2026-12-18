@@ -46,7 +46,7 @@ namespace HizliOyun
             var alt = Yaz(k, false, 26, "", TextAnchor.MiddleLeft, OrtaAlt, new Vector2(0, 40), new Vector2(1450, 60));
             alt.horizontalOverflow = HorizontalWrapMode.Wrap;
 
-            Transform satirlar = null; PanelStatus son = null; string sonSec = null;
+            Transform satirlar = null; string son = null;
             PanelStatus.Network Secili() { var st = durum(); return st?.aglar == null || _secAg == "" ? null : Array.Find(st.aglar, a => a.ssid == _secAg); }
 
             bd.GetComponentInChildren<BasmaTepkisi>().Basildi = () =>
@@ -61,9 +61,11 @@ namespace HizliOyun
             {
                 var st = durum();
                 if (_tus != null) { if (_tus.text != _sifre) _sifre = _tus.text; if (_tus.status != TouchScreenKeyboard.Status.Visible) _tus = null; }
-                if (st != son || _secAg != sonSec)
+                // liste yalnız içerik değişince yeniden kurulur, yoksa gamepad seçimi her yenilemede kaybolur
+                string anahtar = st == null ? "" : _secAg + "|" + st.mod + "|" + st.ag + "|" + string.Join(",", Array.ConvertAll(st.aglar ?? Array.Empty<PanelStatus.Network>(), a => a.ssid + a.kayitli + a.sinyal / 10));
+                if (anahtar != son)
                 {
-                    son = st; sonSec = _secAg;
+                    son = anahtar;
                     if (satirlar != null) Destroy(satirlar.gameObject);
                     satirlar = Parca.Bos(k, "Satirlar", Orta, Vector2.zero, Vector2.zero);
                     var l = _wifiAglar = st?.aglar ?? Array.Empty<PanelStatus.Network>();

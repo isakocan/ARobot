@@ -59,12 +59,14 @@ namespace HizliOyun
         // ================================================================ ekip menüsü
         float _kose; string _ekipNot = ""; bool _silSor;
 
-        /// <summary>Ana ekranda sağ üst köşeye 1,5 sn basılı tutunca açılır.</summary>
+        /// <summary>Ana ekranda sağ üst köşeye ya da gamepad'de Select ile Start'a birlikte 1,5 sn basılı tutunca açılır.</summary>
         void KoseBak(float dt)
         {
             var p = Pointer.current;
             bool basili = _ekran == Ekran.Ana && p != null && p.press.isPressed;
             if (basili) { var y = p.position.ReadValue(); float b = Screen.height / Ayarlar.EkranBoy * 120f; basili = y.x > Screen.width - b && y.y > Screen.height - b; }
+            var g = Gamepad.current;
+            if (_ekran == Ekran.Ana && g != null && g.selectButton.isPressed && g.startButton.isPressed) basili = true;
             _kose = basili ? _kose + dt : 0f;
             if (_kose > 1.5f) { _kose = 0f; _ekipNot = ""; Gec(EkipGoster); }
         }

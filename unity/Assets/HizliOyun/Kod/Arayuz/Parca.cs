@@ -124,12 +124,17 @@ namespace HizliOyun
         float _hedef = 1f, _simdi = 1f, _hiz;
         public void OnPointerDown(PointerEventData e) => _hedef = 0.94f;
         public void OnPointerUp(PointerEventData e) => _hedef = 1f;
+        float Hedef => _hedef < 1f ? _hedef : Secili ? 1.06f : 1f;
         public void OnPointerClick(PointerEventData e) { Ses?.Invoke(); Basildi?.Invoke(); }
+        /// <summary>Gamepad ile seçili (biraz büyük durur).</summary>
+        public bool Secili;
+        /// <summary>Gamepad A: dokunulmuş gibi basar.</summary>
+        public void Bas() { Debug.Log("[HizliOyun] gamepad basti: " + name + " " + Time.frameCount); _simdi = 0.92f; _hiz = 0f; Ses?.Invoke(); Basildi?.Invoke(); }
         void OnDisable() { _hedef = _simdi = 1f; _hiz = 0f; transform.localScale = Vector3.one; }
         void Update()
         {
             float dt = Mathf.Min(0.03f, Time.unscaledDeltaTime);
-            _hiz += ((_hedef - _simdi) * 600f - _hiz * 26f) * dt; _simdi += _hiz * dt;
+            _hiz += ((Hedef - _simdi) * 600f - _hiz * 26f) * dt; _simdi += _hiz * dt;
             transform.localScale = Vector3.one * _simdi;
         }
     }

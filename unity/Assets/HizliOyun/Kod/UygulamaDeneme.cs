@@ -30,7 +30,7 @@ namespace HizliOyun
             if (tek.Contains("hizli")) Time.timeScale = 3f;
             _bot = new DenemeOyuncusu(tek.Contains("gaz") ? DenemeOyuncusu.Tip.Gaz : tek.Contains("orta") ? DenemeOyuncusu.Tip.Orta : DenemeOyuncusu.Tip.Iyi);
             _deneme = BotKarar;
-            StartCoroutine(mod == "kesif" ? KesifDene() : mod == "hayalet" ? HayaletDene() : mod == "yakala" ? YakalaDene() : mod == "garaj" ? GarajDene() : mod == "kurulum" ? KurulumDene() : YarisDene());
+            StartCoroutine(mod == "kesif" ? KesifDene() : mod == "hayalet" ? HayaletDene() : mod == "yakala" ? YakalaDene() : mod == "garaj" ? GarajDene() : mod == "kurulum" ? KurulumDene() : mod == "gamepad" ? GamepadDene() : YarisDene());
         }
 
         Girdi BotKarar()
@@ -302,6 +302,41 @@ namespace HizliOyun
         }
 
         // ---------------------------------------------------------------- ekip kurulumu
+        // ---------------------------------------------------------------- gamepad ile menüler (sanal kol)
+        IEnumerator GamepadDene()
+        {
+            HazirPist(Sekil);
+            UnityEngine.InputSystem.InputSystem.settings.backgroundBehavior = UnityEngine.InputSystem.InputSettings.BackgroundBehavior.IgnoreFocus;      // deneme penceresi arkada olabilir
+            var g = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Gamepad>();
+            g.MakeCurrent();
+            IEnumerator Bas(params UnityEngine.InputSystem.LowLevel.GamepadButton[] t)
+            {
+                var s = new UnityEngine.InputSystem.LowLevel.GamepadState();
+                foreach (var b in t) s = s.WithButton(b);
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(g, s);
+                yield return new WaitForSecondsRealtime(t.Length > 1 ? 1.8f : 0.1f);
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(g, new UnityEngine.InputSystem.LowLevel.GamepadState());
+                yield return new WaitForSecondsRealtime(0.6f);
+            }
+            AnaGoster(); yield return new WaitForSecondsRealtime(1f);
+            yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.Select, UnityEngine.InputSystem.LowLevel.GamepadButton.Start);
+            yield return new WaitForSecondsRealtime(0.5f); Debug.Log("[HizliOyun] gamepad: ekip " + _ekran);
+            yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.DpadDown); yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.DpadDown);
+            yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.DpadRight); Cek("gp0_ekip");
+            yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.East); yield return new WaitForSecondsRealtime(0.5f);
+            Debug.Log("[HizliOyun] gamepad: B sonrasi " + _ekran);
+            yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.DpadRight); Cek("gp1_ana");
+            yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.DpadRight); Cek("gp2_ana_sag");
+            yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.DpadLeft);
+            yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.South); yield return new WaitForSecondsRealtime(0.6f);
+            Debug.Log("[HizliOyun] gamepad: A sonrasi " + _ekran); Cek("gp3_ad");
+            yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.DpadDown); Debug.Log("[HizliOyun] gamepad: asagi sonrasi " + _ekran + " " + Time.frameCount); Cek("gp4_ad_secim");
+            yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.South); yield return new WaitForSecondsRealtime(0.6f);
+            Debug.Log("[HizliOyun] gamepad: ikinci A sonrasi " + _ekran);
+            yield return new WaitForSecondsRealtime(2f); Debug.Log($"[HizliOyun] gamepad: {_ekran}, oyuncu {_kisi?.ad}"); Cek("gp5_yaris");
+            Cik();
+        }
+
         IEnumerator KurulumDene()
         {
             KesifHazirla(Sekil);

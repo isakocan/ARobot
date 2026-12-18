@@ -135,6 +135,7 @@ Dördü birlikte düşünülecek, o zamana kadar kod yazılmaz.
 - `oyna.ps1 -tek hizli` denemeyi 3 kat hızlı oynatır, `gece` gece temasıyla açar.
 - Açılışta gerçek robot kendiliğinden aranır (kullanıcı, 18 Ara). Ekip menüsünden sanal robota geçilirse bu seçim saklanır. Robot hazır değilken ana ekranda ROBOT AYARI düğmesi çıkar.
 - Ekip menüsünde "Robotun Wi-Fi'ı": robotun gördüğü ağlar, şifre, iki basışla bağlan, 5 GHz uyarısı. Robotun paneliyle Stillhouse'taki gibi konuşur.
+- Menüler gamepad'le de kullanılır (kullanıcı, 18 Ara): yön tuşu ya da sol çubuk gezer, A basar, B geri, Select ile Start'a 1,5 sn basınca ekip menüsü. Ad boş bırakılırsa "Misafir N" olur. Wi-Fi şifresi yalnız klavyeyle yazılır. `oyna.ps1 -mod gamepad` sanal kolla dener.
 
 ## Çözülemeyenler
 

@@ -362,7 +362,9 @@ namespace HizliOyun
         void Bekle(float dt)
         {
             var p = Pointer.current; var k = Keyboard.current;
-            if ((p != null && p.press.isPressed) || (k != null && k.anyKey.isPressed)) _bos = 0f;
+            var g = Gamepad.current;
+            bool kol = g != null && (g.buttonSouth.isPressed || g.buttonEast.isPressed || g.startButton.isPressed || g.rightTrigger.ReadValue() > 0.3f || g.dpad.ReadValue().sqrMagnitude > 0.25f || g.leftStick.ReadValue().sqrMagnitude > 0.25f);
+            if ((p != null && p.press.isPressed) || (k != null && k.anyKey.isPressed) || kol) _bos = 0f;
             if (_deneme != null || OyunEkrani || _karartma.Suruyor) return;
             _bos += dt;
             if ((_ekran == Ekran.Sonuc || _ekran == Ekran.Odul) && _bos > Ayarlar.SonucBekle) Gec(AnaGoster);
