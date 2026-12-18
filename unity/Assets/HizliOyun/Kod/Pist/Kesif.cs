@@ -39,6 +39,9 @@ namespace HizliOyun
 
         void Gec(KesifDurumu d) { Durum = d; DurumYasi = 0f; }
 
+        /// <summary>Her şey baştan: öğrenilen işaretler de silinir (işaretler az ya da yanlış okunduysa).</summary>
+        public void TamBastan() { _k.KesifBasla(); _pozNo = -1; Bastan(); }
+
         /// <summary>Kapıyı robotun önüne yeniden kurar.</summary>
         public void Bastan()
         {

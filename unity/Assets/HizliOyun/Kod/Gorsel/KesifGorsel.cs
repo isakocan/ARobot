@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -34,10 +35,15 @@ namespace HizliOyun
             g._ok.pivot = Parca.Orta; g._ok.anchoredPosition = new Vector2(0, -158);
             g._secDugme = Parca.Dugme(g.Kumanda.Oyun, v.buyukYazi, "BURADAN BAŞLA", Ayarlar.AnaDugme, ust, new Vector2(0, -130), new Vector2(380, 84), k.BuradanBasla);
             g._secDugme.gameObject.SetActive(false);
+            var solUst = new Vector2(0f, 1f);
+            Parca.Dugme(g.Kumanda.Oyun, v.buyukYazi, "BAŞTAN", Ayarlar.KoyuDugme, solUst, new Vector2(140, -60), new Vector2(210, 68), () => g.BastanBas?.Invoke());
+            Parca.Dugme(g.Kumanda.Oyun, v.buyukYazi, "ÇIK", Ayarlar.KoyuDugme, solUst, new Vector2(400, -60), new Vector2(130, 68), () => g.CikBas?.Invoke());
             return g;
         }
 
         RectTransform _secDugme;
+        /// <summary>Üst köşedeki BAŞTAN ve ÇIK düğmeleri.</summary>
+        public Action BastanBas, CikBas;
 
         public void Sil() { Kumanda.Sil(); Destroy(gameObject); }
 

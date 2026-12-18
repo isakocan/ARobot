@@ -57,7 +57,7 @@ namespace HizliOyun
         }
 
         // ================================================================ ekip menüsü
-        float _kose; string _ekipNot = ""; bool _silSor;
+        float _kose; string _ekipNot = ""; bool _silSor, _pistSor;
 
         /// <summary>Ana ekranda sağ üst köşeye ya da gamepad'de Select ile Start'a birlikte 1,5 sn basılı tutunca açılır.</summary>
         void KoseBak(float dt)
@@ -73,7 +73,7 @@ namespace HizliOyun
 
         void EkipGoster()
         {
-            DunyaTemizle(); Ac(Ekran.Ekip); _silSor = false;
+            DunyaTemizle(); Ac(Ekran.Ekip); _silSor = _pistSor = false;
             EkipCiz();
         }
 
@@ -85,6 +85,12 @@ namespace HizliOyun
                 (r ? "Sanal robotla oyna" : "Gerçek robota bağlan", true, () => Gec(() => { PlayerPrefs.SetInt("hizli_robot", r ? 0 : 1); PlayerPrefs.Save(); KaynakKur(!r); _ekipNot = ""; EkipGoster(); })),
                 ("Robotun Wi-Fi'ı", RobotBagli, () => Gec(WifiGoster)),
                 (pist ? "Pisti yeniden çiz" : "Pisti çiz", true, () => Gec(() => KesifBaslat(false))),
+                (_pistSor ? "Emin misin? Silmek için yeniden bas" : "Pisti ve işaretleri sıfırla", pist || r, () =>
+                {
+                    if (!_pistSor) _pistSor = true;
+                    else { _kayit.PistSil(); PistSil(); if (_robot != null) _robot.KesifBasla(); _pistSor = false; _ekipNot = "Pist ve işaretler silindi. Yeni pist çizebilirsin."; }
+                    EkipCiz();
+                }),
                 ("Isınma turu ve işaret denetimi", pist, () => Gec(() => IsinmaBaslat(IsinmaBitti))),
                 ("Dönüş ayarı (40 saniye, 1,5 m boş yer)", true, () => Gec(DonusAyariBaslat)),
                 (Ayarlar.Gece ? "Tema: gece" : "Tema: oyuncak", true, () => Gec(TemaDegis)),

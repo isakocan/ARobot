@@ -184,7 +184,7 @@ namespace HizliOyun
             _efekt.Ses.Muzik(varliklar.muzikMenu, Ayarlar.MuzikSes);
             var skor = _pist != null ? _kayit.Skorlar(_pist.Id, YarisOyunu.TurHesapla(_pist), 3) : new List<(string, float)>();
             _ekranlar.Ana(_pist != null, skor, _robot != null ? () => _robot.Durum : (Func<string>)null, () => AdSec(false), () => AdSec(true), () => Gec(() => KesifBaslat(true)), _kisi != null ? () => Gec(() => GarajGoster(AnaGoster)) : null,
-                () => _robot != null && !(_robot.Hazir && _robot.KonumVar), () => { _ekipNot = ""; Gec(EkipGoster); });
+                () => true, () => { _ekipNot = ""; Gec(EkipGoster); });      // AYARLAR hep görünür
         }
 
         void AdSec(bool yakala) => Gec(() =>
@@ -209,6 +209,8 @@ namespace HizliOyun
             _kesifSonuYaris = yarisla;
             _kesif = new Kesif(_kaynak, _donus);
             _kesifGorsel = KesifGorsel.Kur(_kesif, varliklar, kamera);
+            _kesifGorsel.BastanBas = KesifTamBastan;
+            _kesifGorsel.CikBas = () => Gec(AnaGoster);
             _govde = Govde.Kur(varliklar, kamera, new Takili());
             _isaretSayisi = 1; _redYas = 0f; _tik = 4;
             _efekt.Ses.Muzik(varliklar.muzikMenu, Ayarlar.MuzikKisik);
@@ -217,9 +219,15 @@ namespace HizliOyun
         int _tik;
         KesifDurumu _kesifEski;
 
+        /// <summary>Keşif baştan: işaretler de yeniden öğrenilir.</summary>
+        void KesifTamBastan() { _kesif.TamBastan(); _kesifGorsel.Sifirla(); _tik = 4; _isaretSayisi = 1; _kesifGorsel.Kumanda.Mesaj("Baştan", 1f, Color.white, 0.5f); }
+
         void KesifGuncelle(float dt)
         {
             if (_kesif.SecimBekliyor && _deneme != null && _kesif.DurumYasi > 2f) _kesif.BuradanBasla();      // denemede kendiliğinden
+            var gp = Gamepad.current;
+            if (gp != null && gp.buttonNorth.wasPressedThisFrame && _kesif.Durum != KesifDurumu.Hazir) { KesifTamBastan(); return; }      // Y: baştan
+            if (gp != null && gp.buttonEast.wasPressedThisFrame && !_karartma.Suruyor) { Gec(AnaGoster); return; }      // B: çık
             if (_kesif.SecimBekliyor && Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame) _kesif.BuradanBasla();
             _kesif.Guncelle(dt, _girdi);
             var k = _kesifGorsel.Kumanda;

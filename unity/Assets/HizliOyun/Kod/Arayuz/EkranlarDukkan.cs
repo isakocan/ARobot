@@ -236,7 +236,7 @@ namespace HizliOyun
         public void Ekip(Func<string> durum, List<(string ad, bool acik, Action f)> satir, Action kapat)
         {
             var k = Yeni("EkipMenusu", 0.72f);
-            Yaz(k, true, 54, "EKİP MENÜSÜ", TextAnchor.MiddleLeft, Orta, new Vector2(-370, 290), new Vector2(660, 74), 4);
+            Yaz(k, true, 54, "AYARLAR", TextAnchor.MiddleLeft, Orta, new Vector2(-370, 290), new Vector2(660, 74), 4);
             for (int i = 0; i < satir.Count; i++)
             {
                 var (ad, acik, f) = satir[i];

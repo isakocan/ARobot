@@ -70,8 +70,8 @@ namespace HizliOyun
             if (durum != null)
             {
                 var dy = Yaz(k, false, 24, durum(), TextAnchor.MiddleCenter, OrtaAlt, new Vector2(0, 8), new Vector2(900, 30), 2); dy.color = Soluk;
-                // robot bulunamazsa ya da hazır değilse ayar düğmesi görünür (Wi-Fi, sanal robota geçiş)
-                var ayar = robotAyar != null ? Parca.Dugme(k, _v.buyukYazi, "ROBOT AYARI", Ayarlar.KoyuDugme, SolAlt, new Vector2(150, 50), new Vector2(260, 70), robotAyar) : null;
+                // AYARLAR: Wi-Fi, pisti sıfırlama, sanal robota geçiş
+                var ayar = robotAyar != null ? Parca.Dugme(k, _v.buyukYazi, "AYARLAR", Ayarlar.KoyuDugme, SolAlt, new Vector2(150, 50), new Vector2(260, 70), robotAyar) : null;
                 _her = _ => { Parca.Yaz(dy, durum()); if (ayar != null) ayar.gameObject.SetActive(robotSorunlu()); };
             }
             if (!pistVar)
