@@ -4,15 +4,17 @@ Hedef görünüm: `preview_start` ile `hizli-onizleme`, adres `?stil=oyuncak`, `
 
 ## İlke
 
-Kamera görüntüsü yumuşak ve düşük çözünürlüklü. Onunla yarışmak yerine **geri çekilir**: soluk ve koyu. AR nesneleri tam tersine iri, parlak, düz renkli, ince koyu konturlu. Göz hep nesnelere gider, kameranın zayıflığı tercih gibi görünür.
+Kamera görüntüsü doğal rengini ve parlaklığını korur, ezilip karartılmaz. `HizliOyun/Arka` 3 aşamalı hafif bir iyileştirme yapar: (1) YCbCr bilateral chroma ve düz bölgede hafif H.264 blok temizleme, (2) halosuz AMD CAS uyarlamalı keskinleştirme, (3) loş odada `KameraUyumu`'ndan beslenen gölge açma ve hafif doğal kontrast. Ayarlardan **Net Doğal**, **Canlı Kontrast** veya **Ham** seçilebilir.
 
-**Sakinlik kuralı (kullanıcı, 17 Ara gece):** ekran sallanmaz, savrulmaz, titremez. Kamerayı yalnız `Goz` oynatır (2. belge, 8. bölüm), başka hiçbir olay kameraya dokunmaz. Boşta titreyen hiçbir şey yok. Coşku nesnelerden gelir: küçük araba zıplar, sayı büyür, parçacık saçılır, ses ve titreşim çalar.
+**360° Bakış ve Gövde Koruması (`BakisKontrol.cs`):** oyuncu jiroskop (`Kapalı / VR Pencere / Yola Hizalı`), dokunmatik sürükleme, sağ çubuk veya `Q/E` ile 360° etrafa bakabilir. Aşağı bakış kapalıdır (`[-22°, 0°]`). Yana/arkaya dönüldüğünde dinamik ufuk koruması kamera alt kenarını gerçek robotun `-21,5°`'deki arka gövde/kablo hattının üstünde tutar (`-18,8°`). `Govde` (AR araba) sürüş eksenine bağlı kalır, duvarlara dönmez.
+
+**Sakinlik kuralı (kullanıcı, 17 Ara gece):** ekran sallanmaz, savrulmaz, titremez. Kamerayı yalnız `Goz` ve oyuncunun bilinçli 360° bakışı oynatır, başka hiçbir olay kameraya dokunmaz. Coşku nesnelerden gelir: küçük araba hacim koruyarak yaylanır (Squash & Stretch), hava halkalarında varil dönüşü yapar, çift aero şeridi ve zemin telemetri halkası parlar, koniler takla atarak fırlar, yaratıklarda 50 ms nesne-içi donma ve WCAG sınırlı flaş çalışır, 3B mekânsal ses, ritim zarflı ışıklar, 22 Türkçe spiker repliği ve telefon titreşimi eşlik eder.
 
 ## Renk ve ölçü
 
 | | Oyuncak (varsayılan) | Gece |
 |---|---|---|
-| Kamera doygunluk / parlaklık | 0,35 / 0,62 (Yakala'da 0,85) | 0,15 / 0,34 |
+| Kamera doygunluk / parlaklık | 1,08 / 1,02 (`Net Doğal`), 1,18 / 1,05 (`Canlı Kontrast`), 1 / 1 (`Ham`) | 0,85 / 0,80 |
 | Yol | `#2B50D8`, saydamlık 0,84 | `#0A0F24`, 0,72 |
 | Kenar taşı | `#FF5A36` ve beyaz, 10 cm'de bir değişir, 2,2 cm yüksek | `#25F0E0` ışıklı çizgi, 11 cm yumuşak parıltı |
 | Orta çizgi | beyaz kesik | `#FF2FA8` kesik |

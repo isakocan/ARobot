@@ -4,7 +4,7 @@
 
 Düşünme işi bitti. Burada yazanları sırayla uygula, tasarımı yeniden tartışma, yeni özellik ekleme.
 
-> **Buradan başla:** [`4-yapim-adimlari.md`](4-yapim-adimlari.md) içinde kutusu boş kalanlar. 18 Ara'da yarış baştan sona bitti ve gerçek robot kaydıyla denendi. Sıradaki iki iş: robotla ilk deneme (5. belge, kullanıcı "hazırım" deyince) ve aşağıdaki "Yüksek eforda yeniden tasarlanacaklar".
+> **Buradan başla:** 20 Ara 2026'da yüksek eforlu yeniden tasarım tamamlandı: doğal ve net kamera hattı, 360° serbest bakış + VR tarzı jiroskop + robot gövdesini gizleyen dinamik ufuk koruması, ArUco işaretlerini kapatan canlı 3B sahne (tribün, pilon, portal), fenerli keşif turu, yeni yarış mekanikleri (iki kademeli kıvılcım, rüzgâr tüneli, enerji halkaları, fırlayan koniler, 360° balonlar), pistsiz **360° Kristal Safari** yakalama oyunu ve iki sekmeli ayar menüsü. Sıradaki: Windows/telefon gözden geçirme, Android APK ve canlı robotla ilk test ([`5-robotla-denenecekler.md`](5-robotla-denenecekler.md)).
 
 | Dosya | İçinde ne var |
 |---|---|
@@ -94,16 +94,14 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 - Pist açık zemine çizilecekse eşyanın arkasında gizleme şart değil.
 - Yedi gerçek kayıtta ölçülen: ileri hız en çok 0,45-0,46 m/sn, giderken dönüş ortanca 7-19, en çok 15-43 derece/sn, yerinde dönüş ortanca 22-42, en çok 67-80 derece/sn. Hiçbirinde yarış pisti gibi temiz bir tur yok, yani kayıt yalnız "pist yere oturuyor mu" sorusuna yarar.
 
-## Yüksek eforda yeniden tasarlanacaklar (kullanıcı, 18 Ara)
+## Yüksek eforda yeniden tasarlananlar (20 Ara 2026, tamamlandı)
 
-Hepsi birlikte düşünülecek, o zamana kadar kod yazılmaz.
-
-1. **Yakalama oyunu:** pistsiz, yarıştan ayrı bir konsept. Koddaki pistli hâli yer tutucu. Yaratık modelleri, garaj, para ve kayıtlar yeniden kullanılabilir.
-2. **İşaretlerin üstü oyunda kapansın:** her ArUco işaretinin yerine animasyonlu, güzel bir şey konsun (kullanıcının örnekleri: süre göstergesi, seyirci, ilginç bir şey). Robot işareti ham videodan okur, ekranda kapatmak konumu bozmaz. Yerleri `ISurusKaynagi.Isaretler`, görünen yüzleri `GorunenYuzleriYaz` verir.
-3. **Keşif turunda yol çizilmesin:** yol önceden bilinmediği için arkadan uzayan mavi şerit kötü duruyor. Tur sırasında ne gösterileceği, en iyi görünecek biçimde baştan tasarlanacak. Pist tur bitince ortaya çıkar.
-4. **Her şey daha canlı ve etkileşimli olsun (Mario Kart gibi):** pist, çevresi ve nesneler süs gibi durmasın, oyuncuya tepki versin. Görüntü yine sakin kalır, ekran sallanmaz (önceki karar geçerli).
-5. **Sağ çubukla etrafa bakma ve 360° AR:** gamepad'in sağ çubuğu bakışı robotun çevresinde döndürür. AR nesneleri her yönde çizilir, bol AR efekti ve çizim olur.
-6. **İşaret tanıtma turu ve önerilen pist:** önce işaretler bir turda tanıtılır, sonra oyun görülen açık zeminden kendisi bir pist önerir.
+1. **Pistsiz yakalama (SAFARI):** yarıştan bağımsız, pist yokken bile ana ekrandan açılır. Kristal kement (çift sarmallı ışın, basılı tut / nişangâh), kalkan kıran SONAR dalgası, AR arena sınır halkası, kişiliğe özel zemin habitat halkaları, 360° pusula şeridi, 4 kişilik (uysal, çevik, kalkanlı, 45. sn Altın Ejder) ve dengeli para ekonomisi (220-380/tur).
+2. **İşaretlerin üstü heykelsi 3B sahneyle kapandı (IsaretSahnesi.cs):** eğimli kaide, grafik kalkan pano, yarı saydam ışık sütunu, yarışta seyirci tribünü ve çift halkalı aero-pilonlar, keşifte radar feneri, Safaride dönen girdaplı kristal portal.
+3. **Keşif turunda mavi şerit kalktı:** her 0,50 m'de bir zemine yaylanarak konan 6 yüzlü holografik iz fenerleri, onları bağlayan akan kesikli AR kılavuz çizgisi ve 5 m sonra altın kapıda dönen hedef halkası.
+4. **Canlı ve etkileşimli dünya + Türkçe spiker:** iki kademeli drift kıvılcımı, rüzgâr tüneli (slipstream), 3 açık merkezli hava enerji halkası (varil dönüşü), fırlayan koniler, 360° balonlar, çift aero iz şeridi, Squash & Stretch, ritim zarflı ışıklar, 3B mekânsal ses ve önceden üretilmiş 22 Türkçe spiker repliği (`tools/hizli_oyun/dublaj_uret.py`).
+5. **360° serbest bakış ve VR tarzı jiroskop (BakisKontrol.cs):** dokunma, sağ çubuk, jiroskop (Kapalı / VR Pencere / Yola Hizalı), hassasiyet ve yön ayarı. Aşağı bakış kapalı, dinamik ufuk korumasıyla gerçek robot gövdesi hiçbir yönde kadraja girmez.
+6. **Doğal ve net kamera hattı (Arka.shader):** soluk/karanlık görünüm kaldırıldı, yerine YCbCr bilateral chroma + hafif H.264 blok temizleme, halosuz AMD CAS ve loş odada gölge açma (Net Doğal / Canlı Kontrast / Ham).
 
 ## Riskler ve cevapları
 

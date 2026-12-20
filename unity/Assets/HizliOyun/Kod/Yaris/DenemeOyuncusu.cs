@@ -49,6 +49,12 @@ namespace HizliOyun
                 float f = Mathf.Repeat(u - s, y.Pist.Boy);
                 if (f < 0.8f && f < en) { en = f; hedef = d; }
             }
+            if (y.HalkaKapilar != null)
+                foreach (var (u, d) in y.HalkaKapilar)
+                {
+                    float f = Mathf.Repeat(u - s, y.Pist.Boy);
+                    if (f < 0.9f && f < en) { en = f; hedef = d; }
+                }
             foreach (var (u, d) in y.Engeller)
             {
                 float f = Mathf.Repeat(u - s + 0.1f, y.Pist.Boy);

@@ -41,18 +41,31 @@ namespace HizliOyun
             if (_ekran == Ekran.Ayar) return new Girdi { Gaz = true };
             if (_ekran == Ekran.Yakala)
             {
-                // insan gibi: bir yaratık seçer, halka %45'e inince dokunur, beşte birinde erken
-                _atisBekle -= dt;
-                if (_yakala != null && !_yakala.Isinma && _atisBekle <= 0f)
+                if (_yakala != null && _yakala.Isinma) return new Girdi { Gaz = true };
+                // Pistsiz 360° Safari botu: en yakın yaratığa 360° döner, kalkanlıysa SONAR atar, kementi tutar
+                AvGorsel hedef = null;
+                float enUzak = float.MaxValue;
+                foreach (var g in _av)
                 {
-                    var a = EnYakinAv();
-                    if (a != null && a.Av.Durum == AvDurumu.Var && kamera.WorldToViewportPoint(a.Merkez).z > 0.2f)
-                    {
-                        bool erken = _atis % 5 == 4; float h = a.Av.Halka;
-                        if (erken ? h > 0.78f && h < 0.9f : h < 0.45f && h > 0.1f) { Dokun(kamera.WorldToScreenPoint(a.Merkez) + (Vector3)(UnityEngine.Random.insideUnitCircle * 20f)); _atis++; _atisBekle = 0.9f; }
-                    }
+                    if (g.Av.Durum != AvDurumu.Var) continue;
+                    float u = Vector3.Distance(g.Merkez, kamera.transform.position);
+                    if (g.Av.Tur.Kisilik == AvKisilik.Ejder) u *= 0.4f;
+                    if (u < enUzak) { enUzak = u; hedef = g; }
                 }
-                return new Girdi { Gaz = true };
+                bool yakalaBasili = false, sonar = false;
+                if (hedef != null)
+                {
+                    var f = hedef.Merkez - kamera.transform.position;
+                    float hedefYaw = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg;
+                    float hedefEkYaw = Mathf.DeltaAngle(_goz.Yaw, hedefYaw);
+                    float yeniYaw = Mathf.MoveTowardsAngle(_bakis.EkYaw, hedefEkYaw, dt * 115f);
+                    float yeniPitch = Mathf.Clamp(-Mathf.Atan2(f.y, Mathf.Max(0.2f, new Vector2(f.x, f.z).magnitude)) * Mathf.Rad2Deg, -22f, 0f);
+                    _bakis.Ayarla(yeniYaw, yeniPitch);
+                    float aci = Vector3.Angle(kamera.transform.forward, f);
+                    yakalaBasili = aci < Ayarlar.KementAci + 4f && f.magnitude < Ayarlar.KementMenzil;
+                    if (hedef.Av.Kalkanli && _yakala.SonarDoluluk >= 1f && f.magnitude < Ayarlar.SonarMenzil) sonar = true;
+                }
+                return new Girdi { Gaz = hedef == null || enUzak > 1.3f, YakalaBasili = yakalaBasili, SonarBasti = sonar };
             }
             return default;
         }
@@ -237,28 +250,32 @@ namespace HizliOyun
             Cik();
         }
 
-        // ---------------------------------------------------------------- yakala
+        // ---------------------------------------------------------------- yakala (360° Kristal Safari)
         IEnumerator YakalaDene()
         {
             HazirPist(Sekil);
             _kisi = _kayit.Bul("Avcı");
             YakalaBaslat();
-            bool muk = false, kacti = false, ejder = false;
-            _yakala.Oldu += (o, a, _) => { muk |= o == Olay.Mukemmel; kacti |= o == Olay.Kacti; ejder |= o == Olay.YaratikCikti && a.Tur == AvTuru.Ejder; };
+            bool kement = false, muk = false, sonar = false, ejder = false, kalkan = false;
+            _yakala.Oldu += (o, a, _) =>
+            {
+                muk |= o == Olay.Mukemmel;
+                sonar |= o == Olay.Sonar;
+                kalkan |= o == Olay.KalkanKirildi;
+                ejder |= o == Olay.YaratikCikti && a != null && a.Tur.Kisilik == AvKisilik.Ejder;
+            };
             IEnumerator Bekleyip(Func<bool> f, float ek, string ad) { while (!f()) yield return null; yield return new WaitForSeconds(ek); Cek(ad); }
+            StartCoroutine(Bekleyip(() => { if (_yakala != null && _yakala.KementHedef != null) kement = true; return kement; }, 0.18f, "a0_kement"));
             StartCoroutine(Bekleyip(() => muk, 0.12f, "a1_mukemmel"));
-            StartCoroutine(Bekleyip(() => kacti, 0.12f, "a2_kacti"));
+            StartCoroutine(Bekleyip(() => sonar || kalkan, 0.22f, "a2_sonar"));
             StartCoroutine(Bekleyip(() => ejder, 0.8f, "a3_ejder"));
-            StartCoroutine(Bekleyip(() => _atis > 0, 0.25f, "a0_top"));
-            float bos = 0f, top = 0f; int i = 0; var an = new[] { 88f, 84f, 78f, 70f, 55f, 30f, 10f };
+            int i = 0; var an = new[] { 86f, 75f, 55f, 35f, 12f };
             while (!_yakala.Bitti)
             {
                 if (i < an.Length && _yakala.Kalan < an[i]) Cek($"a{10 + i++}");
-                int gor = 0; foreach (var a in _av) { var p = kamera.WorldToViewportPoint(a.Merkez); if (a.Av.Durum <= AvDurumu.Var && p.z > 0f && p.x > 0f && p.x < 1f) gor++; }
-                if (_yakala.Basladi) { top += Time.deltaTime; if (gor < 2) bos += Time.deltaTime; }
                 yield return null;
             }
-            Debug.Log($"[HizliOyun] yakala: {_yakala.Yakalananlar.Count} yaratik, {_yakala.Para} para, atis {_atis}, ekranda ikiden az {bos / Mathf.Max(0.1f, top) * 100f:0}%");
+            Debug.Log($"[HizliOyun] yakala: {_yakala.Yakalananlar.Count} yaratik, {_yakala.Para} para, kement {kement}, sonar {sonar}, kalkan {kalkan}, ejder {ejder}");
             yield return Ekranda(Ekran.Sonuc);
             yield return new WaitForSecondsRealtime(2f); Cek("a20_sonuc");
             yield return new WaitForSecondsRealtime(0.4f);

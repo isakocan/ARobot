@@ -40,7 +40,8 @@ namespace HizliOyun
         void Yol(Pist p, Varliklar v)
         {
             const float y = Ayarlar.PistYarim, t = Ayarlar.TasEn, h = Ayarlar.TasBoy;
-            Color yol = Ayarlar.Yol; yol.a = 0.84f;
+            Color yol = Ayarlar.Yol; yol.a = 0.88f;
+            Color golgeIc = new Color(0f, 0f, 0f, 0.30f), golgeDis = new Color(0f, 0f, 0f, 0f);
             for (int i = 0; i < p.N; i++) Dilim(p, i, -y, y, 0.001f, 0.001f, yol);
             for (int i = 0; i < p.N; i++) if (i % 10 < 4) Dilim(p, i, -0.008f, 0.008f, 0.003f, 0.003f, Ayarlar.OrtaCizgi);
             for (int i = 0; i < p.N; i++)
@@ -51,9 +52,24 @@ namespace HizliOyun
                 {
                     Dilim(p, i, yan * y, yan * y, 0.001f, h, koyu);
                     Dilim(p, i, yan * y, yan * (y + t), h, h, c);
+                    // Kenar taşlarının dışına yumuşak zemin temas gölgesi eteği (5 cm)
+                    DilimGecis(p, i, yan * (y + t), yan * (y + t + 0.055f), 0.0015f, 0.0015f, golgeIc, golgeDis);
                 }
             }
             Bitir("Yol", v, null, 1f);
+        }
+
+        void DilimGecis(Pist p, int i, float ic, float dis, float yIc, float yDis, Color cIc, Color cDis)
+        {
+            int j = p.Sar(i + 1);
+            int n = _v.Count;
+            Color32 r1 = cIc, r2 = cDis;
+            float s0 = i * p.Adim, s1 = (i + 1) * p.Adim;
+            _v.Add(Uc(p, i, ic, yIc)); _v.Add(Uc(p, i, dis, yDis)); _v.Add(Uc(p, j, ic, yIc)); _v.Add(Uc(p, j, dis, yDis));
+            _c.Add(r1); _c.Add(r2); _c.Add(r1); _c.Add(r2);
+            _uv.Add(new Vector2(0.5f, 0f)); _uv.Add(new Vector2(0.5f, 0f)); _uv.Add(new Vector2(0.5f, 1f)); _uv.Add(new Vector2(0.5f, 1f));
+            _yol.Add(new Vector2(s0, 0f)); _yol.Add(new Vector2(s0, 0f)); _yol.Add(new Vector2(s1, 0f)); _yol.Add(new Vector2(s1, 0f));
+            _ucgen.Add(n); _ucgen.Add(n + 2); _ucgen.Add(n + 1); _ucgen.Add(n + 1); _ucgen.Add(n + 2); _ucgen.Add(n + 3);
         }
 
         /// <summary>i ile i+1 arasında, iki yan konum arasındaki dörtgen.</summary>

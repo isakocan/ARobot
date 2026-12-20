@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace HizliOyun
 {
-    [System.Serializable] public sealed class IsaretYeri { public int id; public float x, z; }
+    [System.Serializable] public sealed class IsaretYeri { public int id; public float x, y = 0.18f, z, aci; public bool taze = true; }
 
     /// <summary>Oyunun sürdüğü şey: gerçek robot ya da sanal robot.</summary>
     public interface ISurusKaynagi

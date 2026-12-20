@@ -19,6 +19,8 @@ namespace HizliOyun
         RectTransform[] _nokta;
         (RectTransform kok, Text yazi)[] _etiket;
         readonly (RectTransform r, float yas, Vector2 bas)[] _ucan = new (RectTransform, float, Vector2)[8];
+        readonly (Vector3 yer, float z, int i)[] _etiketAktif = new (Vector3, float, int)[8];
+        readonly Vector2[] _etiketEkran = new Vector2[8];
         int _ucanSira;
         Material _cizgiMat;
         Pist _pist;
@@ -176,9 +178,54 @@ namespace HizliOyun
             NoktaKoy(0, y.Oyuncu.S);
             for (int i = 0; i < y.Herkes.Length; i++) NoktaKoy(i + 1, y.Herkes[i].S);
 
-            _cizgiGuc = Mathf.MoveTowards(_cizgiGuc, y.NitroAcik ? 1f : 0f, dt / 0.3f);
+            _cizgiGuc = Mathf.MoveTowards(_cizgiGuc, y.NitroAcik ? 1f : y.Ruzgar > 0.25f ? 0.35f : 0f, dt / 0.3f);
             _cizgi.enabled = _cizgiGuc > 0.01f;
             _cizgiMat.SetFloat("_Guc", _cizgiGuc);
+        }
+
+        /// <summary>Etiketleri her karede üst üste binmeden dizer.</summary>
+        public void EtiketleriCiz(YarisOyunu y, Araba[] arabalar, System.Func<int, bool> gosterMi)
+        {
+            float olcek = Mathf.Max(0.5f, Kumanda.Tuval.scaleFactor);
+            int say = 0;
+            for (int i = 0; i < _etiket.Length && i < arabalar.Length; i++)
+            {
+                var e = _etiket[i];
+                var d = arabalar[i].transform.position + Vector3.up * (Ayarlar.EtiketYukseklik + (i >= y.Rakipler.Length ? 0.05f : 0f));
+                var p = _kam.WorldToScreenPoint(d);
+                bool g = gosterMi(i) && p.z > 0.2f && p.x > 0f && p.x < Screen.width && p.y > 0f && p.y < Screen.height;
+                if (e.kok.gameObject.activeSelf != g) e.kok.gameObject.SetActive(g);
+                if (!g) continue;
+                _etiketEkran[i] = new Vector2(p.x, p.y);
+                e.kok.localScale = Vector3.one * Mathf.Clamp(1.1f / p.z, 0.6f, 1f);
+                if (say < _etiketAktif.Length) _etiketAktif[say++] = (d, p.z, i);
+            }
+            // Yakındakiler önde kalsın, çakışan uzaktaki yukarı kaysın
+            for (int a = 0; a < say; a++)
+            {
+                for (int b = a + 1; b < say; b++)
+                {
+                    if (_etiketAktif[b].z < _etiketAktif[a].z)
+                    {
+                        var tmp = _etiketAktif[a]; _etiketAktif[a] = _etiketAktif[b]; _etiketAktif[b] = tmp;
+                    }
+                }
+            }
+            float esikX = 100f * olcek, esikY = 38f * olcek;
+            for (int a = 0; a < say; a++)
+            {
+                int ia = _etiketAktif[a].i;
+                var posA = _etiketEkran[ia];
+                for (int b = 0; b < a; b++)
+                {
+                    int ib = _etiketAktif[b].i;
+                    var posB = _etiketEkran[ib];
+                    if (Mathf.Abs(posA.x - posB.x) < esikX && Mathf.Abs(posA.y - posB.y) < esikY)
+                        posA.y = posB.y + esikY;
+                }
+                _etiketEkran[ia] = posA;
+                _etiket[ia].kok.position = new Vector3(posA.x, posA.y, 0f);
+            }
         }
 
         /// <summary>Arabanın üstündeki ad. Uzakta küçülür, kadraj dışında görünmez.</summary>

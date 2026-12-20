@@ -56,8 +56,8 @@ namespace HizliOyun
             GarajCiz(not, geri);
         }
 
-        // ================================================================ ekip menüsü
-        float _kose; string _ekipNot = ""; bool _silSor, _pistSor;
+        // ================================================================ ekip ve ayar menüsü (iki sekme)
+        float _kose; string _ekipNot = ""; bool _silSor, _pistSor; int _ayarSekme;
 
         /// <summary>Ana ekranda sağ üst köşeye ya da gamepad'de Select ile Start'a birlikte 1,5 sn basılı tutunca açılır.</summary>
         void KoseBak(float dt)
@@ -77,30 +77,75 @@ namespace HizliOyun
             EkipCiz();
         }
 
+        static string JiroAdi(Ayarlar.JiroModu m) => m == Ayarlar.JiroModu.VrPencere ? "Hareketli (VR)" : m == Ayarlar.JiroModu.YolaHizali ? "Yola Hizalı" : "Dokunmatik";
+        static string KameraAdi(Ayarlar.KameraModu m) => m == Ayarlar.KameraModu.NetDogal ? "Doğal Net" : m == Ayarlar.KameraModu.CanliKontrast ? "Canlı" : "Ham";
+
         void EkipCiz()
         {
             bool r = _robot != null, pist = _pist != null;
-            var l = new List<(string, bool, Action)>
+            List<(string, bool, Action)> l;
+            if (_ayarSekme == 0)
             {
-                (r ? "Sanal robotla oyna" : "Gerçek robota bağlan", true, () => Gec(() => { PlayerPrefs.SetInt("hizli_robot", r ? 0 : 1); PlayerPrefs.Save(); KaynakKur(!r); _ekipNot = ""; EkipGoster(); })),
-                ("Robotun Wi-Fi'ı", RobotBagli, () => Gec(WifiGoster)),
-                (pist ? "Pisti yeniden çiz" : "Pisti çiz", true, () => Gec(() => KesifBaslat(false))),
-                (_pistSor ? "Emin misin? Silmek için yeniden bas" : "Pisti ve işaretleri sıfırla", pist || r, () =>
+                l = new List<(string, bool, Action)>
                 {
-                    if (!_pistSor) _pistSor = true;
-                    else { _kayit.PistSil(); PistSil(); if (_robot != null) _robot.KesifBasla(); _pistSor = false; _ekipNot = "Pist ve işaretler silindi. Yeni pist çizebilirsin."; }
-                    EkipCiz();
-                }),
-                ("Isınma turu ve işaret denetimi", pist, () => Gec(() => IsinmaBaslat(IsinmaBitti))),
-                ("Dönüş ayarı (40 saniye, 1,5 m boş yer)", true, () => Gec(DonusAyariBaslat)),
-                (Ayarlar.Gece ? "Tema: gece" : "Tema: oyuncak", true, () => Gec(TemaDegis)),
-                (_silSor ? "Emin misin? Silmek için yeniden bas" : "Skorları ve hayaletleri sil", true, () =>
+                    ("Bakış Kontrolü: " + JiroAdi(Ayarlar.Jiro), true, () =>
+                    {
+                        var next = (Ayarlar.JiroModu)(((int)Ayarlar.Jiro + 1) % 3);
+                        Ayarlar.JiroModuSec(next);
+                        if (next != Ayarlar.JiroModu.Kapali) _bakis.SensorleriAc();
+                        EkipCiz();
+                    }),
+                    ("Bakış Hassasiyeti: " + Ayarlar.HassasiyetAdlari[Ayarlar.JiroHizIndex], true, () =>
+                    {
+                        Ayarlar.JiroHizSec((Ayarlar.JiroHizIndex + 1) % Ayarlar.HassasiyetDegerleri.Length);
+                        EkipCiz();
+                    }),
+                    ("Bakış Yönü: " + (Ayarlar.JiroTers ? "Ters" : "Normal"), true, () =>
+                    {
+                        Ayarlar.JiroTersSec(!Ayarlar.JiroTers);
+                        EkipCiz();
+                    }),
+                    ("Dokunma Hızı: " + Ayarlar.HassasiyetAdlari[Ayarlar.DokunHizIndex], true, () =>
+                    {
+                        Ayarlar.DokunHizSec((Ayarlar.DokunHizIndex + 1) % 3);
+                        EkipCiz();
+                    }),
+                    ("Kamera Filtresi: " + KameraAdi(Ayarlar.Kamera), true, () =>
+                    {
+                        Ayarlar.KameraModuSec((Ayarlar.KameraModu)(((int)Ayarlar.Kamera + 1) % 3));
+                        EkipCiz();
+                    }),
+                    ("Spiker Seslendirmesi: " + (Ayarlar.SpikerAcik ? "Açık" : "Kapalı"), true, () =>
+                    {
+                        Ayarlar.SpikerSec(!Ayarlar.SpikerAcik);
+                        EkipCiz();
+                    }),
+                    ("Pist Teması: " + (Ayarlar.Gece ? "Gece Neon" : "Gündüz"), true, () => Gec(TemaDegis)),
+                };
+            }
+            else
+            {
+                l = new List<(string, bool, Action)>
                 {
-                    if (!_silSor) _silSor = true; else { _kayit.SkorlariSil(); _silSor = false; _ekipNot = "Skorlar silindi."; }
-                    EkipCiz();
-                }),
-            };
-            _ekranlar.Ekip(EkipDurum, l, () => Gec(AnaGoster));
+                    (r ? "Sanal robotla oyna" : "Gerçek robota bağlan", true, () => Gec(() => { PlayerPrefs.SetInt("hizli_robot", r ? 0 : 1); PlayerPrefs.Save(); KaynakKur(!r); _ekipNot = ""; EkipGoster(); })),
+                    ("Robotun Wi-Fi'ı", RobotBagli, () => Gec(WifiGoster)),
+                    (pist ? "Pisti yeniden çiz" : "Pisti çiz", true, () => Gec(() => KesifBaslat(false))),
+                    (_pistSor ? "Emin misin? Silmek için yeniden bas" : "Pisti ve işaretleri sıfırla", pist || r, () =>
+                    {
+                        if (!_pistSor) _pistSor = true;
+                        else { _kayit.PistSil(); PistSil(); if (_robot != null) _robot.KesifBasla(); _pistSor = false; _ekipNot = "Pist ve işaretler silindi. Yeni pist çizebilirsin."; }
+                        EkipCiz();
+                    }),
+                    ("Isınma turu ve işaret denetimi", pist, () => Gec(() => IsinmaBaslat(IsinmaBitti))),
+                    ("Dönüş ayarı (40 sn, 1,5 m boş yer)", true, () => Gec(DonusAyariBaslat)),
+                    (_silSor ? "Emin misin? Silmek için yeniden bas" : "Skorları ve hayaletleri sil", true, () =>
+                    {
+                        if (!_silSor) _silSor = true; else { _kayit.SkorlariSil(); _silSor = false; _ekipNot = "Skorlar silindi."; }
+                        EkipCiz();
+                    }),
+                };
+            }
+            _ekranlar.Ekip(EkipDurum, _ayarSekme, s => { _ayarSekme = s; _silSor = _pistSor = false; EkipCiz(); }, l, () => Gec(AnaGoster));
         }
 
         string EkipDurum() => (_robot == null ? "Sanal robot. Gerçek robot aranmıyor." : _robot.Durum + ". Pil 15,0 V altındaysa değiştir.")

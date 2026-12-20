@@ -27,7 +27,7 @@ namespace HizliOyun
         readonly (float t, Vector2 yer, float yaw)[] _son = new (float, Vector2, float)[4];
         readonly List<IsaretYeri> _isaret = new List<IsaretYeri>();
         int _n;
-        Vector2 _kareYer, _hiz; float _kareYaw, _donus, _burunAra, _burunKapali;
+        Vector2 _kareYer, _hiz; float _kareYaw, _donus, _burunAra, _burunKapali, _sonBakisYaw;
         bool _tekerGeldi;
 
         /// <summary>Uygulama her karede doğrudan girdiden yazar.</summary>
@@ -75,7 +75,14 @@ namespace HizliOyun
         public float YawDerece => _aruco.YawDerece;
         public float Hiz => _hiz.magnitude;
         public int PozNo { get; private set; }
-        public bool OnKapali => _derinlik.CarpismaFreniAktif || _burunKapali > 0.3f;
+        public bool OnKapali
+        {
+            get
+            {
+                bool yanaBakiyor = Mathf.Abs(Mathf.DeltaAngle(_sonBakisYaw, YawDerece)) > 22f;
+                return yanaBakiyor ? _burunKapali > 0.3f : (_derinlik.CarpismaFreniAktif || _burunKapali > 0.3f);
+            }
+        }
         public int Sinyal => _link.Status != null ? _link.Status.sinyal : 0;
         public string Durum => !_link.IsConnected ? (string.IsNullOrEmpty(_link.SearchText) ? "Robot aranıyor" : char.ToUpper(_link.SearchText[0], Hud.Tr) + _link.SearchText.Substring(1))
             : _link.IsWeak ? "Robot sinyali zayıf" : !_canli.KareVar ? "Robot bağlı, kamera açılıyor" : !_aruco.KonumKilitli ? "Robot bağlı, " + IsaretAdi + " bakmalı" : $"Robot hazır, {_aruco.HaritaSayisi} işaret biliniyor";
@@ -87,7 +94,15 @@ namespace HizliOyun
                 _isaret.Clear();
                 foreach (var i in _aruco.Isaretler)
                     if (i.id != 0 || Kok == 0 || i.x != 0f || i.z != 0f)       // Stillhouse'un sabit 0 kaydı, başlangıç başka işaretse sahte
-                        _isaret.Add(new IsaretYeri { id = i.id, x = i.x, z = i.z });
+                        _isaret.Add(new IsaretYeri
+                        {
+                            id = i.id,
+                            x = i.x,
+                            y = i.y > 0.02f ? i.y : 0.18f,
+                            z = i.z,
+                            aci = i.aci,
+                            taze = _aruco.IsaretYasi(i.id) < 1.5f
+                        });
                 return _isaret;
             }
         }
@@ -130,12 +145,14 @@ namespace HizliOyun
             }
         }
 
-        /// <summary>Göz ilerledikten sonra: son kare gözün bulunduğu yerden bakılmış gibi çizilir. Pist ve görüntü birlikte kayar.</summary>
-        public void GoruntuyuKaydir()
+        /// <summary>Göz ilerledikten sonra: son kare gözün bulunduğu yerden ve 360° bakış açısıyla çizilir. Pist ve görüntü birlikte kayar.</summary>
+        public void GoruntuyuKaydir(float toplamBakisYaw, float toplamEgimDerece)
         {
+            _sonBakisYaw = toplamBakisYaw;
             Vector2 f = _goz.Konum - _kareYer; float a = _kareYaw * Mathf.Deg2Rad;
             var yerel = new Vector3(f.x * Mathf.Cos(a) - f.y * Mathf.Sin(a), 0f, f.x * Mathf.Sin(a) + f.y * Mathf.Cos(a));
-            _canli.BakisYaw = Mathf.DeltaAngle(_kareYaw, _goz.Yaw);
+            _canli.BakisYaw = Mathf.DeltaAngle(_kareYaw, toplamBakisYaw);
+            _canli.BakisPitch = toplamEgimDerece - ARaki.Stillhouse.CanliOnKamera.Egim;
             _canli.KonumAyarla(_goz.Konum, _kareYaw);
             _yakalama.localPosition = Vector3.ClampMagnitude(yerel, 0.25f);
         }
@@ -152,7 +169,7 @@ namespace HizliOyun
             if ((_burunAra -= dt) > 0f) return;
             _burunAra = 0.1f;
             int kapali = 0;
-            if (Mathf.Abs(Mathf.DeltaAngle(_goz.Yaw, YawDerece)) > 15f)
+            if (Mathf.Abs(Mathf.DeltaAngle(_sonBakisYaw, YawDerece)) > 15f)
             {
                 float a = YawDerece * Mathf.Deg2Rad;
                 foreach (float u in new[] { 0.35f, 0.45f, 0.55f })

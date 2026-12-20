@@ -1,44 +1,89 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace HizliOyun
 {
-    /// <summary>Yakalama oyunu ve ısınma turu.</summary>
+    /// <summary>Pistsiz 360° Kristal Safari yakalama oyunu ve ekip ısınma turu.</summary>
     public sealed partial class Uygulama
     {
         YakalaOyunu _yakala;
         YakalaEkrani _yakalaEkran;
         readonly List<AvGorsel> _av = new List<AvGorsel>();
-        float _yakalaBakis, _yakalaBakisHiz, _yakalaSon;
+        float _yakalaSon;
         Action _isinmaBitti;
+        Transform _sonarHalka, _arenaHalka;
+        Material _sonarMat, _arenaMat;
+        float _sonarYas = 99f;
 
         OtoPilot YakalaOto => _yakala?.Oto;
-        float YakalaBakis => _yakalaBakis;
         Kumanda YakalaKumandasi => _yakalaEkran != null ? _yakalaEkran.Kumanda : null;
 
         void YakalaTemizle()
         {
             if (_yakalaEkran != null) _yakalaEkran.Kumanda.Sil();
             foreach (var a in _av) if (a != null) Destroy(a.gameObject);
-            _av.Clear(); _yakala = null; _yakalaEkran = null; _yakalaBakis = 0f;
+            if (_sonarHalka != null) Destroy(_sonarHalka.gameObject);
+            if (_arenaHalka != null) Destroy(_arenaHalka.gameObject);
+            _av.Clear(); _yakala = null; _yakalaEkran = null; _sonarHalka = null; _sonarMat = null; _arenaHalka = null; _arenaMat = null; _sonarYas = 99f;
+            _efekt?.Ses.KementSes(false, 0f);
+            if (_pistAgi != null) _pistAgi.gameObject.SetActive(true);
+            if (_nesneler != null) _nesneler.gameObject.SetActive(true);
         }
 
         void YakalaBaslat()
         {
             _ekranlar.Kapat(); DunyaTemizle();
-            if (_nesneler != null) { Destroy(_nesneler.gameObject); _nesneler = null; }      // altın ve engel yok, yalnız yol
+            // Pistsiz 360° Kristal Safari: pist ve yarış nesneleri tamamen gizlenir
+            if (_pistAgi != null) _pistAgi.gameObject.SetActive(false);
+            if (_nesneler != null) _nesneler.gameObject.SetActive(false);
             Ac(Ekran.Yakala);
             Ayarlar.ArkaAyarla(true);
-            _yakala = new YakalaOyunu(_pist, _kaynak, _donus);
+            _bakis.Sifirla();
+            _bakis.SensorleriAc();
+            _yakala = new YakalaOyunu(null, _kaynak, _donus, false);
             if (_robot != null) _yakala.Acik = q => derinlik.CanliDerinlikAcikMi(new Vector3(q.x, 0f, q.y), 0.14f);
+            else if (_sanal != null) _yakala.OdaSiniri = _sanal.Oda;
+            if (_isaretSahnesi != null)
+            {
+                _isaretSahnesi.ModAyarla(SahneModu.Yakala);
+                _yakala.PortalIste = (out Vector2 yer) => _isaretSahnesi.RastgelePortal(out yer, out _);
+            }
             _yakala.Oldu += AvOlayi;
             _yakalaEkran = YakalaEkrani.Kur(varliklar, false);
-            _govde = Govde.Kur(varliklar, kamera, _kisi.takili);
+            _yakalaEkran.Kumanda.MerkezleBas = () => _bakis.Merkezle();
+            _govde = Govde.Kur(varliklar, kamera, _kisi.takili, true);
             _efekt.Korna = _kisi.takili.korna;
             _efekt.Ses.Muzik(varliklar.muzikYakala, Ayarlar.MuzikKisik);
             _yakalaSon = 0f;
+
+            // 3B yerde genişleyen Sonar dalgası
+            _sonarMat = new Material(varliklar.parcacik) { renderQueue = 3005 };
+            _sonarMat.SetColor("_Renk", Ayarlar.Nitro);
+            var hAg = Bicim.Dondur(new[] { new Vector2(0.88f, 0.01f), new Vector2(1.0f, 0.01f), new Vector2(1.0f, 0.025f), new Vector2(0.88f, 0.025f) }, 36);
+            _sonarHalka = Bicim.Nesne("SonarDalga", null, hAg, _sonarMat).transform;
+            _sonarHalka.gameObject.SetActive(false);
+
+            // AR Arena Kalkanı: 2,35 m yarıçapında kesikli sınır halkası (güvenli oyun alanını bilinçli tasarıma çevirir)
+            _arenaMat = new Material(varliklar.parcacik) { renderQueue = 2992 };
+            _arenaMat.SetTexture("_BaseMap", ArenaKesikliDoku());
+            _arenaMat.SetColor("_Renk", new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0.34f));
+            var aAg = Bicim.Dondur(new[] { new Vector2(2.26f, 0.008f), new Vector2(2.38f, 0.008f), new Vector2(2.38f, 0.018f), new Vector2(2.26f, 0.018f) }, 48);
+            _arenaHalka = Bicim.Nesne("ArenaSinirHalkasi", null, aAg, _arenaMat).transform;
+            _arenaHalka.position = new Vector3(_goz.Konum.x, 0f, _goz.Konum.y);
+        }
+
+        static Texture2D ArenaKesikliDoku()
+        {
+            var t = new Texture2D(128, 4, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
+            for (int x = 0; x < 128; x++)
+            {
+                bool acik = (x % 16) < 10;
+                var c = new Color(1f, 1f, 1f, acik ? 1f : 0.12f);
+                for (int y = 0; y < 4; y++) t.SetPixel(x, y, c);
+            }
+            t.Apply();
+            return t;
         }
 
         /// <summary>Ekip için yavaş tek tur: robot pisti gezer, işaretler yeniden öğrenilir.</summary>
@@ -47,6 +92,8 @@ namespace HizliOyun
             _ekranlar.Kapat(); DunyaTemizle();
             Ac(Ekran.Yakala);
             if (_nesneler != null) { Destroy(_nesneler.gameObject); _nesneler = null; }
+            if (_pistAgi != null) _pistAgi.gameObject.SetActive(true);
+            _bakis.Sifirla();
             _yakala = new YakalaOyunu(_pist, _kaynak, _donus, true);
             _yakalaEkran = YakalaEkrani.Kur(varliklar, true);
             _govde = Govde.Kur(varliklar, kamera, new Takili());
@@ -55,89 +102,160 @@ namespace HizliOyun
 
         void AvOlayi(Olay o, Av a, int deger)
         {
-            if (o == Olay.YaratikCikti) _av.Add(AvGorsel.Kur(varliklar, a));
+            AvGorsel ag = null;
+            if (o == Olay.YaratikCikti && a != null) { ag = AvGorsel.Kur(varliklar, a); _av.Add(ag); }
+            else if (a != null) { for (int i = 0; i < _av.Count; i++) if (_av[i].Av == a) { ag = _av[i]; break; } }
+
             var k = _yakalaEkran.Kumanda;
-            Vector3 yer = kamera.transform.position + kamera.transform.forward * 0.5f;
-            if (a != null) { var q = _pist.Yer(a.S, a.D); yer = new Vector3(q.x, a.Y + (o == Olay.YaratikCikti ? 0.03f : 0.11f), q.y); }
-            _efekt.Ver(o, yer, o == Olay.Bitis ? 2f : deger);
+            Vector3 yer = kamera.transform.position + kamera.transform.forward * 0.8f;
+            if (a != null) yer = new Vector3(a.Yer.x, a.Y + (o == Olay.YaratikCikti ? 0.04f : 0.14f), a.Yer.y);
+            _efekt.Ver(o, yer, o == Olay.Bitis ? 2f : (o == Olay.Yakalandi || o == Olay.Mukemmel) ? _yakala.Seri : deger);
             var e = kamera.WorldToScreenPoint(yer);
             switch (o)
             {
-                case Olay.Tik: k.Mesaj(deger.ToString(), 0.95f, Color.white, 1.5f); break;
-                case Olay.Basla: k.Mesaj("YAKALA!", 0.9f, Ayarlar.Altin); _efekt.Ses.Muzik(varliklar.muzikYakala, Ayarlar.MuzikSes); break;
-                case Olay.SonTur: k.Mesaj("ÇILGIN 15 SANİYE", 1.3f, Ayarlar.Altin, 0.7f); _efekt.Ses.Muzik(varliklar.muzikYakala, Ayarlar.MuzikSes, 1.1f); break;
-                case Olay.Yakalandi: _yakalaEkran.Ucan("+" + deger, e, Ayarlar.Altin); break;
-                case Olay.Mukemmel: _yakalaEkran.Ucan("MÜKEMMEL +" + deger, e, Ayarlar.RakipRengi); break;
-                case Olay.Kacti: if (a.Durum != AvDurumu.Gidiyor) _yakalaEkran.Ucan("KAÇTI", e, Color.white); break;
-                case Olay.Carpisma: _yakalaEkran.Ucan("BİR DAHA!", e, Color.white); break;
-                case Olay.Bitis: k.Mesaj("SÜRE DOLDU", 1.5f, Ayarlar.Altin, 0.8f); break;
+                case Olay.Tik:
+                    k.Mesaj(deger.ToString(), 0.95f, Color.white, 1.5f);
+                    if (deger >= 1 && deger <= 3) _efekt.Anons(deger == 3 ? "uc" : deger == 2 ? "iki" : "bir", true);
+                    break;
+                case Olay.Basla:
+                    k.Mesaj("BAŞLA!", 0.9f, Ayarlar.Altin);
+                    _efekt.Ses.Muzik(varliklar.muzikYakala, Ayarlar.MuzikSes);
+                    _efekt.Anons("av_basla", true);
+                    break;
+                case Olay.SonTur:
+                    k.Mesaj("SON 15 SANİYE!", 1.3f, Ayarlar.Altin, 0.7f);
+                    _efekt.Ses.Muzik(varliklar.muzikYakala, Ayarlar.MuzikSes, 1.1f);
+                    _efekt.Anons("son_15", true);
+                    break;
+                case Olay.YaratikCikti:
+                    if (a != null && a.Tur.Kisilik == AvKisilik.Ejder)
+                    {
+                        k.Mesaj("ALTIN EJDER SAHADA!", 1.4f, Ayarlar.Altin, 0.66f);
+                        _efekt.Anons("ejder", true);
+                        _robot?.Buzzer("EF_ZIL");
+                    }
+                    break;
+                case Olay.Sonar:
+                    _sonarYas = 0f;
+                    if (_sonarHalka != null) _sonarHalka.position = new Vector3(_goz.Konum.x, 0.01f, _goz.Konum.y);
+                    break;
+                case Olay.KalkanKirildi:
+                    ag?.Vurgu(true, _efekt.FlasIzin());
+                    _yakalaEkran.Ucan(deger == 1 ? "KALKAN KIRILDI!" : "AŞIRI YÜK!", e, Ayarlar.Nitro);
+                    _efekt.Anons("kalkan", false, 4.0f);
+                    break;
+                case Olay.Yakalandi:
+                    ag?.Vurgu(true, _efekt.FlasIzin());
+                    _yakalaEkran.Ucan("+" + deger, e, Ayarlar.Altin);
+                    if (_yakala.Seri >= 3) _efekt.Anons("seri", false, 4.8f);
+                    break;
+                case Olay.Mukemmel:
+                    ag?.Vurgu(true, _efekt.FlasIzin());
+                    _yakalaEkran.Ucan("MÜKEMMEL +" + deger, e, Ayarlar.RakipRengi);
+                    _efekt.Anons(_yakala.Seri >= 3 ? "seri" : "yakalandi", false, 4.2f);
+                    break;
+                case Olay.Kacti: _yakalaEkran.Ucan("KAÇTI", e, Color.white); break;
+                case Olay.Bitis:
+                    k.Mesaj("SÜRE DOLDU", 1.5f, Ayarlar.Altin, 0.8f);
+                    _efekt.Anons("sure_doldu", true);
+                    break;
             }
         }
 
         void YakalaGuncelle(float dt)
         {
-            _yakala.Guncelle(dt, _girdi.Gaz);
-            if (!_yakala.Isinma && _deneme == null && !_karartma.Suruyor)
+            if (_yakala.Isinma)
             {
-                foreach (var p in _yakalaEkran.Kumanda.Dokunus) Dokun(p);
-                if (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame) { var e = EnYakinAv(); if (e != null) At(e); }
+                _yakala.Guncelle(dt, _girdi.Gaz, _goz.Yaw);
+                if (_yakala.Bitti && (_yakalaSon += dt) > 0.2f && !_karartma.Suruyor)
+                {
+                    var f = _isinmaBitti; _isinmaBitti = null; if (f != null) Gec(f);
+                }
+                return;
             }
-            if (!_yakala.Bitti || (_yakalaSon += dt) < (_yakala.Isinma ? 0.2f : 1.8f) || _karartma.Suruyor) return;
-            if (_yakala.Isinma) { var f = _isinmaBitti; _isinmaBitti = null; if (f != null) Gec(f); }
-            else YakalaSonucu();
-        }
 
-        /// <summary>Yaratığın ekrandaki dairesinin 1,4 katı içine dokunmak yeter. Birden çoksa en yakını.</summary>
-        void Dokun(Vector2 ekran)
-        {
-            AvGorsel iyi = null; float en = 1f;
-            foreach (var g in _av)
+            _yakala.Guncelle(dt, _girdi.Gaz, _goz.Yaw + _bakis.EkYaw, _girdi.Cubuk);
+            if (_girdi.SonarBasti) _yakala.SonarAt();
+
+            // 1) Önce parmakla doğrudan yaratık üstüne basılı tutulanı bul
+            Av secili = null;
+            float aciEn = 999f;
+            if (_yakalaEkran.Kumanda.BasiliDokunus.Count > 0)
             {
-                if (g.Av.Durum > AvDurumu.Var) continue;
-                var p = kamera.WorldToScreenPoint(g.Merkez);
-                if (p.z < 0.1f) continue;
-                float r = Ayarlar.YaratikBoyu * 0.5f / p.z * Screen.height * 0.5f / Mathf.Tan(kamera.fieldOfView * 0.5f * Mathf.Deg2Rad);
-                float u = Vector2.Distance(ekran, p) / Mathf.Max(r * 1.4f, Screen.height * 0.05f);
-                if (u < en) { en = u; iyi = g; }
+                var p = _yakalaEkran.Kumanda.BasiliDokunus[0];
+                float enU = 1f;
+                foreach (var g in _av)
+                {
+                    if (g.Av.Durum != AvDurumu.Var) continue;
+                    var sp = kamera.WorldToScreenPoint(g.Merkez);
+                    if (sp.z < 0.1f) continue;
+                    float r = Ayarlar.YaratikBoyu * 0.58f / sp.z * Screen.height * 0.5f / Mathf.Tan(kamera.fieldOfView * 0.5f * Mathf.Deg2Rad);
+                    float u = Vector2.Distance(p, sp) / Mathf.Max(r * 1.5f, Screen.height * 0.08f);
+                    if (u < enU) { enU = u; secili = g.Av; aciEn = Vector3.Angle(kamera.transform.forward, g.Merkez - kamera.transform.position); }
+                }
             }
-            if (iyi != null) At(iyi);
-        }
-
-        void At(AvGorsel g) => _yakala.At(g.Av, Vector3.Distance(g.Merkez, kamera.transform.position));
-
-        AvGorsel EnYakinAv()
-        {
-            AvGorsel iyi = null; float en = float.MaxValue;
-            foreach (var g in _av)
+            // 2) Yoksa merkez kristal nişangâh konisi (19°) içindeki yaratığı seç
+            bool kementBasili = _girdi.YakalaBasili || (secili != null);
+            if (secili == null)
             {
-                if (g.Av.Durum > AvDurumu.Var) continue;
-                float u = g.Av.S - _yakala.Oto.S;
-                if (u > -0.1f && u < en) { en = u; iyi = g; }
+                float sinir = Ayarlar.KementAci;
+                foreach (var g in _av)
+                {
+                    if (g.Av.Durum != AvDurumu.Var) continue;
+                    var f = g.Merkez - kamera.transform.position;
+                    if (f.magnitude > Ayarlar.KementMenzil) continue;
+                    float ang = Vector3.Angle(kamera.transform.forward, f);
+                    if (ang < sinir && ang < aciEn) { aciEn = ang; secili = g.Av; }
+                }
             }
-            return iyi;
+            _yakala.KementGuncelle(secili, aciEn, kementBasili && !_karartma.Suruyor, dt);
+
+            if (!_yakala.Bitti || (_yakalaSon += dt) < 1.8f || _karartma.Suruyor) return;
+            YakalaSonucu();
         }
 
         void YakalaCiz(float dt)
         {
             if (_yakala == null) return;
+            var verici = _govde != null ? _govde.KementUc : kamera.transform.position + kamera.transform.forward * 0.25f;
+            bool hedefVar = false;
             for (int i = _av.Count - 1; i >= 0; i--)
             {
                 var g = _av[i];
                 if (g.Av.Durum == AvDurumu.Bitti) { Destroy(g.gameObject); _av.RemoveAt(i); continue; }
-                var q = _pist.Yer(g.Av.S, g.Av.D);
-                g.Guncelle(_pist, kamera, PistNesneleri.Uzak(new Vector3(q.x, 0f, q.y), kamera.transform.position) * (_gorunur != null ? _gorunur.Deger(g.Av.S) : 1f), dt);
+                g.Guncelle(kamera, verici, dt);
+                if (g.Av.Durum == AvDurumu.Var)
+                {
+                    var f = g.Merkez - kamera.transform.position;
+                    if (f.magnitude <= Ayarlar.KementMenzil && Vector3.Angle(kamera.transform.forward, f) < Ayarlar.KementAci) hedefVar = true;
+                }
             }
-            // bakış en yakın yaratığa yumuşakça döner, en çok 25 derece
-            float hedef = 0f; var yakin = EnYakinAv();
-            if (yakin != null && !_yakala.Bitti)
+            if (_sonarHalka != null)
             {
-                var f = new Vector2(yakin.Merkez.x, yakin.Merkez.z) - _goz.Konum; var y = _pist.Yer(_yakala.Oto.S + Ayarlar.GozIleri, 0f) - _goz.Konum;
-                hedef = Mathf.Clamp(Mathf.DeltaAngle(Mathf.Atan2(y.x, y.y) * Mathf.Rad2Deg, Mathf.Atan2(f.x, f.y) * Mathf.Rad2Deg), -Ayarlar.AvBakis, Ayarlar.AvBakis);
+                _sonarYas += dt;
+                bool g = _sonarYas < 0.75f;
+                if (_sonarHalka.gameObject.activeSelf != g) _sonarHalka.gameObject.SetActive(g);
+                if (g)
+                {
+                    float u = _sonarYas / 0.75f;
+                    float r = Mathf.Lerp(0.15f, Ayarlar.SonarMenzil, 1f - (1f - u) * (1f - u));
+                    _sonarHalka.localScale = new Vector3(r, 1f, r);
+                    var c = Ayarlar.Nitro; c.a = (1f - u) * 0.85f;
+                    _sonarMat.SetColor("_Renk", c);
+                }
             }
-            _yakalaBakis = Mathf.SmoothDamp(_yakalaBakis, hedef, ref _yakalaBakisHiz, 0.4f, 60f, dt);
-            _govde.Guncelle(0f, Mathf.DeltaAngle(_goz.Yaw, _goz.RobotYaw), _kaynak.Hiz, false, 0f, dt);
+            if (_arenaHalka != null && _arenaMat != null)
+            {
+                _arenaHalka.Rotate(Vector3.up, 7f * dt, Space.World);
+                Color ac = _yakala.Cilgin ? Ayarlar.AnaDugme : Ayarlar.Nitro;
+                ac.a = 0.24f + 0.14f * Mathf.Sin(Time.time * (_yakala.Cilgin ? 6f : 2.2f));
+                _arenaMat.SetColor("_Renk", ac);
+            }
+            bool kementAktif = _yakala.KementHedef != null;
+            _efekt.Ses.KementSes(kementAktif, kementAktif ? _yakala.KementHedef.Yakalama01 : 0f);
+            _govde.Guncelle(_girdi.Cubuk, Mathf.DeltaAngle(_goz.Yaw, _goz.RobotYaw), _kaynak.Hiz, false, 0f, dt, 0f, 0f, kementAktif);
             _efekt.Ses.Motor(_yakala.Basladi, Mathf.Clamp01(_kaynak.Hiz / Ayarlar.HizNormal) * 0.6f, false, 0f);
-            _yakalaEkran.Guncelle(_yakala, _girdi, _av, kamera, dt);
+            _yakalaEkran.Guncelle(_yakala, _girdi, _av, kamera, _bakis.EkYaw, _bakis.EkPitch, hedefVar, dt);
         }
 
         void YakalaSonucu()

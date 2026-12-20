@@ -23,8 +23,11 @@ Shader "HizliOyun/Cizgi"
                 float uzak = length(p), dilim = (atan2(p.y, p.x) / 6.2831853 + 0.5) * 110;
                 float tohum = rast(float2(floor(dilim), floor(_Time.y * 8)));
                 float ince = smoothstep(0.5, 0.0, abs(frac(dilim) - 0.5) / max(0.02, uzak - 0.35));
-                float a = step(0.62, tohum) * ince * smoothstep(0.55 + tohum * 0.25, 1.15, uzak);
-                return half4(1, 1, 1, a * 0.45 * _Guc);
+                float a = step(0.66, tohum) * ince * smoothstep(0.62 + tohum * 0.22, 1.18, uzak);
+                // Üst ve alt HUD köşelerinde yumuşak söndürme: sıra ve süre yazıları hiç kapanmaz
+                float hudMaske = smoothstep(0.04, 0.24, i.uv.y) * smoothstep(0.96, 0.72, i.uv.y);
+                half3 renk = lerp(half3(0.42, 0.90, 1.0), half3(1, 1, 1), step(0.84, tohum));
+                return half4(renk, a * 0.26 * hudMaske * _Guc);
             }
             ENDCG
         }

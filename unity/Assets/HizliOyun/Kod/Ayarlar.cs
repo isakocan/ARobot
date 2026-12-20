@@ -18,8 +18,23 @@ namespace HizliOyun
         public const int PistYumusatma = 600;
         public const float TurKatsayi = 1.15f;
 
+        public enum KameraModu { NetDogal = 0, CanliKontrast = 1, Ham = 2 }
+        public enum JiroModu { Kapali = 0, VrPencere = 1, YolaHizali = 2 }
+
+        // 360 bakış ve jiroskop ayarları (PlayerPrefs kalıcı)
+        public static readonly float[] HassasiyetDegerleri = { 0.70f, 1.00f, 1.45f, 1.90f };
+        public static readonly string[] HassasiyetAdlari = { "Düşük", "Orta", "Yüksek", "Çok Yüksek" };
+        public static KameraModu Kamera { get; private set; } = KameraModu.NetDogal;
+        public static JiroModu Jiro { get; private set; } = JiroModu.VrPencere;
+        public static int JiroHizIndex { get; private set; } = 1;
+        public static int DokunHizIndex { get; private set; } = 1;
+        public static bool JiroTers { get; private set; }
+        public static bool SpikerAcik { get; private set; } = true;
+        public static float JiroCarpan => HassasiyetDegerleri[Mathf.Clamp(JiroHizIndex, 0, HassasiyetDegerleri.Length - 1)];
+        public static float DokunCarpan => HassasiyetDegerleri[Mathf.Clamp(DokunHizIndex, 0, HassasiyetDegerleri.Length - 1)];
+
         // Sürüş yardımı
-        public const float HizNormal = 0.44f, HizNitro = 0.44f, AltinHiz = 0.08f, HizYavas = 0.22f, HizEnAz = 0.14f, TekerEnCok = 0.44f;
+        public const float HizNormal = 0.37f, HizNitro = 0.44f, AltinHiz = 0.045f, HizYavas = 0.22f, HizEnAz = 0.14f, TekerEnCok = 0.44f;
         public const float IleriTaban = 0.22f, IleriHiz = 0.35f, VirajBakis = 0.50f, VirajYaricap = 0.50f;
         public const float YerindeAci = 55f, YerindeDonus = 1.1f, DonusEnCok = 1.3f, DonusEnAzHiz = 0.16f;
         public const float SeritHiz = 0.22f, SeritEnCok = 0.17f, SeritOnde = 0.15f;   // çubuk robotun şeridini saniyede 22 cm kaydırır
@@ -47,9 +62,9 @@ namespace HizliOyun
         public const float AkisHiz = 0.5f, AkisNitro = 1.6f, AkisParlak = 0.10f, AkisNitroParlak = 0.28f;
         public const float BayrakAralik = 0.60f, BayrakYan = 0.36f, BayrakBoy = 0.11f, BayrakKolArasi = 0.34f;
 
-        public const int KuralSurumu = 1;   // hız, altın, engel ya da nitro sayısı değişince artır: eski hayaletler gösterilmez
+        public const int KuralSurumu = 2;   // hız, altın, engel ya da nitro sayısı değişince artır: eski hayaletler gösterilmez
         // Yarış kuralları (docs/hizli-oyun/1-tasarim.md)
-        public const float YarisHedef = 100f, YarisUst = 150f, GeriSayim = 3f, RoketPencere = 0.6f, RoketSure = 1f;
+        public const float YarisHedef = 85f, YarisUst = 150f, GeriSayim = 3f, RoketPencere = 0.6f, RoketSure = 1f;
         public const int TurEnAz = 2, TurEnCok = 6;
         public const float SeritYan = 0.15f;                         // sol, orta, sağ şerit
         public const int AltinDizi = 7;
@@ -57,7 +72,10 @@ namespace HizliOyun
         public const float EngelAralik = 2.4f, EngelBoyuna = 0.09f, EngelYana = 0.09f, EngelBasBosluk = 0.9f, EngelSure = 1.8f, EngelBagisik = 1.5f;
         public const int EngelAltin = 3, AltinDolu = 5;   // 5 altında en hızlı, çarpınca sıfırlanır
         public const float NitroAltin = 0.12f, NitroEnAz = 0.25f, NitroTuketim = 0.30f, SeritNitro = 0.9f, SeritBoy = 0.34f, SeritEn = 0.17f;
-        public const float KivilcimYaricap = 0.70f, KivilcimCubuk = 0.5f, KivilcimDolma = 0.8f, KivilcimNitro = 0.8f, KivilcimAra = 0.25f;
+        public const float KivilcimYaricap = 0.70f, KivilcimCubuk = 0.5f, KivilcimDolma = 0.65f, KivilcimSuperDolma = 1.25f, KivilcimNitro = 0.65f, KivilcimSuperNitro = 1.20f, KivilcimAra = 0.25f;
+        public const float RuzgarArkaEnAz = 0.22f, RuzgarArkaEnCok = 0.95f, RuzgarYana = 0.15f, RuzgarDolma = 1.0f, RuzgarNitro = 0.75f;
+        public const int HalkaKapiSayisi = 3, HalkaKapiAltin = 2;
+        public const float HalkaKapiBoyuna = 0.12f, HalkaKapiYana = 0.13f, HalkaKapiNitro = 0.70f;
         public const float CarpisBoyuna = 0.17f, CarpisYana = 0.13f, CarpisItme = 0.05f, CarpisAra = 1f;
         /// <summary>Bu kadar saniye hiç işaret görülmezse pist gizlenir ve uyarı çıkar, sürüş sürer.</summary>
         public const float PistGizle = 8f;
@@ -66,15 +84,18 @@ namespace HizliOyun
         // Rakipler
         public const float RakipIleri = 0.34f, RakipYan = 0.17f, VerimIlk = 0.87f, VerimEnAz = 0.5f, VerimEnCok = 1.05f, VerimSure = 5f;
         public const float DengeUzak = 1.2f, DengeGecis = 0.6f, DengeGuc = 0.06f, DengeSonYol = 5f;
-        public const float TurboKisilik = 1.16f, FistikKisilik = 1.07f;
+        public const float TurboKisilik = 1.07f, FistikKisilik = 1.00f;
 
         // Yarış görünümü
         public const float NitroGorus = 92f, GorusSure = 0.25f, Yatma = 14f, YatmaSure = 0.10f, OnTeker = 30f, BurunAci = 4f, SurucuBoy = 0.075f, TaklaZipla = 0.06f;
         public const float KoniBoy = 0.095f, EtiketYukseklik = 0.15f, RakipSolmaUzak = 0.44f, RakipSolmaYakin = 0.33f, HayaletGuc = 0.6f;   // oyuncunun hizasından geride kalan araba görünmez, ekranı kapatmaz
         public static readonly Color HapRengi = new Color(0f, 0f, 0f, 0.56f), RakipRengi = Renk(0x36C24B), Yildiz = Renk(0xFFF1D6), Kivilcim = Renk(0xFF9A2E);
 
-        // Yakala
-        public const float YakalaSure = 90f, CilginSure = 15f, HalkaSure = 1.1f, HalkaYaricap = 0.15f, AtisAra = 0.45f, AvOmur = 12f, EjderOmur = 8f, UcanYan = 0.70f, YuruyenYan = 0.24f, AvBakis = 25f;
+        // Yakala (360° Kristal Safari, pistsiz)
+        public const float YakalaSure = 90f, CilginSure = 15f, YakalaSurusHiz = 0.28f;
+        public const float KementAci = 19f, KementTutmaAci = 28f, KementMenzil = 2.8f, KementAzalma = 0.45f;
+        public const float SonarBekleme = 4.5f, SonarMenzil = 2.5f, AvOmur = 16f, EjderOmur = 14f;
+        public const float HalkaSure = 1.1f, HalkaYaricap = 0.15f, AtisAra = 0.45f, UcanYan = 0.70f, YuruyenYan = 0.24f, AvBakis = 25f;
 
         // Görünürlük ve ses
         public const float GorunurYakin = 0.6f, GorunurSure = 0.25f, MotorSes = 0.22f, MuzikSes = 0.35f, MuzikKisik = 0.15f;
@@ -87,28 +108,99 @@ namespace HizliOyun
         public static readonly Color Panel = new Color(0.043f, 0.071f, 0.141f, 0.96f), KoyuDugme = Renk(0x2A3654), KartMavi = Renk(0x2B50D8), KartYesil = Renk(0x1E9E5A);
         public const float EkranEn = 1600f, EkranBoy = 720f;
 
-        static readonly int Arka = Shader.PropertyToID("_HizliArka"), Ton = Shader.PropertyToID("_HizliTon");
+        static readonly int Arka = Shader.PropertyToID("_HizliArka"), Arka2 = Shader.PropertyToID("_HizliArka2"), Ton = Shader.PropertyToID("_HizliTon");
         public static bool Gece { get; private set; }
         static float _doygun, _parlak;
 
         static Ayarlar() => Renkler(false);
+
+        /// <summary>PlayerPrefs üzerinden kullanıcı tercihlerini okur (yalnız Unity çalışma zamanında çağrılır).</summary>
+        public static void TercihleriYukle()
+        {
+            Kamera = (KameraModu)Mathf.Clamp(PlayerPrefs.GetInt("hizli_kamera", 0), 0, 2);
+            Jiro = (JiroModu)Mathf.Clamp(PlayerPrefs.GetInt("hizli_jiro", (int)JiroModu.VrPencere), 0, 2);
+            JiroHizIndex = Mathf.Clamp(PlayerPrefs.GetInt("hizli_jiro_hiz", 1), 0, HassasiyetDegerleri.Length - 1);
+            DokunHizIndex = Mathf.Clamp(PlayerPrefs.GetInt("hizli_dokun_hiz", 1), 0, 2);
+            JiroTers = PlayerPrefs.GetInt("hizli_jiro_ters", 0) == 1;
+            SpikerAcik = PlayerPrefs.GetInt("hizli_spiker", 1) == 1;
+            ArkaAyarla(false);
+        }
+
+        public static void KameraModuSec(KameraModu m)
+        {
+            Kamera = m;
+            PlayerPrefs.SetInt("hizli_kamera", (int)m);
+            PlayerPrefs.Save();
+            ArkaAyarla(false);
+        }
+
+        public static void JiroModuSec(JiroModu m)
+        {
+            Jiro = m;
+            PlayerPrefs.SetInt("hizli_jiro", (int)m);
+            PlayerPrefs.Save();
+        }
+
+        public static void JiroHizSec(int i)
+        {
+            JiroHizIndex = Mathf.Clamp(i, 0, HassasiyetDegerleri.Length - 1);
+            PlayerPrefs.SetInt("hizli_jiro_hiz", JiroHizIndex);
+            PlayerPrefs.Save();
+        }
+
+        public static void DokunHizSec(int i)
+        {
+            DokunHizIndex = Mathf.Clamp(i, 0, 2);
+            PlayerPrefs.SetInt("hizli_dokun_hiz", DokunHizIndex);
+            PlayerPrefs.Save();
+        }
+
+        public static void JiroTersSec(bool ters)
+        {
+            JiroTers = ters;
+            PlayerPrefs.SetInt("hizli_jiro_ters", ters ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
+        public static void SpikerSec(bool acik)
+        {
+            SpikerAcik = acik;
+            PlayerPrefs.SetInt("hizli_spiker", acik ? 1 : 0);
+            PlayerPrefs.Save();
+        }
 
         static void Renkler(bool gece)
         {
             Gece = gece;
             Yol = Renk(gece ? 0x0A0F24 : 0x2B50D8); KenarTasi = Renk(gece ? 0x25F0E0 : 0xFF5A36); KenarTasi2 = gece ? KenarTasi : Color.white;
             OrtaCizgi = gece ? Renk(0xFF2FA8) : Color.white; AnaDugme = Renk(gece ? 0xFF2FA8 : 0xFF4B3E); Nitro = Renk(gece ? 0x25F0E0 : 0x29C7FF); HayaletRengi = Renk(gece ? 0xAAB8FF : 0x5D6FE0);
-            _doygun = gece ? 0.15f : 0.35f; _parlak = gece ? 0.34f : 0.62f;
+            _doygun = gece ? 0.85f : 1.08f; _parlak = gece ? 0.80f : 1.02f;
         }
 
         /// <summary>Oyuncak ya da gece. Pist ve ekran bundan sonra yeniden kurulur.</summary>
         public static void TemaSec(bool gece) { Renkler(gece); ArkaAyarla(false); }
 
-        /// <summary>Kamera görüntüsünün solukluğu. Yaratık yakalarken biraz daha canlıdır.</summary>
+        /// <summary>Kamera görüntüsünün iyileştirme ayarlarını gölgelendiriciye yollar.</summary>
         public static void ArkaAyarla(bool yakala)
         {
-            Shader.SetGlobalVector(Arka, new Vector4(yakala ? Mathf.Min(0.55f, _doygun * 1.6f) : _doygun, yakala ? Mathf.Min(0.85f, _parlak * 1.37f) : _parlak, 0.35f));
-            Shader.SetGlobalColor(Ton, Gece ? new Color(0.80f, 0.90f, 1.15f) : new Color(0.96f, 0.98f, 1.06f));
+            if (Kamera == KameraModu.Ham)
+            {
+                Shader.SetGlobalVector(Arka, new Vector4(1.0f, 1.0f, 0.0f, 0.0f));
+                Shader.SetGlobalVector(Arka2, Vector4.zero);
+                Shader.SetGlobalColor(Ton, Color.white);
+                return;
+            }
+            bool canli = Kamera == KameraModu.CanliKontrast;
+            float doy = Gece ? _doygun : (canli ? 1.18f : _doygun);
+            float par = Gece ? _parlak : (canli ? 1.05f : _parlak);
+            if (yakala && !Gece) { doy = Mathf.Min(1.22f, doy * 1.03f); par = Mathf.Min(1.06f, par * 1.02f); }
+            float vin = Gece ? 0.14f : (canli ? 0.10f : 0.07f);
+            float cas = canli ? 0.32f : 0.24f;
+            float kontrast = canli ? 0.16f : 0.06f;
+            float golge = canli ? 1.0f : 0.85f;
+            Shader.SetGlobalVector(Arka, new Vector4(doy, par, vin, cas));
+            Shader.SetGlobalVector(Arka2, new Vector4(1.0f, kontrast, golge, 0.0f));
+            Shader.SetGlobalColor(Ton, Gece ? new Color(0.90f, 0.95f, 1.08f) : Color.white);
         }
 
         public static Color Renk(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);

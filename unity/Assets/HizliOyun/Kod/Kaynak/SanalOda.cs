@@ -11,6 +11,20 @@ namespace HizliOyun
             return new Rect(orta - y, y * 2f);
         }
 
+        /// <summary>Sanal odadaki 4 duvar işaretinin dünyadaki konumları ve odaya bakan normal açıları (radyan).</summary>
+        public static System.Collections.Generic.List<IsaretYeri> IsaretYerleri(Vector2 orta, Vector2 pistYarim)
+        {
+            var ic = Olcu(orta, pistYarim);
+            float x = ic.width * 0.5f, z = ic.height * 0.5f;
+            return new System.Collections.Generic.List<IsaretYeri>
+            {
+                new IsaretYeri { id = 0, x = orta.x - 0.8f, y = 0.20f, z = orta.y + z - 0.03f, aci = Mathf.PI, taze = true },
+                new IsaretYeri { id = 1, x = orta.x + x - 0.03f, y = 0.20f, z = orta.y - 0.6f, aci = -Mathf.PI * 0.5f, taze = true },
+                new IsaretYeri { id = 2, x = orta.x + 0.6f, y = 0.20f, z = orta.y - z + 0.03f, aci = 0f, taze = true },
+                new IsaretYeri { id = 3, x = orta.x - x + 0.03f, y = 0.20f, z = orta.y - 0.3f, aci = Mathf.PI * 0.5f, taze = true },
+            };
+        }
+
         public static Transform Kur(Varliklar v, Vector2 orta, Vector2 pistYarim)
         {
             var ic = Olcu(orta, pistYarim); float x = ic.width * 0.5f, z = ic.height * 0.5f;
@@ -33,11 +47,7 @@ namespace HizliOyun
             Kutu(k, v, ahsap, new Vector3(-1.2f, 0.72f, 0.2f - z), new Vector3(1.1f, 0.04f, 0.4f));
             foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 })
                 Kutu(k, v, ahsap * 0.8f, new Vector3(-1.2f + a * 0.5f, 0.35f, 0.2f - z + b * 0.16f), new Vector3(0.04f, 0.7f, 0.04f));
-            // duvar işaretleri (yalnız görünüm)
-            Isaret(k, v, 0, new Vector3(-0.8f, 0.2f, z - 0.025f), 0f);
-            Isaret(k, v, 1, new Vector3(x - 0.025f, 0.2f, -0.6f), 90f);
-            Isaret(k, v, 2, new Vector3(0.6f, 0.2f, 0.025f - z), 180f);
-            Isaret(k, v, 3, new Vector3(0.025f - x, 0.2f, -0.3f), 270f);
+            // Çıplak siyah-beyaz işaretler artık çizilmez; yerlerini IsaretSahnesi 3B canlı yapılarla kapatır
             return k;
         }
 

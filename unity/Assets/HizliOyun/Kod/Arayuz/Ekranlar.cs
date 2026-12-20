@@ -74,21 +74,18 @@ namespace HizliOyun
                 var ayar = robotAyar != null ? Parca.Dugme(k, _v.buyukYazi, "AYARLAR", Ayarlar.KoyuDugme, SolAlt, new Vector2(150, 50), new Vector2(260, 70), robotAyar) : null;
                 _her = _ => { Parca.Yaz(dy, durum()); if (ayar != null) ayar.gameObject.SetActive(robotSorunlu()); };
             }
-            if (!pistVar)
-            {
-                _portre = Portre.Kur(_v, 1, 512);
-                _portre.Araba(0, new Takili());
-                _portre.Resim(k, 0, Orta, new Vector2(330, 10), 520);
-                Yaz(k, true, 54, "Pisti sen çiz", TextAnchor.MiddleLeft, Orta, new Vector2(-330, 96), new Vector2(640, 70), 4);
-                Yaz(k, false, 30, "Odada bir tur at, geçtiğin yol pist olsun.", TextAnchor.MiddleLeft, Orta, new Vector2(-330, 36), new Vector2(640, 44), 3);
-                Dugme(k, "BAŞLAT", Ayarlar.AnaDugme, new Vector2(-460, -76), new Vector2(380, 124), kesif);
-                return;
-            }
             _portre = Portre.Kur(_v, 2, 420);
             _portre.Araba(0, new Takili());
             var y = _portre.Yaratik(1, "Alien"); y.Oynat("Dance");
-            Kart(k, 0, "YARIŞ", Ayarlar.KartMavi, -365, yaris);
-            Kart(k, 1, "YAKALA", Ayarlar.KartYesil, 365, yakala);
+            if (!pistVar)
+            {
+                Kart(k, 0, "PİST KUR", Ayarlar.KartMavi, -365, kesif, "Odayı turla, pistin yerden yükselsin");
+                Kart(k, 1, "SAFARI", Ayarlar.KartYesil, 365, yakala, "Etrafı tara, yakaladığın sürücün olsun");
+                if (garaj != null) Parca.Dugme(k, _v.buyukYazi, "GARAJ", Ayarlar.KoyuDugme, SagUst, new Vector2(-130, -40), new Vector2(230, 76), garaj);
+                return;
+            }
+            Kart(k, 0, "YARIŞ", Ayarlar.KartMavi, -365, yaris, "Rakipleri ve pist rekorunu geç");
+            Kart(k, 1, "SAFARI", Ayarlar.KartYesil, 365, yakala, "Etrafı tara, yakaladığın sürücün olsun");
             if (garaj != null) Parca.Dugme(k, _v.buyukYazi, "GARAJ", Ayarlar.KoyuDugme, SagUst, new Vector2(-130, -40), new Vector2(230, 76), garaj);
 
             var s = Kutu(k, Ayarlar.Panel, OrtaAlt, new Vector2(0, 50), new Vector2(1420, 84));
@@ -100,13 +97,15 @@ namespace HizliOyun
             }
         }
 
-        void Kart(Transform k, int portre, string ad, Color renk, float x, Action f)
+        void Kart(Transform k, int portre, string ad, Color renk, float x, Action f, string alt = null)
         {
             Kutu(k, new Color(0f, 0f, 0f, 0.35f), Orta, new Vector2(x, 2), new Vector2(690, 380), 44f);
             var i = Kutu(k, renk, Orta, new Vector2(x, 12), new Vector2(690, 380), 44f);
             Basilir(i, f);
-            _portre.Resim(i.transform, portre, Orta, new Vector2(150, 4), 400);
-            Yaz(i.transform, true, 88, ad, TextAnchor.LowerLeft, SolAlt, new Vector2(38, 22), new Vector2(500, 110), 6);
+            _portre.Resim(i.transform, portre, Orta, new Vector2(180, 16), 384);
+            Yaz(i.transform, true, ad.Length > 7 ? 70 : 88, ad, TextAnchor.LowerLeft, SolAlt, new Vector2(38, alt != null ? 54 : 22), new Vector2(540, 110), 6);
+            if (!string.IsNullOrEmpty(alt))
+                Yaz(i.transform, false, 24, alt, TextAnchor.LowerLeft, SolAlt, new Vector2(42, 22), new Vector2(500, 34), 2).color = new Color(1, 1, 1, 0.85f);
         }
 
         // ---------------------------------------------------------------- ad ve sürücü

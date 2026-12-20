@@ -30,6 +30,8 @@ Shader "HizliOyun/Toon"
             float _KonturKalinlik;
         CBUFFER_END
 
+        float4 _ARakiKamTon;
+        float _HizliRitim;
         // Saydamlık sıralaması gerekmesin diye çözülme noktalı elemeyle yapılır
         void Ele(float2 piksel)
         {
@@ -71,8 +73,16 @@ Shader "HizliOyun/Toon"
                 half kademe = 0.62 + 0.22 * smoothstep(-0.18, -0.12, isik) + 0.20 * smoothstep(0.42, 0.48, isik);
                 half3 golge = lerp(half3(0.82, 0.86, 1.08), half3(1, 1, 1), saturate((kademe - 0.62) * 2.4));
                 half kenar = smoothstep(0.62, 0.80, 1 - saturate(dot(n, bakis))) * saturate(n.y * 0.6 + 0.5);
-                c = c * kademe * golge + kenar * _KenarGucu;
-                return half4(lerp(c, half3(1, 1, 1), _Parlama), 1);
+                c = c * kademe * golge + kenar * (_KenarGucu + _HizliRitim * 0.08 * _KenarGucu);
+                c = lerp(c, half3(1, 1, 1), _Parlama);
+                half3 ortam = _ARakiKamTon.x > 0.1 ? _ARakiKamTon.rgb : half3(1, 1, 1);
+                c *= lerp(half3(1, 1, 1), clamp(ortam, 0.78, 1.22), 0.12);
+                if (_ARakiKamTon.x > 0.1)
+                {
+                    float gren = frac(sin(dot(i.yer.xy + frac(_Time.y * 15.0), float2(12.9898, 78.233))) * 43758.5453) - 0.5;
+                    c += gren * 0.022;
+                }
+                return half4(c, 1);
             }
             ENDHLSL
         }
@@ -91,7 +101,10 @@ Shader "HizliOyun/Toon"
                 UNITY_SETUP_INSTANCE_ID(i);
                 Ara o;
                 o.normal = TransformObjectToWorldNormal(i.normal);
-                o.dunya = TransformObjectToWorld(i.yer.xyz) + o.normal * _KonturKalinlik;
+                float3 dunyaHam = TransformObjectToWorld(i.yer.xyz);
+                float mesafe = distance(dunyaHam, _WorldSpaceCameraPos);
+                float olcek = clamp(mesafe * 0.8, 0.45, 1.35);
+                o.dunya = dunyaHam + o.normal * (_KonturKalinlik * olcek);
                 o.yer = TransformWorldToHClip(o.dunya);
                 o.uv = i.uv;
                 return o;

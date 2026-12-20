@@ -68,37 +68,20 @@ Ekip isterse keşif turunu jüri gelmeden kendisi atar. "Yeniden çiz" ekip men�
 
 **Ölçülen denge (17 Ara gece, 3 robot × 4 pist × 3 çizim × 3 oyuncu = 108 yarış):** orta robotta yalnız GAZ 105 sn, iyi oynayan 99 sn. Yalnız GAZ 2 kez ikinci, 10 kez üçüncü. Orta oyuncu 12'de 9, iyi oyuncu 12'de 10 birinci. Kazanmak kolay tutuldu: jüri üyesi ilk denemesinde kazanabilmeli, asıl yarış hayaletle.
 
-## Oyun 2: Yakala
+## Oyun 2: Safari (Yakala, pistsiz)
 
-> **Bu bölüm geçersiz (18 Ara, kullanıcı):** yakalama pistin üstünde olmayacak, yarıştan ayrı bir konsept olacak. Baştan tasarlanacak. Aşağısı yalnız koddaki yer tutucuyu anlatır.
-
-90 saniye. Robot aynı pistte yavaşça (0,22 m/sn) gezer, oyuncu GAZ'ı basılı tutar ve öbür eliyle ekranda beliren yaratıklara dokunur. Pist zaten sürülmüş, boş olduğu bilinen zemin olduğu için yaratıklar hep açık yerde çıkar.
+90 saniye. Yarıştan tamamen bağımsızdır ve pist çizilmemişken de ana ekrandan doğrudan açılır. Oyuncu **GAZ**'a basılı tutarak bakış + çubuk yönünde (`0,28 m/sn`) odada serbestçe dolaşır ya da durduğu yerden **VR Bakış** (jiroskop) veya dokunma ile avlanır.
 
 | Kural | Değer |
 |---|---|
-| Aynı anda | En çok 4 yaratık, son 15 sn'de ("Çılgın 15 saniye") 6 |
-| Çıkış yeri | Yürüyenler: pistte robotun 0,8-2,4 m ilerisi, pist ortasından en çok 24 cm yanda. Uçanlar: yandan en çok 70 cm, yerden 25-45 cm, yalnız derinlik orayı açık gösteriyorsa |
-| Çıkış anı | Yerden zıplayarak 0,35 sn, duman halkası, kısa ses |
-| Halka | Her yaratığın çevresinde beyaz halka 1,1 sn'de büyükten küçüğe iner, başa döner |
-| Dokunma | Yaratığın ekrandaki dairesinin 1,4 katı içine dokunmak yeter. Top 0,35-0,6 sn'de yay çizerek gider. Atışlar arası 0,45 sn |
-| Sonuç | Halka %50'den küçükken **Mükemmel**: yakalandı, para ×2. %50-75 **İyi**: yakalandı. Daha büyükken **Kaçtı**: yaratık sekip 60 cm ileri zıplar, halka yeniden başlar |
-| Seri | Arka arkaya yakalama ×1, ×1,5, ×2, ×2,5, ×3. Kaçırınca ×1 |
-| Yaklaşınca | Robot 45 cm'ye gelince yaratık pist boyunca 0,9 m ileri kaçar. Üçüncüde kaybolur |
-| Ömür | 12 sn |
-| Bakış | Görüntü en yakın yaratığa doğru kendisi, 0,4 sn'lik yumuşak geçişle en çok 25° döner. Ekran dışındaki yaratık için kenarda renkli ok |
-| Bitiş | Yakalananlar sırayla podyuma zıplar, para sayılır, ödül sandığı |
-
-Yaratıklar (parlak renkli olanlar seçildi, gri olanlar kamera görüntüsünde kayboluyor):
-
-| Tür | Para | Çıkma ağırlığı | Hareket |
-|---|---|---|---|
-| Cactus, Crab, Alien, GreenDemon, Yeti | 20 | 5'er | yürür, dans eder |
-| Mushroom, Pig, Chicken | 20 | 3'er | modelde yalnız bekleme hareketi var, yürüme kodla zıplatılır |
-| Bee | 35 | 3 | uçar |
-| Alien_Tall, Cyclops, Demon | 40 | 2'şer | yürür, iki atış ister |
-| YellowDragon | 150 | 45. saniyede tek kez | uçar, 8 sn kalır |
-
-Panda, Penguin, Bat, Ghost, Skull, Deer, Tree, Cthulhu yalnız sürücü ve kozmetik olarak kullanılır.
+| Aynı anda | En çok 3 yaratık, son 15 sn'de ("SON 15 SANİYE!") 5 |
+| Çıkış yeri | Robot çevresinde tam 360° (`0,95–2,25 m`), açık zeminde veya bilinen ArUco Kristal Portallarından |
+| Kişilikler | **Uysal** (Kaktüs, Mantar, Domuzcuk, Tavuk: 7 para, 0,95 sn), **Çevik/Uçan** (Yengeç, Uzaylı, Yeşil Cin, Arı: 11 para, 1,20–1,25 sn), **Kalkanlı Lider** (Uzun Uzaylı, Tekgöz, Kızıl Cin, Yeti: 18 para, 1,75 sn) |
+| Kristal Kement | Yaratığa basılı tutarak veya merkez nişangâhta (`19°`) **`KEMENT`** tuşuyla (Gamepad `A` / Klavye `Boşluk`) kilitlenir. Kadrajdan çıkarsa yumuşak azalır (`0,45/sn`) |
+| Sonar | `4,5 sn` bekleme. `2,5 m` menzildeki kalkanları kırar, yaratıkları sersemletir, gerçek farı çakar ve ödülü **×1,35** yapar |
+| Seri / Mükemmel | Seri ×1 → ×1,6 (en çok 4). Merkezde yakalama ×1,2 ("MÜKEMMEL"). Ortalama 90 sn ödülü: **220–380 para** |
+| Altın Ejder | 45. saniyede robot çevresinde `1,45 m` yarıçapta 360° uçar (45 para, 1,55 sn) |
+| Üst arayüz | 360° Safari Pusula Şeridi (`-180°..+180°`), süre, seri, para ve merkez Kristal Nişangâh |
 
 ## Para ve kozmetik
 

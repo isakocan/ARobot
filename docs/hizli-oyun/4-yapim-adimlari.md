@@ -160,13 +160,19 @@ En büyük bilinmeyen robotun kendisi. Bu yüzden ses ve yaratıklardan önce ya
 
 **İyi:** görüntü `hizli-onizleme` taslağıyla yan yana konunca aynı oyun gibi durur. Altın ve rakip ilk bakışta seçilir. Gerçek kayıtta pist halıya yapışık, dolap ve duvarın arkasında kalan kısmı solmuş. Nitro tek kareden anlaşılır. Sesler açıkken hiçbir olayda kamera oynamaz (2b ölçüleri aynen tutar). **Kötü:** pist duvarın üstüne çiziliyor → görünürlük kesitlere işlememiş. Pist yanıp sönüyor → yumuşatma 0,25'ten 0,5 sn'ye. Ekran kalabalık → önce viraj oklarını yarıya indir, sonra altın yıldızını 4'ten 2'ye.
 
-## Aşama 5: Yakala ve kozmetik (kozmetik bitti, yakala baştan tasarlanacak)
+## Aşama 5: Yakala (360° Kristal Safari) ve kozmetik (bitti, 20 Ara)
 
-> Yakalama kodu **yer tutucudur**, bitmiş sayılmaz. Pistsiz, ayrı bir konsept olarak yeniden tasarlanacak (0. belge, "Yüksek eforda yeniden tasarlanacaklar").
+- [x] Pistsiz 360° Kristal Safari: 3B kristal kement, kalkan kıran SONAR, 360° pusula şeridi, 4 kişilik (uysal, çevik, kalkanlı, 45. sn Altın Ejder), dengeli para ekonomisi (200-350/tur).
+- [x] Kasa, garaj, ödül sandığı, şapkalar, iz biçimleri, korna, taç.
+- [x] `Deneme` modu `yakala` ve `garaj`.
 
-- [ ] Yaratık çıkma, halka, dokunma, top, seri, son 15 saniye, YellowDragon, podyum. Robot 0,22 m/sn, kamera yine `Goz`, en yakın yaratığa dönüş `Goz` hedefine eklenir (en çok 25°, toplam ayrılma yine 35°).
-- [x] Kasa, garaj, ödül sandığı, şapkalar (koni, silindir, küre ile kurulur), iz biçimleri, korna, taç.
-- [ ] `Deneme` modu `yakala` (halka %45'teyken dokunur, beşte birinde erken) ve `garaj`.
+## Aşama 5b: Kamera, 360° jiroskop, canlı dünya (bitti, 20 Ara)
+
+- [x] Doğal ve net 3 aşamalı kamera hattı (`Arka.shader`: YCbCr chroma/deblock, CAS, gölge açma) ve `Net Doğal / Canlı Kontrast / Ham` ayarı.
+- [x] 360° serbest bakış (`BakisKontrol.cs`: jiroskop, dokunma, sağ çubuk, `Q/E`), aşağı bakış kilidi ve dinamik gövde gizleme ufuk koruması.
+- [x] Çıplak ArUco işaretlerini örten canlı 3B sahne (`IsaretSahnesi.cs`) ve fenerli keşif turu (`KesifGorsel.cs`).
+- [x] Yarış dengesi ve etkileşim: `HizNormal=0,37`, iki kademeli kıvılcım, rüzgâr tüneli, 3 hava enerji halkası (varil dönüşü), takla atarak fırlayan koniler, 360° festival balonları.
+- [x] İki sekmeli ayar menüsü (`GÖRÜNÜM VE KONTROL`, `ROBOT VE PİST`).
 
 **İyi:** 90 saniyede deneme oyuncusu 15-30 yaratık yakalar, ekranda her an en az iki yaratık ya da ok var, yakalama 1 sn'yi geçmez ve yeni dokunuşu engellemez. Kasadaki sürücü yarışta görünür, hayalette de takılı eşyalar görünür. **Kötü:** 10'un altıysa halka süresini 1,1'den 1,4'e çıkar. Yaratık havada duruyorsa ayak altı kutuya göre hizala (`Idle` hareketinin ilk karesinde ölç).
 

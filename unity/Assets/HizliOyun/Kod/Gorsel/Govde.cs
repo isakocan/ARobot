@@ -2,17 +2,29 @@ using UnityEngine;
 
 namespace HizliOyun
 {
-    /// <summary>Robotun üstünden bakarken ekranın altında görünen küçük araba. Kameraya bağlıdır, yolu kapatmaz.</summary>
+    /// <summary>
+    /// Robotun üstünden bakarken görünen küçük dünya eksenli araba.
+    /// Kameraya değil sürüş yönüne bağlıdır: 360° bakışta araba duvarlara dönmez, pistte kendi yönünde kalır.
+    /// Özellikler: hacim koruyan Squash & Stretch, dünya içi AR zemin telemetri halkası, çift aero iz şeridi ve Safari kement vericisi.
+    /// </summary>
     public sealed class Govde : MonoBehaviour
     {
-        Transform _ic, _solTeker, _sagTeker;
+        Transform _ic, _solTeker, _sagTeker, _isikDisk, _verici;
+        Material _isikMat, _vericiMat;
+        TrailRenderer[] _aeroIz;
+        Material _aeroMat;
         float _yatma, _yatmaHiz, _burun, _burunHiz, _hiz, _zipla, _ziplaHiz, _don, _yon, _yonHiz;
-        public YaratikModeli Surucu { get; private set; }
+        float _varil, _varilSure, _ezil, _ezilHiz, _temelOlcek = 0.045f;
+        static Texture2D _haleDoku;
 
-        public static Govde Kur(Varliklar v, Camera kam, Takili k)
+        public YaratikModeli Surucu { get; private set; }
+        /// <summary>Safari modunda kristal kement ışınının çıktığı dünya noktası.</summary>
+        public Vector3 KementUc => _verici != null && _verici.gameObject.activeSelf ? _verici.position : transform.position + transform.forward * 0.09f + Vector3.up * 0.04f;
+
+        public static Govde Kur(Varliklar v, Camera kam, Takili k, bool yakalaModu = false)
         {
             var g = new GameObject("Govde").AddComponent<Govde>();
-            g.transform.SetParent(kam.transform, false);
+            g.transform.SetParent(null, false);
             g._ic = new GameObject("Ic").transform;
             g._ic.SetParent(g.transform, false);
             var m = v.Kur(v.araclar[k.araba], v.aracDokusu, g._ic);
@@ -25,22 +37,86 @@ namespace HizliOyun
                 if (t.name == "wheel-front-right") g._sagTeker = t;
             }
             foreach (var r in g.GetComponentsInChildren<Renderer>()) r.sharedMaterial.SetFloat("_KonturKalinlik", 0.0012f);
+
+            // Alt AR telemetri ve parlama halkası + ileri yön oku
+            if (_haleDoku == null) _haleDoku = HaleDokusu();
+            g._isikMat = new Material(v.parcacik) { renderQueue = 2996 };
+            g._isikMat.SetTexture("_BaseMap", _haleDoku);
+            g._isikMat.SetColor("_Renk", new Color(0f, 0f, 0f, 0f));
+            var disk = Bicim.Nesne("AltIsik", g._ic, Bicim.Kare(), g._isikMat);
+            disk.transform.localPosition = new Vector3(0f, 0.06f, 0.15f);
+            disk.transform.localScale = new Vector3(3.8f, 1f, 5.8f);
+            g._isikDisk = disk.transform;
+
+            // Çift arka aero ışık şeridi (TrailRenderer): nitro, drift, rüzgâr tüneli ve varil dönüşünde akar
+            g._aeroMat = new Material(v.parcacik) { renderQueue = 3001 };
+            g._aeroMat.SetColor("_Renk", Ayarlar.Nitro);
+            g._aeroIz = new TrailRenderer[2];
+            for (int i = 0; i < 2; i++)
+            {
+                var izGo = new GameObject("AeroIz_" + i);
+                izGo.transform.SetParent(g._ic, false);
+                izGo.transform.localPosition = new Vector3(i == 0 ? -0.92f : 0.92f, 0.52f, -1.55f);
+                var tr = izGo.AddComponent<TrailRenderer>();
+                tr.material = g._aeroMat;
+                tr.time = 0.22f;
+                tr.minVertexDistance = 0.015f;
+                tr.startWidth = 0.008f;
+                tr.endWidth = 0.001f;
+                tr.emitting = false;
+                tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                tr.receiveShadows = false;
+                g._aeroIz[i] = tr;
+            }
+
+            // Safari modunda ön kaputta küçük kristal kement vericisi
+            if (yakalaModu)
+            {
+                g._vericiMat = Bicim.Toon(v, Ayarlar.Nitro);
+                var kristalMesh = Bicim.Dondur(new[] { new Vector2(0.01f, -0.35f), new Vector2(0.28f, 0f), new Vector2(0.01f, 0.35f) }, 6);
+                var ver = Bicim.Nesne("KementVerici", g._ic, kristalMesh, g._vericiMat);
+                ver.transform.localPosition = new Vector3(0f, 1.15f, 1.25f);
+                ver.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                g._verici = ver.transform;
+            }
+
             g.Yerlestir(Ayarlar.GovdeOlcek, Ayarlar.GovdeYer);
             return g;
         }
 
         public void Yerlestir(float olcek, Vector3 yer)
         {
+            _temelOlcek = olcek;
             _ic.localScale = Vector3.one * olcek;
             transform.localPosition = yer;
-            transform.localRotation = Quaternion.Euler(-ARaki.Stillhouse.CanliOnKamera.Egim, 0f, 0f);   // gövde yere paralel
+            transform.localRotation = Quaternion.identity;
+        }
+
+        /// <summary>Kameradan bağımsız, sürüş yönüne sabit dünya yerleşimi. İleri bakarken (EkYaw=0) ekranda aynı yerde durur.</summary>
+        public void Konumlandir(Vector2 gozKonum, float surusYaw, float kameraYukseklik)
+        {
+            var kokDonus = Quaternion.Euler(0f, surusYaw, 0f);
+            transform.position = new Vector3(gozKonum.x, kameraYukseklik, gozKonum.y)
+                + kokDonus * Quaternion.Euler(ARaki.Stillhouse.CanliOnKamera.Egim, 0f, 0f) * Ayarlar.GovdeYer;
+            transform.rotation = kokDonus;
         }
 
         public void Sars(float guc) => _ziplaHiz += guc;
 
+        /// <summary>Hacim koruyan Squash & Stretch (kalkış/nitroda uzama, çarpmada ezilme).</summary>
+        public void VurguEzil(float guc = 0.22f) => _ezilHiz += guc * 12f;
+
+        /// <summary>Hava halka kapısından geçerken kamerayı sallamadan neşeli 360° varil dönüşü + zıplama.</summary>
+        public void Varil()
+        {
+            _varilSure = 0.45f;
+            _ziplaHiz += 0.35f;
+            VurguEzil(0.24f);
+        }
+
         /// <param name="yon">robotun burnu ile bakış arasındaki açı, derece</param>
         /// <param name="takla">kalan çarpma süresi</param>
-        public void Guncelle(float cubuk, float yon, float hiz, bool nitro, float takla, float dt)
+        public void Guncelle(float cubuk, float yon, float hiz, bool nitro, float takla, float dt, float kivilcim = 0f, float ruzgar = 0f, bool kementAktif = false)
         {
             if (dt <= 0f) return;
             float ivme = Mathf.Clamp((hiz - _hiz) / dt, -1f, 1f);
@@ -48,14 +124,80 @@ namespace HizliOyun
             _yatma = Mathf.SmoothDamp(_yatma, cubuk, ref _yatmaHiz, 0.08f, float.MaxValue, dt);
             _burun = Mathf.SmoothDamp(_burun, -ivme * 3f - (nitro ? 4f : 0f), ref _burunHiz, 0.12f, float.MaxValue, dt);
             _ziplaHiz += (-_zipla * 500f - _ziplaHiz * 10f) * dt; _zipla += _ziplaHiz * dt;
+            _ezilHiz += (-_ezil * 420f - _ezilHiz * 15f) * dt; _ezil = Mathf.Clamp(_ezil + _ezilHiz * dt, -0.30f, 0.32f);
+
+            float sY = 1f + _ezil;
+            float sXZ = 1f / Mathf.Sqrt(Mathf.Max(0.55f, sY));
+            _ic.localScale = new Vector3(sXZ, sY, sXZ) * _temelOlcek;
+
             float u = takla > 0f ? 1f - takla / Ayarlar.EngelSure : 0f;
             _don = u * u * (3f - 2f * u) * 360f;
+            if (_varilSure > 0f)
+            {
+                _varilSure = Mathf.Max(0f, _varilSure - dt);
+                float v = 1f - _varilSure / 0.45f;
+                _varil = v * v * (3f - 2f * v) * 360f;
+            }
+            else _varil = 0f;
             _yon = Mathf.SmoothDamp(_yon, Mathf.Clamp(yon * Ayarlar.GovdeDonusPay, -Ayarlar.GovdeDonusEnCok, Ayarlar.GovdeDonusEnCok), ref _yonHiz, 0.10f, float.MaxValue, dt);
-            _ic.localPosition = new Vector3(_yatma * 0.006f, Mathf.Clamp(_zipla, -0.01f, 0.03f), nitro ? 0.008f : 0f);
-            _ic.localRotation = Quaternion.Euler(_burun, _yatma * 9f + _yon + _don, -_yatma * 7f);
+            _ic.localPosition = new Vector3(_yatma * 0.006f, Mathf.Clamp(_zipla, -0.01f, 0.04f), nitro ? 0.008f : 0f);
+            _ic.localRotation = Quaternion.Euler(_burun, _yatma * 9f + _yon + _don, -_yatma * 7f + _varil);
             var teker = Quaternion.Euler(0f, _yatma * Ayarlar.OnTeker, 0f);
             if (_solTeker != null) _solTeker.localRotation = teker;
             if (_sagTeker != null) _sagTeker.localRotation = teker;
+
+            // Alt AR telemetri halkası rengi ve hafif dönüş açısı
+            if (_isikDisk != null) _isikDisk.localRotation = Quaternion.Euler(0f, _yatma * 18f, 0f);
+            if (_isikMat != null)
+            {
+                Color c = new Color(0f, 0f, 0f, 0f);
+                if (nitro) { c = Ayarlar.Nitro; c.a = 0.65f; }
+                else if (kivilcim >= 1f) { c = Ayarlar.Renk(0xC65BFF); c.a = 0.60f + 0.15f * Mathf.Sin(Time.time * 18f); }
+                else if (kivilcim >= 0.52f) { c = Ayarlar.Kivilcim; c.a = 0.54f; }
+                else if (kivilcim > 0.08f) { c = Ayarlar.Nitro; c.a = 0.38f; }
+                else if (ruzgar > 0.15f) { c = Color.Lerp(Ayarlar.Nitro, Color.white, 0.4f); c.a = 0.28f + ruzgar * 0.34f; }
+                else if (hiz > 0.05f) { c = new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0.20f); }
+                _isikMat.SetColor("_Renk", Color.Lerp(_isikMat.GetColor("_Renk"), c, 1f - Mathf.Exp(-dt * 12f)));
+            }
+
+            // Çift arka aero şeritleri
+            if (_aeroIz != null && _aeroMat != null)
+            {
+                bool izAcik = nitro || kivilcim > 0.20f || ruzgar > 0.25f || _varilSure > 0f;
+                Color icRenk = _varilSure > 0f ? Ayarlar.Altin : kivilcim >= 1f ? Ayarlar.Renk(0xC65BFF) : kivilcim >= 0.52f ? Ayarlar.Kivilcim : nitro ? Ayarlar.Nitro : Color.white;
+                icRenk.a = izAcik ? 0.78f : 0f;
+                _aeroMat.SetColor("_Renk", icRenk);
+                for (int i = 0; i < _aeroIz.Length; i++) _aeroIz[i].emitting = izAcik;
+            }
+
+            if (_verici != null && _vericiMat != null)
+            {
+                float nabiz = kementAktif ? 1.32f + 0.20f * Mathf.Sin(Time.time * 24f) : 1f + 0.07f * Mathf.Sin(Time.time * 4f);
+                _verici.localScale = Vector3.one * nabiz;
+                _vericiMat.SetFloat("_Parlama", kementAktif ? 0.58f : 0.16f);
+            }
+        }
+
+        static Texture2D HaleDokusu()
+        {
+            const int b = 128;
+            var t = new Texture2D(b, b, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < b; y++)
+            {
+                for (int x = 0; x < b; x++)
+                {
+                    Vector2 q = new Vector2((x - 63.5f) / 63.5f, (y - 63.5f) / 63.5f);
+                    float r = q.magnitude;
+                    float yumusak = Mathf.Clamp01(1f - r * r);
+                    float halka = Mathf.Clamp01(1f - Mathf.Abs(r - 0.68f) / 0.055f);
+                    // Öne bakan keskin yön yayı (diegetic steering chevron)
+                    float onOk = q.y > 0.35f ? Mathf.Clamp01(1f - Mathf.Abs(Mathf.Abs(q.x) * 1.45f + (q.y - 0.88f)) / 0.09f) * Mathf.Clamp01(0.45f - Mathf.Abs(q.x)) * 2.5f : 0f;
+                    float a = Mathf.Clamp01(yumusak * yumusak * 0.48f + halka * 0.62f + onOk * 0.90f);
+                    t.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            }
+            t.Apply();
+            return t;
         }
     }
 }

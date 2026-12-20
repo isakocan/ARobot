@@ -29,12 +29,15 @@ namespace HizliOyun.EditorTools
             "dijital/powerUp2.mp3", "dijital/powerUp7.mp3", "dijital/powerUp11.mp3", "dijital/phaserUp3.mp3", "dijital/phaserUp5.mp3", "dijital/phaserDown2.mp3",
             "dijital/lowDown.mp3", "dijital/twoTone2.mp3", "dijital/tone1.mp3", "dijital/threeTone2.mp3",
             "dijital/pepSound1.mp3", "dijital/pepSound2.mp3", "dijital/pepSound3.mp3", "dijital/pepSound4.mp3", "dijital/pepSound5.mp3",
-            "fanfar/jingles_HIT05.ogg", "fanfar/jingles_PIZZA07.ogg", "fanfar/jingles_STEEL10.ogg",
+            "dijital/phaseJump2.mp3", "dijital/laser3.mp3", "dijital/laser6.mp3", "dijital/highUp.mp3", "dijital/powerUp10.mp3",
+            "fanfar/jingles_HIT05.ogg", "fanfar/jingles_PIZZA07.ogg", "fanfar/jingles_STEEL10.ogg", "fanfar/jingles_SAX07.ogg",
+            "arayuz/switch14.wav",
         };
 
         [MenuItem("HizliOyun/Sahne kur")]
         public static void Kur()
         {
+            AssetDatabase.Refresh();
             RobotSceneBuilder.WriteFirmwareData();
             H264Ayarla();
             var sahne = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -125,7 +128,12 @@ namespace HizliOyun.EditorTools
             }).ToArray();
             v.araclar = Araclar.Select(a => Yukle<GameObject>($"{Varlik}Araclar/{a}.glb")).ToArray();
             v.aracDokusu = Yukle<Texture2D>(Varlik + "Araclar/Textures/colormap.png");
-            v.sesler = Sesler.Select(s => Yukle<AudioClip>(Varlik + "Ses/" + s)).ToArray();
+            var temelSes = Sesler.Select(s => Yukle<AudioClip>(Varlik + "Ses/" + s));
+            string dublajKlasor = Varlik + "Ses/dublaj";
+            var dublajSes = Directory.Exists(dublajKlasor)
+                ? Directory.GetFiles(dublajKlasor, "*.ogg").Select(y => y.Replace('\\', '/')).OrderBy(y => y, System.StringComparer.Ordinal).Select(Yukle<AudioClip>)
+                : Enumerable.Empty<AudioClip>();
+            v.sesler = temelSes.Concat(dublajSes).Where(s => s != null).ToArray();
             v.muzikYaris = Yukle<AudioClip>(Varlik + "Muzik/yaris.ogg");
             v.muzikYakala = Yukle<AudioClip>(Varlik + "Muzik/av.mp3");
             v.muzikMenu = Yukle<AudioClip>(Varlik + "Muzik/menu.mp3");
