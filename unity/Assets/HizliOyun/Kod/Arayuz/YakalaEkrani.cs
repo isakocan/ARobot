@@ -102,7 +102,7 @@ namespace HizliOyun
             if (y.Isinma) { Goster(g, y.Duraklama, $"Isınma turu, GAZ'ı basılı tut. %{Mathf.RoundToInt(y.TurOrani * 100f)}", dt); return; }
             Kumanda.Guncelle(g, 0f, y.Duraklama, y.Basladi, dt);
             Kumanda.BakisGoster(bakisEkYaw, bakisEkPitch);
-            Kumanda.SafariGoster(y.KementHedef != null, y.SonarDoluluk, dt);
+            Kumanda.SafariGoster(y.KementHedef != null, dt);
 
             Parca.Yaz(_sure, Mathf.CeilToInt(y.Kalan).ToString());
             _sure.color = y.Cilgin ? Ayarlar.Altin : Color.white;
@@ -132,9 +132,9 @@ namespace HizliOyun
             _kilitEtiket.enabled = hedefVar;
             if (hedefVar)
             {
-                string metin = kilitli.Av.Kalkanli ? kilitli.Av.Tur.Ad.ToUpper(Hud.Tr) + " · SONAR!" : kilitli.Av.Tur.Ad.ToUpper(Hud.Tr);
+                string metin = kilitli.Av.Tur.TutmaSure > 1.6f ? kilitli.Av.Tur.Ad.ToUpper(Hud.Tr) + " · UZUN TUT" : kilitli.Av.Tur.Ad.ToUpper(Hud.Tr);
                 Parca.Yaz(_kilitEtiket, metin);
-                _kilitEtiket.color = kilitli.Av.Tur.Kisilik == AvKisilik.Ejder ? Ayarlar.Altin : kilitli.Av.Kalkanli ? Ayarlar.Nitro : Color.white;
+                _kilitEtiket.color = kilitli.Av.Tur.Kisilik == AvKisilik.Ejder ? Ayarlar.Altin : kilitli.Av.Tur.TutmaSure > 1.6f ? Ayarlar.Nitro : Color.white;
             }
 
             if (_kementBarHap.activeSelf != kementte) _kementBarHap.SetActive(kementte);

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace HizliOyun
 {
-    public struct Girdi { public float Cubuk; public bool Gaz, Nitro, YakalaBasili, SonarBasti; public Vector2 BakisDelta; }
+    public struct Girdi { public float Cubuk; public bool Gaz, Nitro, YakalaBasili, KornaBasti; public Vector2 BakisDelta; }
 
     public enum YarisDurumu { Donus, GeriSayim, Yaris, Bitti }
 
@@ -110,10 +110,11 @@ namespace HizliOyun
             var altin = new List<(float, float)>(); var engel = new List<(float s, float d)>(); var serit = new List<(float, float)>(); var halka = new List<(float, float)>();
             int n = Mathf.Max(1, Mathf.FloorToInt(p.Boy / Ayarlar.AltinDiziAralik));
             var dizi = new (float bas, int yan)[n];
-            int onceki = 2;
+            int onceki = 0;
             for (int i = 0; i < n; i++)
             {
-                int yan; do yan = r.Next(3) - 1; while (yan == onceki);
+                // Paralar ortada değil, hep sağda ya da solda dizilir
+                int yan; do yan = r.Next(2) == 0 ? -1 : 1; while (yan == onceki && i > 0);
                 onceki = yan;
                 dizi[i] = (p.Boy * (i + 0.45f) / n, yan);
                 for (int k = 0; k < Ayarlar.AltinDizi; k++) altin.Add((dizi[i].bas + k * Ayarlar.AltinAralik, yan * Ayarlar.SeritYan));
@@ -265,23 +266,8 @@ namespace HizliOyun
                 Kivilcim = 0f; _kivilcimBildi = _superBildi = false;
             }
 
-            // Rüzgâr tüneli (slipstream): öndeki rakip veya hayaletin hemen arkasında kalınca dolar
-            bool arkada = false;
-            if (g.Gaz && Takla <= 0f)
-            {
-                for (int r = 0; r < Herkes.Length; r++)
-                {
-                    float farkS = Herkes[r].S - Oyuncu.S;
-                    if (farkS >= Ayarlar.RuzgarArkaEnAz && farkS <= Ayarlar.RuzgarArkaEnCok && Mathf.Abs(Herkes[r].D - Oyuncu.D) <= Ayarlar.RuzgarYana)
-                    { arkada = true; break; }
-                }
-            }
-            if (arkada)
-            {
-                Ruzgar = Mathf.Min(1f, Ruzgar + dt / Ayarlar.RuzgarDolma);
-                if (Ruzgar >= 1f) { Ruzgar = 0f; _bedava = Mathf.Max(_bedava, Ayarlar.RuzgarNitro); Oldu?.Invoke(Olay.RuzgarNitro, 0f); }
-            }
-            else Ruzgar = Mathf.MoveTowards(Ruzgar, 0f, dt * 0.7f);
+            // Rüzgâr tüneli kullanıcı isteğiyle kaldırıldı
+            Ruzgar = 0f;
 
             if (!g.Nitro || Depo <= 0f) _nitroBasili = false;
             else if (!_nitroBasili && Depo >= Ayarlar.NitroEnAz && g.Gaz) { _nitroBasili = true; Oldu?.Invoke(Olay.Nitro, 0f); }

@@ -52,11 +52,11 @@ namespace HizliOyun
             for (int i = 0; i < _isikKemer.Count; i++)
             {
                 var k = _isikKemer[i];
-                float faz = Mathf.Repeat(k.s * 0.45f - t * (1.8f + ritim), 1f);
-                float dalga = Mathf.Pow(Mathf.Clamp01(Mathf.Sin(faz * Mathf.PI)), 3f);
+                float faz = Mathf.Repeat(k.s * 0.45f - t * (1.5f + ritim * 0.6f), 1f);
+                float dalga = Mathf.Pow(Mathf.Clamp01(Mathf.Sin(faz * Mathf.PI)), 2.5f);
                 float gor = Mathf.Clamp01((_kalkMetre - k.s) * 1.5f);
-                Color c = Color.Lerp(Ayarlar.Nitro, Ayarlar.Altin, dalga * 0.68f);
-                c.a = Mathf.Lerp(0.22f, 0.78f, dalga) * (0.88f + ritim * 0.18f) * gor;
+                Color c = Color.Lerp(i % 2 == 0 ? Ayarlar.KenarTasi : Ayarlar.Altin, Color.white, dalga * 0.35f);
+                c.a = Mathf.Lerp(0.68f, 0.96f, dalga) * gor;
                 k.mat.SetColor("_Renk", c);
             }
         }
@@ -66,7 +66,7 @@ namespace HizliOyun
         void Yol(Pist p, Varliklar v)
         {
             const float y = Ayarlar.PistYarim, t = Ayarlar.TasEn, h = Ayarlar.TasBoy;
-            Color yol = Ayarlar.Yol; yol.a = 0.88f;
+            Color yol = Ayarlar.Yol; yol.a = 0.96f;
             Color golgeIc = new Color(0f, 0f, 0f, 0.30f), golgeDis = new Color(0f, 0f, 0f, 0f);
             for (int i = 0; i < p.N; i++) Dilim(p, i, -y, y, 0.001f, 0.001f, yol, 1f);
             for (int i = 0; i < p.N; i++) if (i % 10 < 4) Dilim(p, i, -0.008f, 0.008f, 0.003f, 0.003f, Ayarlar.OrtaCizgi);
@@ -178,7 +178,7 @@ namespace HizliOyun
         void IsikKemerleri(Pist p, Varliklar v)
         {
             const int dilim = 20;
-            const float xYari = 0.34f, yuk = 0.36f, en = 0.018f;
+            const float xYari = 0.34f, yuk = 0.34f, en = 0.015f;
             var verts = new List<Vector3>((dilim + 1) * 2);
             var cols = new List<Color>((dilim + 1) * 2);
             var uvs = new List<Vector2>((dilim + 1) * 2);

@@ -1,10 +1,9 @@
 """Mini Pist Türkçe spiker dublaj ve efekt üreticisi.
 
-Offline Piper (tr_TR-dfki-medium) + temiz, enerjik yarış pit telsizi / stadyum anonsu işleme:
-- Stillhouse'daki doğal Piper sesi kullanılır; ancak korku paraziti, hat kopması ve ürpertici salınım YOKTUR.
-- 240–4400 Hz sıcak pit telsizi bandı, yumuşak RMS sıkıştırma ve hafif analog doygunluk ile müzik üstünde net duyulur.
-- Önemli anonslarda keskin iki tonlu yarış pit bip işareti, zaferlerde hafif stadyum havası ve tezahürat yatağı.
-- Ek olarak seyirci_cosku, kule_sarj, zafer_fanfar, ejder_uyari ve maskot_sevin efektleri de sentezlenir.
+Offline Piper (tr_TR-dfki-medium) — temiz, sade, telsiz filtresiz doğal ses:
+- Bant daraltma, parazit, analog bozulma ve bip işareti YOKTUR.
+- Yalnız 75 Hz dip gürültü temizliği ve yumuşak tepe koruma uygulanır.
+- Zafer anonslarında hafif alkış yatağı, ayrıca arcade efektler ve korna.ogg sentezlenir.
 """
 import os
 import subprocess
@@ -140,53 +139,45 @@ def make_tower_charge(dur_s=0.55):
     return stereo / peak * 0.80
 
 
-def master_pit_pa(x, tur="normal"):
-    """Temiz, sıcak ve enerjik yarış pit telsizi / stadyum anonsu zinciri."""
+def make_horn(dur_s=0.34):
+    """Neşeli, belirgin çift tonlu arcade araba kornası (bip-bip!)."""
+    n = int(dur_s * SR)
+    t = np.arange(n) / SR
+    b1 = ((t >= 0.0) & (t < 0.11)).astype(np.float64) * np.sin(np.clip(t / 0.012, 0, 1) * np.pi * 0.5) * np.sin(np.clip((0.11 - t) / 0.018, 0, 1) * np.pi * 0.5)
+    t2 = t - 0.15
+    b2 = ((t2 >= 0.0) & (t2 < 0.17)).astype(np.float64) * np.sin(np.clip(t2 / 0.012, 0, 1) * np.pi * 0.5) * np.sin(np.clip((0.17 - t2) / 0.025, 0, 1) * np.pi * 0.5)
+    env = b1 + b2
+    sig = (np.sin(2 * np.pi * 440.0 * t) * 0.52 + np.sin(2 * np.pi * 554.37 * t) * 0.44 + np.sin(2 * np.pi * 880.0 * t) * 0.12) * env
+    sig = np.tanh(sig * 1.45)
+    stereo = np.stack([sig, np.roll(sig, int(0.003 * SR))], axis=1)
+    peak = max(1e-6, float(np.max(np.abs(stereo))))
+    return stereo / peak * 0.80
+
+
+def master_clean_piper(x, tur="normal"):
+    """Filtresiz, doğal, temiz Piper sesi: telsiz rengi ve bip işareti yok."""
     x = trim_silence(x)
     if len(x) < 120:
         return np.stack([x, x], axis=1)
 
-    x = x / max(1e-6, float(np.max(np.abs(x))))
+    # Sadece 75 Hz altındaki dip uğultuyu temizle
+    hp = butter(2, 75.0 / (SR * 0.5), btype="highpass", output="sos")
+    x = sosfilt(hp, x)
 
-    # Sıcak pit telsizi bandı: 240–4400 Hz (4. derece Butterworth)
-    bp = butter(4, [240.0 / (SR * 0.5), 4400.0 / (SR * 0.5)], btype="bandpass", output="sos")
-    x = sosfilt(bp, x)
-
-    # Hafif 2.2–4.2 kHz anlaşılırlık / parlaklık vurgusu
-    pres = butter(2, [2200.0 / (SR * 0.5), 4200.0 / (SR * 0.5)], btype="bandpass", output="sos")
-    x = x + 0.18 * sosfilt(pres, x)
-
-    # Yumuşak RMS sıkıştırma (50 ms pencere): müzik üstünde her hece net okunur
-    win = max(1, int(0.05 * SR))
-    guc = np.sqrt(np.convolve(x ** 2, np.ones(win) / win, mode="same") + 1e-6)
-    x = x / (guc + 0.08) * 0.22
-
-    # Hafif sıcak analog doygunluk (parazit ve kırpılma yok)
-    x = np.tanh(x * 1.9) * 0.72
-
-    if tur == "zil":
-        ch = make_pit_chirp()
-        pad = int(0.115 * SR)
-        n = max(len(ch), pad + len(x))
-        out = np.zeros(n, dtype=np.float64)
-        out[:len(ch)] += ch * 0.85
-        out[pad:pad + len(x)] += x
-        x = out
+    x = x / max(1e-6, float(np.max(np.abs(x)))) * 0.88
+    x = np.tanh(x * 1.15) / np.tanh(1.15)
 
     left = x.copy()
     right = x.copy()
     if tur == "zafer":
-        # Hafif stadyum havası (18 ms sağ kanal yansıması) + sıcak alkış yatağı
-        slap = int(0.018 * SR)
-        cheer = make_crowd_cheer(dur_s=max(1.25, len(x) / SR + 0.45), seed=99)
-        n = max(len(x) + slap, len(cheer))
+        cheer = make_crowd_cheer(dur_s=max(1.2, len(x) / SR + 0.40), seed=99)
+        n = max(len(x), len(cheer))
         l2 = np.zeros(n, dtype=np.float64)
         r2 = np.zeros(n, dtype=np.float64)
         l2[:len(x)] += x
         r2[:len(x)] += x
-        r2[slap:slap + len(x)] += x * 0.14
-        l2[:len(cheer)] += cheer[:, 0] * 0.26
-        r2[:len(cheer)] += cheer[:, 1] * 0.26
+        l2[:len(cheer)] += cheer[:, 0] * 0.22
+        r2[:len(cheer)] += cheer[:, 1] * 0.22
         left, right = l2, r2
 
     stereo = np.stack([left, right], axis=1)
@@ -320,7 +311,7 @@ def main():
         voice = PiperVoice.load(model_path)
         for key, (text, length_scale, tur) in REPLIKLER.items():
             mono = synth_piper_one(voice, text, length_scale)
-            stereo = master_pit_pa(mono, tur)
+            stereo = master_clean_piper(mono, tur)
             out_path = os.path.join(CIKTI, f"{key}.ogg")
             write_ogg(stereo, out_path)
             sz = os.path.getsize(out_path)
@@ -333,6 +324,7 @@ def main():
         ("zafer_fanfar", make_victory_fanfare()),
         ("ejder_uyari", make_dragon_alert()),
         ("maskot_sevin", make_mascot_cheer()),
+        ("korna", make_horn()),
     ]
     for tag, arr in efektler:
         out_path = os.path.join(CIKTI, f"{tag}.ogg")

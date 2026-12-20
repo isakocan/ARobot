@@ -9,17 +9,18 @@ namespace HizliOyun
     /// </summary>
     public sealed class Govde : MonoBehaviour
     {
-        Transform _ic, _solTeker, _sagTeker, _isikDisk, _verici, _ruzgarKoni;
+        Transform _ic, _solTeker, _sagTeker, _isikDisk, _verici, _tepkiBalon;
         Transform[] _egzozDis, _egzozIc;
-        Material _isikMat, _vericiMat, _egzozDisMat, _egzozIcMat, _ruzgarMat;
+        Material _isikMat, _vericiMat, _egzozDisMat, _egzozIcMat, _tepkiMat;
         TrailRenderer[] _aeroIz;
         Material _aeroMat;
         float _yatma, _yatmaHiz, _burun, _burunHiz, _hiz, _zipla, _ziplaHiz, _don, _yon, _yonHiz;
-        float _varil, _varilSure, _ezil, _ezilHiz, _temelOlcek = 0.045f, _tepkiSure, _ruzgarGor;
+        float _varil, _varilSure, _ezil, _ezilHiz, _temelOlcek = 0.045f, _tepkiSure, _surucuPop, _balonSure, _balonOmur = 1f;
         string _tepkiKlip;
         Vector3 _surucuBazYer;
-        static Texture2D _haleDoku, _ruzgarDoku;
-        static Mesh _egzozMesh, _ruzgarMesh;
+        static Texture2D _haleDoku;
+        static Texture2D[] _emoteDoku;
+        static Mesh _egzozMesh, _dikKare;
 
         public YaratikModeli Surucu { get; private set; }
         /// <summary>Safari modunda kristal kement ışınının çıktığı dünya noktası.</summary>
@@ -95,17 +96,24 @@ namespace HizliOyun
                 g._egzozIc[i] = ic;
             }
 
-            // 3B holografik rüzgâr tüneli konisi (slipstream / nitro anında tampon önünde parlar)
-            if (_ruzgarMesh == null)
-                _ruzgarMesh = Bicim.Dondur(new[] { new Vector2(1.55f, -0.60f), new Vector2(0.75f, 1.35f) }, 24);
-            if (_ruzgarDoku == null) _ruzgarDoku = RuzgarDokusu();
-            g._ruzgarMat = new Material(v.parcacik) { renderQueue = 3006 };
-            g._ruzgarMat.SetTexture("_BaseMap", _ruzgarDoku);
-            g._ruzgarMat.SetColor("_Renk", new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0f));
-            g._ruzgarKoni = Bicim.Nesne("RuzgarKoni", g._ic, _ruzgarMesh, g._ruzgarMat).transform;
-            g._ruzgarKoni.localPosition = new Vector3(0f, 0.65f, 1.15f);
-            g._ruzgarKoni.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            g._ruzgarKoni.gameObject.SetActive(false);
+            // Kafa üstü sürücü tepki balonu (altın +, nitro şimşek, çarpma !, lider taç, korna)
+            if (_dikKare == null)
+            {
+                _dikKare = new Mesh
+                {
+                    vertices = new[] { new Vector3(-0.5f, -0.5f), new Vector3(0.5f, -0.5f), new Vector3(-0.5f, 0.5f), new Vector3(0.5f, 0.5f) },
+                    uv = new[] { Vector2.zero, Vector2.right, Vector2.up, Vector2.one },
+                    triangles = new[] { 0, 2, 1, 1, 2, 3 },
+                    colors = new[] { Color.white, Color.white, Color.white, Color.white },
+                };
+            }
+            if (_emoteDoku == null) _emoteDoku = EmoteDokulari();
+            g._tepkiMat = new Material(v.parcacik) { renderQueue = 3040 };
+            g._tepkiMat.SetTexture("_BaseMap", _emoteDoku[0]);
+            g._tepkiMat.SetColor("_Renk", Color.white);
+            g._tepkiBalon = Bicim.Nesne("TepkiBalon", g._ic, _dikKare, g._tepkiMat).transform;
+            g._tepkiBalon.localPosition = new Vector3(0f, 3.1f, -0.45f);
+            g._tepkiBalon.gameObject.SetActive(false);
 
             // Safari modunda ön kaputta küçük kristal kement vericisi
             if (yakalaModu)
@@ -149,7 +157,20 @@ namespace HizliOyun
         {
             _tepkiKlip = klip;
             _tepkiSure = Mathf.Max(_tepkiSure, sure);
+            _surucuPop = Mathf.Max(_surucuPop, 0.36f);
             if (Surucu != null) Surucu.Oynat(klip);
+        }
+
+        /// <summary>Sürücünün kafası üstünde belirgin simge balonu ve zıplama tepkisi çıkarır.</summary>
+        public void TepkiGoster(string tur, float sure = 0.95f)
+        {
+            if (_tepkiMat == null || _emoteDoku == null) return;
+            int idx = tur == "altin" ? 0 : tur == "nitro" ? 1 : tur == "hata" ? 2 : tur == "lider" ? 3 : 4;
+            _tepkiMat.SetTexture("_BaseMap", _emoteDoku[idx]);
+            _balonSure = _balonOmur = sure;
+            _surucuPop = 0.45f;
+            _ziplaHiz += tur == "hata" ? -0.18f : 0.22f;
+            if (_tepkiBalon != null) _tepkiBalon.gameObject.SetActive(true);
         }
 
         /// <summary>Hava halka kapısından geçerken kamerayı sallamadan neşeli 360° varil dönüşü + zıplama.</summary>
@@ -266,22 +287,22 @@ namespace HizliOyun
                 }
             }
 
-            // 3B holografik rüzgâr tüneli konisi
-            if (_ruzgarKoni != null && _ruzgarMat != null)
+            // Kafa üstü tepki balonu animasyonu
+            if (_tepkiBalon != null && _tepkiMat != null)
             {
-                bool rAcik = ruzgar > 0.12f || nitro;
-                _ruzgarGor = Mathf.MoveTowards(_ruzgarGor, rAcik ? (nitro ? 0.58f : Mathf.Clamp01(ruzgar) * 0.52f) : 0f, dt * 3.8f);
-                bool goster = _ruzgarGor > 0.01f;
-                if (_ruzgarKoni.gameObject.activeSelf != goster) _ruzgarKoni.gameObject.SetActive(goster);
-                if (goster)
+                if (_balonSure > 0f)
                 {
-                    float nabiz = 1f + 0.06f * Mathf.Sin(Time.time * 18f);
-                    _ruzgarKoni.localScale = new Vector3(nabiz, nabiz, nabiz);
-                    _ruzgarKoni.localRotation = Quaternion.Euler(90f, 0f, Time.time * (nitro ? 210f : 120f));
-                    _ruzgarMat.SetTextureOffset("_BaseMap", new Vector2(0f, Time.time * (nitro ? 3.2f : 2.0f)));
-                    Color rc = Color.Lerp(Ayarlar.Nitro, Color.white, nitro ? 0.35f : 0.15f);
-                    rc.a = _ruzgarGor;
-                    _ruzgarMat.SetColor("_Renk", rc);
+                    _balonSure -= dt;
+                    float uB = 1f - Mathf.Clamp01(_balonSure / Mathf.Max(0.1f, _balonOmur));
+                    float olcekB = (1.35f + 0.65f * Mathf.Exp(-uB * 14f)) * (1f - uB * 0.15f);
+                    _tepkiBalon.localPosition = _surucuBazYer + new Vector3(0f, 2.35f + uB * 0.85f, 0.1f);
+                    _tepkiBalon.localScale = Vector3.one * olcekB;
+                    var kam = Camera.main;
+                    if (kam != null) _tepkiBalon.rotation = Quaternion.LookRotation(_tepkiBalon.position - kam.transform.position);
+                    Color bc = Color.white;
+                    bc.a = Mathf.Clamp01((1f - uB) * 3.5f);
+                    _tepkiMat.SetColor("_Renk", bc);
+                    if (_balonSure <= 0f) _tepkiBalon.gameObject.SetActive(false);
                 }
             }
 
@@ -292,14 +313,16 @@ namespace HizliOyun
                 _vericiMat.SetFloat("_Parlama", kementAktif ? 0.58f : 0.16f);
             }
 
-            // Canlı sürücü hareketi: ritmik zıplama, viraja yatma ve ifade döngüsü (Kaktüs hep canlı!)
+            // Canlı sürücü hareketi: ritmik zıplama, belirgin tepki büyümesi, viraja yatma ve ifade döngüsü
             if (Surucu != null)
             {
+                _surucuPop = Mathf.MoveTowards(_surucuPop, 0f, dt * 2.2f);
                 float tempo = nitro || kementAktif ? 11f : hiz > 0.06f ? 7.2f : 4.2f;
-                float amp = nitro || kementAktif ? 0.105f : hiz > 0.06f ? 0.078f : 0.036f;
-                float zip = Mathf.Abs(Mathf.Sin(Time.time * tempo)) * amp;
+                float amp = nitro || kementAktif ? 0.145f : hiz > 0.06f ? 0.095f : 0.042f;
+                float zip = Mathf.Abs(Mathf.Sin(Time.time * tempo)) * amp + _surucuPop * 0.32f;
                 Surucu.transform.localPosition = _surucuBazYer + Vector3.up * zip;
-                Surucu.transform.localRotation = Quaternion.Euler(_burun * 0.5f, _yatma * 18f + Mathf.Sin(Time.time * 2.6f) * 6f, -_yatma * 14f + Mathf.Sin(Time.time * tempo * 0.5f) * (hiz > 0.04f ? 5f : 2.5f));
+                Surucu.transform.localScale = Vector3.one * (1f + _surucuPop * 0.55f);
+                Surucu.transform.localRotation = Quaternion.Euler(_burun * 0.5f, _yatma * 18f + Mathf.Sin(Time.time * 2.6f) * 6f, -_yatma * 14f + Mathf.Sin(Time.time * tempo * 0.5f) * (hiz > 0.04f ? 6f : 3f));
                 if (_tepkiSure > 0f)
                 {
                     _tepkiSure -= dt;
@@ -314,24 +337,43 @@ namespace HizliOyun
             }
         }
 
-        static Texture2D RuzgarDokusu()
+        static Texture2D[] EmoteDokulari()
         {
-            const int en = 128, boy = 64;
-            var t = new Texture2D(en, boy, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
-            for (int y = 0; y < boy; y++)
+            // 0: altın (+), 1: nitro (şimşek), 2: hata (!), 3: lider (taç), 4: korna (dalga)
+            Color[] bg = { Ayarlar.Altin, Ayarlar.Nitro, Ayarlar.AnaDugme, Ayarlar.Altin, Ayarlar.Renk(0xFFFFFF) };
+            Color[] fg = { Color.white, Color.white, Color.white, Ayarlar.Kontur, Ayarlar.KenarTasi };
+            var arr = new Texture2D[5];
+            const int b = 96;
+            for (int k = 0; k < 5; k++)
             {
-                float v = y / (float)(boy - 1);
-                float uFade = Mathf.Sin(v * Mathf.PI);
-                for (int x = 0; x < en; x++)
+                var t = new Texture2D(b, b, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+                for (int y = 0; y < b; y++)
                 {
-                    float u = x / (float)en;
-                    float serit = Mathf.Pow(Mathf.Abs(Mathf.Sin((u * 8f + v * 0.6f) * Mathf.PI)), 6f);
-                    float kesik = Mathf.Clamp01(Mathf.Sin((v * 4f + u * 2f) * Mathf.PI * 2f) * 0.5f + 0.6f);
-                    t.SetPixel(x, y, new Color(1f, 1f, 1f, serit * kesik * uFade));
+                    for (int x = 0; x < b; x++)
+                    {
+                        float dx = (x - 47.5f) / 42f, dy = (y - 47.5f) / 42f;
+                        float r = Mathf.Sqrt(dx * dx + dy * dy);
+                        if (r > 1.0f) { t.SetPixel(x, y, Color.clear); continue; }
+                        Color c = r > 0.86f ? Ayarlar.Kontur : bg[k];
+                        bool simge = false;
+                        if (k == 0) simge = (Mathf.Abs(dx) < 0.16f && Mathf.Abs(dy) < 0.48f) || (Mathf.Abs(dy) < 0.16f && Mathf.Abs(dx) < 0.48f);
+                        else if (k == 1) simge = (dy > 0f && Mathf.Abs(dx - (0.28f - dy * 0.55f)) < 0.17f && dy < 0.6f) || (dy <= 0.08f && Mathf.Abs(dx - (-0.08f + dy * 0.5f)) < 0.17f && dy > -0.6f);
+                        else if (k == 2) simge = (Mathf.Abs(dx) < 0.15f && dy > -0.10f && dy < 0.52f) || (Mathf.Sqrt(dx * dx + (dy + 0.36f) * (dy + 0.36f)) < 0.15f);
+                        else if (k == 3) simge = (dy > -0.35f && dy < 0.05f && Mathf.Abs(dx) < 0.52f) || (dy >= 0.05f && dy < 0.42f && (Mathf.Abs(dx) < 0.14f || Mathf.Abs(Mathf.Abs(dx) - 0.38f) < 0.12f));
+                        else
+                        {
+                            float rr = Mathf.Sqrt((dx + 0.15f) * (dx + 0.15f) + dy * dy);
+                            simge = (Mathf.Abs(rr - 0.35f) < 0.09f && dx > 0f) || (Mathf.Abs(rr - 0.62f) < 0.09f && dx > 0f) || (dx > -0.45f && dx < -0.05f && Mathf.Abs(dy) < 0.22f);
+                        }
+                        if (simge && r < 0.84f) c = fg[k];
+                        c.a = Mathf.Clamp01((1.0f - r) * 14f);
+                        t.SetPixel(x, y, c);
+                    }
                 }
+                t.Apply();
+                arr[k] = t;
             }
-            t.Apply();
-            return t;
+            return arr;
         }
 
         static Texture2D HaleDokusu()

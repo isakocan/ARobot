@@ -6,19 +6,19 @@ using UnityEngine.UI;
 
 namespace HizliOyun
 {
-    /// <summary>Bütün oyun ekranlarının ortak parçası: çubuk, GAZ, NİTRO, KEMENT/SONAR, 360° dokunmatik bakış, JİRO yongası ve duraklama.</summary>
+    /// <summary>Bütün oyun ekranlarının ortak parçası: çubuk, GAZ, NİTRO, KEMENT, KORNA, 360° dokunmatik bakış ve duraklama.</summary>
     public sealed class Kumanda : MonoBehaviour
     {
         static readonly Vector2 SolAlt = Vector2.zero, SagAlt = new Vector2(1, 0), UstOrta = new Vector2(0.5f, 1f), SagUst = Vector2.one, Orta = Parca.Orta;
         const float TopYol = 104f;
 
         Varliklar _v;
-        RectTransform _top, _gaz, _nitro, _kement, _sonar, _ileriDugme;
+        RectTransform _top, _gaz, _nitro, _kement, _korna, _ileriDugme;
         Text _mesaj, _duraklama, _ipGaz, _ipCubuk, _ileriYazi;
-        Image _doluluk, _sonarDoluluk, _perde;
+        Image _doluluk, _perde;
         float _mesajYas = 99f, _mesajOmur = 1f, _mesajBoy = 1f, _cubukBas;
-        int _cubukParmak = -1, _gazParmak = -1, _kementParmak = -1, _sonarParmak = -1;
-        bool _gazOgrendi, _yakalaModu, _sonarOnceki;
+        int _cubukParmak = -1, _gazParmak = -1, _kementParmak = -1, _kornaParmak = -1;
+        bool _gazOgrendi, _yakalaModu, _kornaOnceki;
         readonly HashSet<int> _eski = new HashSet<int>(), _simdi = new HashSet<int>();
         readonly Dictionary<int, (Vector2 bas, Vector2 son, bool surukledi)> _bakisParmak = new Dictionary<int, (Vector2, Vector2, bool)>();
         readonly List<int> _silinecek = new List<int>();
@@ -71,16 +71,18 @@ namespace HizliOyun
             }
             if (yakalaModu)
             {
-                _kement = Yuvarlak(166, false, 44, Ayarlar.Nitro);
-                Parca.Resim(_kement, Parca.Halka, new Color(1, 1, 1, 0.45f), Orta, Vector2.zero, Vector2.one * 166);
-                Parca.Yazi(_kement, b, 28, "KEMENT", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(160, 54), 3);
-
-                _sonar = Yuvarlak(118, false, 232, new Color(0, 0, 0, 0.52f));
-                _sonarDoluluk = Parca.Resim(_sonar, Parca.Daire, Ayarlar.Altin, Orta, Vector2.zero, new Vector2(118, 118));
-                _sonarDoluluk.type = Image.Type.Filled; _sonarDoluluk.fillMethod = Image.FillMethod.Radial360; _sonarDoluluk.fillOrigin = (int)Image.Origin360.Top; _sonarDoluluk.fillClockwise = true;
-                Parca.Resim(_sonar, Parca.Daire, Ayarlar.Renk(0x0B0F1C), Orta, Vector2.zero, new Vector2(92, 92));
-                Parca.Yazi(_sonar, b, 21, "SONAR", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(114, 38), 0);
+                _kement = Yuvarlak(172, false, 44, Ayarlar.Nitro);
+                Parca.Resim(_kement, Parca.Halka, new Color(1, 1, 1, 0.45f), Orta, Vector2.zero, Vector2.one * 172);
+                Parca.Yazi(_kement, b, 28, "KEMENT", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(166, 54), 3);
             }
+            // Sol tarafta kompakt KORNA butonu (hem yarışta hem safaride tek tık)
+            _korna = Parca.Bos(Oyun, "Korna", SolAlt, Vector2.zero, Vector2.one * 88f);
+            _korna.pivot = Orta;
+            _korna.anchoredPosition = new Vector2(88f, yakalaModu ? 268f : 232f);
+            Parca.Resim(_korna, Parca.Daire, new Color(0, 0, 0, 0.34f), Orta, new Vector2(0, -6), Vector2.one * 88f);
+            Parca.Resim(_korna, Parca.Daire, Ayarlar.Altin, Orta, Vector2.zero, Vector2.one * 88f);
+            Parca.Resim(_korna, Parca.Halka, new Color(1, 1, 1, 0.45f), Orta, Vector2.zero, Vector2.one * 88f);
+            Parca.Yazi(_korna, b, 17, "KORNA", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(84, 34), 2).color = Ayarlar.Kontur;
             _ipGaz = Parca.Yazi(Oyun, k, 24, "BASILI TUT", TextAnchor.MiddleCenter, gazSolda ? SolAlt : SagAlt, new Vector2(gazSolda ? 13 : -13, yakalaModu ? 206 : 226), new Vector2(240, 36), 3);
 
             // Üst orta: yana/arkaya bakınca görünen "İLERİ DÖN" pusula hapı
@@ -121,7 +123,7 @@ namespace HizliOyun
                 g.Gaz = k.wKey.isPressed || k.upArrowKey.isPressed;
                 g.Nitro = k.spaceKey.isPressed || k.leftShiftKey.isPressed;
                 g.YakalaBasili = _yakalaModu && (k.spaceKey.isPressed || k.fKey.isPressed);
-                g.SonarBasti = _yakalaModu && (k.leftShiftKey.wasPressedThisFrame || k.gKey.wasPressedThisFrame);
+                g.KornaBasti = k.hKey.wasPressedThisFrame;
                 g.Cubuk = (k.dKey.isPressed || k.rightArrowKey.isPressed ? 1f : 0f) - (k.aKey.isPressed || k.leftArrowKey.isPressed ? 1f : 0f);
             }
             var p = Gamepad.current;
@@ -130,16 +132,16 @@ namespace HizliOyun
                 g.Gaz |= p.rightTrigger.ReadValue() > 0.3f;
                 g.Nitro |= p.buttonSouth.isPressed;
                 g.YakalaBasili |= _yakalaModu && p.buttonSouth.isPressed;
-                g.SonarBasti |= _yakalaModu && (p.buttonWest.wasPressedThisFrame || p.leftTrigger.wasPressedThisFrame);
+                g.KornaBasti |= p.rightShoulder.wasPressedThisFrame;
                 if (Mathf.Abs(p.leftStick.x.ReadValue()) > 0.12f) g.Cubuk = p.leftStick.x.ReadValue();
             }
-            bool cubuk = false, gaz = false, kement = false, sonar = false;
+            bool cubuk = false, gaz = false, kement = false, korna = false;
             float surukEsik = 14f * Mathf.Max(0.5f, Tuval.scaleFactor);
 
             void Parmak(int id, Vector2 yer)
             {
                 _simdi.Add(id);
-                if (id != _cubukParmak && id != _gazParmak && id != _kementParmak && id != _sonarParmak)
+                if (id != _cubukParmak && id != _gazParmak && id != _kementParmak && id != _kornaParmak)
                 {
                     if (!_eski.Contains(id))
                     {
@@ -149,7 +151,7 @@ namespace HizliOyun
 
                         if (_gazParmak == -1 && ((_nitro != null && Icinde(_nitro, yer, 1.1f)) || Icinde(_gaz, yer, 1.25f))) _gazParmak = id;
                         else if (_kement != null && _kementParmak == -1 && Icinde(_kement, yer, 1.2f)) _kementParmak = id;
-                        else if (_sonar != null && _sonarParmak == -1 && Icinde(_sonar, yer, 1.2f)) _sonarParmak = id;
+                        else if (_korna != null && _kornaParmak == -1 && Icinde(_korna, yer, 1.2f)) _kornaParmak = id;
                         else if (_top != null && _cubukParmak == -1 && yer.x < Screen.width * 0.45f && yer.y < Screen.height * 0.56f) { _cubukParmak = id; _cubukBas = yer.x; }
                         else
                         {
@@ -173,20 +175,20 @@ namespace HizliOyun
                 if (id == _cubukParmak) { cubuk = true; g.Cubuk = Mathf.Clamp((yer.x - _cubukBas) / (90f * Tuval.scaleFactor), -1f, 1f); }
                 else if (id == _gazParmak) { gaz = true; g.Gaz = true; g.Nitro |= _nitro != null && Icinde(_nitro, yer, 1.15f); }
                 else if (id == _kementParmak) { kement = true; g.YakalaBasili = true; }
-                else if (id == _sonarParmak) { sonar = true; }
+                else if (id == _kornaParmak) { korna = true; }
             }
             var d = Touchscreen.current;
             if (d != null) foreach (var t in d.touches) if (t.press.isPressed) Parmak(t.touchId.ReadValue(), t.position.ReadValue());
             var m = Mouse.current;
             if (m != null && m.leftButton.isPressed) Parmak(-7, m.position.ReadValue());
 
-            if (sonar && !_sonarOnceki) g.SonarBasti = true;
-            _sonarOnceki = sonar;
+            if (korna && !_kornaOnceki) g.KornaBasti = true;
+            _kornaOnceki = korna;
 
             if (!cubuk) _cubukParmak = -1;
             if (!gaz) _gazParmak = -1;
             if (!kement) _kementParmak = -1;
-            if (!sonar) _sonarParmak = -1;
+            if (!korna) _kornaParmak = -1;
 
             _silinecek.Clear();
             foreach (var kv in _bakisParmak) if (!_simdi.Contains(kv.Key)) _silinecek.Add(kv.Key);
@@ -223,16 +225,10 @@ namespace HizliOyun
             }
         }
 
-        /// <summary>Yakala modundaki kement ve sonar düğmelerinin durumunu günceller.</summary>
-        public void SafariGoster(bool kementAktif, float sonarDoluluk, float dt)
+        /// <summary>Yakala modundaki kement düğmesinin durumunu günceller.</summary>
+        public void SafariGoster(bool kementAktif, float dt)
         {
             if (_kement != null) Bas(_kement, kementAktif, dt);
-            if (_sonar != null && _sonarDoluluk != null)
-            {
-                _sonarDoluluk.fillAmount = Mathf.Clamp01(sonarDoluluk);
-                _sonarDoluluk.color = sonarDoluluk >= 0.999f ? Ayarlar.Altin : Color.Lerp(Ayarlar.Nitro, Color.gray, 0.65f);
-                Bas(_sonar, _sonarOnceki, dt);
-            }
         }
 
         /// <param name="ogrenir">GAZ'a basınca robot gerçekten yürüyor mu: ancak o zaman ipucu biter</param>
@@ -249,6 +245,7 @@ namespace HizliOyun
                 Bas(_nitro, g.Nitro, dt);
             }
             if (_top != null) _top.anchoredPosition = new Vector2(Mathf.Lerp(_top.anchoredPosition.x, g.Cubuk * TopYol, 1f - Mathf.Exp(-dt / 0.03f)), 0f);
+            if (_korna != null) Bas(_korna, _kornaOnceki, dt);
 
             _mesajYas += dt;
             float u = _mesajYas / _mesajOmur;

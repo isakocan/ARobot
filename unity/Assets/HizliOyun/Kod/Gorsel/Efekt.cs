@@ -30,6 +30,14 @@ namespace HizliOyun
 
         public void Anons(string ad, bool oncelikli = false, float bekleme = 3.2f) => Ses.Anons(ad, oncelikli, bekleme);
 
+        /// <summary>Elle korna çalındığında telefondan ve bağlıysa robottan ses verir.</summary>
+        public void KornaCal()
+        {
+            Ses.Cal("korna", 0.72f, 1f, 0.03f);
+            Titre(45, 160);
+            Robot?.Buzzer(Korna == "" ? "EF_ZIL" : Korna);
+        }
+
         /// <param name="deger">altında: dizide kaçıncı, bitişte: sıra, yakalamada: seri</param>
         public void Ver(Olay o, Vector3 yer = default, float deger = 0f)
         {

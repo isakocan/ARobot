@@ -342,58 +342,62 @@ namespace HizliOyun
                     _efekt.Anons("basla", true);
                     break;
                 case Olay.Altin:
-                    _govde?.SurucuTepki("Yes", 0.45f);
+                    _govde?.SurucuTepki("Yes", 0.48f);
+                    if (_oyun.Altin % 3 == 0 || _oyun.Altin == 1) _govde?.TepkiGoster("altin", 0.72f);
                     break;
                 case Olay.Roket:
                     k.Mesaj("ROKET KALKIŞ!", 1f, Ayarlar.Nitro, 0.7f);
                     _govde?.VurguEzil(0.24f);
                     _govde?.SurucuTepki("Dance", 0.9f);
+                    _govde?.TepkiGoster("nitro", 0.95f);
                     _efekt.Anons("roket", true);
                     break;
                 case Olay.Nitro:
                     _govde?.VurguEzil(0.14f);
                     _govde?.SurucuTepki("Dance", 0.85f);
+                    _govde?.TepkiGoster("nitro", 0.85f);
                     break;
                 case Olay.SuperKivilcim:
                     k.Mesaj("SÜPER DRİFT!", 0.75f, Ayarlar.Renk(0xC65BFF), 0.55f);
                     _govde?.VurguEzil(0.18f);
                     _govde?.SurucuTepki("Jump", 0.65f);
+                    _govde?.TepkiGoster("nitro", 0.80f);
                     _efekt.Anons("super_drift", false, 5.2f);
                     break;
                 case Olay.KivilcimNitro:
                     k.Mesaj(deger > 1.5f ? "SÜPER TURBO!" : "KIVILCIM!", 0.7f, deger > 1.5f ? Ayarlar.Renk(0xC65BFF) : Ayarlar.Kivilcim, 0.55f);
                     _govde?.VurguEzil(deger > 1.5f ? 0.22f : 0.14f);
                     _govde?.SurucuTepki("Jump", 0.6f);
-                    break;
-                case Olay.RuzgarNitro:
-                    k.Mesaj("RÜZGÂR TÜNELİ!", 0.85f, Ayarlar.Nitro, 0.6f);
-                    _govde?.VurguEzil(0.16f);
-                    _govde?.SurucuTepki("Dance", 0.7f);
-                    _efekt.Anons("ruzgar_gibi", false, 5.2f);
+                    _govde?.TepkiGoster("nitro", 0.78f);
                     break;
                 case Olay.HalkaKapi:
                     k.Mesaj("HAVA HALKASI!", 0.8f, Ayarlar.Altin, 0.58f);
                     _govde?.VurguEzil(0.26f);
                     _govde?.SurucuTepki("Jump", 0.75f);
+                    _govde?.TepkiGoster("altin", 0.88f);
                     _efekt.Anons("halka", false, 5.0f);
                     break;
                 case Olay.KuleSarj:
                     k.Mesaj("+NİTRO ŞARJ!", 0.75f, Ayarlar.Nitro, 0.55f);
                     _govde?.VurguEzil(0.20f);
                     _govde?.SurucuTepki("Jump", 0.7f);
+                    _govde?.TepkiGoster("nitro", 0.85f);
                     break;
                 case Olay.Engel:
                     _govde.SurucuTepki("HitRecieve", 1.2f);
+                    _govde.TepkiGoster("hata", 1.0f);
                     _govde.Sars(0.5f);
                     _govde.VurguEzil(-0.26f);
                     break;
                 case Olay.Carpisma:
                     _govde.Sars(0.2f);
                     _govde.VurguEzil(-0.14f);
+                    _govde.TepkiGoster("hata", 0.65f);
                     break;
                 case Olay.Gecti:
                     k.Mesaj(_oyun.Herkes[(int)deger].Ad.ToUpper(Hud.Tr) + " GEÇİLDİ", 0.9f, Color.white, 0.55f);
                     _govde?.SurucuTepki("Jump", 0.75f);
+                    _govde?.TepkiGoster(_oyun.Sira == 1 ? "lider" : "altin", 1.0f);
                     _efekt.Anons(_oyun.Sira == 1 ? "lider" : "gecis", false, 5.2f);
                     break;
                 case Olay.Tur:
@@ -477,6 +481,12 @@ namespace HizliOyun
             var kumanda = _hud != null ? _hud.Kumanda : _kesifGorsel != null ? _kesifGorsel.Kumanda : _ayarEkran != null ? _ayarEkran.Kumanda : YakalaKumandasi;
             _girdi = !OyunEkrani || _karartma.Suruyor ? default : _deneme != null ? _deneme() : kumanda != null ? kumanda.Oku() : default;
             if (_robot != null) _robot.GazBasili = _girdi.Gaz && Application.isFocused;
+            if (_girdi.KornaBasti && OyunEkrani && !_karartma.Suruyor)
+            {
+                _efekt.KornaCal();
+                _govde?.SurucuTepki("Jump", 0.55f);
+                _govde?.TepkiGoster("korna", 0.72f);
+            }
             KorUyari(dt, kumanda);
 
             if (_ekran == Ekran.Kesif) KesifGuncelle(dt);
@@ -646,11 +656,6 @@ namespace HizliOyun
                 teker.y = 0.015f;
                 _efekt.Iz(teker, t.right * yan, _kisi.takili.iz, _oyun.NitroAcik, 1f);
                 if (_oyun.Kivilcim > 0.05f) _efekt.Parca.Sac(Parcaciklar.YildizBicim, 1, teker, Vector3.up * 0.35f - t.forward * 0.2f, 0.25f, _oyun.Kivilcim >= 1f ? Ayarlar.Renk(0xC65BFF) : Ayarlar.Kivilcim, 0.02f, 0.35f, 1.6f);
-                if (_oyun.Ruzgar > 0.15f)
-                {
-                    var ruzgarYer = t.position + t.forward * 0.55f + t.right * (yan * 0.17f) + Vector3.up * (-0.04f + UnityEngine.Random.Range(0f, 0.09f));
-                    _efekt.Parca.Sac(Parcaciklar.Daire, 1, ruzgarYer, -t.forward * 1.15f, 0.06f, Color.Lerp(Ayarlar.Nitro, Color.white, 0.55f), 0.016f, 0.28f, 0f);
-                }
             }
         }
 

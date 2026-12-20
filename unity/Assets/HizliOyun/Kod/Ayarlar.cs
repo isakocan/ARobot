@@ -36,8 +36,8 @@ namespace HizliOyun
         // Sürüş yardımı
         public const float HizNormal = 0.37f, HizNitro = 0.44f, AltinHiz = 0.045f, HizYavas = 0.22f, HizEnAz = 0.14f, TekerEnCok = 0.44f;
         public const float IleriTaban = 0.22f, IleriHiz = 0.35f, VirajBakis = 0.50f, VirajYaricap = 0.50f;
-        public const float YerindeAci = 55f, YerindeDonus = 1.1f, DonusEnCok = 1.3f, DonusEnAzHiz = 0.16f;
-        public const float SeritHiz = 0.22f, SeritEnCok = 0.17f, SeritOnde = 0.15f;   // çubuk robotun şeridini saniyede 22 cm kaydırır
+        public const float YerindeAci = 55f, YerindeDonus = 1.25f, DonusEnCok = 1.65f, DonusEnAzHiz = 0.16f;
+        public const float SeritHiz = 0.38f, SeritEnCok = 0.18f, SeritOnde = 0.24f;   // çubuk robotun şeridini saniyede 38 cm kaydırır (keskin tepki)
         public const float DonusK = 3.5f, DonusE = 0.25f;   // yedi gerçek kayıttan ölçüldü
         public const float KayipYan = 0.50f, KayipSure = 1f;
 
@@ -84,16 +84,16 @@ namespace HizliOyun
 
         // Rakipler
         public const float RakipIleri = 0.34f, RakipYan = 0.17f, VerimIlk = 0.87f, VerimEnAz = 0.5f, VerimEnCok = 1.05f, VerimSure = 5f;
-        public const float DengeUzak = 1.2f, DengeGecis = 0.6f, DengeGuc = 0.06f, DengeSonYol = 5f;
-        public const float TurboKisilik = 1.07f, FistikKisilik = 1.00f;
+        public const float DengeUzak = 1.0f, DengeGecis = 0.6f, DengeGuc = 0.12f, DengeSonYol = 5f;
+        public const float TurboKisilik = 0.96f, FistikKisilik = 0.91f;
 
         // Yarış görünümü
         public const float NitroGorus = 92f, GorusSure = 0.25f, Yatma = 14f, YatmaSure = 0.10f, OnTeker = 30f, BurunAci = 4f, SurucuBoy = 0.075f, TaklaZipla = 0.06f;
         public const float KoniBoy = 0.095f, EtiketYukseklik = 0.15f, RakipSolmaUzak = 0.44f, RakipSolmaYakin = 0.33f, HayaletGuc = 0.6f;   // oyuncunun hizasından geride kalan araba görünmez, ekranı kapatmaz
         public static readonly Color HapRengi = new Color(0f, 0f, 0f, 0.56f), RakipRengi = Renk(0x36C24B), Yildiz = Renk(0xFFF1D6), Kivilcim = Renk(0xFF9A2E);
 
-        // Yakala (360° Kristal Safari, pistsiz)
-        public const float YakalaSure = 90f, CilginSure = 15f, YakalaSurusHiz = 0.28f;
+        // Yakala (Kristal Safari, 60 sn)
+        public const float YakalaSure = 60f, CilginSure = 15f, YakalaSurusHiz = 0.28f;
         public const float KementAci = 38f, KementTutmaAci = 54f, KementMenzil = 4.2f, KementAzalma = 0.25f;
         public const float SonarBekleme = 4.5f, SonarMenzil = 2.5f, AvOmur = 16f, EjderOmur = 14f;
         public const float HalkaSure = 1.1f, HalkaYaricap = 0.15f, AtisAra = 0.45f, UcanYan = 0.70f, YuruyenYan = 0.24f, AvBakis = 25f;
@@ -173,7 +173,7 @@ namespace HizliOyun
         static void Renkler(bool gece)
         {
             Gece = gece;
-            Yol = Renk(gece ? 0x0A0F24 : 0x2B50D8); KenarTasi = Renk(gece ? 0x25F0E0 : 0xFF5A36); KenarTasi2 = gece ? KenarTasi : Color.white;
+            Yol = Renk(gece ? 0x0A0F24 : 0x1F49D6); KenarTasi = Renk(gece ? 0x25F0E0 : 0xFF5A36); KenarTasi2 = gece ? KenarTasi : Color.white;
             OrtaCizgi = gece ? Renk(0xFF2FA8) : Color.white; AnaDugme = Renk(gece ? 0xFF2FA8 : 0xFF4B3E); Nitro = Renk(gece ? 0x25F0E0 : 0x29C7FF); HayaletRengi = Renk(gece ? 0xAAB8FF : 0x5D6FE0);
             _doygun = gece ? 0.85f : 1.08f; _parlak = gece ? 0.80f : 1.02f;
         }

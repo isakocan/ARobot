@@ -52,7 +52,7 @@ namespace HizliOyun
                     if (g.Av.Tur.Kisilik == AvKisilik.Ejder) u *= 0.4f;
                     if (u < enUzak) { enUzak = u; hedef = g; }
                 }
-                bool yakalaBasili = false, sonar = false;
+                bool yakalaBasili = false;
                 if (hedef != null)
                 {
                     var f = hedef.Merkez - kamera.transform.position;
@@ -63,9 +63,8 @@ namespace HizliOyun
                     _bakis.Ayarla(yeniYaw, yeniPitch);
                     float aci = Vector3.Angle(kamera.transform.forward, f);
                     yakalaBasili = aci < Ayarlar.KementAci + 4f && f.magnitude < Ayarlar.KementMenzil;
-                    if (hedef.Av.Kalkanli && _yakala.SonarDoluluk >= 1f && f.magnitude < Ayarlar.SonarMenzil) sonar = true;
                 }
-                return new Girdi { Gaz = hedef == null || enUzak > 1.3f, YakalaBasili = yakalaBasili, SonarBasti = sonar };
+                return new Girdi { Gaz = hedef == null || enUzak > 1.3f, YakalaBasili = yakalaBasili };
             }
             return default;
         }

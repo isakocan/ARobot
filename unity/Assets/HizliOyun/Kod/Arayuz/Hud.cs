@@ -178,7 +178,7 @@ namespace HizliOyun
             NoktaKoy(0, y.Oyuncu.S);
             for (int i = 0; i < y.Herkes.Length; i++) NoktaKoy(i + 1, y.Herkes[i].S);
 
-            _cizgiGuc = Mathf.MoveTowards(_cizgiGuc, y.NitroAcik ? 1f : y.Ruzgar > 0.25f ? 0.35f : 0f, dt / 0.3f);
+            _cizgiGuc = Mathf.MoveTowards(_cizgiGuc, y.NitroAcik ? 1f : 0f, dt / 0.3f);
             _cizgi.enabled = _cizgiGuc > 0.01f;
             _cizgiMat.SetFloat("_Guc", _cizgiGuc);
         }

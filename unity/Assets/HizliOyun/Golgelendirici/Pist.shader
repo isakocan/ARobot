@@ -61,24 +61,35 @@ Shader "HizliOyun/Pist"
                 half4 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * i.renk;
                 if (_Dalga > 0.5)
                 {
-                    // Yola hafif iç oluk gölgesi ve kenar derinliği: halıda yapıştırma gibi durmaz
                     half merkezUzak = abs(i.uv.x - 0.5) * 2.0;
-                    c.rgb *= lerp(1.0, 0.86, merkezUzak * merkezUzak);
                     if (i.yol.y > 0.5)
                     {
-                        half3 enerjiRenk = half3(0.32, 0.92, 1.0);
-                        half okDalga = pow(saturate(sin((i.yol.x + _HizliAkis.x) * 9.5 - merkezUzak * 5.2) * 0.5 + 0.5), 10.0) * (1.0 - merkezUzak * 0.55);
-                        half ray = smoothstep(0.84, 0.96, merkezUzak) * (1.0 - smoothstep(0.97, 1.0, merkezUzak));
-                        half rayNabiz = 0.65 + 0.35 * sin(i.yol.x * 6.0 - _Time.y * 5.0) + _HizliRitim * 0.35;
-                        half serit = pow(abs(sin(i.uv.x * 3.14159 * 6.0)), 18.0) * 0.08;
-                        half gucOk = okDalga * (_HizliAkis.y * 1.65 + 0.08);
-                        half gucRay = ray * rayNabiz * (0.26 + _HizliAkis.y * 1.35);
-                        half gucSerit = serit * (0.45 + _HizliAkis.y * 2.0);
-                        c.rgb += enerjiRenk * (gucOk + gucRay + gucSerit) * (1.0 + _HizliRitim * 0.32);
+                        // Canlı ve net oyuncak pist yüzeyi: koyu kenar omuzları, hafif yarış çizgisi ve keskin çift şerit
+                        half omuz = smoothstep(0.55, 1.0, merkezUzak);
+                        half yarisIzi = exp(-pow((merkezUzak - 0.42) * 5.2, 2.0)) * 0.14;
+                        c.rgb *= lerp(1.06, 0.80, omuz) * (1.0 - yarisIzi);
+
+                        // İki yanda keskin beyaz-altın yarış kenar şeritleri
+                        half icCizgi = smoothstep(0.84, 0.87, merkezUzak) * (1.0 - smoothstep(0.92, 0.95, merkezUzak));
+                        c.rgb = lerp(c.rgb, half3(0.98, 0.98, 1.0), icCizgi * 0.92);
+
+                        // Hafif temiz asfalt dokusu (yapay holografik dalga yok)
+                        half mikro = frac(sin(dot(floor(half2(i.uv.x * 90.0, i.yol.x * 48.0)), half2(12.9898, 78.233))) * 43758.5453) - 0.5;
+                        c.rgb += mikro * 0.032;
+
+                        // Sadece nitro hızlanmasında net, keskin ileri ok vurgusu
+                        if (_HizliAkis.y > 0.14)
+                        {
+                            half ok = step(0.82, sin((i.yol.x + _HizliAkis.x) * 11.0 - merkezUzak * 4.5));
+                            half nitroGuc = saturate((_HizliAkis.y - 0.14) * 5.0);
+                            c.rgb += half3(0.28, 0.88, 1.0) * ok * (1.0 - merkezUzak * 0.7) * nitroGuc * 0.35;
+                        }
+                    }
+                    else
+                    {
+                        c.rgb *= lerp(1.0, 0.88, merkezUzak * merkezUzak);
                     }
                 }
-                half dalga = pow(saturate(sin((i.yol.x + _HizliAkis.x) * 4.2) * 0.5 + 0.5), 8);
-                c.rgb += dalga * _Dalga * _HizliAkis.y * (1.0 + _HizliRitim * 0.45);
                 c.a *= i.gor;
                 c.a *= 1 - smoothstep(_HizliSolma.x, _HizliSolma.y, distance(i.xz, _WorldSpaceCameraPos.xz));
                 return c;

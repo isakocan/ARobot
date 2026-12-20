@@ -38,14 +38,15 @@ namespace HizliOyun
         void YakalaBaslat()
         {
             _ekranlar.Kapat(); DunyaTemizle();
-            // Pistsiz 360° Kristal Safari: pist ve yarış nesneleri tamamen gizlenir
-            if (_pistAgi != null) _pistAgi.gameObject.SetActive(false);
+            // Pist varsa pistli Safari, yoksa serbest odada Safari
+            bool pistli = _pist != null;
+            if (_pistAgi != null) _pistAgi.gameObject.SetActive(pistli);
             if (_nesneler != null) _nesneler.gameObject.SetActive(false);
             Ac(Ekran.Yakala);
             Ayarlar.ArkaAyarla(true);
             _bakis.Sifirla();
             _bakis.SensorleriAc();
-            _yakala = new YakalaOyunu(null, _kaynak, _donus, false);
+            _yakala = new YakalaOyunu(_pist, _kaynak, _donus, false);
             if (_robot != null) _yakala.Acik = q => derinlik.CanliDerinlikAcikMi(new Vector3(q.x, 0f, q.y), 0.14f);
             else if (_sanal != null) _yakala.OdaSiniri = _sanal.Oda;
             if (_isaretSahnesi != null)
@@ -61,49 +62,43 @@ namespace HizliOyun
             _efekt.Ses.Muzik(varliklar.muzikYakala, Ayarlar.MuzikKisik);
             _yakalaSon = 0f;
 
-            // 3B yerde genişleyen Sonar dalgası
-            _sonarMat = new Material(varliklar.parcacik) { renderQueue = 3005 };
-            _sonarMat.SetColor("_Renk", Ayarlar.Nitro);
-            var hAg = Bicim.Dondur(new[] { new Vector2(0.88f, 0.01f), new Vector2(1.0f, 0.01f), new Vector2(1.0f, 0.025f), new Vector2(0.88f, 0.025f) }, 36);
-            _sonarHalka = Bicim.Nesne("SonarDalga", null, hAg, _sonarMat).transform;
-            _sonarHalka.gameObject.SetActive(false);
-
-            // AR Arena Kalkanı: 2,35 m yarıçapında kesikli sınır halkası + 6 holografik çevre pilonu
-            _arenaMat = new Material(varliklar.parcacik) { renderQueue = 2992 };
-            _arenaMat.SetTexture("_BaseMap", ArenaKesikliDoku());
-            _arenaMat.SetColor("_Renk", new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0.34f));
-            var aAg = Bicim.Dondur(new[] { new Vector2(2.26f, 0.008f), new Vector2(2.38f, 0.008f), new Vector2(2.38f, 0.018f), new Vector2(2.26f, 0.018f) }, 48);
-            _arenaHalka = Bicim.Nesne("ArenaSinirHalkasi", null, aAg, _arenaMat).transform;
-            _arenaHalka.position = new Vector3(_goz.Konum.x, 0f, _goz.Konum.y);
-
-            // 6 holografik çevre pilonu (yükselen ışık sütunu + süzülen dönen kristal elmas)
-            var pilonSutunMesh = Bicim.Dondur(new[] { new Vector2(0.042f, 0.0f), new Vector2(0.072f, 0.65f) }, 12);
-            var pilonKristalMesh = Bicim.Dondur(new[] { new Vector2(0.001f, -0.068f), new Vector2(0.036f, 0f), new Vector2(0.001f, 0.068f) }, 6);
-            var pilonDoku = PilonSutunDokusu();
-            for (int i = 0; i < 6; i++)
+            // Sadece pistsiz serbest modda 6 pilonlu çevre halkası ve zemin radarı
+            if (!pistli)
             {
-                float a = i * Mathf.PI * 2f / 6f;
-                var kok = new GameObject("ArenaPilon_" + i).transform;
-                kok.SetParent(_arenaHalka, false);
-                kok.localPosition = new Vector3(Mathf.Cos(a) * 2.32f, 0f, Mathf.Sin(a) * 2.32f);
-                var sMat = new Material(varliklar.parcacik) { renderQueue = 2994 };
-                sMat.SetTexture("_BaseMap", pilonDoku);
-                sMat.SetColor("_Renk", new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0.24f));
-                Bicim.Nesne("Sutun", kok, pilonSutunMesh, sMat);
-                var kMat = Bicim.Toon(varliklar, i % 2 == 0 ? Ayarlar.Nitro : Ayarlar.Altin);
-                kMat.SetFloat("_KonturKalinlik", 0.0010f);
-                var kristal = Bicim.Nesne("Kristal", kok, pilonKristalMesh, kMat).transform;
-                kristal.localPosition = new Vector3(0f, 0.50f, 0f);
-                _arenaPilon.Add((kristal, sMat, kMat, i * 1.05f));
-            }
+                _arenaMat = new Material(varliklar.parcacik) { renderQueue = 2992 };
+                _arenaMat.SetTexture("_BaseMap", ArenaKesikliDoku());
+                _arenaMat.SetColor("_Renk", new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0.34f));
+                var aAg = Bicim.Dondur(new[] { new Vector2(2.26f, 0.008f), new Vector2(2.38f, 0.008f), new Vector2(2.38f, 0.018f), new Vector2(2.26f, 0.018f) }, 48);
+                _arenaHalka = Bicim.Nesne("ArenaSinirHalkasi", null, aAg, _arenaMat).transform;
+                _arenaHalka.position = new Vector3(_goz.Konum.x, 0f, _goz.Konum.y);
 
-            // Dönen holografik zemin radar tarama dilimi
-            _radarMat = new Material(varliklar.parcacik) { renderQueue = 2991 };
-            _radarMat.SetTexture("_BaseMap", RadarDokusu());
-            _radarMat.SetColor("_Renk", new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0.24f));
-            _radarDisk = Bicim.Nesne("SafariRadar", null, Bicim.Kare(), _radarMat).transform;
-            _radarDisk.position = new Vector3(_goz.Konum.x, 0.006f, _goz.Konum.y);
-            _radarDisk.localScale = new Vector3(4.60f, 1f, 4.60f);
+                var pilonSutunMesh = Bicim.Dondur(new[] { new Vector2(0.042f, 0.0f), new Vector2(0.072f, 0.65f) }, 12);
+                var pilonKristalMesh = Bicim.Dondur(new[] { new Vector2(0.001f, -0.068f), new Vector2(0.036f, 0f), new Vector2(0.001f, 0.068f) }, 6);
+                var pilonDoku = PilonSutunDokusu();
+                for (int i = 0; i < 6; i++)
+                {
+                    float a = i * Mathf.PI * 2f / 6f;
+                    var kok = new GameObject("ArenaPilon_" + i).transform;
+                    kok.SetParent(_arenaHalka, false);
+                    kok.localPosition = new Vector3(Mathf.Cos(a) * 2.32f, 0f, Mathf.Sin(a) * 2.32f);
+                    var sMat = new Material(varliklar.parcacik) { renderQueue = 2994 };
+                    sMat.SetTexture("_BaseMap", pilonDoku);
+                    sMat.SetColor("_Renk", new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0.24f));
+                    Bicim.Nesne("Sutun", kok, pilonSutunMesh, sMat);
+                    var kMat = Bicim.Toon(varliklar, i % 2 == 0 ? Ayarlar.Nitro : Ayarlar.Altin);
+                    kMat.SetFloat("_KonturKalinlik", 0.0010f);
+                    var kristal = Bicim.Nesne("Kristal", kok, pilonKristalMesh, kMat).transform;
+                    kristal.localPosition = new Vector3(0f, 0.50f, 0f);
+                    _arenaPilon.Add((kristal, sMat, kMat, i * 1.05f));
+                }
+
+                _radarMat = new Material(varliklar.parcacik) { renderQueue = 2991 };
+                _radarMat.SetTexture("_BaseMap", RadarDokusu());
+                _radarMat.SetColor("_Renk", new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0.24f));
+                _radarDisk = Bicim.Nesne("SafariRadar", null, Bicim.Kare(), _radarMat).transform;
+                _radarDisk.position = new Vector3(_goz.Konum.x, 0.006f, _goz.Konum.y);
+                _radarDisk.localScale = new Vector3(4.60f, 1f, 4.60f);
+            }
         }
 
         static Texture2D PilonSutunDokusu()
@@ -219,12 +214,14 @@ namespace HizliOyun
                 case Olay.Yakalandi:
                     ag?.Vurgu(true, _efekt.FlasIzin());
                     _govde?.SurucuTepki("Dance", 0.8f);
+                    _govde?.TepkiGoster("altin", 0.85f);
                     _yakalaEkran.Ucan("+" + deger, e, Ayarlar.Altin);
                     if (_yakala.Seri >= 3) _efekt.Anons("seri", false, 5.5f);
                     break;
                 case Olay.Mukemmel:
                     ag?.Vurgu(true, _efekt.FlasIzin());
                     _govde?.SurucuTepki("Jump", 0.85f);
+                    _govde?.TepkiGoster("lider", 0.95f);
                     _yakalaEkran.Ucan("MÜKEMMEL +" + deger, e, Ayarlar.RakipRengi);
                     _efekt.Anons(_yakala.Seri >= 3 ? "seri" : "yakalandi", false, 5.2f);
                     break;
@@ -249,7 +246,6 @@ namespace HizliOyun
             }
 
             _yakala.Guncelle(dt, _girdi.Gaz, _goz.Yaw + _bakis.EkYaw, _girdi.Cubuk);
-            if (_girdi.SonarBasti) _yakala.SonarAt();
 
             // 1) Önce parmakla doğrudan yaratık üstüne basılı tutulanı bul
             Av secili = null;
