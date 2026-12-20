@@ -13,8 +13,8 @@ namespace HizliOyun
     public sealed class YakalaEkrani : MonoBehaviour
     {
         public Kumanda Kumanda { get; private set; }
-        Text _seri, _sure, _para, _ip;
-        RectTransform _pusula, _nisangah;
+        Text _seri, _sure, _para, _ip, _kilitEtiket;
+        RectTransform _pusula, _nisangah, _kementBarRt;
         Image _nisangahDis, _kementBar;
         GameObject _kementBarHap;
         readonly List<Image> _nokta = new List<Image>();
@@ -51,12 +51,18 @@ namespace HizliOyun
                 e._nokta.Add(n);
             }
 
-            // Ekran ortası Kristal Nişangâh
-            e._nisangah = Parca.Bos(k.Oyun, "Nisangah", Parca.Orta, Vector2.zero, new Vector2(96, 96));
-            e._nisangahDis = Parca.Resim(e._nisangah, Parca.Halka, new Color(1, 1, 1, 0.42f), Parca.Orta, Vector2.zero, new Vector2(88, 88));
-            Parca.Resim(e._nisangah, Parca.Daire, new Color(1, 1, 1, 0.65f), Parca.Orta, Vector2.zero, new Vector2(8, 8));
+            // Dinamik otomatik kilit nişangâhı
+            e._nisangah = Parca.Bos(k.Oyun, "Nisangah", Parca.Orta, Vector2.zero, new Vector2(108, 108));
+            e._nisangahDis = Parca.Resim(e._nisangah, Parca.Halka, new Color(1, 1, 1, 0.30f), Parca.Orta, Vector2.zero, new Vector2(96, 96));
+            Parca.Resim(e._nisangah, Parca.Daire, new Color(1, 1, 1, 0.72f), Parca.Orta, Vector2.zero, new Vector2(8, 8));
+            e._kilitEtiket = Parca.Yazi(e._nisangah, v.buyukYazi, 22, "", TextAnchor.MiddleCenter, Parca.Orta, new Vector2(0, -68), new Vector2(300, 32), 3);
+            var keK = e._kilitEtiket.gameObject.AddComponent<Outline>();
+            keK.effectColor = new Color(0.04f, 0.06f, 0.12f, 0.88f);
+            keK.effectDistance = new Vector2(2f, -2f);
+            e._kilitEtiket.enabled = false;
 
             var barHap = Parca.Resim(k.Oyun, Parca.Hap, new Color(0, 0, 0, 0.62f), Parca.Orta, new Vector2(0, -96), new Vector2(180, 16));
+            e._kementBarRt = barHap.rectTransform;
             e._kementBarHap = barHap.gameObject;
             e._kementBar = Parca.Resim(barHap.transform, Parca.Hap, Ayarlar.Nitro, new Vector2(0, 0.5f), new Vector2(0, 0), new Vector2(174, 10));
             e._kementBar.rectTransform.pivot = new Vector2(0f, 0.5f);
@@ -91,7 +97,7 @@ namespace HizliOyun
         /// <summary>Isınma ve dönüş ayarı: yalnız GAZ ve üstteki tek satır.</summary>
         public void Goster(Girdi g, string duraklama, string yazi, float dt) { Kumanda.Guncelle(g, 0f, duraklama, true, dt); Parca.Yaz(_sure, yazi); }
 
-        public void Guncelle(YakalaOyunu y, Girdi g, List<AvGorsel> av, Camera kam, float bakisEkYaw, float bakisEkPitch, bool hedefVar, float dt)
+        public void Guncelle(YakalaOyunu y, Girdi g, List<AvGorsel> av, Camera kam, float bakisEkYaw, float bakisEkPitch, AvGorsel kilitli, float dt)
         {
             if (y.Isinma) { Goster(g, y.Duraklama, $"Isınma turu, GAZ'ı basılı tut. %{Mathf.RoundToInt(y.TurOrani * 100f)}", dt); return; }
             Kumanda.Guncelle(g, 0f, y.Duraklama, y.Basladi, dt);
@@ -107,14 +113,34 @@ namespace HizliOyun
             Parca.Yaz(_para, Mathf.RoundToInt(_paraGor).ToString()); _para.transform.localScale = Vector3.one * (1f + 0.15f * _zipla);
             _yakaladi |= y.Yakalananlar.Count > 0; _ip.enabled = !_yakaladi && y.Basladi && !Kumanda.MesajVar;
 
-            // Nişangâh ve kement çubuğu
+            // Manyetik otomatik kilit nişangâhı: yaratığın ekran konumuna kayıp etrafında döner
             bool kementte = y.KementHedef != null;
-            _nisangahDis.color = kementte ? Ayarlar.Altin : hedefVar ? Ayarlar.Nitro : new Color(1, 1, 1, 0.36f);
-            float nScale = kementte ? 0.86f + 0.08f * Mathf.Sin(Time.time * 24f) : hedefVar ? 1.08f : 0.96f;
+            bool hedefVar = kilitli != null && kilitli.Av.Durum == AvDurumu.Var;
+            Vector2 hedefYer = Vector2.zero;
+            if (hedefVar)
+            {
+                var sp = kam.WorldToScreenPoint(kilitli.Merkez);
+                if (sp.z > 0.1f && RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)Kumanda.Oyun, sp, null, out var lp))
+                    hedefYer = lp;
+                else hedefVar = false;
+            }
+            _nisangah.anchoredPosition = Vector2.Lerp(_nisangah.anchoredPosition, hedefYer, 1f - Mathf.Exp(-dt * 16f));
+            _nisangahDis.color = kementte ? Ayarlar.Altin : hedefVar ? Ayarlar.Nitro : new Color(1, 1, 1, 0.26f);
+            _nisangahDis.transform.Rotate(0f, 0f, (kementte ? -210f : hedefVar ? -95f : 0f) * dt);
+            float nScale = kementte ? 0.96f + 0.10f * Mathf.Sin(Time.time * 24f) : hedefVar ? 1.18f : 0.88f;
             _nisangah.localScale = Vector3.one * Mathf.Lerp(_nisangah.localScale.x, nScale, dt * 14f);
+            _kilitEtiket.enabled = hedefVar;
+            if (hedefVar)
+            {
+                string metin = kilitli.Av.Kalkanli ? kilitli.Av.Tur.Ad.ToUpper(Hud.Tr) + " · SONAR!" : kilitli.Av.Tur.Ad.ToUpper(Hud.Tr);
+                Parca.Yaz(_kilitEtiket, metin);
+                _kilitEtiket.color = kilitli.Av.Tur.Kisilik == AvKisilik.Ejder ? Ayarlar.Altin : kilitli.Av.Kalkanli ? Ayarlar.Nitro : Color.white;
+            }
+
             if (_kementBarHap.activeSelf != kementte) _kementBarHap.SetActive(kementte);
             if (kementte)
             {
+                _kementBarRt.anchoredPosition = _nisangah.anchoredPosition + new Vector2(0f, -96f);
                 float d01 = Mathf.Clamp01(y.KementHedef.Yakalama01);
                 _kementBar.rectTransform.sizeDelta = new Vector2(174f * d01, 10f);
                 _kementBar.color = d01 > 0.65f ? Ayarlar.Altin : Ayarlar.Nitro;

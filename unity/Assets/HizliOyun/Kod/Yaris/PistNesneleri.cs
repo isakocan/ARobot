@@ -7,10 +7,11 @@ namespace HizliOyun
     {
         struct UcanKoni { public Transform T; public Vector3 Baz, Yer, Hiz; public Vector3 DonHiz; public bool Uctu; }
         struct HavaHalka { public Transform Kok, Doner; public Material Mat; public float S, Patla; }
-        struct Balon { public Transform Kok; public Vector3 Merkez; public float Faz; }
+        struct Balon { public Transform Kok; public Vector3 Merkez; public float Ac, Yaricap, Yukseklik, Faz; public YaratikModeli Pilot; }
 
         YarisOyunu _y;
         Transform[] _altin, _golge, _engel, _serit;
+        Material[] _seritMat;
         UcanKoni[] _koni;
         HavaHalka[] _halka;
         Balon[] _balon;
@@ -54,12 +55,15 @@ namespace HizliOyun
             }
             var ok = SeritDokusu();
             p._serit = new Transform[y.Seritler.Length];
+            p._seritMat = new Material[y.Seritler.Length];
             int no = 0;
             foreach (var s in y.Seritler)
             {
-                var t = Yerde(v, p.transform, ok, "HizSeridi", 1).transform;
+                var go = Yerde(v, p.transform, ok, "HizSeridi", 1);
+                var t = go.transform;
                 t.SetPositionAndRotation(Yer(y.Pist, s, 0.004f), Quaternion.Euler(0f, y.Pist.YawS(s.s), 0f));
                 t.localScale = new Vector3(Ayarlar.SeritEn, 1f, Ayarlar.SeritBoy);
+                p._seritMat[no] = go.GetComponent<Renderer>().sharedMaterial;
                 p._serit[no++] = t;
             }
 
@@ -101,18 +105,19 @@ namespace HizliOyun
             for (int i = 0; i < 3; i++)
             {
                 float a = i * Mathf.PI * 2f / 3f + 0.4f;
-                Vector3 merkez = new Vector3(orta.x + Mathf.Cos(a) * r, 0.98f + i * 0.16f, orta.y + Mathf.Sin(a) * r);
+                float yuk = 0.66f + i * 0.12f;
+                Vector3 merkez = new Vector3(orta.x, yuk, orta.y);
                 var kok = new GameObject("FestivalBalon_" + i).transform;
                 kok.SetParent(ust, false);
-                kok.position = merkez;
+                kok.position = new Vector3(orta.x + Mathf.Cos(a) * r, yuk, orta.y + Mathf.Sin(a) * r);
                 var kubbe = PistAgi.Parca(kok, PrimitiveType.Sphere, v, renkler[i], null, new Vector3(0f, 0.16f, 0f), new Vector3(0.28f, 0.32f, 0.28f));
                 kubbe.GetComponent<Renderer>().sharedMaterial.SetFloat("_KonturKalinlik", 0.002f);
                 PistAgi.Parca(kok, PrimitiveType.Cylinder, v, Color.white, null, new Vector3(0f, 0.16f, 0f), new Vector3(0.29f, 0.03f, 0.29f));
                 PistAgi.Parca(kok, PrimitiveType.Cube, v, Ayarlar.Renk(0x8C583A), null, new Vector3(0f, -0.05f, 0f), new Vector3(0.095f, 0.075f, 0.095f));
-                var sur = YaratikModeli.Kur(v, pilotlar[i], kok, 0.11f);
+                var sur = YaratikModeli.Kur(v, pilotlar[i], kok, 0.125f);
                 sur.transform.localPosition = new Vector3(0f, -0.015f, 0f);
                 sur.Oynat("Dance");
-                l[i] = new Balon { Kok = kok, Merkez = merkez, Faz = i * 2.1f };
+                l[i] = new Balon { Kok = kok, Merkez = merkez, Ac = a, Yaricap = r, Yukseklik = yuk, Faz = i * 2.1f, Pilot = sur };
             }
             return l;
         }
@@ -184,7 +189,7 @@ namespace HizliOyun
         static Texture2D SeritDokusu()
         {
             const int en = 96, boy = 192;
-            var t = new Texture2D(en, boy, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+            var t = new Texture2D(en, boy, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
             for (int y = 0; y < boy; y++)
                 for (int x = 0; x < en; x++)
                 {
@@ -210,6 +215,7 @@ namespace HizliOyun
                 _golge[i].gameObject.SetActive(_boy[i] > 0.4f);
                 _altin[i].localScale = Vector3.one * _boy[i];
                 if (Acilis < _y.Pist.Boy + 3f) _altin[i].position = Yer(_y.Pist, _y.Altinlar[i], Ayarlar.AltinYukseklik + 0.35f * (1f - Mathf.Clamp01((Acilis - s) / 1.2f)));
+                else _altin[i].position = Yer(_y.Pist, _y.Altinlar[i], Ayarlar.AltinYukseklik + Mathf.Sin(Time.time * 4.5f + i * 0.55f) * 0.015f);
                 _altin[i].rotation = Quaternion.Euler(0f, don + i * 24f, 0f) * Quaternion.Euler(90f, 0f, 0f);
             }
             for (int i = 0; i < _engel.Length; i++)
@@ -227,7 +233,11 @@ namespace HizliOyun
                 }
                 _engel[i].localScale = (i % 2 == 0 ? Vector3.one * Uzak(_engel[i].position, kamera) : new Vector3(0.17f, 1f, 0.17f)) * Mathf.Max(0.001f, g);
             }
-            for (int i = 0; i < _serit.Length; i++) _serit[i].localScale = new Vector3(Ayarlar.SeritEn, 1f, Ayarlar.SeritBoy) * Mathf.Max(0.001f, Var(_y.Seritler[i].s));
+            for (int i = 0; i < _serit.Length; i++)
+            {
+                _serit[i].localScale = new Vector3(Ayarlar.SeritEn, 1f, Ayarlar.SeritBoy) * Mathf.Max(0.001f, Var(_y.Seritler[i].s));
+                if (_seritMat != null && _seritMat[i] != null) _seritMat[i].SetTextureOffset("_BaseMap", new Vector2(0f, -Time.time * 2.2f));
+            }
 
             if (_halka != null)
             {
@@ -246,9 +256,11 @@ namespace HizliOyun
                 for (int i = 0; i < _balon.Length; i++)
                 {
                     var b = _balon[i];
-                    float t = Time.time * 0.55f + b.Faz;
-                    b.Kok.position = b.Merkez + new Vector3(Mathf.Sin(t) * 0.18f, Mathf.Sin(t * 1.7f) * 0.08f, Mathf.Cos(t * 0.8f) * 0.14f);
-                    b.Kok.rotation = Quaternion.Euler(0f, t * 28f, Mathf.Sin(t * 1.3f) * 4f);
+                    float t = Time.time;
+                    float ac = b.Ac + t * 0.16f;
+                    b.Kok.position = new Vector3(b.Merkez.x + Mathf.Cos(ac) * b.Yaricap, b.Yukseklik + Mathf.Sin(t * 1.4f + b.Faz) * 0.085f, b.Merkez.z + Mathf.Sin(ac) * b.Yaricap);
+                    b.Kok.rotation = Quaternion.Euler(Mathf.Sin(t * 1.3f + b.Faz) * 3f, -ac * Mathf.Rad2Deg, Mathf.Sin(t * 1.1f + b.Faz) * 5.5f);
+                    if (b.Pilot != null) b.Pilot.Oynat(Mathf.FloorToInt(t / 2.2f + i) % 2 == 0 ? "Dance" : "Jump");
                 }
             }
         }

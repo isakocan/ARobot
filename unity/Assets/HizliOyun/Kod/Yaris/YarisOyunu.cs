@@ -8,7 +8,7 @@ namespace HizliOyun
 
     public enum YarisDurumu { Donus, GeriSayim, Yaris, Bitti }
 
-    public enum Olay { Tik, Basla, Roket, Altin, Nitro, HizSeridi, KivilcimDoldu, SuperKivilcim, KivilcimNitro, RuzgarNitro, HalkaKapi, Engel, Carpisma, Gecti, Gecildi, Tur, SonTur, Bitis,
+    public enum Olay { Tik, Basla, Roket, Altin, Nitro, HizSeridi, KivilcimDoldu, SuperKivilcim, KivilcimNitro, RuzgarNitro, HalkaKapi, KuleSarj, Engel, Carpisma, Gecti, Gecildi, Tur, SonTur, Bitis,
         Dugme, Isaret, PistHazir, YaratikCikti, Atis, Yakalandi, Mukemmel, Kacti, Sonar, KalkanKirildi, Odul }
 
     /// <summary>
@@ -176,6 +176,16 @@ namespace HizliOyun
         {
             int k = KopyaTur(Altinlar[i].s, Oyuncu.S - 0.3f);
             return _altinTur[i] < k && k * Pist.Boy + Altinlar[i].s < Toplam;
+        }
+
+        public void KuleSarjVer(int kuleId)
+        {
+            if (Durum != YarisDurumu.Yaris) return;
+            Depo = Mathf.Min(1f, Depo + Ayarlar.KuleSarjNitro);
+            Altin++;
+            ToplananAltin++;
+            AltinHizi = Mathf.Clamp01((float)Altin / Ayarlar.AltinDolu);
+            Oldu?.Invoke(Olay.KuleSarj, kuleId);
         }
 
         public void Guncelle(float dt, Girdi g)

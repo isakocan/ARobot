@@ -14,7 +14,9 @@ namespace HizliOyun
         TrailRenderer[] _aeroIz;
         Material _aeroMat;
         float _yatma, _yatmaHiz, _burun, _burunHiz, _hiz, _zipla, _ziplaHiz, _don, _yon, _yonHiz;
-        float _varil, _varilSure, _ezil, _ezilHiz, _temelOlcek = 0.045f;
+        float _varil, _varilSure, _ezil, _ezilHiz, _temelOlcek = 0.045f, _tepkiSure;
+        string _tepkiKlip;
+        Vector3 _surucuBazYer;
         static Texture2D _haleDoku;
 
         public YaratikModeli Surucu { get; private set; }
@@ -29,7 +31,8 @@ namespace HizliOyun
             g._ic.SetParent(g.transform, false);
             var m = v.Kur(v.araclar[k.araba], v.aracDokusu, g._ic);
             g.Surucu = YaratikModeli.Kur(v, k.surucu, g._ic, 1f);
-            g.Surucu.transform.localPosition = k.araba == 4 ? new Vector3(0f, 0.5f, -0.35f) : k.araba == 2 ? new Vector3(0f, 1.15f, -0.45f) : new Vector3(0f, 0.55f, -0.72f);
+            g._surucuBazYer = k.araba == 4 ? new Vector3(0f, 0.5f, -0.35f) : k.araba == 2 ? new Vector3(0f, 1.15f, -0.45f) : new Vector3(0f, 0.55f, -0.72f);
+            g.Surucu.transform.localPosition = g._surucuBazYer;
             Sapka.Tak(v, g.Surucu, k.sapka, 1f);
             foreach (var t in m.GetComponentsInChildren<Transform>())
             {
@@ -106,6 +109,14 @@ namespace HizliOyun
         /// <summary>Hacim koruyan Squash & Stretch (kalkış/nitroda uzama, çarpmada ezilme).</summary>
         public void VurguEzil(float guc = 0.22f) => _ezilHiz += guc * 12f;
 
+        /// <summary>Kasadaki sürücünün canlı tepkisi (Jump, Yes, Dance, HitRecieve).</summary>
+        public void SurucuTepki(string klip, float sure = 0.75f)
+        {
+            _tepkiKlip = klip;
+            _tepkiSure = Mathf.Max(_tepkiSure, sure);
+            if (Surucu != null) Surucu.Oynat(klip);
+        }
+
         /// <summary>Hava halka kapısından geçerken kamerayı sallamadan neşeli 360° varil dönüşü + zıplama.</summary>
         public void Varil()
         {
@@ -175,6 +186,27 @@ namespace HizliOyun
                 float nabiz = kementAktif ? 1.32f + 0.20f * Mathf.Sin(Time.time * 24f) : 1f + 0.07f * Mathf.Sin(Time.time * 4f);
                 _verici.localScale = Vector3.one * nabiz;
                 _vericiMat.SetFloat("_Parlama", kementAktif ? 0.58f : 0.16f);
+            }
+
+            // Canlı sürücü hareketi: ritmik zıplama, viraja yatma ve ifade döngüsü (Kaktüs hep canlı!)
+            if (Surucu != null)
+            {
+                float tempo = nitro || kementAktif ? 11f : hiz > 0.06f ? 7.2f : 4.2f;
+                float amp = nitro || kementAktif ? 0.105f : hiz > 0.06f ? 0.078f : 0.036f;
+                float zip = Mathf.Abs(Mathf.Sin(Time.time * tempo)) * amp;
+                Surucu.transform.localPosition = _surucuBazYer + Vector3.up * zip;
+                Surucu.transform.localRotation = Quaternion.Euler(_burun * 0.5f, _yatma * 18f + Mathf.Sin(Time.time * 2.6f) * 6f, -_yatma * 14f + Mathf.Sin(Time.time * tempo * 0.5f) * (hiz > 0.04f ? 5f : 2.5f));
+                if (_tepkiSure > 0f)
+                {
+                    _tepkiSure -= dt;
+                    Surucu.Oynat(_tepkiKlip);
+                }
+                else
+                {
+                    int dilim = Mathf.FloorToInt(Time.time / 2.8f) % 3;
+                    string klip = nitro || kementAktif || _varilSure > 0f ? "Dance" : hiz > 0.18f ? (dilim == 0 ? "Dance" : dilim == 1 ? "Yes" : "Jump") : (dilim == 0 ? "Dance" : "Idle");
+                    Surucu.Oynat(klip);
+                }
             }
         }
 

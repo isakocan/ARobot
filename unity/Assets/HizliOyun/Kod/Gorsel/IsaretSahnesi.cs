@@ -22,10 +22,13 @@ namespace HizliOyun
             public int Id;
             public SahneModu Mod;
             public Transform Kok, Doner, Halka, Halka2, Girdap, GirdapArka, HalkaArka, Sutun;
+            public Transform[] Flama;
             public YaratikModeli[] Seyirci;
             public Vector3[] SeyirciYer;
-            public Material VurguMat, SutunMat;
-            public float Yas, Cosku;
+            public Material VurguMat, SutunMat, IsinMat;
+            public LineRenderer SarjIsin;
+            public int SonSarjTur = -1;
+            public float Yas, Cosku, IsinSure;
             public Vector2 Yer;
             public float NormalAci;
             public bool CoskuVerdin;
@@ -164,7 +167,7 @@ namespace HizliOyun
             return false;
         }
 
-        public void Guncelle(List<IsaretYeri> isaretler, Vector3 kameraYer, bool birinci, Efekt efekt, float dt)
+        public void Guncelle(List<IsaretYeri> isaretler, Vector3 kameraYer, Vector3 arabaYer, int tur, bool birinci, Efekt efekt, System.Action<int, Vector3> kuleSarj, float dt)
         {
             if (isaretler == null) return;
             for (int i = 0; i < isaretler.Count; i++)
@@ -190,29 +193,72 @@ namespace HizliOyun
                 float olcek = u >= 1f ? 1f : 1f - Mathf.Pow(2f, -8f * u) * Mathf.Cos(u * Mathf.PI * 2.5f);
                 y.Kok.localScale = Vector3.one * Mathf.Max(0.001f, olcek);
 
-                // Yakından geçince tepki (coşku, ışık, yıldız)
-                float mesafe = Vector2.Distance(new Vector2(kameraYer.x, kameraYer.z), y.Yer);
-                bool yakin = mesafe < 1.25f;
+                // Yakından geçince tepki: Seyirci Köşkü konfeti + tezahürat, Şarj Kulesi elektrik arkı + Nitro!
+                float mesafe = Vector2.Distance(new Vector2(arabaYer.x, arabaYer.z), y.Yer);
+                if (_mod != SahneModu.Yaris) mesafe = Vector2.Distance(new Vector2(kameraYer.x, kameraYer.z), y.Yer);
+                bool yakin = mesafe < Ayarlar.KuleSarjMenzil;
                 if (yakin && !y.CoskuVerdin)
                 {
                     y.CoskuVerdin = true;
                     y.Cosku = 1f;
                     if (_mod == SahneModu.Yaris && efekt != null)
-                        efekt.Parca.Sac(Parcaciklar.YildizBicim, 6, hedefPos + Vector3.up * 0.36f, Vector3.up * 0.48f, 0.38f, Ayarlar.Altin, 0.026f, 0.55f, 1.2f);
+                    {
+                        if (y.Seyirci != null)
+                        {
+                            efekt.Parca.KonfetiSac(hedefPos + Vector3.up * 0.42f, 18);
+                            efekt.Ses.Cal3B("seyirci_cosku", hedefPos + Vector3.up * 0.35f, 0.44f, 1f, 0.06f);
+                        }
+                        else
+                        {
+                            efekt.Parca.Sac(Parcaciklar.YildizBicim, 10, hedefPos + Vector3.up * 0.46f, Vector3.up * 0.50f, 0.42f, Ayarlar.Nitro, 0.028f, 0.55f, 0.9f);
+                        }
+                    }
                 }
-                else if (mesafe > 1.7f) y.CoskuVerdin = false;
-                y.Cosku = Mathf.MoveTowards(y.Cosku, 0f, dt * 0.9f);
+                else if (mesafe > 1.85f) y.CoskuVerdin = false;
+                y.Cosku = Mathf.MoveTowards(y.Cosku, 0f, dt * 0.85f);
+
+                // Şarj Kulesi (tek ID'li yarış kulesi): her turda bir kez yakından geçince +%20 Nitro ve +1 Altın!
+                bool sarjHazir = _mod == SahneModu.Yaris && y.SarjIsin != null && tur > 0 && y.SonSarjTur < tur;
+                if (sarjHazir && kuleSarj != null && yakin)
+                {
+                    y.SonSarjTur = tur;
+                    y.Cosku = 1f;
+                    y.IsinSure = 0.48f;
+                    kuleSarj(y.Id, hedefPos + Vector3.up * 0.48f);
+                }
+                if (y.SarjIsin != null)
+                {
+                    bool isinAcik = y.IsinSure > 0f;
+                    y.SarjIsin.enabled = isinAcik;
+                    if (isinAcik)
+                    {
+                        y.IsinSure -= dt;
+                        Vector3 bas = y.Kok.position + Vector3.up * 0.49f;
+                        Vector3 bit = arabaYer + Vector3.up * 0.06f;
+                        for (int p = 0; p < 10; p++)
+                        {
+                            float t = p / 9f;
+                            Vector3 pt = Vector3.Lerp(bas, bit, t);
+                            if (p > 0 && p < 9) pt += Random.insideUnitSphere * (0.045f * Mathf.Sin(t * Mathf.PI));
+                            y.SarjIsin.SetPosition(p, pt);
+                        }
+                        Color ic = Color.Lerp(Ayarlar.Nitro, Ayarlar.Altin, Mathf.PingPong(Time.time * 12f, 1f));
+                        ic.a = Mathf.Clamp01(y.IsinSure / 0.18f);
+                        y.IsinMat.SetColor("_Renk", ic);
+                    }
+                }
 
                 if (y.Doner != null)
                 {
-                    y.Doner.Rotate(Vector3.up, (65f + y.Cosku * 180f) * dt, Space.World);
+                    float hizD = sarjHazir ? 130f : 65f;
+                    y.Doner.Rotate(Vector3.up, (hizD + y.Cosku * 200f) * dt, Space.World);
                     float yBaz = _mod == SahneModu.Kesif ? 0.47f : _mod == SahneModu.Yakala ? 0.46f : 0.49f;
-                    y.Doner.localPosition = new Vector3(0f, yBaz + Mathf.Sin(Time.time * 3.2f + y.Id) * 0.018f, 0f);
+                    y.Doner.localPosition = new Vector3(0f, yBaz + Mathf.Sin(Time.time * 3.8f + y.Id) * 0.022f, 0f);
                 }
                 if (y.Halka != null)
                 {
-                    float hiz = _mod == SahneModu.Yakala ? 75f : 95f;
-                    float nb = 1f + 0.07f * Mathf.Sin(Time.time * 4f + y.Id) + y.Cosku * 0.16f;
+                    float hiz = _mod == SahneModu.Yakala ? 75f : sarjHazir ? 145f : 80f;
+                    float nb = 1f + 0.08f * Mathf.Sin(Time.time * 4.5f + y.Id) + y.Cosku * 0.18f;
                     y.Halka.localRotation = Quaternion.Euler(0f, 0f, Time.time * hiz + y.Id * 45f);
                     y.Halka.localScale = Vector3.one * nb;
                     if (y.HalkaArka != null)
@@ -223,35 +269,41 @@ namespace HizliOyun
                 }
                 if (y.Halka2 != null)
                 {
-                    y.Halka2.localRotation = Quaternion.Euler(Time.time * 40f, -Time.time * 115f, y.Id * 30f);
+                    y.Halka2.localRotation = Quaternion.Euler(Time.time * 48f, -Time.time * 130f, y.Id * 30f);
                 }
                 if (y.Girdap != null)
                 {
-                    y.Girdap.localRotation = Quaternion.Euler(0f, 0f, -Time.time * (105f + y.Cosku * 140f));
+                    y.Girdap.localRotation = Quaternion.Euler(0f, 0f, -Time.time * (110f + y.Cosku * 150f));
                     if (y.GirdapArka != null)
-                        y.GirdapArka.localRotation = Quaternion.Euler(0f, 180f, -Time.time * (105f + y.Cosku * 140f));
+                        y.GirdapArka.localRotation = Quaternion.Euler(0f, 180f, -Time.time * (110f + y.Cosku * 150f));
                 }
                 if (y.VurguMat != null)
-                    y.VurguMat.SetFloat("_Parlama", Mathf.Clamp01(0.16f + 0.10f * Mathf.Sin(Time.time * 3.5f + y.Id) + y.Cosku * 0.48f));
+                    y.VurguMat.SetFloat("_Parlama", Mathf.Clamp01((sarjHazir ? 0.24f : 0.12f) + 0.10f * Mathf.Sin(Time.time * 3.8f + y.Id) + y.Cosku * 0.50f));
                 if (y.SutunMat != null)
                 {
-                    Color baz = _mod == SahneModu.Yakala ? Ayarlar.Renk(0x7B5CFF) : _mod == SahneModu.Kesif ? Ayarlar.Nitro : (birinci ? Ayarlar.Altin : Ayarlar.Nitro);
-                    baz.a = (0.14f + 0.07f * Mathf.Sin(Time.time * 2.8f + y.Id) + y.Cosku * 0.18f);
+                    Color baz = _mod == SahneModu.Yakala ? Ayarlar.Renk(0x7B5CFF) : _mod == SahneModu.Kesif ? Ayarlar.Nitro : (birinci || sarjHazir ? Ayarlar.Altin : Ayarlar.Nitro);
+                    baz.a = (sarjHazir ? 0.20f : 0.13f) + 0.07f * Mathf.Sin(Time.time * 3.2f + y.Id) + y.Cosku * 0.20f;
                     y.SutunMat.SetColor("_Renk", baz);
                 }
 
                 if (y.Seyirci != null)
                 {
-                    bool dans = birinci || yakin || y.Cosku > 0.1f;
                     for (int s = 0; s < y.Seyirci.Length; s++)
                     {
                         var m = y.Seyirci[s];
                         if (m == null) continue;
-                        m.Oynat(dans ? "Dance" : "Idle");
-                        float zip = y.Cosku > 0.01f ? Mathf.Abs(Mathf.Sin(Time.time * 12f + s * 1.4f)) * 0.05f * y.Cosku : 0f;
+                        int modS = Mathf.FloorToInt(Time.time / 1.8f + s + y.Id) % 3;
+                        m.Oynat(yakin || y.Cosku > 0.15f ? "Jump" : modS == 0 ? "Dance" : modS == 1 ? "Yes" : "Jump");
+                        float zip = Mathf.Abs(Mathf.Sin(Time.time * (yakin ? 12f : 6.8f) + s * 1.9f + y.Id)) * (yakin ? 0.055f : 0.024f);
                         var baz = y.SeyirciYer[s];
                         m.transform.localPosition = new Vector3(baz.x, baz.y + zip, baz.z);
                     }
+                }
+                if (y.Flama != null)
+                {
+                    for (int f = 0; f < y.Flama.Length; f++)
+                        if (y.Flama[f] != null)
+                            y.Flama[f].localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 8f + y.Id + f * 1.5f) * 20f);
                 }
             }
         }
@@ -387,6 +439,7 @@ namespace HizliOyun
 
                 var vurgu = Bicim.Toon(_v, Ayarlar.Altin);
                 y.VurguMat = vurgu;
+                var flamaList = new List<Transform>();
                 foreach (int yan in new[] { -1, 1 })
                 {
                     foreach (int onArka in new[] { -1, 1 })
@@ -396,8 +449,17 @@ namespace HizliOyun
                         var elmas = Bicim.Nesne("TepeElmas", kok, _kristalMesh, vurgu).transform;
                         elmas.localPosition = new Vector3(yan * 0.195f, 0.435f, onArka * 0.135f);
                         elmas.localScale = Vector3.one * 0.42f;
+                        if (onArka == 1)
+                        {
+                            var fKok = new GameObject("TezahuratFlama").transform;
+                            fKok.SetParent(kok, false);
+                            fKok.localPosition = new Vector3(yan * 0.195f, 0.435f, 0.135f);
+                            PistAgi.Parca(fKok, PrimitiveType.Cube, _v, yan < 0 ? Ayarlar.Nitro : Ayarlar.KenarTasi, null, new Vector3(yan * 0.048f, 0.04f, 0f), new Vector3(0.085f, 0.052f, 0.01f));
+                            flamaList.Add(fKok);
+                        }
                     }
                 }
+                y.Flama = flamaList.ToArray();
             }
             else
             {
@@ -431,6 +493,19 @@ namespace HizliOyun
                 y.Doner = don;
                 y.Halka = h1;
                 y.Halka2 = h2;
+
+                // Nitro Şarj Arkı (LineRenderer): yakından geçince oyuncunun arabasına elektrik arkı fırlatır
+                y.IsinMat = new Material(_v.parcacik) { renderQueue = 3032 };
+                y.IsinMat.SetColor("_Renk", Ayarlar.Nitro);
+                var lrGo = new GameObject("SarjIsin");
+                lrGo.transform.SetParent(kok, false);
+                y.SarjIsin = lrGo.AddComponent<LineRenderer>();
+                y.SarjIsin.useWorldSpace = true;
+                y.SarjIsin.positionCount = 10;
+                y.SarjIsin.startWidth = 0.022f;
+                y.SarjIsin.endWidth = 0.010f;
+                y.SarjIsin.material = y.IsinMat;
+                y.SarjIsin.enabled = false;
             }
             return y;
         }

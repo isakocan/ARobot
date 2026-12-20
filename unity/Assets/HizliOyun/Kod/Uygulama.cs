@@ -341,35 +341,49 @@ namespace HizliOyun
                     _efekt.Ses.Muzik(varliklar.muzikYaris, Ayarlar.MuzikSes);
                     _efekt.Anons("basla", true);
                     break;
+                case Olay.Altin:
+                    _govde?.SurucuTepki("Yes", 0.45f);
+                    break;
                 case Olay.Roket:
                     k.Mesaj("ROKET KALKIŞ!", 1f, Ayarlar.Nitro, 0.7f);
                     _govde?.VurguEzil(0.24f);
+                    _govde?.SurucuTepki("Dance", 0.9f);
                     _efekt.Anons("roket", true);
                     break;
                 case Olay.Nitro:
                     _govde?.VurguEzil(0.14f);
+                    _govde?.SurucuTepki("Dance", 0.85f);
                     break;
                 case Olay.SuperKivilcim:
                     k.Mesaj("SÜPER DRİFT!", 0.75f, Ayarlar.Renk(0xC65BFF), 0.55f);
                     _govde?.VurguEzil(0.18f);
-                    _efekt.Anons("super_drift", false, 4.5f);
+                    _govde?.SurucuTepki("Jump", 0.65f);
+                    _efekt.Anons("super_drift", false, 5.2f);
                     break;
                 case Olay.KivilcimNitro:
                     k.Mesaj(deger > 1.5f ? "SÜPER TURBO!" : "KIVILCIM!", 0.7f, deger > 1.5f ? Ayarlar.Renk(0xC65BFF) : Ayarlar.Kivilcim, 0.55f);
                     _govde?.VurguEzil(deger > 1.5f ? 0.22f : 0.14f);
+                    _govde?.SurucuTepki("Jump", 0.6f);
                     break;
                 case Olay.RuzgarNitro:
                     k.Mesaj("RÜZGÂR TÜNELİ!", 0.85f, Ayarlar.Nitro, 0.6f);
                     _govde?.VurguEzil(0.16f);
-                    _efekt.Anons("ruzgar_gibi", false, 4.5f);
+                    _govde?.SurucuTepki("Dance", 0.7f);
+                    _efekt.Anons("ruzgar_gibi", false, 5.2f);
                     break;
                 case Olay.HalkaKapi:
                     k.Mesaj("HAVA HALKASI!", 0.8f, Ayarlar.Altin, 0.58f);
                     _govde?.VurguEzil(0.26f);
-                    _efekt.Anons("halka", false, 4.2f);
+                    _govde?.SurucuTepki("Jump", 0.75f);
+                    _efekt.Anons("halka", false, 5.0f);
+                    break;
+                case Olay.KuleSarj:
+                    k.Mesaj("+NİTRO ŞARJ!", 0.75f, Ayarlar.Nitro, 0.55f);
+                    _govde?.VurguEzil(0.20f);
+                    _govde?.SurucuTepki("Jump", 0.7f);
                     break;
                 case Olay.Engel:
-                    _govde.Surucu.Oynat("HitRecieve");
+                    _govde.SurucuTepki("HitRecieve", 1.2f);
                     _govde.Sars(0.5f);
                     _govde.VurguEzil(-0.26f);
                     break;
@@ -379,11 +393,16 @@ namespace HizliOyun
                     break;
                 case Olay.Gecti:
                     k.Mesaj(_oyun.Herkes[(int)deger].Ad.ToUpper(Hud.Tr) + " GEÇİLDİ", 0.9f, Color.white, 0.55f);
-                    _efekt.Anons(_oyun.Sira == 1 ? "lider" : "gecis", false, 4.5f);
+                    _govde?.SurucuTepki("Jump", 0.75f);
+                    _efekt.Anons(_oyun.Sira == 1 ? "lider" : "gecis", false, 5.2f);
                     break;
-                case Olay.Tur: k.Mesaj("TUR " + (int)deger, 1f, Color.white); break;
+                case Olay.Tur:
+                    k.Mesaj("TUR " + (int)deger, 1f, Color.white);
+                    _efekt.Parca.KonfetiSac(new Vector3(_pist.Orta[0].x, 0.36f, _pist.Orta[0].y), 24);
+                    break;
                 case Olay.SonTur:
                     k.Mesaj("SON TUR", 1.2f, Ayarlar.Altin);
+                    _efekt.Parca.KonfetiSac(new Vector3(_pist.Orta[0].x, 0.38f, _pist.Orta[0].y), 32);
                     _efekt.Ses.Muzik(varliklar.muzikYaris, Ayarlar.MuzikSes, 1.08f);
                     _efekt.Anons("son_tur", true);
                     break;
@@ -507,7 +526,14 @@ namespace HizliOyun
             if (_gorunur != null) _gorunur.Guncelle(derinlik, kamera, dt);
             if (_nesneler != null) _nesneler.Guncelle(kamera.transform.position, dt);
             if (_isaretSahnesi != null && _ekran != Ekran.Gosteri)
-                _isaretSahnesi.Guncelle(_kaynak.Isaretler, kamera.transform.position, _oyun != null && _oyun.Sira == 1, _efekt, dt);
+            {
+                Vector3 arabaPos = _govde != null ? _govde.transform.position : kamera.transform.position;
+                int turNo = _oyun != null ? _oyun.Tur : 0;
+                System.Action<int, Vector3> kuleCb = _ekran == Ekran.Yaris && _oyun != null && _oyun.Durum == YarisDurumu.Yaris
+                    ? (System.Action<int, Vector3>)((id, _) => _oyun.KuleSarjVer(id))
+                    : null;
+                _isaretSahnesi.Guncelle(_kaynak.Isaretler, kamera.transform.position, arabaPos, turNo, _oyun != null && _oyun.Sira == 1, _efekt, kuleCb, dt);
+            }
             if (_govde != null)
                 _govde.Konumlandir(_goz.Konum, _goz.Yaw, CanliOnKamera.KameraYukseklik);
 
@@ -522,9 +548,14 @@ namespace HizliOyun
             if (_oyun != null && _hud != null)
             {
                 _govde.Guncelle(_oyun.Cubuk, Mathf.DeltaAngle(_goz.Yaw, _goz.RobotYaw), _oyun.OyuncuHizi, _oyun.NitroAcik, _oyun.Takla, dt, _oyun.Kivilcim, _oyun.Ruzgar);
-                _govde.Surucu.Oynat(_oyun.Takla > 0f ? "HitRecieve" : _oyun.Durum == YarisDurumu.Bitti ? (_oyun.Sira == 1 ? "Dance" : "No") : _oyun.Durum == YarisDurumu.Yaris && _oyun.Sira == 1 ? "Dance" : "Idle");
                 ArabalariCiz(dt);
                 Izler(dt);
+                if (_ekran == Ekran.Yaris && UnityEngine.Random.value < dt * 3.0f)
+                {
+                    var sp = kamera.transform.position + kamera.transform.forward * UnityEngine.Random.Range(0.9f, 2.4f) + kamera.transform.right * UnityEngine.Random.Range(-1.4f, 1.4f);
+                    sp.y = UnityEngine.Random.Range(0.20f, 0.72f);
+                    _efekt.Parca.Sac(Parcaciklar.Daire, 1, sp, Vector3.up * 0.08f, 0.05f, UnityEngine.Random.value < 0.5f ? Ayarlar.Altin : Ayarlar.Nitro, 0.018f, 1.2f, 0f);
+                }
                 _hud.Guncelle(_oyun, _girdi, dt);
                 _hud.Kumanda.BakisGoster(_bakis.EkYaw, _bakis.EkPitch);
                 if (_ekran == Ekran.Yaris) _efekt.Ses.Motor(_oyun.Durum >= YarisDurumu.Yaris, Mathf.Clamp01(_oyun.OyuncuHizi / Ayarlar.HizNormal), _oyun.NitroAcik, _oyun.Kivilcim > 0.05f ? 1f : 0f);

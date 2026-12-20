@@ -160,8 +160,17 @@ namespace HizliOyun
             foreach (var r in _model.GetComponentsInChildren<Renderer>()) r.sharedMaterial.SetFloat("_Parlama", _flas * 0.85f);
 
             float yuz = Av.Tur.Kisilik == AvKisilik.Ejder ? Av.EjderAci * Mathf.Rad2Deg + 90f : Mathf.Atan2(k.x - Av.Yer.x, k.z - Av.Yer.y) * Mathf.Rad2Deg;
-            _model.transform.rotation = Quaternion.Slerp(_model.transform.rotation, Quaternion.Euler(0f, yuz, 0f), 1f - Mathf.Exp(-dt / 0.12f));
-            _model.Oynat(Av.Kementte || Av.SersemSure > 0f ? "HitRecieve" : Av.Tur.Ucar ? "Flying" : kosuyor ? "Walk" : (Av.Yas % 5f > 2.8f ? "Dance" : "Idle"));
+            float salinZ = Av.Kementte ? Mathf.Sin(Time.time * 32f) * 14f : Mathf.Sin(Time.time * 3.8f + Av.Faz) * 4f;
+            float ziplama = !Av.Tur.Ucar && !Av.Kementte && Av.Durum == AvDurumu.Var ? Mathf.Abs(Mathf.Sin(Time.time * (Av.Tur.Kisilik == AvKisilik.Cevik ? 8.5f : 5.2f) + Av.Faz)) * (Av.Tur.Kisilik == AvKisilik.Cevik ? 0.032f : 0.018f) : 0f;
+            _model.transform.localPosition = new Vector3(0f, y + ziplama, 0f);
+            _model.transform.rotation = Quaternion.Slerp(_model.transform.rotation, Quaternion.Euler(0f, yuz, salinZ), 1f - Mathf.Exp(-dt / 0.10f));
+            int canliDilim = Mathf.FloorToInt((Av.Yas + Av.Faz) / 2.2f) % 3;
+            string klip = Av.Kementte || Av.SersemSure > 0f ? "HitRecieve"
+                : Av.Tur.Ucar ? "Flying"
+                : kosuyor ? "Walk"
+                : Av.Tur.Kisilik == AvKisilik.Kalkanli ? (canliDilim == 0 ? "Bite_InPlace" : "Dance")
+                : canliDilim == 0 ? "Dance" : canliDilim == 1 ? "Jump" : "Yes";
+            _model.Oynat(klip);
             _golge.localScale = Vector3.one * (0.22f * boy * Mathf.Clamp(1f - Av.Y * 0.6f, 0.35f, 1f));
 
             if (_habitat != null)

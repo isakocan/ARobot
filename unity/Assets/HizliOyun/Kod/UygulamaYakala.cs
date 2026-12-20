@@ -14,7 +14,8 @@ namespace HizliOyun
         Action _isinmaBitti;
         Transform _sonarHalka, _arenaHalka;
         Material _sonarMat, _arenaMat;
-        float _sonarYas = 99f;
+        float _sonarYas = 99f, _pariltiAra;
+        Av _kilitliAv;
 
         OtoPilot YakalaOto => _yakala?.Oto;
         Kumanda YakalaKumandasi => _yakalaEkran != null ? _yakalaEkran.Kumanda : null;
@@ -25,7 +26,7 @@ namespace HizliOyun
             foreach (var a in _av) if (a != null) Destroy(a.gameObject);
             if (_sonarHalka != null) Destroy(_sonarHalka.gameObject);
             if (_arenaHalka != null) Destroy(_arenaHalka.gameObject);
-            _av.Clear(); _yakala = null; _yakalaEkran = null; _sonarHalka = null; _sonarMat = null; _arenaHalka = null; _arenaMat = null; _sonarYas = 99f;
+            _av.Clear(); _yakala = null; _yakalaEkran = null; _sonarHalka = null; _sonarMat = null; _arenaHalka = null; _arenaMat = null; _sonarYas = 99f; _kilitliAv = null;
             _efekt?.Ses.KementSes(false, 0f);
             if (_pistAgi != null) _pistAgi.gameObject.SetActive(true);
             if (_nesneler != null) _nesneler.gameObject.SetActive(true);
@@ -131,28 +132,33 @@ namespace HizliOyun
                     if (a != null && a.Tur.Kisilik == AvKisilik.Ejder)
                     {
                         k.Mesaj("ALTIN EJDER SAHADA!", 1.4f, Ayarlar.Altin, 0.66f);
+                        _efekt.Ses.Cal("ejder_uyari", 0.82f);
                         _efekt.Anons("ejder", true);
                         _robot?.Buzzer("EF_ZIL");
                     }
                     break;
                 case Olay.Sonar:
                     _sonarYas = 0f;
+                    _govde?.SurucuTepki("Jump", 0.65f);
                     if (_sonarHalka != null) _sonarHalka.position = new Vector3(_goz.Konum.x, 0.01f, _goz.Konum.y);
                     break;
                 case Olay.KalkanKirildi:
                     ag?.Vurgu(true, _efekt.FlasIzin());
+                    _govde?.SurucuTepki("Jump", 0.65f);
                     _yakalaEkran.Ucan(deger == 1 ? "KALKAN KIRILDI!" : "AŞIRI YÜK!", e, Ayarlar.Nitro);
-                    _efekt.Anons("kalkan", false, 4.0f);
+                    _efekt.Anons("kalkan", false, 5.2f);
                     break;
                 case Olay.Yakalandi:
                     ag?.Vurgu(true, _efekt.FlasIzin());
+                    _govde?.SurucuTepki("Dance", 0.8f);
                     _yakalaEkran.Ucan("+" + deger, e, Ayarlar.Altin);
-                    if (_yakala.Seri >= 3) _efekt.Anons("seri", false, 4.8f);
+                    if (_yakala.Seri >= 3) _efekt.Anons("seri", false, 5.5f);
                     break;
                 case Olay.Mukemmel:
                     ag?.Vurgu(true, _efekt.FlasIzin());
+                    _govde?.SurucuTepki("Jump", 0.85f);
                     _yakalaEkran.Ucan("MÜKEMMEL +" + deger, e, Ayarlar.RakipRengi);
-                    _efekt.Anons(_yakala.Seri >= 3 ? "seri" : "yakalandi", false, 4.2f);
+                    _efekt.Anons(_yakala.Seri >= 3 ? "seri" : "yakalandi", false, 5.2f);
                     break;
                 case Olay.Kacti: _yakalaEkran.Ucan("KAÇTI", e, Color.white); break;
                 case Olay.Bitis:
@@ -194,20 +200,28 @@ namespace HizliOyun
                     if (u < enU) { enU = u; secili = g.Av; aciEn = Vector3.Angle(kamera.transform.forward, g.Merkez - kamera.transform.position); }
                 }
             }
-            // 2) Yoksa merkez kristal nişangâh konisi (19°) içindeki yaratığı seç
+            // 2) Yoksa geniş manyetik otomatik kilit konisi (38° yakala, mevcut kilide -12° yapışma önceliği)
             bool kementBasili = _girdi.YakalaBasili || (secili != null);
             if (secili == null)
             {
-                float sinir = Ayarlar.KementAci;
+                float enSkor = 999f;
+                float tutSinir = _girdi.YakalaBasili ? Ayarlar.KementTutmaAci : Ayarlar.KementAci + 10f;
                 foreach (var g in _av)
                 {
                     if (g.Av.Durum != AvDurumu.Var) continue;
                     var f = g.Merkez - kamera.transform.position;
                     if (f.magnitude > Ayarlar.KementMenzil) continue;
                     float ang = Vector3.Angle(kamera.transform.forward, f);
-                    if (ang < sinir && ang < aciEn) { aciEn = ang; secili = g.Av; }
+                    bool eskiMi = g.Av == _kilitliAv;
+                    float sinir = eskiMi ? tutSinir : Ayarlar.KementAci;
+                    if (ang >= sinir) continue;
+                    float skor = ang - (eskiMi ? 12f : 0f);
+                    if (skor < enSkor) { enSkor = skor; aciEn = ang; secili = g.Av; }
                 }
             }
+            if (secili != _kilitliAv && secili != null)
+                _efekt.Ses.Cal("switch14", 0.28f, 1.38f, 0.04f);
+            _kilitliAv = secili;
             _yakala.KementGuncelle(secili, aciEn, kementBasili && !_karartma.Suruyor, dt);
 
             if (!_yakala.Bitti || (_yakalaSon += dt) < 1.8f || _karartma.Suruyor) return;
@@ -218,17 +232,25 @@ namespace HizliOyun
         {
             if (_yakala == null) return;
             var verici = _govde != null ? _govde.KementUc : kamera.transform.position + kamera.transform.forward * 0.25f;
-            bool hedefVar = false;
+            AvGorsel kilitliGorsel = null;
             for (int i = _av.Count - 1; i >= 0; i--)
             {
                 var g = _av[i];
                 if (g.Av.Durum == AvDurumu.Bitti) { Destroy(g.gameObject); _av.RemoveAt(i); continue; }
                 g.Guncelle(kamera, verici, dt);
-                if (g.Av.Durum == AvDurumu.Var)
+                if (g.Av == _kilitliAv && g.Av.Durum == AvDurumu.Var) kilitliGorsel = g;
+                if (g.Av.Durum == AvDurumu.Var && g.Av.Kementte && UnityEngine.Random.value < dt * 16f)
                 {
-                    var f = g.Merkez - kamera.transform.position;
-                    if (f.magnitude <= Ayarlar.KementMenzil && Vector3.Angle(kamera.transform.forward, f) < Ayarlar.KementAci) hedefVar = true;
+                    Vector3 cek = (verici - g.Merkez).normalized * 0.95f;
+                    _efekt.Parca.Sac(Parcaciklar.YildizBicim, 1, g.Merkez, cek, 0.25f, g.Av.Yakalama01 > 0.65f ? Ayarlar.Altin : Ayarlar.Nitro, 0.022f, 0.35f, 0f);
                 }
+            }
+            if ((_pariltiAra -= dt) <= 0f)
+            {
+                _pariltiAra = 0.28f;
+                float ang = UnityEngine.Random.Range(0f, 6.283f), dist = UnityEngine.Random.Range(0.9f, 2.3f);
+                Vector3 py = new Vector3(_goz.Konum.x + Mathf.Sin(ang) * dist, UnityEngine.Random.Range(0.18f, 0.78f), _goz.Konum.y + Mathf.Cos(ang) * dist);
+                _efekt.Parca.Sac(Parcaciklar.Daire, 1, py, Vector3.up * 0.08f, 0.05f, UnityEngine.Random.value < 0.5f ? Ayarlar.Altin : Ayarlar.Nitro, 0.020f, 1.4f, 0f);
             }
             if (_sonarHalka != null)
             {
@@ -255,7 +277,7 @@ namespace HizliOyun
             _efekt.Ses.KementSes(kementAktif, kementAktif ? _yakala.KementHedef.Yakalama01 : 0f);
             _govde.Guncelle(_girdi.Cubuk, Mathf.DeltaAngle(_goz.Yaw, _goz.RobotYaw), _kaynak.Hiz, false, 0f, dt, 0f, 0f, kementAktif);
             _efekt.Ses.Motor(_yakala.Basladi, Mathf.Clamp01(_kaynak.Hiz / Ayarlar.HizNormal) * 0.6f, false, 0f);
-            _yakalaEkran.Guncelle(_yakala, _girdi, _av, kamera, _bakis.EkYaw, _bakis.EkPitch, hedefVar, dt);
+            _yakalaEkran.Guncelle(_yakala, _girdi, _av, kamera, _bakis.EkYaw, _bakis.EkPitch, kilitliGorsel, dt);
         }
 
         void YakalaSonucu()

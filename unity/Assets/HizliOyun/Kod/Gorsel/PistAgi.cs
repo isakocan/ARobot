@@ -148,20 +148,36 @@ namespace HizliOyun
             if (_v.Count > 0) Bitir("Bayraklar", v, null, 0f);
         }
 
-        /// <summary>Damalı kemer: başlangıç çizgisi ve keşif turunun kapısı.</summary>
+        /// <summary>Damalı kemer: başlangıç çizgisi ve keşif turunun kapısı. Üstünde dönen altın elmas ve ışık halkaları.</summary>
         public static Transform KemerKur(Vector2 yer, float yaw, Varliklar v, Transform ust)
         {
             var kok = new GameObject("Kemer").transform;
             kok.SetParent(ust, false);
             kok.SetPositionAndRotation(new Vector3(yer.x, 0f, yer.y), Quaternion.Euler(0f, yaw, 0f));
             const float x = Ayarlar.PistYarim + Ayarlar.TasEn + 0.03f, h = Ayarlar.KemerBoy;
+            var elmasMesh = Bicim.Dondur(new[] { new Vector2(0.001f, -0.048f), new Vector2(0.030f, 0f), new Vector2(0.001f, 0.048f) }, 6);
+            var halkaMesh = Bicim.Dondur(new[] { new Vector2(0.036f, -0.007f), new Vector2(0.048f, -0.007f), new Vector2(0.048f, 0.007f), new Vector2(0.036f, 0.007f) }, 16);
+            var altinMat = Bicim.Toon(v, Ayarlar.Altin);
+            altinMat.SetFloat("_KonturKalinlik", 0.0012f);
+            var cyanMat = Bicim.Toon(v, Ayarlar.Nitro);
+            cyanMat.SetFloat("_KonturKalinlik", 0.0010f);
             foreach (int yan in new[] { -1, 1 })
             {
                 Parca(kok, PrimitiveType.Cylinder, v, Ayarlar.KenarTasi, null, new Vector3(yan * x, h * 0.5f, 0f), new Vector3(0.032f, h * 0.5f, 0.032f));
-                Parca(kok, PrimitiveType.Sphere, v, Color.white, null, new Vector3(yan * x, h + 0.015f, 0f), Vector3.one * 0.052f);
+                var tepe = new GameObject("KemerTepe").transform;
+                tepe.SetParent(kok, false);
+                tepe.localPosition = new Vector3(yan * x, h + 0.038f, 0f);
+                Bicim.Nesne("Elmas", tepe, elmasMesh, altinMat);
+                Bicim.Nesne("Halka", tepe, halkaMesh, cyanMat).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                tepe.gameObject.AddComponent<YavasDon>();
             }
-            Parca(kok, PrimitiveType.Cube, v, Color.white, DamaDokusu(), new Vector3(0f, 0.325f, 0f), new Vector3(x * 2f, 0.085f, 0.006f));
+            Parca(kok, PrimitiveType.Cube, v, Color.white, DamaDokusu(), new Vector3(0f, 0.325f, 0f), new Vector3(x * 2f, 0.085f, 0.008f));
             return kok;
+        }
+
+        sealed class YavasDon : MonoBehaviour
+        {
+            void Update() => transform.Rotate(Vector3.up, 110f * Time.deltaTime, Space.World);
         }
 
         public static GameObject Parca(Transform ust, PrimitiveType tur, Varliklar v, Color renk, Texture2D doku, Vector3 yer, Vector3 olcek)

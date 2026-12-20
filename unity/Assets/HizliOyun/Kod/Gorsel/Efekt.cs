@@ -48,6 +48,7 @@ namespace HizliOyun
                     Halka(yer, Ayarlar.Altin, 16, 0.65f);
                     Ses.Cal("phaserUp5", 0.6f, 1.1f);
                     Ses.Cal("phaseJump2", 0.42f, 1.35f);
+                    Ses.Cal("maskot_sevin", 0.34f, 1.08f, 0.08f);
                     Titre(60, 160); Robot?.Selektor(); break;
                 case Olay.HizSeridi:
                     Halka(yer, Ayarlar.Nitro, 16, 0.55f);
@@ -76,7 +77,13 @@ namespace HizliOyun
                     Parca.Sac(Y, 16, yer, Vector3.up * 0.48f, 0.50f, Ayarlar.Nitro, 0.032f, 0.60f, 1.0f);
                     Ses.Cal("powerUp10", 0.55f, 1.15f);
                     Ses.Cal("phaseJump2", 0.38f, 1.3f);
+                    Ses.Cal("maskot_sevin", 0.34f, 1.02f, 0.10f);
                     Titre(50, 150); break;
+                case Olay.KuleSarj:
+                    Halka(yer, Ayarlar.Nitro, 14, 0.55f);
+                    Parca.Sac(Y, 14, yer, Vector3.up * 0.38f, 0.45f, Color.Lerp(Ayarlar.Nitro, Ayarlar.Altin, 0.35f), 0.030f, 0.55f, 0.6f);
+                    Ses.Cal("kule_sarj", 0.65f, 1f, 0.04f);
+                    Titre(45, 140); break;
                 case Olay.Sonar:
                     Halka(yer, Ayarlar.Nitro, 24, 1.25f);
                     Ses.Cal("phaserUp5", 0.6f, 0.9f);
@@ -97,14 +104,18 @@ namespace HizliOyun
                     Ses.Cal("impact", 0.35f, 1.4f, 0.08f); Titre(30, 120); break;
                 case Olay.Gecti:
                     Parca.Sac(Y, 10, yer + Vector3.up * 0.06f, Vector3.up * 0.4f, 0.45f, Ayarlar.Altin, 0.024f, 0.45f, 1.2f);
-                    Ses.Cal3B("twoTone2", yer, 0.52f, 1.05f, 0.04f); Titre(30, 120); break;
+                    Ses.Cal3B("twoTone2", yer, 0.52f, 1.05f, 0.04f);
+                    Ses.Cal("maskot_sevin", 0.30f, 1.12f, 0.10f);
+                    Titre(30, 120); break;
                 case Olay.Tik: Ses.Cal("tone1", 0.6f); Titre(30, 120); Robot?.Buzzer("EF_TIK"); break;
                 case Olay.Basla: Ses.Cal("threeTone2", 0.7f); Titre(90, 200); Robot?.Buzzer("EF_ZIL"); break;
                 case Olay.Tur: Ses.Cal("twoTone2", 0.5f, 1.2f); Titre(30, 120); break;
-                case Olay.SonTur: Ses.Cal("jingles_HIT05", 0.7f); Titre(60, 160); break;
+                case Olay.SonTur: Ses.Cal("jingles_HIT05", 0.7f); Ses.Cal("seyirci_cosku", 0.38f, 1f, 0.04f); Titre(60, 160); break;
                 case Olay.Bitis:
                     Parca.KonfetiSac(yer + Vector3.up * 0.15f, 48);
-                    Ses.Cal(deger < 1.5f ? "jingles_STEEL10" : "jingles_PIZZA07", 0.8f); Titre(200, 220);
+                    if (deger < 1.5f) { Ses.Cal("zafer_fanfar", 0.85f); Ses.Cal("seyirci_cosku", 0.48f); }
+                    else Ses.Cal("jingles_PIZZA07", 0.8f);
+                    Titre(200, 220);
                     if (Robot != null) { for (int i = 0; i < 3; i++) Robot.Selektor(); Robot.Buzzer(Korna == "" ? "EF_ZIL" : Korna); }
                     break;
                 case Olay.Dugme: Ses.Cal("click1", 0.55f, 1f, 0.06f); Titre(10, 80); break;
@@ -127,6 +138,7 @@ namespace HizliOyun
                         Halka(yer, Ayarlar.Altin, 16, 0.60f);
                         Ses.Cal3B("powerUp11", yer, 0.62f, 1.05f, 0.04f);
                         Ses.Cal("jingles_SAX07", 0.42f, 1.05f);
+                        Ses.Cal("maskot_sevin", 0.34f, 1.05f, 0.10f);
                     }
                     else
                     {

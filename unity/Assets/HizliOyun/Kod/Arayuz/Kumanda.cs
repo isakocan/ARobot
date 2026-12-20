@@ -13,9 +13,9 @@ namespace HizliOyun
         const float TopYol = 104f;
 
         Varliklar _v;
-        RectTransform _top, _gaz, _nitro, _kement, _sonar, _ileriDugme, _jiroDugme;
-        Text _mesaj, _duraklama, _ipGaz, _ipCubuk, _ileriYazi, _jiroYazi;
-        Image _doluluk, _sonarDoluluk, _perde, _jiroNokta;
+        RectTransform _top, _gaz, _nitro, _kement, _sonar, _ileriDugme;
+        Text _mesaj, _duraklama, _ipGaz, _ipCubuk, _ileriYazi;
+        Image _doluluk, _sonarDoluluk, _perde;
         float _mesajYas = 99f, _mesajOmur = 1f, _mesajBoy = 1f, _cubukBas;
         int _cubukParmak = -1, _gazParmak = -1, _kementParmak = -1, _sonarParmak = -1;
         bool _gazOgrendi, _yakalaModu, _sonarOnceki;
@@ -30,10 +30,8 @@ namespace HizliOyun
         public readonly List<Vector2> Dokunus = new List<Vector2>();
         /// <summary>Bu karede düğmelerin dışında (sürüklemeden) basılı tutulan parmaklar.</summary>
         public readonly List<Vector2> BasiliDokunus = new List<Vector2>();
-        /// <summary>Oyuncu "İLERİ BAK" yongasına bastığında çağrılır.</summary>
+        /// <summary>Oyuncu "İLERİ DÖN" yongasına bastığında çağrılır.</summary>
         public Action MerkezleBas;
-        /// <summary>Oyuncu "JİRO" hızlı yongasına bastığında çağrılır.</summary>
-        public Action JiroBas;
 
         public static Kumanda Kur(Varliklar v, bool cubuk, bool nitro, bool gazSolda, bool yakalaModu = false)
         {
@@ -84,21 +82,6 @@ namespace HizliOyun
                 Parca.Yazi(_sonar, b, 21, "SONAR", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(114, 38), 0);
             }
             _ipGaz = Parca.Yazi(Oyun, k, 24, "BASILI TUT", TextAnchor.MiddleCenter, gazSolda ? SolAlt : SagAlt, new Vector2(gazSolda ? 13 : -13, yakalaModu ? 206 : 226), new Vector2(240, 36), 3);
-
-            // Sağ üst hızlı JİRO yongası
-            float jx = yakalaModu ? -330f : nitroVar ? -385f : -36f;
-            float jy = (!yakalaModu && !nitroVar) ? -28f : -36f;
-            _jiroDugme = Parca.Bos(Oyun, "JiroYonga", SagUst, new Vector2(jx, jy), new Vector2(146, 42));
-            var jImg = Parca.Resim(_jiroDugme, Parca.Hap, new Color(0, 0, 0, 0.54f), Orta, Vector2.zero, new Vector2(146, 42));
-            jImg.raycastTarget = true;
-            jImg.gameObject.AddComponent<BasmaTepkisi>().Basildi = () =>
-            {
-                var next = Ayarlar.Jiro == Ayarlar.JiroModu.Kapali ? Ayarlar.JiroModu.VrPencere : Ayarlar.JiroModu.Kapali;
-                Ayarlar.JiroModuSec(next);
-                JiroBas?.Invoke();
-            };
-            _jiroNokta = Parca.Resim(_jiroDugme, Parca.Daire, Ayarlar.Nitro, Orta, new Vector2(-50, 0), new Vector2(14, 14));
-            _jiroYazi = Parca.Yazi(_jiroDugme, k, 18, "VR BAKIŞ", TextAnchor.MiddleCenter, Orta, new Vector2(10, 0), new Vector2(114, 38), 0);
 
             // Üst orta: yana/arkaya bakınca görünen "İLERİ DÖN" pusula hapı
             _ileriDugme = Parca.Bos(Oyun, "IleriBak", UstOrta, new Vector2(0, yakalaModu ? -144 : -130), new Vector2(210, 44));
@@ -160,9 +143,8 @@ namespace HizliOyun
                 {
                     if (!_eski.Contains(id))
                     {
-                        // Üstteki küçük hızlı yongalara basıldıysa sürüklemeye/ateşe alma
-                        if ((_jiroDugme.gameObject.activeInHierarchy && DikdortgenIcinde(_jiroDugme, yer)) ||
-                            (_ileriDugme.gameObject.activeInHierarchy && DikdortgenIcinde(_ileriDugme, yer)))
+                        // Üstteki hızlı yongaya basıldıysa sürüklemeye/ateşe alma
+                        if (_ileriDugme.gameObject.activeInHierarchy && DikdortgenIcinde(_ileriDugme, yer))
                             return;
 
                         if (_gazParmak == -1 && ((_nitro != null && Icinde(_nitro, yer, 1.1f)) || Icinde(_gaz, yer, 1.25f))) _gazParmak = id;
@@ -226,15 +208,9 @@ namespace HizliOyun
         public bool Ogrendi { get => _gazOgrendi; set => _gazOgrendi = value; }
         public bool CubukIpucu { set { if (_ipCubuk != null) _ipCubuk.enabled = value; } }
 
-        /// <summary>360° bakış ve jiroskop yongalarını günceller.</summary>
+        /// <summary>Yana/arkaya bakınca çıkan "İLERİ DÖN" yongasını günceller.</summary>
         public void BakisGoster(float ekYaw, float ekPitch)
         {
-            if (_jiroNokta != null)
-            {
-                bool acik = Ayarlar.Jiro != Ayarlar.JiroModu.Kapali;
-                _jiroNokta.color = acik ? Ayarlar.Nitro : new Color(1f, 1f, 1f, 0.25f);
-                Parca.Yaz(_jiroYazi, acik ? "VR BAKIŞ" : "SABİT BAKIŞ");
-            }
             if (_ileriDugme != null)
             {
                 bool goster = Mathf.Abs(ekYaw) > 12f || Mathf.Abs(ekPitch) > 5f;

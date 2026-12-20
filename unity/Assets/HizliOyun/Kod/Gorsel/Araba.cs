@@ -11,6 +11,7 @@ namespace HizliOyun
         Material _hayalet;
         readonly List<(Transform t, bool on, Quaternion bas)> _teker = new List<(Transform, bool, Quaternion)>();
         float _yatma, _yatmaHiz, _burun, _burunHiz, _hiz, _teker360, _yay, _yayHiz, _uzama;
+        Vector3 _surucuBazYer;
         public YaratikModeli Surucu { get; private set; }
         public Material Malzeme { get; private set; }
 
@@ -31,7 +32,8 @@ namespace HizliOyun
             a.Surucu = YaratikModeli.Kur(v, k.surucu, a._govde, Ayarlar.SurucuBoy / Ayarlar.ArabaOlcek);
             Sapka.Tak(v, a.Surucu, k.sapka, Ayarlar.SurucuBoy / Ayarlar.ArabaOlcek);
             if (!surucuVar) a.Surucu.gameObject.SetActive(false);
-            a.Surucu.transform.localPosition = model == 4 ? new Vector3(0f, 0.5f, -0.35f) : model == 2 ? new Vector3(0f, 1.15f, -0.45f) : new Vector3(0f, 0.12f, -0.72f);
+            a._surucuBazYer = model == 4 ? new Vector3(0f, 0.5f, -0.35f) : model == 2 ? new Vector3(0f, 1.15f, -0.45f) : new Vector3(0f, 0.12f, -0.72f);
+            a.Surucu.transform.localPosition = a._surucuBazYer;
             a._cizim = a._ic.GetComponentsInChildren<Renderer>();
             a._golge = Bicim.Golge(v, a.transform, 0.19f, 0.30f);
             return a;
@@ -85,6 +87,13 @@ namespace HizliOyun
             _govde.localRotation = Quaternion.Euler(_burun, 0f, _yatma);
             _teker360 = Mathf.Repeat(_teker360 + hiz * dt / (0.3f * Ayarlar.ArabaOlcek) * Mathf.Rad2Deg, 360f);
             foreach (var (t, on, bas) in _teker) t.localRotation = bas * Quaternion.Euler(0f, on ? yan * Ayarlar.OnTeker : 0f, 0f) * Quaternion.Euler(_teker360, 0f, 0f);
+            if (Surucu != null && Surucu.gameObject.activeSelf)
+            {
+                float faz = transform.GetInstanceID() * 0.37f;
+                float zip = Mathf.Abs(Mathf.Sin(Time.time * (nitro ? 10.5f : 6.5f) + faz)) * (hiz > 0.05f ? 0.075f : 0.025f);
+                Surucu.transform.localPosition = _surucuBazYer + Vector3.up * zip;
+                Surucu.transform.localRotation = Quaternion.Euler(0f, yan * 14f, Mathf.Sin(Time.time * 4f + faz) * 6f);
+            }
         }
     }
 }

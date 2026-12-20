@@ -29,7 +29,7 @@ namespace HizliOyun
         public static int JiroHizIndex { get; private set; } = 1;
         public static int DokunHizIndex { get; private set; } = 1;
         public static bool JiroTers { get; private set; }
-        public static bool SpikerAcik { get; private set; } = true;
+        public static bool SpikerAcik { get; private set; } = false;
         public static float JiroCarpan => HassasiyetDegerleri[Mathf.Clamp(JiroHizIndex, 0, HassasiyetDegerleri.Length - 1)];
         public static float DokunCarpan => HassasiyetDegerleri[Mathf.Clamp(DokunHizIndex, 0, HassasiyetDegerleri.Length - 1)];
 
@@ -73,6 +73,7 @@ namespace HizliOyun
         public const int EngelAltin = 3, AltinDolu = 5;   // 5 altında en hızlı, çarpınca sıfırlanır
         public const float NitroAltin = 0.12f, NitroEnAz = 0.25f, NitroTuketim = 0.30f, SeritNitro = 0.9f, SeritBoy = 0.34f, SeritEn = 0.17f;
         public const float KivilcimYaricap = 0.70f, KivilcimCubuk = 0.5f, KivilcimDolma = 0.65f, KivilcimSuperDolma = 1.25f, KivilcimNitro = 0.65f, KivilcimSuperNitro = 1.20f, KivilcimAra = 0.25f;
+        public const float KuleSarjNitro = 0.20f, KuleSarjMenzil = 1.45f;
         public const float RuzgarArkaEnAz = 0.22f, RuzgarArkaEnCok = 0.95f, RuzgarYana = 0.15f, RuzgarDolma = 1.0f, RuzgarNitro = 0.75f;
         public const int HalkaKapiSayisi = 3, HalkaKapiAltin = 2;
         public const float HalkaKapiBoyuna = 0.12f, HalkaKapiYana = 0.13f, HalkaKapiNitro = 0.70f;
@@ -93,7 +94,7 @@ namespace HizliOyun
 
         // Yakala (360° Kristal Safari, pistsiz)
         public const float YakalaSure = 90f, CilginSure = 15f, YakalaSurusHiz = 0.28f;
-        public const float KementAci = 19f, KementTutmaAci = 28f, KementMenzil = 2.8f, KementAzalma = 0.45f;
+        public const float KementAci = 38f, KementTutmaAci = 54f, KementMenzil = 4.2f, KementAzalma = 0.25f;
         public const float SonarBekleme = 4.5f, SonarMenzil = 2.5f, AvOmur = 16f, EjderOmur = 14f;
         public const float HalkaSure = 1.1f, HalkaYaricap = 0.15f, AtisAra = 0.45f, UcanYan = 0.70f, YuruyenYan = 0.24f, AvBakis = 25f;
 
@@ -122,7 +123,7 @@ namespace HizliOyun
             JiroHizIndex = Mathf.Clamp(PlayerPrefs.GetInt("hizli_jiro_hiz", 1), 0, HassasiyetDegerleri.Length - 1);
             DokunHizIndex = Mathf.Clamp(PlayerPrefs.GetInt("hizli_dokun_hiz", 1), 0, 2);
             JiroTers = PlayerPrefs.GetInt("hizli_jiro_ters", 0) == 1;
-            SpikerAcik = PlayerPrefs.GetInt("hizli_spiker", 1) == 1;
+            SpikerAcik = PlayerPrefs.GetInt("hizli_spiker_v2", 0) == 1;
             ArkaAyarla(false);
         }
 
@@ -165,7 +166,7 @@ namespace HizliOyun
         public static void SpikerSec(bool acik)
         {
             SpikerAcik = acik;
-            PlayerPrefs.SetInt("hizli_spiker", acik ? 1 : 0);
+            PlayerPrefs.SetInt("hizli_spiker_v2", acik ? 1 : 0);
             PlayerPrefs.Save();
         }
 
