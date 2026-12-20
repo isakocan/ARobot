@@ -1040,7 +1040,7 @@ namespace ARaki.Stillhouse
                 // Güçlü far: hüzme belirgin biçimde geniş ve uzun. Görüntüye parlaklık eklenmez, titreme hüzmeyi söndürüp yakar
                 bool g = Robot.GucluFar;
                 float titre = 1f - FarTitreme01 * (0.20f + 0.70f * Mathf.PerlinNoise(Time.time * 17f, 5.3f));
-                Derinlik.FarAyarla(g ? 1.30f : 1f, titre, g ? 1.55f : 1f);
+                Derinlik.FarAyarla(g ? 1.70f : 1.38f, titre, g ? 1.75f : 1.25f);
             }
             EkranEtkileri(dt);
             HisGuncelle(p, dt);

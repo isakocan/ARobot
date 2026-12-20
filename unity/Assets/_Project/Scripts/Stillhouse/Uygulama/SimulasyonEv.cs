@@ -181,9 +181,9 @@ namespace ARaki.Stillhouse
             _farIsik.type = LightType.Spot;
             _farIsik.color = new Color(1f, 0.90f, 0.72f);
             _farIsik.intensity = 3.4f;
-            _farIsik.range = 9.5f;
-            _farIsik.spotAngle = 58f;
-            _farIsik.innerSpotAngle = 28f;
+            _farIsik.range = 13f;
+            _farIsik.spotAngle = 92f;
+            _farIsik.innerSpotAngle = 64f;
             _farIsik.shadows = LightShadows.None;
 
             // Gerçek evdeki gibi: oyuncu karanlık+fener görürken MiDaS/VO kamerası aydınlık odayı görür!
@@ -435,13 +435,13 @@ namespace ARaki.Stillhouse
             if (_farIsik == null || _kam == null) return;
             _farIsik.enabled = acik;
             float baz = gucluFar ? 17f : 14f;
-            _farIsik.spotAngle = gucluFar ? 86f : 66f;
-            _farIsik.innerSpotAngle = gucluFar ? 60f : 42f;
+            _farIsik.spotAngle = gucluFar ? 108f : 92f;
+            _farIsik.innerSpotAngle = gucluFar ? 78f : 64f;
             float tit = titreme01 > 0.02f
                 ? Mathf.Lerp(1f, Mathf.PerlinNoise(Time.unscaledTime * 22f, 3.7f) > 0.32f ? 0.92f : 0.18f, titreme01)
                 : 1f;
             _farIsik.intensity = baz * tit;
-            _farIsik.range = gucluFar ? 15f : 10f;
+            _farIsik.range = gucluFar ? 18f : 13f;
             _farIsik.transform.SetPositionAndRotation(_kam.position + _kam.forward * 0.06f, _kam.rotation);
 
             // Karanlık atmosfer sisi ve gerilimde hafifçe kısılıp soğuyan oda ışıkları
