@@ -140,6 +140,13 @@ namespace ARaki.Stillhouse
             DurumDegisti?.Invoke();
         }
 
+        public void TamirEt()
+        {
+            if (Hasar <= 0) return;
+            Hasar = 0;
+            DurumDegisti?.Invoke();
+        }
+
         public int PortalAc(OyunAsamasi asama, int bazPortalUcreti = 20)
         {
             AcilanPortalSayisi++;

@@ -44,10 +44,10 @@ namespace ARaki.Stillhouse
         {
             ortamAleti = ortam;
             yaratik = StillhouseKatalog.Getir(tur);
-            zorluk = Mathf.Clamp(zorluk, 1, 5);
-            sansKorumasiLimiti = egitim ? 2 : 2 + zorluk; // eğitimde 2, kolayda 3, zorda 7 denemede kesin tepki
-            bazGercekOlasilik = egitim ? 0.85f : Mathf.Clamp(0.52f - 0.05f * (zorluk - 1), 0.30f, 0.54f);
-            bazSahteOlasilik = egitim ? 0f : Mathf.Clamp(0.08f + 0.03f * (zorluk - 1), 0.06f, 0.22f);
+            zorluk = Mathf.Clamp(zorluk, 1, 3);
+            sansKorumasiLimiti = egitim ? 2 : zorluk <= 1 ? 2 : zorluk == 2 ? 3 : 4; // eğitimde 2, rahatta 2, normalde 3, zorda 4 denemede kesin tepki
+            bazGercekOlasilik = egitim ? 0.85f : zorluk <= 1 ? 0.74f : zorluk == 2 ? 0.66f : 0.56f;
+            bazSahteOlasilik = egitim ? 0f : zorluk <= 1 ? 0.06f : zorluk == 2 ? 0.10f : 0.15f;
             rng = tohum.HasValue ? new System.Random(tohum.Value) : new System.Random();
         }
 

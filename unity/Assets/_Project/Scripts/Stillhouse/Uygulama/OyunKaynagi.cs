@@ -205,14 +205,10 @@ namespace ARaki.Stillhouse
             if (_kam == null) return;
             var k = Konum;
             float y = Yaw;
-            // Sürüşte kamera tamamen sabit ve pürüzsüz; sarsıntı yalnız darbe/saldırı anında
-            float t = Time.unscaledTime * 34f;
-            float sYaw = Sarsinti01 > 0.01f ? (Mathf.PerlinNoise(t, 1.3f) - 0.5f) * 3.8f * Sarsinti01 : 0f;
-            float sPitch = Sarsinti01 > 0.01f ? (Mathf.PerlinNoise(2.7f, t) - 0.5f) * 2.8f * Sarsinti01 : 0f;
-            float sRoll = Sarsinti01 > 0.01f ? (Mathf.PerlinNoise(t, 5.1f) - 0.5f) * 3.2f * Sarsinti01 : 0f;
+            // Kullanıcı tercihi (17 Ara): ekran titremez, sallanmaz; görüntü her an akıcı ve sakin kalır.
             _kam.transform.SetPositionAndRotation(
                 new Vector3(k.x, CanliOnKamera.KameraYukseklik, k.y),
-                Quaternion.Euler(CanliOnKamera.Egim + BakisPitch + sPitch, y + BakisYaw + sYaw, sRoll));
+                Quaternion.Euler(CanliOnKamera.Egim + BakisPitch, y + BakisYaw, 0f));
             FarYonu.Gonder(_kam, CanliOnKamera.Egim, BakisYaw, BakisPitch);
         }
 

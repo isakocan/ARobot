@@ -2350,3 +2350,35 @@
 > {0}  ({1}%)
 = {0} · {1} yakını
 > {0} · near {1}
+= ÖZEL ÇAĞRI  ·  ANA KULE  ·  {0}
+> SPECIAL CALL  ·  MAIN TOWER  ·  {0}
+= SAHA SÖZLEŞMESİ  ·  {0}
+> FIELD CONTRACT  ·  {0}
+= RAHAT
+> RELAXED
+= NORMAL
+> NORMAL
+= ZOR
+> HARD
+= ZORLUK:
+> DIFFICULTY:
+= Sakin tempo, rahat kaçış
+> Calm pace, easier escapes
+= Dengeli gerilim ve tempo
+> Balanced tension and pace
+= Hızlı ve ısrarcı varlık
+> Fast, relentless entity
+= GÖVDEYİ ONAR ({0} HASAR · ÜCRETSİZ)
+> REPAIR HULL ({0} DMG · FREE)
+= GÖVDEYİ ONAR ({0} HASAR · -{1} SK)
+> REPAIR HULL ({0} DMG · -{1} SK)
+= PORTAL  ·  PİL, ONARIM VE EKİPMAN DEĞİŞİMİ
+> PORTAL  ·  BATTERY, REPAIR AND EQUIPMENT SWAP
+= Sahaya bırakılan aletler için ekstra ücret kesilmez ve malzemeleri geri taşımanız gerekmez.\n\nRobot bataryası sınırlıdır. Durduğunuzda daha yavaş tükenir. Hasar alan robotu Kapı'da onarabilir ya da portal açtığınızda ücretsiz onarım alabilirsiniz. Kaybedilen robotun sigorta payı, üzerine takılan her parçayla artar.
+> No extra fee is charged for tools left in the field, and you do not need to carry equipment back.\n\nThe robot's battery is limited and drains slower when stopped. You can repair a damaged robot at the Gate, or get a free repair when opening a portal. Insurance for a lost robot grows with every installed part.
+= Kapı'da gövde onarıldı
+> Hull repaired at the Gate
+= Gövde onarıldı, sistemler temiz.
+> Hull repaired, systems clear.
+= Kapı onarımı
+> Gate repair

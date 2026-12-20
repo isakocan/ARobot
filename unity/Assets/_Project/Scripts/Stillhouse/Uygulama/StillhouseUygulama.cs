@@ -711,8 +711,8 @@ namespace ARaki.Stillhouse
             var a = new TurAyari { Asama = Ilerleme.Asama, Dosya = IsDosyasi.Al(v.IsNo) };
             // Saha eğitimindeki soğuk varlığın tersi: aynı mum bu kez harlar, oyuncu öğrendiğini başka bir türde dener
             if (!v.EgitimBitti) { a.Egitim = true; a.Asama = OyunAsamasi.Tespit; a.Sabit = YaratikId.Ifrit; return a; }
-            if (Ilerleme.SonIsHazir) { a.SonIs = true; a.Dosya = null; a.Asama = OyunAsamasi.Tasma; a.Zorluk = 4; return a; }
-            a.Zorluk = a.Asama == OyunAsamasi.Sonsuz ? v.SonsuzZorluk : Mathf.Clamp(1 + Ilerleme.Seviye / 2, 1, 4);
+            if (Ilerleme.SonIsHazir) { a.SonIs = true; a.Dosya = null; a.Asama = OyunAsamasi.Tasma; a.Zorluk = Ilerleme.AktifZorluk; return a; }
+            a.Zorluk = Ilerleme.AktifZorluk;
             // Yakalama aşamasından sonra tüm standart işler muhafazaya açık: isteyen yakalar, isteyen yalnız tespitle döner
             a.YakalamaIsi = a.Asama >= OyunAsamasi.Yakalama;
             return a;

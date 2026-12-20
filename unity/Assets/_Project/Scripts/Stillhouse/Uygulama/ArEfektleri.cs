@@ -11,7 +11,7 @@ namespace ARaki.Stillhouse
     {
         public enum Bicim { Sis, Nokta, Halka }
 
-        const int TozN = 24, IsikN = 4, TaneN = 84, Toplam = TozN + IsikN + TaneN;
+        const int TozN = 24, IsikN = 4, TaneN = 148, Toplam = TozN + IsikN + TaneN;
 
         struct Tane
         {
@@ -171,6 +171,17 @@ namespace ARaki.Stillhouse
             t.Orta = Vector3.Lerp(bas, Kanca, 0.45f) + Random.insideUnitSphere * 0.16f + Vector3.up * 0.07f;
             t.Omur = omur; t.Yas = -gecikme;
             t.Boy0 = boy; t.Boy1 = boy * 0.45f; t.Alfa = alfa;
+            t.Renk = Dogrusal(renk);
+        }
+
+        /// <summary>Havada yukarı/yana saçılan kıvılcım, kor, elektrik, portal ya da onarım tanesi.</summary>
+        public void Kivilcim(Vector3 yer, Vector3 hiz, float boy0, float boy1, float omur, float alfa, Color renk, float gecikme = 0f)
+        {
+            ref var t = ref Yeni(Bicim.Nokta);
+            t.Yer = yer;
+            t.Hiz = hiz;
+            t.Omur = omur; t.Yas = -gecikme;
+            t.Boy0 = boy0; t.Boy1 = boy1; t.Alfa = alfa;
             t.Renk = Dogrusal(renk);
         }
 

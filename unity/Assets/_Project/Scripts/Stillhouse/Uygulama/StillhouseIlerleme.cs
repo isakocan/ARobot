@@ -55,6 +55,7 @@ namespace ARaki.Stillhouse
         public bool SonIsYapildi;
         public int Son;               // 0 yok, 1 kabul, 2 istifa
         public int SonsuzZorluk = 2;
+        public int SeciliZorluk = 2;  // 1 Rahat, 2 Normal, 3 Zor
         // Davranış bayrakları (sonu değiştirmez, tonu değiştirir)
         public int Merhamet;
         public int Op7Yakinlik;
@@ -199,10 +200,13 @@ namespace ARaki.Stillhouse
         public static bool SonSecimBekliyor => V.SonIsYapildi && V.Son == 0;
         public static bool Var(string y) => V.Yukseltmeler.Contains(y);
         public static int PortalUcreti => V.TasmaOldu ? 0 : 25;
+        public static int AktifZorluk => Mathf.Clamp(V.SeciliZorluk <= 0 ? 2 : V.SeciliZorluk, 1, 3);
+        public static string ZorlukAdi(int z) => z <= 1 ? "RAHAT" : z >= 3 ? "ZOR" : "NORMAL";
+        public static int KapiTamirUcreti(int darbe) => V.TasmaOldu || darbe <= 0 ? 0 : darbe * 15;
         /// <summary>Yalnız kayıtla tekrar denemelerinde (AROBOT_OLUMSUZ=1): uzun ölçüm turu yarıda bitmesin.</summary>
         public static bool Olumsuz => DenemeKaydi && ARaki.AR.Ayar.Ortam("OLUMSUZ") == "1";
 
-        // Sarf ve kayıp bedelleri (15 Ara): tuz döküldükçe, mum ve ampul bitince, geri getirilmeyen alet tur sonunda kesilir
+        // Alet bedel referansları (saha sonunda malzeme/kayıp kesintisi yapılmaz)
         public static int TurFiyati(TurAleti a) => a switch { TurAleti.Tuz => 4, TurAleti.Mum => 8, TurAleti.Ampul => 12, TurAleti.Diyapazon => 20, _ => 25 };
         public static int YakalamaFiyati(YakalamaAleti a) => a switch
         {
@@ -275,7 +279,7 @@ namespace ARaki.Stillhouse
                 Metin = "selam. 8 numaralı masadaki yeni operatör sensin değil mi\n\ndördüncü kattaki kahve makinesi bozuk para yutuyor. asansörün yanındakini kullan.\n\nbir şey soracağım. seni de aynı eve iki kez gönderdiler mi hiç",
                 Cevaplar = new[] { "Henüz değil. Neden?", "Meşgulüm, sonra." }, Karsilik = new[] { "hiç. gönderirlerse bana yaz", "tabii. sonra" }, Kosul = v => v.IsNo >= 2 },
             new Eposta { Id = "ekipman", Kimden = "Stillhouse Tedarik", Konu = "Ekipman Sorumluluğu",
-                Metin = "Sahada tüketilen ve Kapı'dan geri getirilmeyen ekipmanın bedeli, görev sonunda hesabınızdan düşülür. Dökümü tur raporunuzda bulabilirsiniz.\n\nRobot bataryası sınırlıdır. Durduğunuzda daha yavaş tükenir. Bataryası biten robot ve üzerindekiler geri alınmaz. Kaybedilen robotun sigorta payı, üzerine takılan her parçayla artar.\n\nYerde bıraktığınız ekipmanı kimin aldığı bu departmanın konusu değildir.",
+                Metin = "Sahaya bırakılan aletler için ekstra ücret kesilmez ve malzemeleri geri taşımanız gerekmez.\n\nRobot bataryası sınırlıdır. Durduğunuzda daha yavaş tükenir. Hasar alan robotu Kapı'da onarabilir ya da portal açtığınızda ücretsiz onarım alabilirsiniz. Kaybedilen robotun sigorta payı, üzerine takılan her parçayla artar.",
                 Kosul = v => v.IsNo >= 2 },
             new Eposta { Id = "performans_1", Kimden = "Stillhouse Performans Ofisi", Konu = "Performans Değerlendirmesi",
                 Metin = "Bu dönemdeki tespit doğruluğunuz kabul edilebilir sınırlar içindedir.\n\nDoğruluğunu koruyan operatörler yakalama görevleri için yetkilendirilir.",

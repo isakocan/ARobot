@@ -28,6 +28,7 @@ namespace ARaki.Stillhouse
         readonly List<Vector2> _yolNoktalar = new List<Vector2>(), _hatYolu = new List<Vector2>();
         Vector2? _yolHedef;
         float _yolSaat, _komutKis, _kivilcimBirikim, _yakalamaTitre, _esikSaat;
+        float _gerilmeHalkaSaat, _saklanHalkaSaat, _arkaNabizSaat, _arkaSisSaat, _bolgeTozSaat;
         int _tilsimEsigi;
         readonly Queue<Kule> _baglanan = new Queue<Kule>();
         readonly HashSet<string> _baglanmis = new HashSet<string>();
@@ -63,6 +64,8 @@ namespace ARaki.Stillhouse
             _baglanan.Clear();
             _baglananKule = null;
             _komutKis = _kivilcimBirikim = 0f;
+            _gerilmeHalkaSaat = _saklanHalkaSaat = _arkaNabizSaat = _arkaSisSaat = _bolgeTozSaat = 0f;
+            ArkaTehlike01 = ArkaTehlikeYon = 0f;
             CamCatlak01 = TilsimNabzi = 0f;
             _tilsimEsigi = 0;
             _telsizIstek = null;
@@ -100,6 +103,9 @@ namespace ARaki.Stillhouse
             if (Ayar.KuleKurulum) return;
             KasetBak();
             VarlikHissi();
+            ArkaTehlikeHissi(p, dt);
+            SaklanmaHalkasi(dt);
+            BolgeOrtamHissi(p, dt);
             KalpHissi();
             TilsimEsikleri();
             YakalamaHissi(dt);
@@ -231,6 +237,204 @@ namespace ARaki.Stillhouse
             var renk = huzur < 0.6f ? Color.Lerp(SakinIsik, HuzursuzIsik, huzur / 0.6f) : Color.Lerp(HuzursuzIsik, OfkeIsik, (huzur - 0.6f) / 0.4f);
             float nefes = 0.85f + 0.15f * Mathf.Sin(Time.time * Mathf.Lerp(1.6f, 7f, huzur));
             _efekt.ZeminIsigi(sira, a.Konum2, renk, Mathf.Lerp(0.10f, 0.26f, huzur) * g * nefes, Mathf.Lerp(0.70f, 0.95f, huzur));
+            // Vuruş hazırlığı (gerilme): ayağının altında genişleyen kızıl uyarı halkası ve öfke kıvılcımları
+            if (a.Geriliyor)
+            {
+                _gerilmeHalkaSaat -= Time.deltaTime;
+                if (_gerilmeHalkaSaat <= 0f)
+                {
+                    _gerilmeHalkaSaat = 0.28f;
+                    var yer = new Vector3(a.Konum2.x, 0.025f, a.Konum2.y);
+                    _efekt.HalkaAc(yer, 0.14f, 0.78f, 0.42f, 0.75f + 0.20f * a.Gerilme01, OfkeIsik, true);
+                    for (int i = 0; i < 4; i++)
+                        _efekt.Kivilcim(yer + new Vector3(UnityEngine.Random.Range(-0.14f, 0.14f), 0.05f, UnityEngine.Random.Range(-0.14f, 0.14f)),
+                            new Vector3(UnityEngine.Random.Range(-0.18f, 0.18f), UnityEngine.Random.Range(0.28f, 0.55f), UnityEngine.Random.Range(-0.18f, 0.18f)),
+                            0.026f, 0.008f, 0.48f, 0.90f, OfkeIsik);
+                }
+            }
+        }
+
+        // ------------------------------------------------------------ arka tehlike ve ortam hissi
+        /// <summary>
+        /// Arkadan veya arka-yandan yaklaşan varlığı bakmadan hissettirir: yanlardan öne doğru akan soğuk sis/kül
+        /// dalgası, çift dokunuşlu ense ürpertisi titreşimi ve yön bilgisi (ekran kenarı atmosfer gölgesi için).
+        /// </summary>
+        void ArkaTehlikeHissi(Vector2 p, float dt)
+        {
+            if (Aktor == null || Guvende || Robot.Bozuldu || (!Aktor.Gorunur && !Aktor.Tehlikeli))
+            {
+                ArkaTehlike01 = Mathf.MoveTowards(ArkaTehlike01, 0f, dt * 1.8f);
+                return;
+            }
+            float kamYaw = Camera.main != null ? Camera.main.transform.eulerAngles.y : Kaynak.Yaw;
+            var fark = Aktor.Konum2 - p;
+            float hedefYaw = Mathf.Atan2(fark.x, fark.y) * Mathf.Rad2Deg;
+            float rel = Mathf.DeltaAngle(kamYaw, hedefYaw);
+            float hedef = (Mathf.Abs(rel) > 75f && Aktor.Mesafe < 2.8f)
+                ? Mathf.InverseLerp(2.8f, 0.75f, Aktor.Mesafe) * (Aktor.Tehlikeli ? 1f : 0.65f)
+                : 0f;
+            ArkaTehlike01 = Mathf.MoveTowards(ArkaTehlike01, hedef, dt * (hedef > ArkaTehlike01 ? 2.4f : 1.4f));
+            if (hedef > 0.01f) ArkaTehlikeYon = Mathf.Lerp(ArkaTehlikeYon, Mathf.Clamp(Mathf.Sin(rel * Mathf.Deg2Rad) * 1.4f, -1f, 1f), dt * 6f);
+
+            if (ArkaTehlike01 > 0.15f)
+            {
+                _arkaSisSaat += dt * Mathf.Lerp(3f, 12f, ArkaTehlike01);
+                float yr = kamYaw * Mathf.Deg2Rad;
+                var ileri = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr));
+                var sag = new Vector2(Mathf.Cos(yr), -Mathf.Sin(yr));
+                float taraf = ArkaTehlikeYon >= 0f ? 1f : -1f;
+                var sogukKizil = Color.Lerp(new Color(0.45f, 0.62f, 0.78f), new Color(0.92f, 0.28f, 0.18f), ArkaTehlike01 * 0.75f);
+                while (_arkaSisSaat >= 1f)
+                {
+                    _arkaSisSaat -= 1f;
+                    var bas2 = p + sag * (taraf * UnityEngine.Random.Range(0.24f, 0.56f)) + ileri * UnityEngine.Random.Range(-0.18f, 0.28f);
+                    var akis = (ileri * 0.95f - sag * taraf * 0.18f) * Mathf.Lerp(0.45f, 0.90f, ArkaTehlike01);
+                    _efekt.Sis(bas2, akis, 0.16f, 0.34f, 0.75f, 0.26f * ArkaTehlike01, sogukKizil);
+                    if (UnityEngine.Random.value < 0.6f)
+                        _efekt.Kivilcim(new Vector3(bas2.x, UnityEngine.Random.Range(0.06f, 0.24f), bas2.y),
+                            new Vector3(akis.x, 0.08f, akis.y), 0.020f, 0.006f, 0.55f, 0.75f * ArkaTehlike01, sogukKizil);
+                }
+            }
+            if (ArkaTehlike01 > 0.25f)
+            {
+                _arkaNabizSaat -= dt;
+                if (_arkaNabizSaat <= 0f)
+                {
+                    _arkaNabizSaat = Mathf.Lerp(1.1f, 0.38f, ArkaTehlike01);
+                    Titresim?.Invoke(0.14f + 0.30f * ArkaTehlike01, 0.18f + 0.34f * ArkaTehlike01, 0.065f);
+                }
+            }
+        }
+
+        void SaklanmaHalkasi(float dt)
+        {
+            if (!Saklaniyor || YakinKule == null) return;
+            _saklanHalkaSaat -= dt;
+            if (_saklanHalkaSaat > 0f) return;
+            _saklanHalkaSaat = 1.4f;
+            _efekt.HalkaAc(new Vector3(YakinKule.Konum.x, 0.02f, YakinKule.Konum.y), 0.18f, 0.95f, 0.95f, 0.42f, YolIsiklari.KapiRengi, true);
+        }
+
+        void BolgeOrtamHissi(Vector2 p, float dt)
+        {
+            if (_dinamikBolge || !_ilkKuleBulundu || Vector2.Distance(p, _bolge) >= Cekirdek.BolgeYaricapi) return;
+            _bolgeTozSaat += dt * 2.0f;
+            while (_bolgeTozSaat >= 1f)
+            {
+                _bolgeTozSaat -= 1f;
+                var y = p + UnityEngine.Random.insideUnitCircle * 1.3f;
+                _efekt.Kivilcim(new Vector3(y.x, UnityEngine.Random.Range(0.06f, 0.42f), y.y),
+                    new Vector3(UnityEngine.Random.Range(-0.04f, 0.04f), UnityEngine.Random.Range(0.02f, 0.06f), UnityEngine.Random.Range(-0.04f, 0.04f)),
+                    0.018f, 0.008f, 2.2f, 0.22f, SisRengi);
+            }
+        }
+
+        // ------------------------------------------------------------ alet, kule ve kapı AR efektleri
+        void AletBirakHissi(Vector3 yer)
+        {
+            if (_efekt == null) return;
+            _efekt.HalkaAc(new Vector3(yer.x, 0.02f, yer.z), 0.06f, 0.42f, 0.55f, 0.55f, KancaIsigi, true);
+            _efekt.SisPatlamasi(new Vector2(yer.x, yer.z), 4, 0.16f, SisRengi, 0.18f);
+        }
+
+        void TepkiHissi(YerAleti y, bool gercek, YaratikId id)
+        {
+            if (_efekt == null || y == null) return;
+            var yer = new Vector3(y.Konum.x, 0.06f, y.Konum.z);
+            var yer2 = new Vector2(y.Konum.x, y.Konum.z);
+            switch (y.Tur)
+            {
+                case TurAleti.Mum:
+                    if (!gercek) break;
+                    if (Yaratik.Isi == IsiYonu.Sicak)
+                    {
+                        _efekt.HalkaAc(new Vector3(yer.x, 0.02f, yer.z), 0.06f, 0.55f, 0.65f, 0.72f, HuzursuzIsik, true);
+                        for (int i = 0; i < 10; i++)
+                            _efekt.Kivilcim(yer + Vector3.up * 0.05f, new Vector3(UnityEngine.Random.Range(-0.18f, 0.18f), UnityEngine.Random.Range(0.22f, 0.52f), UnityEngine.Random.Range(-0.18f, 0.18f)),
+                                0.024f, 0.006f, UnityEngine.Random.Range(0.45f, 0.85f), 0.92f, Color.Lerp(HuzursuzIsik, Color.yellow, UnityEngine.Random.value));
+                    }
+                    else
+                    {
+                        var buz = new Color(0.55f, 0.85f, 1f);
+                        _efekt.SisPatlamasi(yer2, 8, 0.28f, buz, 0.34f);
+                        _efekt.HalkaAc(new Vector3(yer.x, 0.02f, yer.z), 0.08f, 0.58f, 0.75f, 0.65f, buz, true);
+                    }
+                    break;
+                case TurAleti.Diyapazon:
+                    Color dr = id == YaratikId.Karakoncolos ? new Color(0.52f, 0.88f, 1f) : KancaIsigi;
+                    for (int i = 0; i < 3; i++)
+                        _efekt.HalkaAc(new Vector3(yer.x, 0.08f + i * 0.015f, yer.z), 0.06f, gercek ? 0.88f : 0.44f, 0.85f, gercek ? 0.72f : 0.38f, dr, true, i * 0.22f);
+                    break;
+                case TurAleti.Tuz:
+                    var tuzRenk = new Color(0.84f, 0.85f, 0.88f);
+                    for (int i = 0; i < 8; i++)
+                        _efekt.Sis(yer2 + UnityEngine.Random.insideUnitCircle * 0.12f, UnityEngine.Random.insideUnitCircle * 0.18f, 0.09f, 0.22f, 0.95f, 0.24f, tuzRenk);
+                    _efekt.HalkaAc(new Vector3(yer.x, 0.015f, yer.z), 0.10f, 0.52f, 0.65f, 0.28f, tuzRenk, true);
+                    break;
+                case TurAleti.Ampul:
+                    bool patla = gercek && y.Bitti;
+                    int adet = patla ? 18 : 10;
+                    var elec = new Color(0.66f, 0.88f, 1f);
+                    for (int i = 0; i < adet; i++)
+                        _efekt.Kivilcim(yer + Vector3.up * 0.06f, UnityEngine.Random.onUnitSphere * (patla ? 0.55f : 0.32f) + Vector3.up * 0.20f,
+                            patla ? 0.030f : 0.020f, 0.005f, UnityEngine.Random.Range(0.28f, 0.62f), 0.95f, i % 2 == 0 ? KancaIsigi : elec);
+                    if (patla) _efekt.HalkaAc(new Vector3(yer.x, 0.04f, yer.z), 0.08f, 0.95f, 0.50f, 0.85f, KancaIsigi, true);
+                    break;
+                case TurAleti.Prizma:
+                    Color pr = !gercek ? Color.white : id switch
+                    {
+                        YaratikId.Kobold => new Color(1f, 1f, 0.85f),
+                        YaratikId.Ifrit => new Color(1f, 0.5f, 0.12f),
+                        YaratikId.Changeling => Color.HSVToRGB(Mathf.Repeat(Time.time * 0.3f, 1f), 0.8f, 1f),
+                        YaratikId.Lampad => new Color(1f, 0.82f, 0.3f),
+                        YaratikId.Kikimora => new Color(0.45f, 0.35f, 0.80f),
+                        _ => new Color(0.5f, 0.7f, 1f)
+                    };
+                    _efekt.HalkaAc(new Vector3(yer.x, 0.02f, yer.z), 0.08f, 0.65f, 0.70f, 0.68f, pr, true);
+                    for (int i = 0; i < 8; i++)
+                        _efekt.Kivilcim(yer + UnityEngine.Random.insideUnitSphere * 0.06f, new Vector3(UnityEngine.Random.Range(-0.14f, 0.14f), UnityEngine.Random.Range(0.18f, 0.42f), UnityEngine.Random.Range(-0.14f, 0.14f)),
+                            0.022f, 0.008f, 0.65f, 0.88f, pr);
+                    break;
+            }
+        }
+
+        void KorumaDalgaHissi(Kule k)
+        {
+            if (_efekt == null) return;
+            var yer2 = k != null ? k.Konum : Kaynak.Konum;
+            var yer = new Vector3(yer2.x, 0.06f, yer2.y);
+            _efekt.HalkaAc(yer, 0.15f, 1.45f, 0.62f, 0.90f, YolIsiklari.KapiRengi, true);
+            _efekt.HalkaAc(yer, 0.10f, 0.95f, 0.45f, 0.70f, Color.white, true, 0.08f);
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i * Mathf.PI * 2f / 12f;
+                _efekt.Kivilcim(yer + Vector3.up * 0.06f, new Vector3(Mathf.Cos(a) * 0.75f, UnityEngine.Random.Range(0.10f, 0.30f), Mathf.Sin(a) * 0.75f),
+                    0.026f, 0.008f, 0.52f, 0.90f, YolIsiklari.KapiRengi);
+            }
+        }
+
+        void PortalHissi()
+        {
+            if (_efekt == null) return;
+            var kapi = Kuleler.Find(k => k.Kapi);
+            var yer2 = kapi != null ? kapi.Onu : Kaynak.Konum;
+            var yer = new Vector3(yer2.x, 0.03f, yer2.y);
+            _efekt.HalkaAc(yer, 0.10f, 1.15f, 0.72f, 0.85f, YolIsiklari.KapiRengi, true);
+            _efekt.HalkaAc(yer, 0.08f, 0.78f, 0.55f, 0.75f, Color.white, true, 0.18f);
+            for (int i = 0; i < 16; i++)
+                _efekt.Kivilcim(yer + new Vector3(UnityEngine.Random.Range(-0.22f, 0.22f), 0.04f, UnityEngine.Random.Range(-0.22f, 0.22f)),
+                    new Vector3(UnityEngine.Random.Range(-0.10f, 0.10f), UnityEngine.Random.Range(0.32f, 0.68f), UnityEngine.Random.Range(-0.10f, 0.10f)),
+                    0.028f, 0.008f, UnityEngine.Random.Range(0.55f, 0.95f), 0.92f, YolIsiklari.KapiRengi, i * 0.02f);
+        }
+
+        void TamirHissi()
+        {
+            if (_efekt == null) return;
+            var kanca = KancaYeri();
+            var yesilAltin = new Color(0.45f, 0.96f, 0.64f);
+            for (int i = 0; i < 18; i++)
+                _efekt.Emilen(kanca + UnityEngine.Random.onUnitSphere * 0.34f, UnityEngine.Random.Range(0.38f, 0.62f), UnityEngine.Random.Range(0.020f, 0.032f), 0.95f, i % 2 == 0 ? yesilAltin : KancaIsigi, i * 0.015f);
+            _efekt.HalkaAc(kanca, 0.04f, 0.40f, 0.55f, 0.90f, yesilAltin, false, 0.35f);
         }
 
         /// <summary>Üstüne gelen varlık yaklaştıkça kalp atışı elde duyulur. Sesle aynı vuruşta atar, hangi yönden geldiğini söylemez.</summary>
@@ -297,12 +501,20 @@ namespace ARaki.Stillhouse
             LedOynat((!far, 0.12f), (far, 0.10f), (!far, 0.12f), (far, 0.10f));
         }
 
-        /// <summary>Darbe: robot bir an sendeler (yalnız komut kısılır), cam çatlar, lamba kırpar.</summary>
+        /// <summary>Darbe: ekran sallanmaz; ön kancadan kıvılcımlar ve duman saçılır, cam çatlar, lamba kırpar.</summary>
         void DarbeHissi(bool sert)
         {
             Kaset?.An(3, "DARBE", TurSuresi);
             _komutKis = 0.35f;
             if (sert) { CamCatlak01 = 1f; CamCatlakTohumu++; }
+            if (_efekt != null)
+            {
+                var kanca = KancaYeri();
+                for (int i = 0; i < 14; i++)
+                    _efekt.Kivilcim(kanca + UnityEngine.Random.insideUnitSphere * 0.05f, UnityEngine.Random.onUnitSphere * 0.65f + Vector3.up * 0.22f,
+                        0.030f, 0.008f, UnityEngine.Random.Range(0.32f, 0.58f), 0.95f, i % 2 == 0 ? OfkeIsik : HuzursuzIsik);
+                _efekt.SisPatlamasi(new Vector2(kanca.x, kanca.z), 5, 0.22f, new Color(0.20f, 0.18f, 0.18f), 0.38f);
+            }
             bool far = Robot.FarAcik;
             LedOynat((!far, 0.08f), (far, 0.09f), (!far, 0.08f), (far, 0.12f), (!far, 0.08f));
         }

@@ -26,14 +26,14 @@ Oyuncu robotu uzaktan yöneten saha operatörüdür. Tılsım ile varlığın sa
 
 ## 3. Portal, vites ve para
 
-- Kapıda portal açmak **sabit ücret**. Tek portalda alet değişimi, yeni pil ve teslim birlikte yapılır.
+- Kapıda portal açmak **sabit ücret**. Tek portalda alet değişimi, yeni pil, gövde onarımı ve teslim birlikte yapılır. Hasarlı robot Kapı'da doğrudan da onarılabilir.
 - **Teşhis bildirmek bedava**, kule sinyaliyle gider.
 - Robot en fazla **3 eşya** taşır.
 - Robotun **3 vitesi** var: yavaş, normal, hızlı. Hızlı sürüş pili daha çok yer ve motor sesini artırır. Sese duyarlı yaratıklar bunu daha çabuk fark eder.
 - Kulede saklanırken far otomatik kapanır ve saklanma boyunca yeniden açılamaz.
 - Hiç darbe almadan doğru teşhis koyan operatör **temiz tespit bonusu** alır. Hasarlı dönen robottan onarım kesintisi, içeride kalan robottan sigorta primi kesilir. Robota takılı her parça bu primi biraz daha artırır, parçalar ise sende kalır.
 - Robot son darbesini aldığında ya da pili bittiğinde bağlantı kopar ve iş orada biter.
-- **Kullandığın kadar ödersin.** Dökülen her tuz, biten mum ve patlayan ampul rapordan düşer. Kapı'ya geri getirmediğin alet de kayıp sayılır. Sağlam getirilen alet için ücret alınmaz.
+- **Malzeme geri götürme ve kesinti yok.** Yere bırakılan, kullanılan veya kaybolan aletlerden ücret kesilmez. İstersen aletini `AL` ile başka odaya taşıyabilirsin.
 - Çektiğin fotoğraflar saha fişinin altına iğnelenir, arşivden yeniden bakılabilir.
 - Fotoğraf çekmek tur başına en fazla 3 kez ekstra kredi kazandırır, tehlike anında çekilen fotoğraf daha yüksek öder. Yakından ve tam ortadan çekilen kareye merkez biraz daha öder.
 

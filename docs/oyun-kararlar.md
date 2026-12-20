@@ -349,8 +349,17 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 Robotun derinlik modeli eşyaların tam yerini güvenilir veremediği için sanal şeyler açık zemine bağlandı (teknik ayrıntı `2-ar-sabitlik.md` 2.6).
 - Yaratıklar yalnız açık zeminde görünür. Bir duvardan ya da mobilyadan çıkar, açık zeminde yürür, başka bir duvara ya da mobilyaya girip kaybolur. Girerken ve çıkarken yavaşça solar, hayalet oldukları için bu doğal durur.
 - Yere bırakılan eşya açık zemine konur. Eşyanın arasına bırakmak isteyene oyun "buraya koymak iyi olmaz" gibi bir uyarı verir.
-- Eşyayı bırakıp uzaklaşınca eşya kaybolur. Oyun bunu "yaratık almış götürmüş" diye anlatır ve oyuncuya eşyasını yerde bırakmamasını söyler.
+- Eşyayı bırakıp uzaklaşınca eşya yerde kalır; malzeme geri götürme ve sarf/kayıp para kesintisi yoktur. Oyuncu isterse `AL` ile başka odaya taşıyabilir.
 - Sinyal kulesi yalnız ArUco işareti açıkça görünürken konur.
+
+## 20 Ara 2026 denge ve hissiyat güncellemeleri (kullanıcı kararı)
+- **Kapı alanı daraltıldı, kule saklanma alanı rahatlatıldı:** Kapı yalnız dibine girince açılır (0,36 m), kule saklanma sınırı 0,48 m oldu.
+- **Malzeme geri götürme ve para kesintisi kaldırıldı:** Yerde kalan, tüketilen veya kaybolan aletlerden ücret kesilmez.
+- **3 can korunur + Kapı'da gövde tamiri:** Hasarlı robot Kapı'da darbe başına 15 SK (Taşma'da ve eğitimde ücretsiz) onarılabilir; portal açıldığında gövde de ücretsiz onarılır.
+- **Görev başında zorluk seçimi:** Eğitim dışındaki her görevde `RAHAT / NORMAL / ZOR` seçilir (kalıcı).
+- **Kaçış ve tempo dengesi:** Yaratık hız/sabır/hazırlık süreleri adil kaçışa göre yumuşatıldı, alet tepki temposu 5–8 sn'ye çekildi ve şans koruması tutarlılaştırıldı.
+- **Arkadan çıkma ve arka tehlike hissi:** Arkadan çıkma yalnız sinsi türlerde (Kikimora, Changeling) olur; diğerleri ön/yan (en son uzak arka) dener. Arkadan yaklaşan varlık soğuk sis/kül dalgası, çift titreşim ve alt-yan kenar gölge nabzıyla bakmadan hissedilir.
+- **Zengin AR efektleri ve sabit ekran:** Kamera/arayüz sarsıntısı tamamen kaldırıldı; gerilme uyarı halkası, alet tepki parçacıkları, kule koruma şok dalgası, portal/tamir ve darbe kıvılcımları eklendi.
 
 ## Açık
 - Arayüz: sade yerleşimin ayrıntısı, renkler.
