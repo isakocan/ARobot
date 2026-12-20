@@ -6,11 +6,12 @@ namespace HizliOyun
     public enum SahneModu { Yaris, Kesif, Yakala }
 
     /// <summary>
-    /// Gerçek ArUco işaret levhalarının üstünü tamamen örten heykelsi, canlı 3B AR mimarisi.
+    /// Gerçek ArUco işaret levhalarını ve ayaklarını önden, yandan ve arkadan tamamen örten
+    /// tam hacimli 360° 3B AR yapıları.
     /// Robot işareti ham videodan okuduğu için bu katman konumu hiç bozmaz.
-    /// - Yaris: çift ID'lerde stadyum spotlu seyirci tribünü, tek ID'lerde çift halkalı aero-pilon
-    /// - Kesif: holografik radar kalkanlı ışık sütunlu keşif feneri
-    /// - Yakala: dönen girdap portallı kristal yaratık yuvası
+    /// - Yaris: çift ID'lerde 360° stadyum seyirci köşkü, tek ID'lerde 8 yüzlü çift halkalı aero-pilon kulesi
+    /// - Kesif: 6 yüzlü holografik radar totemi
+    /// - Yakala (Safari): çift yüzlü dönen girdap portallı 3B kristal anıt
     /// </summary>
     public sealed class IsaretSahnesi : MonoBehaviour
     {
@@ -20,8 +21,9 @@ namespace HizliOyun
         {
             public int Id;
             public SahneModu Mod;
-            public Transform Kok, Doner, Halka, Halka2, Girdap, Sutun;
+            public Transform Kok, Doner, Halka, Halka2, Girdap, GirdapArka, HalkaArka, Sutun;
             public YaratikModeli[] Seyirci;
+            public Vector3[] SeyirciYer;
             public Material VurguMat, SutunMat;
             public float Yas, Cosku;
             public Vector2 Yer;
@@ -34,6 +36,7 @@ namespace HizliOyun
         SahneModu _mod = SahneModu.Yaris;
         static Texture2D _damaDoku, _girdapDoku, _panoYaris, _panoKesif, _panoYakala, _sutunDoku;
         static Mesh _kristalMesh, _kaideMesh, _isikSutunMesh, _halkaBuyuk, _halkaKucuk, _girdapDisk;
+        static Mesh _kule8Mesh, _totem6Mesh, _kemerRingMesh;
 
         public static IsaretSahnesi Kur(Varliklar v)
         {
@@ -59,11 +62,45 @@ namespace HizliOyun
             {
                 _kaideMesh = Bicim.Dondur(new[]
                 {
-                    new Vector2(0.215f, 0f),
-                    new Vector2(0.215f, 0.018f),
-                    new Vector2(0.195f, 0.042f),
-                    new Vector2(0.0f, 0.042f),
+                    new Vector2(0.225f, 0f),
+                    new Vector2(0.225f, 0.018f),
+                    new Vector2(0.205f, 0.044f),
+                    new Vector2(0.0f, 0.044f),
                 }, 12);
+            }
+            if (_kule8Mesh == null)
+            {
+                _kule8Mesh = Bicim.Dondur(new[]
+                {
+                    new Vector2(0.225f, 0f),
+                    new Vector2(0.225f, 0.035f),
+                    new Vector2(0.205f, 0.055f),
+                    new Vector2(0.195f, 0.365f),
+                    new Vector2(0.215f, 0.390f),
+                    new Vector2(0.001f, 0.400f),
+                }, 8);
+            }
+            if (_totem6Mesh == null)
+            {
+                _totem6Mesh = Bicim.Dondur(new[]
+                {
+                    new Vector2(0.220f, 0f),
+                    new Vector2(0.220f, 0.040f),
+                    new Vector2(0.198f, 0.060f),
+                    new Vector2(0.192f, 0.355f),
+                    new Vector2(0.210f, 0.385f),
+                    new Vector2(0.001f, 0.395f),
+                }, 6);
+            }
+            if (_kemerRingMesh == null)
+            {
+                _kemerRingMesh = Bicim.Dondur(new[]
+                {
+                    new Vector2(0.200f, -0.012f),
+                    new Vector2(0.218f, -0.012f),
+                    new Vector2(0.218f, 0.012f),
+                    new Vector2(0.200f, 0.012f),
+                }, 16);
             }
             if (_isikSutunMesh == null)
             {
@@ -118,7 +155,7 @@ namespace HizliOyun
             {
                 if (i++ == sec)
                 {
-                    yer = kv.Value.Yer + new Vector2(Mathf.Sin(kv.Value.NormalAci), Mathf.Cos(kv.Value.NormalAci)) * 0.34f;
+                    yer = kv.Value.Yer + new Vector2(Mathf.Sin(kv.Value.NormalAci), Mathf.Cos(kv.Value.NormalAci)) * 0.42f;
                     aci = kv.Value.NormalAci;
                     kv.Value.Cosku = 1f;
                     return true;
@@ -161,7 +198,7 @@ namespace HizliOyun
                     y.CoskuVerdin = true;
                     y.Cosku = 1f;
                     if (_mod == SahneModu.Yaris && efekt != null)
-                        efekt.Parca.Sac(Parcaciklar.YildizBicim, 6, hedefPos + Vector3.up * 0.30f, Vector3.up * 0.48f, 0.38f, Ayarlar.Altin, 0.026f, 0.55f, 1.2f);
+                        efekt.Parca.Sac(Parcaciklar.YildizBicim, 6, hedefPos + Vector3.up * 0.36f, Vector3.up * 0.48f, 0.38f, Ayarlar.Altin, 0.026f, 0.55f, 1.2f);
                 }
                 else if (mesafe > 1.7f) y.CoskuVerdin = false;
                 y.Cosku = Mathf.MoveTowards(y.Cosku, 0f, dt * 0.9f);
@@ -169,15 +206,20 @@ namespace HizliOyun
                 if (y.Doner != null)
                 {
                     y.Doner.Rotate(Vector3.up, (65f + y.Cosku * 180f) * dt, Space.World);
-                    float yBaz = _mod == SahneModu.Kesif ? 0.45f : _mod == SahneModu.Yakala ? 0.44f : 0.46f;
-                    y.Doner.localPosition = new Vector3(0f, yBaz + Mathf.Sin(Time.time * 3.2f + y.Id) * 0.018f, 0.045f);
+                    float yBaz = _mod == SahneModu.Kesif ? 0.47f : _mod == SahneModu.Yakala ? 0.46f : 0.49f;
+                    y.Doner.localPosition = new Vector3(0f, yBaz + Mathf.Sin(Time.time * 3.2f + y.Id) * 0.018f, 0f);
                 }
                 if (y.Halka != null)
                 {
                     float hiz = _mod == SahneModu.Yakala ? 75f : 95f;
-                    y.Halka.localRotation = Quaternion.Euler(0f, 0f, Time.time * hiz + y.Id * 45f);
                     float nb = 1f + 0.07f * Mathf.Sin(Time.time * 4f + y.Id) + y.Cosku * 0.16f;
+                    y.Halka.localRotation = Quaternion.Euler(0f, 0f, Time.time * hiz + y.Id * 45f);
                     y.Halka.localScale = Vector3.one * nb;
+                    if (y.HalkaArka != null)
+                    {
+                        y.HalkaArka.localRotation = Quaternion.Euler(0f, 180f, Time.time * hiz + y.Id * 45f);
+                        y.HalkaArka.localScale = Vector3.one * nb;
+                    }
                 }
                 if (y.Halka2 != null)
                 {
@@ -186,6 +228,8 @@ namespace HizliOyun
                 if (y.Girdap != null)
                 {
                     y.Girdap.localRotation = Quaternion.Euler(0f, 0f, -Time.time * (105f + y.Cosku * 140f));
+                    if (y.GirdapArka != null)
+                        y.GirdapArka.localRotation = Quaternion.Euler(0f, 180f, -Time.time * (105f + y.Cosku * 140f));
                 }
                 if (y.VurguMat != null)
                     y.VurguMat.SetFloat("_Parlama", Mathf.Clamp01(0.16f + 0.10f * Mathf.Sin(Time.time * 3.5f + y.Id) + y.Cosku * 0.48f));
@@ -205,7 +249,8 @@ namespace HizliOyun
                         if (m == null) continue;
                         m.Oynat(dans ? "Dance" : "Idle");
                         float zip = y.Cosku > 0.01f ? Mathf.Abs(Mathf.Sin(Time.time * 12f + s * 1.4f)) * 0.05f * y.Cosku : 0f;
-                        m.transform.localPosition = new Vector3((s == 0 ? -0.095f : 0.095f), 0.082f + zip, 0.075f);
+                        var baz = y.SeyirciYer[s];
+                        m.transform.localPosition = new Vector3(baz.x, baz.y + zip, baz.z);
                     }
                 }
             }
@@ -218,107 +263,162 @@ namespace HizliOyun
             kok.SetParent(transform, false);
             var y = new Yapi { Id = isr.id, Mod = _mod, Kok = kok, Yer = new Vector2(isr.x, isr.z), NormalAci = isr.aci };
 
-            // Eğimli mimari kaide (düz küp yerine torna edilmiş altıgen/çokgen kaide)
-            var kaideMat = Bicim.Toon(_v, Ayarlar.Kontur);
-            kaideMat.SetFloat("_KonturKalinlik", 0.0014f);
-            Bicim.Nesne("Kaide", kok, _kaideMesh, kaideMat).transform.localPosition = new Vector3(0f, 0f, 0.04f);
-            Bicim.Golge(_v, kok, 0.48f, 0.30f).localPosition = new Vector3(0f, 0.004f, 0.055f);
+            // Geniş dairesel temas gölgesi (merkezli)
+            Bicim.Golge(_v, kok, 0.56f, 0.56f).localPosition = new Vector3(0f, 0.004f, 0f);
 
-            // Arka koruyucu grafik kalkan pano (gerçek 18×18 cm A4 işaretini tamamen kapatır)
-            Texture2D panoDoku = _mod == SahneModu.Yakala ? _panoYakala : _mod == SahneModu.Kesif ? _panoKesif : _panoYaris;
-            var pano = PistAgi.Parca(kok, PrimitiveType.Cube, _v, Color.white, panoDoku, new Vector3(0f, 0.205f, 0.016f), new Vector3(0.38f, 0.39f, 0.022f));
-            pano.GetComponent<Renderer>().sharedMaterial.SetFloat("_KonturKalinlik", 0.0015f);
-
-            // Yarı saydam yükselen ışık sütunu (uzaktan bile canlı AR atmosferi!)
+            // Yarı saydam yükselen ışık sütunu (her açıdan okunan canlı AR işareti)
             var sutunMat = new Material(_v.parcacik) { renderQueue = 3002 };
             sutunMat.SetTexture("_BaseMap", _sutunDoku);
             sutunMat.SetColor("_Renk", new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0.16f));
             y.SutunMat = sutunMat;
             var sutun = Bicim.Nesne("IsikSutunu", kok, _isikSutunMesh, sutunMat).transform;
-            sutun.localPosition = new Vector3(0f, 0f, 0.045f);
+            sutun.localPosition = Vector3.zero;
             y.Sutun = sutun;
 
             if (_mod == SahneModu.Yakala)
             {
-                // Safari Kristal Portalı: çift halka + dönen girdap diski + 6 yüzlü yüzen elmas
+                // 360° 3B Safari Kristal Anıt Portalı (ön + arka çift girdap, yan enerji kanatları)
+                var kaideMat = Bicim.Toon(_v, Ayarlar.Kontur);
+                kaideMat.SetFloat("_KonturKalinlik", 0.0014f);
+                var kaide = Bicim.Nesne("Kaide", kok, _kaideMesh, kaideMat).transform;
+                kaide.localScale = new Vector3(1.15f, 1f, 1.15f);
+
+                var govde = PistAgi.Parca(kok, PrimitiveType.Cube, _v, Color.white, _panoYakala, new Vector3(0f, 0.195f, 0f), new Vector3(0.40f, 0.39f, 0.28f));
+                govde.GetComponent<Renderer>().sharedMaterial.SetFloat("_KonturKalinlik", 0.0015f);
+
                 var vurgu = Bicim.Toon(_v, Ayarlar.Nitro);
                 vurgu.SetFloat("_KonturKalinlik", 0.0012f);
                 y.VurguMat = vurgu;
 
-                var halka = new GameObject("PortalHalka").transform;
-                halka.SetParent(kok, false);
-                halka.localPosition = new Vector3(0f, 0.215f, 0.042f);
-                Bicim.Nesne("DisHalka", halka, _halkaBuyuk, vurgu).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                y.Halka = halka;
+                foreach (int yan in new[] { -1, 1 })
+                    PistAgi.Parca(kok, PrimitiveType.Cube, _v, Ayarlar.Nitro, null, new Vector3(yan * 0.208f, 0.20f, 0f), new Vector3(0.028f, 0.26f, 0.12f)).GetComponent<Renderer>().sharedMaterial = vurgu;
 
-                var altinMat = Bicim.Toon(_v, Ayarlar.Altin);
-                altinMat.SetFloat("_KonturKalinlik", 0.0010f);
                 var girdapMat = new Material(_v.parcacik) { renderQueue = 3004 };
                 girdapMat.SetTexture("_BaseMap", _girdapDoku);
                 girdapMat.SetColor("_Renk", Color.white);
-                var girdap = Bicim.Nesne("Girdap", kok, _girdapDisk, girdapMat).transform;
-                girdap.localPosition = new Vector3(0f, 0.215f, 0.038f);
-                y.Girdap = girdap;
 
+                // Ön portal
+                var hOn = new GameObject("PortalHalkaOn").transform;
+                hOn.SetParent(kok, false);
+                hOn.localPosition = new Vector3(0f, 0.21f, 0.148f);
+                Bicim.Nesne("DisHalka", hOn, _halkaBuyuk, vurgu).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                y.Halka = hOn;
+                var gOn = Bicim.Nesne("GirdapOn", kok, _girdapDisk, girdapMat).transform;
+                gOn.localPosition = new Vector3(0f, 0.21f, 0.144f);
+                y.Girdap = gOn;
+
+                // Arka portal (arkadan bakınca da canlı 3B geçit görünür)
+                var hArka = new GameObject("PortalHalkaArka").transform;
+                hArka.SetParent(kok, false);
+                hArka.localPosition = new Vector3(0f, 0.21f, -0.148f);
+                Bicim.Nesne("DisHalka", hArka, _halkaBuyuk, vurgu).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                y.HalkaArka = hArka;
+                var gArka = Bicim.Nesne("GirdapArka", kok, _girdapDisk, girdapMat).transform;
+                gArka.localPosition = new Vector3(0f, 0.21f, -0.144f);
+                gArka.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                y.GirdapArka = gArka;
+
+                var altinMat = Bicim.Toon(_v, Ayarlar.Altin);
+                altinMat.SetFloat("_KonturKalinlik", 0.0010f);
                 var don = new GameObject("PortalKristal").transform;
                 don.SetParent(kok, false);
-                don.localPosition = new Vector3(0f, 0.44f, 0.045f);
+                don.localPosition = new Vector3(0f, 0.46f, 0f);
                 Bicim.Nesne("Elmas", don, _kristalMesh, altinMat);
                 y.Doner = don;
             }
             else if (_mod == SahneModu.Kesif)
             {
-                // Keşif Feneri: parlayan çekirdek + çift halka + yüzen 6 yüzlü kristal
+                // 360° 6 yüzlü holografik radar totemi
+                var totemMat = Bicim.Toon(_v, Color.white);
+                totemMat.SetTexture("_BaseMap", _panoKesif);
+                totemMat.SetFloat("_KonturKalinlik", 0.0015f);
+                Bicim.Nesne("RadarTotem", kok, _totem6Mesh, totemMat);
+
                 var vurgu = Bicim.Toon(_v, Ayarlar.Altin);
                 vurgu.SetFloat("_KonturKalinlik", 0.0012f);
                 y.VurguMat = vurgu;
                 var cyanMat = Bicim.Toon(_v, Ayarlar.Nitro);
                 cyanMat.SetFloat("_KonturKalinlik", 0.0010f);
 
-                PistAgi.Parca(kok, PrimitiveType.Cylinder, _v, Ayarlar.Altin, null, new Vector3(0f, 0.205f, 0.048f), new Vector3(0.068f, 0.145f, 0.068f)).GetComponent<Renderer>().sharedMaterial = vurgu;
+                Bicim.Nesne("KemerAlt", kok, _kemerRingMesh, vurgu).transform.localPosition = new Vector3(0f, 0.12f, 0f);
+                Bicim.Nesne("KemerUst", kok, _kemerRingMesh, cyanMat).transform.localPosition = new Vector3(0f, 0.28f, 0f);
+
                 var h2 = new GameObject("KesifHalka").transform;
                 h2.SetParent(kok, false);
-                h2.localPosition = new Vector3(0f, 0.21f, 0.048f);
-                Bicim.Nesne("H", h2, _halkaKucuk, cyanMat).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                h2.localPosition = new Vector3(0f, 0.22f, 0f);
+                var hd = Bicim.Nesne("H", h2, _kemerRingMesh, cyanMat).transform;
+                hd.localScale = new Vector3(1.16f, 1.16f, 1.16f);
                 y.Halka2 = h2;
 
                 var don = new GameObject("KesifKristal").transform;
                 don.SetParent(kok, false);
-                don.localPosition = new Vector3(0f, 0.45f, 0.048f);
+                don.localPosition = new Vector3(0f, 0.47f, 0f);
                 Bicim.Nesne("Elmas", don, _kristalMesh, cyanMat);
                 y.Doner = don;
             }
             else if (isr.id % 2 == 0)
             {
-                // Canlı Seyirci Tribünü: damalı tente + 2 basamak + 2 zıplayan sevimli yaratık + yan flamalar
-                PistAgi.Parca(kok, PrimitiveType.Cube, _v, Color.white, _damaDoku, new Vector3(0f, 0.365f, 0.038f), new Vector3(0.40f, 0.052f, 0.058f));
-                PistAgi.Parca(kok, PrimitiveType.Cube, _v, Ayarlar.KenarTasi, null, new Vector3(0f, 0.058f, 0.075f), new Vector3(0.36f, 0.042f, 0.12f));
+                // 360° 3B Stadyum Seyirci Köşkü: ön + arka teras, 4 altın sütun, damalı çatı
+                var kaideMat = Bicim.Toon(_v, Ayarlar.Kontur);
+                kaideMat.SetFloat("_KonturKalinlik", 0.0014f);
+                var kaide = Bicim.Nesne("Kaide", kok, _kaideMesh, kaideMat).transform;
+                kaide.localScale = new Vector3(1.15f, 1f, 1.15f);
+
+                var kosk = PistAgi.Parca(kok, PrimitiveType.Cube, _v, Color.white, _panoYaris, new Vector3(0f, 0.18f, 0f), new Vector3(0.40f, 0.36f, 0.28f));
+                kosk.GetComponent<Renderer>().sharedMaterial.SetFloat("_KonturKalinlik", 0.0015f);
+                PistAgi.Parca(kok, PrimitiveType.Cube, _v, Color.white, _damaDoku, new Vector3(0f, 0.375f, 0f), new Vector3(0.44f, 0.055f, 0.34f));
+
+                // Ön ve arka basamak terasları
+                PistAgi.Parca(kok, PrimitiveType.Cube, _v, Ayarlar.KenarTasi, null, new Vector3(0f, 0.058f, 0.165f), new Vector3(0.36f, 0.042f, 0.10f));
+                PistAgi.Parca(kok, PrimitiveType.Cube, _v, Ayarlar.KenarTasi, null, new Vector3(0f, 0.058f, -0.165f), new Vector3(0.30f, 0.042f, 0.10f));
+
                 var s1 = YaratikModeli.Kur(_v, Seyirciler[Mathf.Abs(isr.id * 2) % Seyirciler.Length], kok, 0.165f);
                 var s2 = YaratikModeli.Kur(_v, Seyirciler[Mathf.Abs(isr.id * 2 + 1) % Seyirciler.Length], kok, 0.165f);
-                s1.transform.localPosition = new Vector3(-0.095f, 0.082f, 0.075f);
-                s2.transform.localPosition = new Vector3(0.095f, 0.082f, 0.075f);
-                y.Seyirci = new[] { s1, s2 };
+                var s3 = YaratikModeli.Kur(_v, Seyirciler[Mathf.Abs(isr.id * 2 + 2) % Seyirciler.Length], kok, 0.165f);
+                var y1 = new Vector3(-0.095f, 0.082f, 0.165f);
+                var y2 = new Vector3(0.095f, 0.082f, 0.165f);
+                var y3 = new Vector3(0f, 0.082f, -0.165f);
+                s1.transform.localPosition = y1;
+                s2.transform.localPosition = y2;
+                s3.transform.localPosition = y3;
+                s3.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                y.Seyirci = new[] { s1, s2, s3 };
+                y.SeyirciYer = new[] { y1, y2, y3 };
+
                 var vurgu = Bicim.Toon(_v, Ayarlar.Altin);
                 y.VurguMat = vurgu;
                 foreach (int yan in new[] { -1, 1 })
                 {
-                    PistAgi.Parca(kok, PrimitiveType.Cylinder, _v, Ayarlar.Altin, null, new Vector3(yan * 0.19f, 0.20f, 0.035f), new Vector3(0.022f, 0.20f, 0.022f)).GetComponent<Renderer>().sharedMaterial = vurgu;
-                    Bicim.Nesne("TepeElmas", kok, _kristalMesh, vurgu).transform.SetPositionAndRotation(new Vector3(yan * 0.19f, 0.43f, 0.035f), Quaternion.identity);
-                    kok.GetChild(kok.childCount - 1).localScale = Vector3.one * 0.45f;
+                    foreach (int onArka in new[] { -1, 1 })
+                    {
+                        var direk = PistAgi.Parca(kok, PrimitiveType.Cylinder, _v, Ayarlar.Altin, null, new Vector3(yan * 0.195f, 0.19f, onArka * 0.135f), new Vector3(0.022f, 0.19f, 0.022f));
+                        direk.GetComponent<Renderer>().sharedMaterial = vurgu;
+                        var elmas = Bicim.Nesne("TepeElmas", kok, _kristalMesh, vurgu).transform;
+                        elmas.localPosition = new Vector3(yan * 0.195f, 0.435f, onArka * 0.135f);
+                        elmas.localScale = Vector3.one * 0.42f;
+                    }
                 }
             }
             else
             {
-                // Aero Yarış Pilonu: çift zıt dönen jiroskopik enerji halkası + 6 yüzlü altın elmas
+                // 360° 8 yüzlü Aero Yarış Pilon Kulesi: enerji kemerleri + çift zıt dönen jiroskopik halka
+                var kuleMat = Bicim.Toon(_v, Color.white);
+                kuleMat.SetTexture("_BaseMap", _panoYaris);
+                kuleMat.SetFloat("_KonturKalinlik", 0.0015f);
+                Bicim.Nesne("AeroKule", kok, _kule8Mesh, kuleMat);
+
                 var vurgu = Bicim.Toon(_v, Ayarlar.Nitro);
                 vurgu.SetFloat("_KonturKalinlik", 0.0012f);
                 y.VurguMat = vurgu;
                 var altinMat = Bicim.Toon(_v, Ayarlar.Altin);
                 altinMat.SetFloat("_KonturKalinlik", 0.0010f);
 
+                Bicim.Nesne("KemerAlt", kok, _kemerRingMesh, vurgu).transform.localPosition = new Vector3(0f, 0.13f, 0f);
+                Bicim.Nesne("KemerUst", kok, _kemerRingMesh, altinMat).transform.localPosition = new Vector3(0f, 0.28f, 0f);
+
                 var don = new GameObject("PilonTepesi").transform;
                 don.SetParent(kok, false);
-                don.localPosition = new Vector3(0f, 0.46f, 0.045f);
+                don.localPosition = new Vector3(0f, 0.49f, 0f);
                 var h1 = new GameObject("PilonHalkaDis").transform;
                 h1.SetParent(don, false);
                 Bicim.Nesne("H1", h1, _halkaKucuk, vurgu).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
@@ -394,26 +494,22 @@ namespace HizliOyun
                 for (int x = 0; x < b; x++)
                 {
                     Color c = zemin;
-                    // Çerçeve kenarı
                     bool cerceve = x < 6 || x >= b - 6 || y < 6 || y >= b - 6;
                     if (cerceve) c = vurgu2;
                     else if (mod == 0)
                     {
-                        // Yarış diyagonal ok şeritleri
                         int band = (x + y) / 14;
                         if (y > 96) c = ((x / 12 + y / 12) % 2 == 0) ? Color.white : Ayarlar.Kontur;
                         else if (band % 3 == 0 && y > 22 && y < 88) c = Color.Lerp(zemin, vurgu, 0.72f);
                     }
                     else if (mod == 1)
                     {
-                        // Keşif radar çizgileri
                         float r = new Vector2(x - 63.5f, y - 63.5f).magnitude;
                         if (Mathf.Abs(r - 44f) < 2.5f || Mathf.Abs(r - 26f) < 2.2f) c = Color.Lerp(zemin, vurgu, 0.75f);
                         if (Mathf.Abs(x - 64) < 1.5f || Mathf.Abs(y - 64) < 1.5f) c = Color.Lerp(zemin, vurgu, 0.35f);
                     }
                     else
                     {
-                        // Safari kristal rün deseni
                         float r = new Vector2(x - 63.5f, y - 63.5f).magnitude;
                         if (Mathf.Abs(r - 46f) < 3f) c = Color.Lerp(zemin, vurgu2, 0.8f);
                         else if (r < 42f && ((x + y) % 16 < 3 || (x - y + 256) % 16 < 3)) c = Color.Lerp(zemin, vurgu, 0.32f);
