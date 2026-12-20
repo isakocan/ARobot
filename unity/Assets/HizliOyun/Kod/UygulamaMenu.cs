@@ -79,6 +79,7 @@ namespace HizliOyun
 
         static string JiroAdi(Ayarlar.JiroModu m) => m == Ayarlar.JiroModu.VrPencere ? "Hareketli (VR)" : m == Ayarlar.JiroModu.YolaHizali ? "Yola Hizalı" : "Dokunmatik";
         static string KameraAdi(Ayarlar.KameraModu m) => m == Ayarlar.KameraModu.NetDogal ? "Doğal Net" : m == Ayarlar.KameraModu.CanliKontrast ? "Canlı" : "Ham";
+        static string ZorlukAdi(Ayarlar.ZorlukModu z) => z == Ayarlar.ZorlukModu.Kolay ? "Kolay" : z == Ayarlar.ZorlukModu.Orta ? "Orta" : "Zor";
 
         void EkipCiz()
         {
@@ -118,6 +119,11 @@ namespace HizliOyun
                     ("Spiker Seslendirmesi: " + (Ayarlar.SpikerAcik ? "Açık" : "Kapalı"), true, () =>
                     {
                         Ayarlar.SpikerSec(!Ayarlar.SpikerAcik);
+                        EkipCiz();
+                    }),
+                    ("Zorluk: " + ZorlukAdi(Ayarlar.Zorluk), true, () =>
+                    {
+                        Ayarlar.ZorlukSec((Ayarlar.ZorlukModu)(((int)Ayarlar.Zorluk + 1) % 3));
                         EkipCiz();
                     }),
                     ("Pist Teması: " + (Ayarlar.Gece ? "Gece Neon" : "Gündüz"), true, () => Gec(TemaDegis)),

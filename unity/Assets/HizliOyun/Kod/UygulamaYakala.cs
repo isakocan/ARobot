@@ -218,6 +218,11 @@ namespace HizliOyun
                     _yakalaEkran.Ucan("+" + deger, e, Ayarlar.Altin);
                     if (_yakala.Seri >= 3) _efekt.Anons("seri", false, 5.5f);
                     break;
+                case Olay.Nitro:
+                    _govde?.VurguEzil(0.16f);
+                    _govde?.SurucuTepki("Dance", 0.8f);
+                    _govde?.TepkiGoster("nitro", 0.8f);
+                    break;
                 case Olay.Mukemmel:
                     ag?.Vurgu(true, _efekt.FlasIzin());
                     _govde?.SurucuTepki("Jump", 0.85f);
@@ -245,7 +250,7 @@ namespace HizliOyun
                 return;
             }
 
-            _yakala.Guncelle(dt, _girdi.Gaz, _goz.Yaw + _bakis.EkYaw, _girdi.Cubuk);
+            _yakala.Guncelle(dt, _girdi.Gaz, _goz.Yaw + _bakis.EkYaw, _girdi.Cubuk, _girdi.Nitro);
 
             // 1) Önce parmakla doğrudan yaratık üstüne basılı tutulanı bul
             Av secili = null;
@@ -361,8 +366,8 @@ namespace HizliOyun
             }
             bool kementAktif = _yakala.KementHedef != null;
             _efekt.Ses.KementSes(kementAktif, kementAktif ? _yakala.KementHedef.Yakalama01 : 0f);
-            _govde.Guncelle(_girdi.Cubuk, Mathf.DeltaAngle(_goz.Yaw, _goz.RobotYaw), _kaynak.Hiz, false, 0f, dt, 0f, 0f, kementAktif);
-            _efekt.Ses.Motor(_yakala.Basladi, Mathf.Clamp01(_kaynak.Hiz / Ayarlar.HizNormal) * 0.6f, false, 0f);
+            _govde.Guncelle(_girdi.Cubuk, Mathf.DeltaAngle(_goz.Yaw, _goz.RobotYaw), _kaynak.Hiz, _yakala.NitroAcik, 0f, dt, 0f, 0f, kementAktif);
+            _efekt.Ses.Motor(_yakala.Basladi, Mathf.Clamp01(_kaynak.Hiz / Ayarlar.HizNormal), _yakala.NitroAcik, 0f);
             _yakalaEkran.Guncelle(_yakala, _girdi, _av, kamera, _bakis.EkYaw, _bakis.EkPitch, kilitliGorsel, dt);
         }
 

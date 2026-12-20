@@ -17,7 +17,7 @@ namespace HizliOyun
         Text _mesaj, _duraklama, _ipGaz, _ipCubuk, _ileriYazi;
         Image _doluluk, _perde;
         float _mesajYas = 99f, _mesajOmur = 1f, _mesajBoy = 1f, _cubukBas;
-        int _cubukParmak = -1, _gazParmak = -1, _kementParmak = -1, _kornaParmak = -1;
+        int _cubukParmak = -1, _gazParmak = -1, _kementParmak = -1, _kornaParmak = -1, _nitroParmak = -1;
         bool _gazOgrendi, _yakalaModu, _kornaOnceki;
         readonly HashSet<int> _eski = new HashSet<int>(), _simdi = new HashSet<int>();
         readonly Dictionary<int, (Vector2 bas, Vector2 son, bool surukledi)> _bakisParmak = new Dictionary<int, (Vector2, Vector2, bool)>();
@@ -61,13 +61,13 @@ namespace HizliOyun
             _gaz = Yuvarlak(yakalaModu ? 156 : 178, gazSolda, 44, Ayarlar.AnaDugme);
             Parca.Resim(_gaz, Parca.Halka, new Color(1, 1, 1, 0.33f), Orta, Vector2.zero, Vector2.one * (yakalaModu ? 156 : 178));
             Parca.Yazi(_gaz, b, yakalaModu ? 32 : 36, "GAZ", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(170, 60), 3);
-            if (nitroVar)
+            if (nitroVar || yakalaModu)
             {
-                _nitro = Yuvarlak(124, false, 252, new Color(0, 0, 0, 0.5f));
-                _doluluk = Parca.Resim(_nitro, Parca.Daire, Ayarlar.Nitro, Orta, Vector2.zero, new Vector2(124, 124));
+                _nitro = Yuvarlak(yakalaModu ? 116 : 124, false, yakalaModu ? 236 : 252, new Color(0, 0, 0, 0.5f));
+                _doluluk = Parca.Resim(_nitro, Parca.Daire, Ayarlar.Nitro, Orta, Vector2.zero, Vector2.one * (yakalaModu ? 116 : 124));
                 _doluluk.type = Image.Type.Filled; _doluluk.fillMethod = Image.FillMethod.Radial360; _doluluk.fillOrigin = (int)Image.Origin360.Top; _doluluk.fillClockwise = true;
-                Parca.Resim(_nitro, Parca.Daire, Ayarlar.Renk(0x0B0F1C), Orta, Vector2.zero, new Vector2(98, 98));
-                Parca.Yazi(_nitro, b, 23, "NİTRO", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(120, 40), 0);
+                Parca.Resim(_nitro, Parca.Daire, Ayarlar.Renk(0x0B0F1C), Orta, Vector2.zero, Vector2.one * (yakalaModu ? 90 : 98));
+                Parca.Yazi(_nitro, b, yakalaModu ? 20 : 23, "NİTRO", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(114, 40), 0);
             }
             if (yakalaModu)
             {
@@ -121,7 +121,7 @@ namespace HizliOyun
             if (k != null)
             {
                 g.Gaz = k.wKey.isPressed || k.upArrowKey.isPressed;
-                g.Nitro = k.spaceKey.isPressed || k.leftShiftKey.isPressed;
+                g.Nitro = _yakalaModu ? (k.leftShiftKey.isPressed || k.eKey.isPressed) : (k.spaceKey.isPressed || k.leftShiftKey.isPressed);
                 g.YakalaBasili = _yakalaModu && (k.spaceKey.isPressed || k.fKey.isPressed);
                 g.KornaBasti = k.hKey.wasPressedThisFrame;
                 g.Cubuk = (k.dKey.isPressed || k.rightArrowKey.isPressed ? 1f : 0f) - (k.aKey.isPressed || k.leftArrowKey.isPressed ? 1f : 0f);
@@ -130,18 +130,18 @@ namespace HizliOyun
             if (p != null)
             {
                 g.Gaz |= p.rightTrigger.ReadValue() > 0.3f;
-                g.Nitro |= p.buttonSouth.isPressed;
+                g.Nitro |= _yakalaModu ? (p.leftTrigger.ReadValue() > 0.3f) : p.buttonSouth.isPressed;
                 g.YakalaBasili |= _yakalaModu && p.buttonSouth.isPressed;
                 g.KornaBasti |= p.rightShoulder.wasPressedThisFrame;
                 if (Mathf.Abs(p.leftStick.x.ReadValue()) > 0.12f) g.Cubuk = p.leftStick.x.ReadValue();
             }
-            bool cubuk = false, gaz = false, kement = false, korna = false;
+            bool cubuk = false, gaz = false, kement = false, korna = false, nitroDokun = false;
             float surukEsik = 14f * Mathf.Max(0.5f, Tuval.scaleFactor);
 
             void Parmak(int id, Vector2 yer)
             {
                 _simdi.Add(id);
-                if (id != _cubukParmak && id != _gazParmak && id != _kementParmak && id != _kornaParmak)
+                if (id != _cubukParmak && id != _gazParmak && id != _kementParmak && id != _kornaParmak && id != _nitroParmak)
                 {
                     if (!_eski.Contains(id))
                     {
@@ -149,7 +149,8 @@ namespace HizliOyun
                         if (_ileriDugme.gameObject.activeInHierarchy && DikdortgenIcinde(_ileriDugme, yer))
                             return;
 
-                        if (_gazParmak == -1 && ((_nitro != null && Icinde(_nitro, yer, 1.1f)) || Icinde(_gaz, yer, 1.25f))) _gazParmak = id;
+                        if (_nitro != null && _yakalaModu && _nitroParmak == -1 && Icinde(_nitro, yer, 1.15f)) _nitroParmak = id;
+                        else if (_gazParmak == -1 && ((_nitro != null && !_yakalaModu && Icinde(_nitro, yer, 1.1f)) || Icinde(_gaz, yer, 1.25f))) _gazParmak = id;
                         else if (_kement != null && _kementParmak == -1 && Icinde(_kement, yer, 1.2f)) _kementParmak = id;
                         else if (_korna != null && _kornaParmak == -1 && Icinde(_korna, yer, 1.2f)) _kornaParmak = id;
                         else if (_top != null && _cubukParmak == -1 && yer.x < Screen.width * 0.45f && yer.y < Screen.height * 0.56f) { _cubukParmak = id; _cubukBas = yer.x; }
@@ -175,6 +176,7 @@ namespace HizliOyun
                 if (id == _cubukParmak) { cubuk = true; g.Cubuk = Mathf.Clamp((yer.x - _cubukBas) / (90f * Tuval.scaleFactor), -1f, 1f); }
                 else if (id == _gazParmak) { gaz = true; g.Gaz = true; g.Nitro |= _nitro != null && Icinde(_nitro, yer, 1.15f); }
                 else if (id == _kementParmak) { kement = true; g.YakalaBasili = true; }
+                else if (id == _nitroParmak) { nitroDokun = true; g.Nitro = true; }
                 else if (id == _kornaParmak) { korna = true; }
             }
             var d = Touchscreen.current;
@@ -188,6 +190,7 @@ namespace HizliOyun
             if (!cubuk) _cubukParmak = -1;
             if (!gaz) _gazParmak = -1;
             if (!kement) _kementParmak = -1;
+            if (!nitroDokun) _nitroParmak = -1;
             if (!korna) _kornaParmak = -1;
 
             _silinecek.Clear();

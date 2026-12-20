@@ -100,7 +100,7 @@ namespace HizliOyun
         public void Guncelle(YakalaOyunu y, Girdi g, List<AvGorsel> av, Camera kam, float bakisEkYaw, float bakisEkPitch, AvGorsel kilitli, float dt)
         {
             if (y.Isinma) { Goster(g, y.Duraklama, $"Isınma turu, GAZ'ı basılı tut. %{Mathf.RoundToInt(y.TurOrani * 100f)}", dt); return; }
-            Kumanda.Guncelle(g, 0f, y.Duraklama, y.Basladi, dt);
+            Kumanda.Guncelle(g, y.Depo, y.Duraklama, y.Basladi, dt);
             Kumanda.BakisGoster(bakisEkYaw, bakisEkPitch);
             Kumanda.SafariGoster(y.KementHedef != null, dt);
 

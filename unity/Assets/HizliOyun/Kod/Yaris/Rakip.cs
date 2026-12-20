@@ -28,8 +28,9 @@ namespace HizliOyun
         public void Guncelle(YarisOyunu y, float dt)
         {
             float fark = S - y.Oyuncu.S, uzak = Mathf.Clamp01((Mathf.Abs(fark) - Ayarlar.DengeUzak) / Ayarlar.DengeGecis);
-            float denge = y.Toplam - S < Ayarlar.DengeSonYol ? 1f : 1f - Mathf.Sign(fark) * uzak * Ayarlar.DengeGuc;
-            Hiz = y.Pist.HizSiniri(S, Ayarlar.HizNormal) * y.Verim * _kisilik * denge * (1f + 0.05f * Mathf.Sin(y.Saat * 0.37f + _faz));
+            float denge = y.Toplam - S < Ayarlar.DengeSonYol ? 1f : 1f - Mathf.Sign(fark) * uzak * Ayarlar.DengeCarpan;
+            float carpan = Ad == "Turbo" ? Ayarlar.TurboCarpan : Ad == "Fıstık" ? Ayarlar.FistikCarpan : _kisilik;
+            Hiz = y.Pist.HizSiniri(S, Ayarlar.HizNormal) * y.Verim * carpan * denge * (1f + 0.05f * Mathf.Sin(y.Saat * 0.37f + _faz));
             S += Hiz * dt;
 
             _hedefD = 0.15f * Mathf.Sin(y.Saat * 0.45f + _faz * 2f);

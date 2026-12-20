@@ -595,7 +595,7 @@ namespace HizliOyun
         {
             OtoPilot oto = _oyun != null ? _oyun.Oto : YakalaOto;
             _goz.Guncelle(dt, oto != null ? _pist : null, oto?.S ?? 0f, oto?.Yan ?? 0f, 0f);
-            bool nitro = _oyun != null && _oyun.NitroAcik;
+            bool nitro = (_oyun != null && _oyun.NitroAcik) || (_yakala != null && _yakala.NitroAcik);
             float oyuncuHizi = _oyun != null ? _oyun.OyuncuHizi : OyunEkrani ? _kaynak.Hiz : 0f;
             _gorus = Mathf.SmoothDamp(_gorus, nitro ? Ayarlar.NitroGorus : Ayarlar.KameraGorus, ref _gorusHiz, Ayarlar.GorusSure, float.MaxValue, dt);
             float dikeyFov = Camera.HorizontalToVerticalFieldOfView(_gorus, kamera.aspect);

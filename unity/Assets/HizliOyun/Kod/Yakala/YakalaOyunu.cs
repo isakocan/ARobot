@@ -76,7 +76,10 @@ namespace HizliOyun
         bool _ejder, _ilk = true;
 
         public float Kalan { get; private set; } = Ayarlar.YakalaSure;
+        public float Depo { get; private set; } = 0.65f;
+        public bool NitroAcik { get; private set; }
         public bool Basladi { get; private set; }
+        bool _nitroBasili;
         public bool Bitti { get; private set; }
         public int Para { get; private set; }
         public int Seri { get; private set; }
@@ -105,7 +108,7 @@ namespace HizliOyun
             }
         }
 
-        public void Guncelle(float dt, bool gaz, float bakisYaw, float cubuk = 0f)
+        public void Guncelle(float dt, bool gaz, float bakisYaw, float cubuk = 0f, bool nitro = false)
         {
             _zaman += dt;
             _k.Guncelle(dt);
@@ -133,7 +136,14 @@ namespace HizliOyun
                 return;
             }
 
-            // Pist varsa pist üstünde sür, yoksa serbest sür
+            // Nitro: Safari'de de full güç (0.37 -> 0.44 m/sn)
+            if (!nitro || Depo <= 0f) _nitroBasili = false;
+            else if (!_nitroBasili && Depo >= Ayarlar.NitroEnAz && gaz && Basladi) { _nitroBasili = true; Oldu?.Invoke(Olay.Nitro, null, 0); }
+            if (gaz && _nitroBasili && Basladi) Depo = Mathf.Max(0f, Depo - Ayarlar.NitroTuketim * dt);
+            NitroAcik = gaz && Basladi && _nitroBasili;
+            float surusHiz = NitroAcik ? Ayarlar.HizNitro : Ayarlar.HizNormal;
+
+            // Pist varsa pist üstünde full güç sür, yoksa serbest sür
             bool isler = _k.Hazir && !Bitti;
             if (Pist != null && Oto != null)
             {
@@ -141,7 +151,7 @@ namespace HizliOyun
                 {
                     _pozNo = _k.PozNo;
                     if (_ilk) { _ilk = false; Oto.Basla(_k.Konum); _basS = Oto.S; }
-                    Oto.Guncelle(_k.Konum, _k.YawDerece, _k.KonumYasi > Ayarlar.ZayifPozYasi ? Ayarlar.ZayifPozHiz : Ayarlar.YakalaSurusHiz, Mathf.Clamp(cubuk * 0.16f, -Ayarlar.SeritEnCok, Ayarlar.SeritEnCok), _zaman - _sonPoz);
+                    Oto.Guncelle(_k.Konum, _k.YawDerece, _k.KonumYasi > Ayarlar.ZayifPozYasi ? Ayarlar.ZayifPozHiz : surusHiz, Mathf.Clamp(cubuk * 0.16f, -Ayarlar.SeritEnCok, Ayarlar.SeritEnCok), _zaman - _sonPoz);
                     _sonPoz = _zaman;
                 }
                 if (!isler || !gaz || !Basladi || !_k.KonumVar) _k.Durdur();
@@ -160,7 +170,7 @@ namespace HizliOyun
                     float hedefYaw = bakisYaw + cubuk * 50f;
                     float fark = Mathf.DeltaAngle(_k.YawDerece, hedefYaw);
                     float w = Mathf.Clamp(fark * 0.045f, -1.0f, 1.0f);
-                    float v = _k.OnKapali ? 0f : Ayarlar.YakalaSurusHiz * Mathf.Clamp01(1f - Mathf.Abs(fark) / 100f);
+                    float v = _k.OnKapali ? 0f : surusHiz * Mathf.Clamp01(1f - Mathf.Abs(fark) / 100f);
                     float d = Mathf.Abs(w) < 0.05f ? 0f : _tablo.Fark(w);
                     float sol = v + d * 0.5f, sag = v - d * 0.5f;
                     float f = Mathf.Max(0f, Mathf.Max(sol, sag) - Ayarlar.TekerEnCok);
@@ -219,7 +229,7 @@ namespace HizliOyun
                     secili.Mukemmel = KementMerkez01 > 0.52f;
                     float kat = (secili.Mukemmel ? 1.20f : 1f) * (secili.KalkanBonus ? 1.35f : 1f) * SeriKat;
                     int p = Mathf.RoundToInt(secili.Tur.Para * kat);
-                    Para += p; Seri++; Yakalananlar.Add(secili.Tur);
+                    Para += p; Seri++; Depo = Mathf.Min(1f, Depo + 0.25f); Yakalananlar.Add(secili.Tur);
                     KementHedef = null;
                     _kementBekle = 0.45f;
                     Gec(secili, AvDurumu.Yakalandi);

@@ -150,22 +150,7 @@ namespace HizliOyun
                 }
                 if (iyiS >= 0f) serit.Add((iyiS, (r.Next(3) - 1) * Ayarlar.SeritYan));
             }
-            // hava enerji halka kapıları: 3 adet, engel ve hız şeridiyle çakışmayan noktalar
-            for (int k = 0; k < Ayarlar.HalkaKapiSayisi; k++)
-            {
-                float hedefS = p.Boy * (k + 0.33f) / Ayarlar.HalkaKapiSayisi;
-                float secS = hedefS;
-                for (int kay = 0; kay < 12; kay++)
-                {
-                    float cand = Mathf.Repeat(hedefS + kay * 0.18f, p.Boy);
-                    if (cand < 0.7f || cand > p.Boy - 0.5f) continue;
-                    bool bos = true;
-                    foreach (var e in engel) bos &= Mathf.Abs(e.s - cand) > 0.42f;
-                    foreach (var sr in serit) bos &= Mathf.Abs(sr.Item1 - cand) > 0.42f;
-                    if (bos) { secS = cand; break; }
-                }
-                halka.Add((secS, (r.Next(2) == 0 ? -1 : 1) * Ayarlar.SeritYan * 0.85f));
-            }
+            // Hava enerji halka kapıları kullanıcı isteğiyle kaldırıldı
             return (altin.ToArray(), engel.ToArray(), serit.ToArray(), halka.ToArray());
         }
 

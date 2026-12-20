@@ -20,12 +20,17 @@ namespace HizliOyun
 
         public enum KameraModu { NetDogal = 0, CanliKontrast = 1, Ham = 2 }
         public enum JiroModu { Kapali = 0, VrPencere = 1, YolaHizali = 2 }
+        public enum ZorlukModu { Kolay = 0, Orta = 1, Zor = 2 }
 
-        // 360 bakış ve jiroskop ayarları (PlayerPrefs kalıcı)
+        // 360 bakış, jiroskop ve zorluk ayarları (PlayerPrefs kalıcı)
         public static readonly float[] HassasiyetDegerleri = { 0.70f, 1.00f, 1.45f, 1.90f };
         public static readonly string[] HassasiyetAdlari = { "Düşük", "Orta", "Yüksek", "Çok Yüksek" };
         public static KameraModu Kamera { get; private set; } = KameraModu.NetDogal;
         public static JiroModu Jiro { get; private set; } = JiroModu.VrPencere;
+        public static ZorlukModu Zorluk { get; private set; } = ZorlukModu.Orta;
+        public static float TurboCarpan => Zorluk == ZorlukModu.Kolay ? 0.87f : Zorluk == ZorlukModu.Orta ? 0.96f : 1.07f;
+        public static float FistikCarpan => Zorluk == ZorlukModu.Kolay ? 0.82f : Zorluk == ZorlukModu.Orta ? 0.91f : 1.00f;
+        public static float DengeCarpan => Zorluk == ZorlukModu.Kolay ? 0.16f : Zorluk == ZorlukModu.Orta ? 0.11f : 0.06f;
         public static int JiroHizIndex { get; private set; } = 1;
         public static int DokunHizIndex { get; private set; } = 1;
         public static bool JiroTers { get; private set; }
@@ -109,7 +114,8 @@ namespace HizliOyun
         public static readonly Color Panel = new Color(0.043f, 0.071f, 0.141f, 0.96f), KoyuDugme = Renk(0x2A3654), KartMavi = Renk(0x2B50D8), KartYesil = Renk(0x1E9E5A);
         public const float EkranEn = 1600f, EkranBoy = 720f;
 
-        static readonly int Arka = Shader.PropertyToID("_HizliArka"), Arka2 = Shader.PropertyToID("_HizliArka2"), Ton = Shader.PropertyToID("_HizliTon");
+        static int _arkaId, _arka2Id, _tonId;
+        static void ShaderIdHazirla() { if (_arkaId == 0) { _arkaId = Shader.PropertyToID("_HizliArka"); _arka2Id = Shader.PropertyToID("_HizliArka2"); _tonId = Shader.PropertyToID("_HizliTon"); } }
         public static bool Gece { get; private set; }
         static float _doygun, _parlak;
 
@@ -124,7 +130,15 @@ namespace HizliOyun
             DokunHizIndex = Mathf.Clamp(PlayerPrefs.GetInt("hizli_dokun_hiz", 1), 0, 2);
             JiroTers = PlayerPrefs.GetInt("hizli_jiro_ters", 0) == 1;
             SpikerAcik = PlayerPrefs.GetInt("hizli_spiker_v3", 1) == 1;
+            Zorluk = (ZorlukModu)Mathf.Clamp(PlayerPrefs.GetInt("hizli_zorluk", (int)ZorlukModu.Orta), 0, 2);
             ArkaAyarla(false);
+        }
+
+        public static void ZorlukSec(ZorlukModu z)
+        {
+            Zorluk = z;
+            PlayerPrefs.SetInt("hizli_zorluk", (int)z);
+            PlayerPrefs.Save();
         }
 
         public static void KameraModuSec(KameraModu m)
@@ -184,11 +198,12 @@ namespace HizliOyun
         /// <summary>Kamera görüntüsünün iyileştirme ayarlarını gölgelendiriciye yollar.</summary>
         public static void ArkaAyarla(bool yakala)
         {
+            ShaderIdHazirla();
             if (Kamera == KameraModu.Ham)
             {
-                Shader.SetGlobalVector(Arka, new Vector4(1.0f, 1.0f, 0.0f, 0.0f));
-                Shader.SetGlobalVector(Arka2, Vector4.zero);
-                Shader.SetGlobalColor(Ton, Color.white);
+                Shader.SetGlobalVector(_arkaId, new Vector4(1.0f, 1.0f, 0.0f, 0.0f));
+                Shader.SetGlobalVector(_arka2Id, Vector4.zero);
+                Shader.SetGlobalColor(_tonId, Color.white);
                 return;
             }
             bool canli = Kamera == KameraModu.CanliKontrast;
@@ -199,9 +214,9 @@ namespace HizliOyun
             float cas = canli ? 0.32f : 0.24f;
             float kontrast = canli ? 0.16f : 0.06f;
             float golge = canli ? 1.0f : 0.85f;
-            Shader.SetGlobalVector(Arka, new Vector4(doy, par, vin, cas));
-            Shader.SetGlobalVector(Arka2, new Vector4(1.0f, kontrast, golge, 0.0f));
-            Shader.SetGlobalColor(Ton, Gece ? new Color(0.90f, 0.95f, 1.08f) : Color.white);
+            Shader.SetGlobalVector(_arkaId, new Vector4(doy, par, vin, cas));
+            Shader.SetGlobalVector(_arka2Id, new Vector4(1.0f, kontrast, golge, 0.0f));
+            Shader.SetGlobalColor(_tonId, Gece ? new Color(0.90f, 0.95f, 1.08f) : Color.white);
         }
 
         public static Color Renk(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
