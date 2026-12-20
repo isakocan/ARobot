@@ -12,8 +12,10 @@ namespace HizliOyun
         readonly List<AvGorsel> _av = new List<AvGorsel>();
         float _yakalaSon;
         Action _isinmaBitti;
-        Transform _sonarHalka, _arenaHalka;
-        Material _sonarMat, _arenaMat;
+        Transform _sonarHalka, _arenaHalka, _radarDisk;
+        Material _sonarMat, _arenaMat, _radarMat;
+        readonly List<(Transform kristal, Material sutunMat, Material kristalMat, float faz)> _arenaPilon = new List<(Transform, Material, Material, float)>();
+        static readonly int RitimShaderId = Shader.PropertyToID("_HizliRitim");
         float _sonarYas = 99f, _pariltiAra;
         Av _kilitliAv;
 
@@ -26,7 +28,8 @@ namespace HizliOyun
             foreach (var a in _av) if (a != null) Destroy(a.gameObject);
             if (_sonarHalka != null) Destroy(_sonarHalka.gameObject);
             if (_arenaHalka != null) Destroy(_arenaHalka.gameObject);
-            _av.Clear(); _yakala = null; _yakalaEkran = null; _sonarHalka = null; _sonarMat = null; _arenaHalka = null; _arenaMat = null; _sonarYas = 99f; _kilitliAv = null;
+            if (_radarDisk != null) Destroy(_radarDisk.gameObject);
+            _av.Clear(); _arenaPilon.Clear(); _yakala = null; _yakalaEkran = null; _sonarHalka = null; _sonarMat = null; _arenaHalka = null; _arenaMat = null; _radarDisk = null; _radarMat = null; _sonarYas = 99f; _kilitliAv = null;
             _efekt?.Ses.KementSes(false, 0f);
             if (_pistAgi != null) _pistAgi.gameObject.SetActive(true);
             if (_nesneler != null) _nesneler.gameObject.SetActive(true);
@@ -65,13 +68,78 @@ namespace HizliOyun
             _sonarHalka = Bicim.Nesne("SonarDalga", null, hAg, _sonarMat).transform;
             _sonarHalka.gameObject.SetActive(false);
 
-            // AR Arena Kalkanı: 2,35 m yarıçapında kesikli sınır halkası (güvenli oyun alanını bilinçli tasarıma çevirir)
+            // AR Arena Kalkanı: 2,35 m yarıçapında kesikli sınır halkası + 6 holografik çevre pilonu
             _arenaMat = new Material(varliklar.parcacik) { renderQueue = 2992 };
             _arenaMat.SetTexture("_BaseMap", ArenaKesikliDoku());
             _arenaMat.SetColor("_Renk", new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0.34f));
             var aAg = Bicim.Dondur(new[] { new Vector2(2.26f, 0.008f), new Vector2(2.38f, 0.008f), new Vector2(2.38f, 0.018f), new Vector2(2.26f, 0.018f) }, 48);
             _arenaHalka = Bicim.Nesne("ArenaSinirHalkasi", null, aAg, _arenaMat).transform;
             _arenaHalka.position = new Vector3(_goz.Konum.x, 0f, _goz.Konum.y);
+
+            // 6 holografik çevre pilonu (yükselen ışık sütunu + süzülen dönen kristal elmas)
+            var pilonSutunMesh = Bicim.Dondur(new[] { new Vector2(0.042f, 0.0f), new Vector2(0.072f, 0.65f) }, 12);
+            var pilonKristalMesh = Bicim.Dondur(new[] { new Vector2(0.001f, -0.068f), new Vector2(0.036f, 0f), new Vector2(0.001f, 0.068f) }, 6);
+            var pilonDoku = PilonSutunDokusu();
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i * Mathf.PI * 2f / 6f;
+                var kok = new GameObject("ArenaPilon_" + i).transform;
+                kok.SetParent(_arenaHalka, false);
+                kok.localPosition = new Vector3(Mathf.Cos(a) * 2.32f, 0f, Mathf.Sin(a) * 2.32f);
+                var sMat = new Material(varliklar.parcacik) { renderQueue = 2994 };
+                sMat.SetTexture("_BaseMap", pilonDoku);
+                sMat.SetColor("_Renk", new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0.24f));
+                Bicim.Nesne("Sutun", kok, pilonSutunMesh, sMat);
+                var kMat = Bicim.Toon(varliklar, i % 2 == 0 ? Ayarlar.Nitro : Ayarlar.Altin);
+                kMat.SetFloat("_KonturKalinlik", 0.0010f);
+                var kristal = Bicim.Nesne("Kristal", kok, pilonKristalMesh, kMat).transform;
+                kristal.localPosition = new Vector3(0f, 0.50f, 0f);
+                _arenaPilon.Add((kristal, sMat, kMat, i * 1.05f));
+            }
+
+            // Dönen holografik zemin radar tarama dilimi
+            _radarMat = new Material(varliklar.parcacik) { renderQueue = 2991 };
+            _radarMat.SetTexture("_BaseMap", RadarDokusu());
+            _radarMat.SetColor("_Renk", new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0.24f));
+            _radarDisk = Bicim.Nesne("SafariRadar", null, Bicim.Kare(), _radarMat).transform;
+            _radarDisk.position = new Vector3(_goz.Konum.x, 0.006f, _goz.Konum.y);
+            _radarDisk.localScale = new Vector3(4.60f, 1f, 4.60f);
+        }
+
+        static Texture2D PilonSutunDokusu()
+        {
+            var t = new Texture2D(4, 32, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < 32; y++)
+            {
+                float v = y / 31f;
+                float a = Mathf.Sin(Mathf.Clamp01(v * 2.5f) * Mathf.PI * 0.5f) * Mathf.Pow(1f - v, 1.7f);
+                var c = new Color(1f, 1f, 1f, a);
+                for (int x = 0; x < 4; x++) t.SetPixel(x, y, c);
+            }
+            t.Apply();
+            return t;
+        }
+
+        static Texture2D RadarDokusu()
+        {
+            const int b = 128;
+            var t = new Texture2D(b, b, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < b; y++)
+            {
+                for (int x = 0; x < b; x++)
+                {
+                    Vector2 q = new Vector2((x - 63.5f) / 63.5f, (y - 63.5f) / 63.5f);
+                    float r = q.magnitude;
+                    if (r > 1f) { t.SetPixel(x, y, Color.clear); continue; }
+                    float ang = Mathf.Repeat(Mathf.Atan2(q.y, q.x), Mathf.PI * 2f);
+                    float dilim = Mathf.Clamp01(1f - ang / (Mathf.PI * 0.42f));
+                    float cizgi = Mathf.Clamp01(1f - Mathf.Abs(r - 0.55f) / 0.025f) * 0.25f;
+                    float a = (dilim * dilim * 0.72f + cizgi) * (1f - r * 0.25f) * Mathf.Clamp01((1f - r) * 8f);
+                    t.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            }
+            t.Apply();
+            return t;
         }
 
         static Texture2D ArenaKesikliDoku()
@@ -247,10 +315,11 @@ namespace HizliOyun
             }
             if ((_pariltiAra -= dt) <= 0f)
             {
-                _pariltiAra = 0.28f;
-                float ang = UnityEngine.Random.Range(0f, 6.283f), dist = UnityEngine.Random.Range(0.9f, 2.3f);
-                Vector3 py = new Vector3(_goz.Konum.x + Mathf.Sin(ang) * dist, UnityEngine.Random.Range(0.18f, 0.78f), _goz.Konum.y + Mathf.Cos(ang) * dist);
-                _efekt.Parca.Sac(Parcaciklar.Daire, 1, py, Vector3.up * 0.08f, 0.05f, UnityEngine.Random.value < 0.5f ? Ayarlar.Altin : Ayarlar.Nitro, 0.020f, 1.4f, 0f);
+                _pariltiAra = 0.13f;
+                float ang = UnityEngine.Random.Range(0f, 6.283f), dist = UnityEngine.Random.Range(0.75f, 2.35f);
+                Vector3 py = new Vector3(_goz.Konum.x + Mathf.Sin(ang) * dist, UnityEngine.Random.Range(0.16f, 0.85f), _goz.Konum.y + Mathf.Cos(ang) * dist);
+                Color pRenk = UnityEngine.Random.value < 0.33f ? Ayarlar.Altin : UnityEngine.Random.value < 0.5f ? Ayarlar.Nitro : Ayarlar.Renk(0xC69CFF);
+                _efekt.Parca.Sac(Parcaciklar.Daire, 1, py, Vector3.up * 0.07f + UnityEngine.Random.insideUnitSphere * 0.04f, 0.04f, pRenk, 0.022f, 1.8f, 0f);
             }
             if (_sonarHalka != null)
             {
@@ -268,10 +337,31 @@ namespace HizliOyun
             }
             if (_arenaHalka != null && _arenaMat != null)
             {
+                float ritim = Shader.GetGlobalFloat(RitimShaderId);
                 _arenaHalka.Rotate(Vector3.up, 7f * dt, Space.World);
-                Color ac = _yakala.Cilgin ? Ayarlar.AnaDugme : Ayarlar.Nitro;
-                ac.a = 0.24f + 0.14f * Mathf.Sin(Time.time * (_yakala.Cilgin ? 6f : 2.2f));
+                Color bazRenk = _yakala.Cilgin ? Color.Lerp(Ayarlar.AnaDugme, Ayarlar.Altin, 0.45f) : Ayarlar.Nitro;
+                Color ac = bazRenk;
+                ac.a = 0.24f + 0.14f * Mathf.Sin(Time.time * (_yakala.Cilgin ? 6f : 2.2f)) + ritim * 0.08f;
                 _arenaMat.SetColor("_Renk", ac);
+                for (int i = 0; i < _arenaPilon.Count; i++)
+                {
+                    var p = _arenaPilon[i];
+                    float nabiz = 0.5f + 0.5f * Mathf.Sin(Time.time * (_yakala.Cilgin ? 5.2f : 2.6f) + p.faz);
+                    p.kristal.Rotate(Vector3.up, (_yakala.Cilgin ? 160f : 80f) * dt, Space.World);
+                    p.kristal.localPosition = new Vector3(0f, 0.50f + Mathf.Sin(Time.time * 2.4f + p.faz) * 0.038f, 0f);
+                    Color sc = bazRenk;
+                    sc.a = 0.15f + 0.14f * nabiz + ritim * 0.10f;
+                    p.sutunMat.SetColor("_Renk", sc);
+                    p.kristalMat.SetColor("_Renk", _yakala.Cilgin ? Color.Lerp(Ayarlar.AnaDugme, Ayarlar.Altin, nabiz) : (i % 2 == 0 ? Ayarlar.Nitro : Ayarlar.Altin));
+                    p.kristalMat.SetFloat("_Parlama", 0.14f + nabiz * 0.28f + ritim * 0.16f);
+                }
+            }
+            if (_radarDisk != null && _radarMat != null)
+            {
+                _radarDisk.Rotate(Vector3.up, (_yakala.Cilgin ? 46f : 28f) * dt, Space.World);
+                Color rc = _yakala.Cilgin ? Ayarlar.Altin : Ayarlar.Nitro;
+                rc.a = 0.18f + 0.08f * Mathf.Sin(Time.time * 3f);
+                _radarMat.SetColor("_Renk", rc);
             }
             bool kementAktif = _yakala.KementHedef != null;
             _efekt.Ses.KementSes(kementAktif, kementAktif ? _yakala.KementHedef.Yakalama01 : 0f);

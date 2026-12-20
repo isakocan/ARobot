@@ -29,7 +29,7 @@ namespace HizliOyun
         public static int JiroHizIndex { get; private set; } = 1;
         public static int DokunHizIndex { get; private set; } = 1;
         public static bool JiroTers { get; private set; }
-        public static bool SpikerAcik { get; private set; } = false;
+        public static bool SpikerAcik { get; private set; } = true;
         public static float JiroCarpan => HassasiyetDegerleri[Mathf.Clamp(JiroHizIndex, 0, HassasiyetDegerleri.Length - 1)];
         public static float DokunCarpan => HassasiyetDegerleri[Mathf.Clamp(DokunHizIndex, 0, HassasiyetDegerleri.Length - 1)];
 
@@ -123,7 +123,7 @@ namespace HizliOyun
             JiroHizIndex = Mathf.Clamp(PlayerPrefs.GetInt("hizli_jiro_hiz", 1), 0, HassasiyetDegerleri.Length - 1);
             DokunHizIndex = Mathf.Clamp(PlayerPrefs.GetInt("hizli_dokun_hiz", 1), 0, 2);
             JiroTers = PlayerPrefs.GetInt("hizli_jiro_ters", 0) == 1;
-            SpikerAcik = PlayerPrefs.GetInt("hizli_spiker_v2", 0) == 1;
+            SpikerAcik = PlayerPrefs.GetInt("hizli_spiker_v3", 1) == 1;
             ArkaAyarla(false);
         }
 
@@ -166,7 +166,7 @@ namespace HizliOyun
         public static void SpikerSec(bool acik)
         {
             SpikerAcik = acik;
-            PlayerPrefs.SetInt("hizli_spiker_v2", acik ? 1 : 0);
+            PlayerPrefs.SetInt("hizli_spiker_v3", acik ? 1 : 0);
             PlayerPrefs.Save();
         }
 

@@ -524,7 +524,7 @@ namespace HizliOyun
                 if (_kalk > 2.5f) { _kalk = 99f; _nesneler.Acilis = 999f; }
             }
             if (_gorunur != null) _gorunur.Guncelle(derinlik, kamera, dt);
-            if (_nesneler != null) _nesneler.Guncelle(kamera.transform.position, dt);
+            if (_nesneler != null) _nesneler.Guncelle(kamera.transform.position, dt, _efekt);
             if (_isaretSahnesi != null && _ekran != Ekran.Gosteri)
             {
                 Vector3 arabaPos = _govde != null ? _govde.transform.position : kamera.transform.position;

@@ -13,14 +13,14 @@ namespace HizliOyun
     {
         public Av Av;
         YaratikModeli _model;
-        Transform _golge, _habitat, _halka, _kalkan, _kapsul;
-        Material _halkaMat, _habitatMat, _kalkanMat, _kementMat, _helisMat;
-        LineRenderer _kement, _kementHelis;
-        float _ezil, _ezilHiz, _flas, _donmaSure;
-        static Texture2D _halkaDoku;
+        Transform _golge, _habitat, _halka, _kalkan, _kalkanHalka1, _kalkanHalka2, _kapsul, _enerjiKure, _ejderTac, _ejderSutun, _sokHalka;
+        Material _halkaMat, _habitatMat, _kalkanMat, _kementMat, _helisMat, _helis2Mat, _enerjiKureMat, _sokMat;
+        LineRenderer _kement, _kementHelis, _kementHelis2;
+        float _ezil, _ezilHiz, _flas, _donmaSure, _sokYas = 0f;
+        static Texture2D _halkaDoku, _ejderSutunDoku;
         static readonly Texture2D[] _habitatDokulari = new Texture2D[4];
-        static Mesh _dik, _yatay;
-        static readonly Vector3[] _egri = new Vector3[18], _helis = new Vector3[24];
+        static Mesh _dik, _yatay, _teknikHalkaMesh, _sokMesh, _ejderSutunMesh;
+        static readonly Vector3[] _egri = new Vector3[18], _helis = new Vector3[24], _helis2 = new Vector3[24];
 
         public Vector3 Merkez { get; private set; }
 
@@ -80,6 +80,63 @@ namespace HizliOyun
             g._kalkan = kk.transform;
             g._kalkan.gameObject.SetActive(a.Kalkanli);
 
+            // Kalkanlı yaratıklarda çift çapraz dönen teknoloji halkaları
+            if (_teknikHalkaMesh == null)
+                _teknikHalkaMesh = Bicim.Dondur(new[] { new Vector2(0.145f, -0.008f), new Vector2(0.160f, -0.008f), new Vector2(0.160f, 0.008f), new Vector2(0.145f, 0.008f) }, 24);
+            if (a.Kalkanli)
+            {
+                var thMat = Bicim.Toon(v, Ayarlar.Nitro);
+                thMat.SetFloat("_KonturKalinlik", 0.0008f);
+                g._kalkanHalka1 = Bicim.Nesne("KalkanHalka1", g.transform, _teknikHalkaMesh, thMat).transform;
+                g._kalkanHalka2 = Bicim.Nesne("KalkanHalka2", g.transform, _teknikHalkaMesh, Bicim.Toon(v, Ayarlar.Altin)).transform;
+            }
+
+            // Altın Ejder: dönen taç halkası + göğe yükselen altın ışık sütunu
+            if (a.Tur.Kisilik == AvKisilik.Ejder)
+            {
+                if (_ejderSutunMesh == null)
+                    _ejderSutunMesh = Bicim.Dondur(new[] { new Vector2(0.12f, 0.02f), new Vector2(0.20f, 0.95f) }, 16);
+                if (_ejderSutunDoku == null)
+                {
+                    _ejderSutunDoku = new Texture2D(4, 32, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+                    for (int py = 0; py < 32; py++)
+                    {
+                        float vv = py / 31f;
+                        float aa = Mathf.Sin(Mathf.Clamp01(vv * 3f) * Mathf.PI * 0.5f) * Mathf.Pow(1f - vv, 1.8f);
+                        for (int px = 0; px < 4; px++) _ejderSutunDoku.SetPixel(px, py, new Color(1f, 1f, 1f, aa));
+                    }
+                    _ejderSutunDoku.Apply();
+                }
+                var esMat = new Material(v.parcacik) { renderQueue = 2998 };
+                esMat.SetTexture("_BaseMap", _ejderSutunDoku);
+                esMat.SetColor("_Renk", new Color(Ayarlar.Altin.r, Ayarlar.Altin.g, Ayarlar.Altin.b, 0.28f));
+                g._ejderSutun = Bicim.Nesne("EjderSutun", g.transform, _ejderSutunMesh, esMat).transform;
+                var tacMat = Bicim.Toon(v, Ayarlar.Altin);
+                tacMat.SetFloat("_Parlama", 0.35f);
+                g._ejderTac = Bicim.Nesne("EjderTac", g.transform, _teknikHalkaMesh, tacMat).transform;
+                g._ejderTac.localScale = Vector3.one * 0.85f;
+            }
+
+            // Çıkış ve vuruş anında genişleyen 3B şok dalgası halkası
+            if (_sokMesh == null)
+                _sokMesh = Bicim.Dondur(new[] { new Vector2(0.75f, 0.01f), new Vector2(1.0f, 0.01f), new Vector2(1.0f, 0.025f), new Vector2(0.75f, 0.025f) }, 28);
+            g._sokMat = new Material(v.parcacik) { renderQueue = 3008 };
+            g._sokMat.SetColor("_Renk", a.Tur.Kisilik == AvKisilik.Ejder ? Ayarlar.Altin : Ayarlar.Nitro);
+            g._sokHalka = Bicim.Nesne("SokHalka", g.transform, _sokMesh, g._sokMat).transform;
+            g._sokYas = 0f;
+
+            // Yakalanma anında büyüyüp sıkışan saydam enerji küresi
+            g._enerjiKureMat = new Material(v.hayalet);
+            g._enerjiKureMat.SetColor("_Renk", Ayarlar.Nitro);
+            g._enerjiKureMat.SetFloat("_Alfa", 0.0f);
+            var ek = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Destroy(ek.GetComponent<Collider>());
+            ek.transform.SetParent(g.transform, false);
+            ek.transform.localScale = Vector3.one * (boy * 1.55f);
+            ek.GetComponent<Renderer>().sharedMaterial = g._enerjiKureMat;
+            g._enerjiKure = ek.transform;
+            g._enerjiKure.gameObject.SetActive(false);
+
             // Turkuaz-Altın Kristal Yakalama Kapsülü
             g._kapsul = new GameObject("KristalKapsul").transform;
             g._kapsul.SetParent(g.transform, false);
@@ -87,7 +144,7 @@ namespace HizliOyun
             Bicim.Nesne("AltinKusak", g._kapsul, Bicim.Dondur(new[] { new Vector2(0.040f, -0.009f), new Vector2(0.044f, -0.009f), new Vector2(0.044f, 0.009f), new Vector2(0.040f, 0.009f) }, 24), Bicim.Toon(v, Ayarlar.Altin));
             g._kapsul.gameObject.SetActive(false);
 
-            // Çift sarmallı 3B Bezier Kristal Kement Işını
+            // Üçlü sarmallı 3B Bezier Kristal Kement Işını
             g._kementMat = new Material(v.parcacik) { renderQueue = 3030 };
             g._kementMat.SetColor("_Renk", Ayarlar.Nitro);
             var lrGo = new GameObject("KementIsin");
@@ -112,6 +169,18 @@ namespace HizliOyun
             g._kementHelis.material = g._helisMat;
             g._kementHelis.enabled = false;
 
+            g._helis2Mat = new Material(v.parcacik) { renderQueue = 3032 };
+            g._helis2Mat.SetColor("_Renk", Ayarlar.Altin);
+            var hGo2 = new GameObject("KementHelis2");
+            hGo2.transform.SetParent(g.transform, false);
+            g._kementHelis2 = hGo2.AddComponent<LineRenderer>();
+            g._kementHelis2.useWorldSpace = true;
+            g._kementHelis2.positionCount = _helis2.Length;
+            g._kementHelis2.startWidth = 0.0024f;
+            g._kementHelis2.endWidth = 0.0042f;
+            g._kementHelis2.material = g._helis2Mat;
+            g._kementHelis2.enabled = false;
+
             g.transform.position = new Vector3(a.Yer.x, 0f, a.Yer.y);
             g._ezilHiz = 4.5f;
             return g;
@@ -121,6 +190,7 @@ namespace HizliOyun
         public void Vurgu(bool mikroDonma, bool flasIzin)
         {
             _ezilHiz = 6.5f;
+            _sokYas = 0f;
             if (mikroDonma) _donmaSure = 0.05f;
             if (flasIzin) _flas = 1f;
         }
@@ -198,6 +268,45 @@ namespace HizliOyun
                     _kalkan.position = Merkez;
                     _kalkan.Rotate(Vector3.up, 70f * dt, Space.World);
                 }
+                if (_kalkanHalka1 != null)
+                {
+                    if (_kalkanHalka1.gameObject.activeSelf != g) _kalkanHalka1.gameObject.SetActive(g);
+                    if (g) { _kalkanHalka1.position = Merkez; _kalkanHalka1.localRotation = Quaternion.Euler(38f, Time.time * 135f, 18f); }
+                }
+                if (_kalkanHalka2 != null)
+                {
+                    if (_kalkanHalka2.gameObject.activeSelf != g) _kalkanHalka2.gameObject.SetActive(g);
+                    if (g) { _kalkanHalka2.position = Merkez; _kalkanHalka2.localRotation = Quaternion.Euler(-42f, -Time.time * 115f, -24f); }
+                }
+            }
+
+            if (_ejderTac != null)
+            {
+                bool eg = Av.Durum <= AvDurumu.Var;
+                if (_ejderTac.gameObject.activeSelf != eg) _ejderTac.gameObject.SetActive(eg);
+                if (_ejderSutun != null && _ejderSutun.gameObject.activeSelf != eg) _ejderSutun.gameObject.SetActive(eg);
+                if (eg)
+                {
+                    _ejderTac.position = Merkez + Vector3.up * (0.20f + 0.02f * Mathf.Sin(Time.time * 4f));
+                    _ejderTac.localRotation = Quaternion.Euler(14f * Mathf.Sin(Time.time * 2.5f), Time.time * 95f, 0f);
+                }
+            }
+
+            if (_sokHalka != null && _sokMat != null)
+            {
+                _sokYas += dt;
+                bool sg = _sokYas < 0.42f;
+                if (_sokHalka.gameObject.activeSelf != sg) _sokHalka.gameObject.SetActive(sg);
+                if (sg)
+                {
+                    float su = _sokYas / 0.42f;
+                    float cap = Mathf.Lerp(0.12f, Av.Tur.Kisilik == AvKisilik.Ejder ? 0.85f : 0.62f, 1f - (1f - su) * (1f - su));
+                    _sokHalka.localPosition = new Vector3(0f, 0.01f, 0f);
+                    _sokHalka.localScale = new Vector3(cap, 1f, cap);
+                    Color sc = Av.Tur.Kisilik == AvKisilik.Ejder ? Ayarlar.Altin : Ayarlar.Nitro;
+                    sc.a = (1f - su) * 0.82f;
+                    _sokMat.SetColor("_Renk", sc);
+                }
             }
 
             // İlerleme halkası
@@ -213,10 +322,26 @@ namespace HizliOyun
                 _halkaMat.SetColor("_Renk", hc);
             }
 
-            // Çift sarmallı 3B Bezier Kristal Kement Işını
+            // Üçlü sarmallı 3B Bezier Kristal Kement Işını + şişip sıkışan enerji küresi
             bool kementCiz = Av.Durum == AvDurumu.Var && Av.Kementte;
             _kement.enabled = kementCiz;
             _kementHelis.enabled = kementCiz;
+            _kementHelis2.enabled = kementCiz;
+            if (_enerjiKure != null)
+            {
+                if (_enerjiKure.gameObject.activeSelf != kementCiz) _enerjiKure.gameObject.SetActive(kementCiz);
+                if (kementCiz)
+                {
+                    float bazBoy = Av.Tur.Kisilik == AvKisilik.Ejder ? Ayarlar.YaratikBoyu * 1.45f : Av.Tur.Kisilik == AvKisilik.Kalkanli ? Ayarlar.YaratikBoyu * 1.18f : Ayarlar.YaratikBoyu;
+                    float nabizK = 1f + Mathf.Lerp(0.08f, 0.22f, Av.Yakalama01) * Mathf.Sin(Time.time * Mathf.Lerp(10f, 28f, Av.Yakalama01));
+                    float sikis = Mathf.Lerp(1.75f, 1.12f, Av.Yakalama01);
+                    _enerjiKure.position = Merkez;
+                    _enerjiKure.localScale = Vector3.one * (bazBoy * sikis * nabizK);
+                    Color ekc = Color.Lerp(Ayarlar.Nitro, Ayarlar.Altin, Av.Yakalama01);
+                    _enerjiKureMat.SetColor("_Renk", ekc);
+                    _enerjiKureMat.SetFloat("_Alfa", Mathf.Lerp(0.28f, 0.62f, Av.Yakalama01));
+                }
+            }
             if (kementCiz)
             {
                 Vector3 hedefUc = Merkez + Vector3.down * 0.035f;
@@ -243,8 +368,12 @@ namespace HizliOyun
                     float aci = t * Mathf.PI * 6f - Time.time * 14f;
                     float cap = Mathf.Sin(t * Mathf.PI) * 0.032f;
                     _helis[i] = omurga + (sag * Mathf.Cos(aci) + yukari * Mathf.Sin(aci)) * cap;
+                    float aci2 = -t * Mathf.PI * 7f + Time.time * 18f;
+                    float cap2 = Mathf.Sin(t * Mathf.PI) * 0.044f;
+                    _helis2[i] = omurga + (sag * Mathf.Cos(aci2) + yukari * Mathf.Sin(aci2)) * cap2;
                 }
                 _kementHelis.SetPositions(_helis);
+                _kementHelis2.SetPositions(_helis2);
 
                 float nabiz = 0.90f + 0.16f * Mathf.Sin(Time.time * 22f);
                 _kement.startWidth = 0.0055f * nabiz;
@@ -255,6 +384,9 @@ namespace HizliOyun
                 Color hc2 = Color.Lerp(Color.white, Ayarlar.Altin, Av.Yakalama01);
                 hc2.a = 0.78f;
                 _helisMat.SetColor("_Renk", hc2);
+                Color hc3 = Ayarlar.Altin;
+                hc3.a = 0.72f + 0.2f * Mathf.Sin(Time.time * 20f);
+                _helis2Mat.SetColor("_Renk", hc3);
             }
 
             // Yakalanma anında kristal kapsül sallanır

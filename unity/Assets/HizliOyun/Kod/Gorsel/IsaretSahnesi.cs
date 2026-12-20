@@ -160,7 +160,7 @@ namespace HizliOyun
                 {
                     yer = kv.Value.Yer + new Vector2(Mathf.Sin(kv.Value.NormalAci), Mathf.Cos(kv.Value.NormalAci)) * 0.42f;
                     aci = kv.Value.NormalAci;
-                    kv.Value.Cosku = 1f;
+                    kv.Value.Cosku = 1.4f;
                     return true;
                 }
             }

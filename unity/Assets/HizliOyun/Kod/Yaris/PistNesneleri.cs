@@ -6,15 +6,20 @@ namespace HizliOyun
     public sealed class PistNesneleri : MonoBehaviour
     {
         struct UcanKoni { public Transform T; public Vector3 Baz, Yer, Hiz; public Vector3 DonHiz; public bool Uctu; }
-        struct HavaHalka { public Transform Kok, Doner; public Material Mat; public float S, Patla; }
+        struct HavaHalka { public Transform Kok, Doner, Portal, Elmaslar; public Material Mat, PortalMat; public float S, Patla; }
         struct Balon { public Transform Kok; public Vector3 Merkez; public float Ac, Yaricap, Yukseklik, Faz; public YaratikModeli Pilot; }
+        struct FanPod { public Transform Kok; public Vector3 Yer; public YaratikModeli[] Fans; public Vector3[] FanYer; public float Cosku; public bool CoskuVerdin; }
+        struct Cark { public Transform Rotor; public Vector3 Yer; public float Hiz, Faz; }
 
         YarisOyunu _y;
         Transform[] _altin, _golge, _engel, _serit;
         Material[] _seritMat;
+        Material _altinMat;
         UcanKoni[] _koni;
         HavaHalka[] _halka;
         Balon[] _balon;
+        FanPod[] _fanPods;
+        Cark[] _carklar;
         float[] _boy;
         /// <summary>Pist yerden kalkarken nereye kadar nesne var (m). Altınlar sırayla düşer.</summary>
         public float Acilis = 999f;
@@ -31,6 +36,7 @@ namespace HizliOyun
             var sari = Bicim.Toon(v, Ayarlar.Altin);
             sari.SetFloat("_KonturKalinlik", 0.0010f);      // kenardan bakınca siyah yırtılma olmasın
             sari.SetFloat("_Parlama", 0.08f);
+            p._altinMat = sari;
             var icDisk = Bicim.Dondur(new[] { new Vector2(0, -h * 0.68f), new Vector2(r * 0.46f, -h * 0.68f), new Vector2(r * 0.46f, h * 0.68f), new Vector2(0, h * 0.68f) }, 12);
             var acikSari = Bicim.Toon(v, Ayarlar.Renk(0xFFF099));
             acikSari.SetFloat("_KonturKalinlik", 0f);
@@ -54,6 +60,15 @@ namespace HizliOyun
                 p._koni[i].Baz = p._engel[i].position;
             }
             var ok = SeritDokusu();
+            var rayDoku = RayDokusu();
+            var rayAg = new Mesh
+            {
+                vertices = new[] { new Vector3(-0.5f, 0f, 0f), new Vector3(0.5f, 0f, 0f), new Vector3(-0.5f, 1f, 0f), new Vector3(0.5f, 1f, 0f) },
+                uv = new[] { Vector2.zero, Vector2.right, Vector2.up, Vector2.one },
+                normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up },
+                colors = new[] { Color.white, Color.white, Color.white, Color.white },
+                triangles = new[] { 0, 2, 1, 1, 2, 3 },
+            };
             p._serit = new Transform[y.Seritler.Length];
             p._seritMat = new Material[y.Seritler.Length];
             int no = 0;
@@ -63,13 +78,35 @@ namespace HizliOyun
                 var t = go.transform;
                 t.SetPositionAndRotation(Yer(y.Pist, s, 0.004f), Quaternion.Euler(0f, y.Pist.YawS(s.s), 0f));
                 t.localScale = new Vector3(Ayarlar.SeritEn, 1f, Ayarlar.SeritBoy);
+                // İki yanda yukarı doğru parlayan ince neon enerji rayları
+                var rayMat = new Material(v.parcacik) { renderQueue = 3003 };
+                rayMat.SetTexture("_BaseMap", rayDoku);
+                rayMat.SetColor("_Renk", new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0.65f));
+                foreach (int yan in new[] { -1, 1 })
+                {
+                    var ray = Bicim.Nesne("SeritRay", t, rayAg, rayMat).transform;
+                    ray.localPosition = new Vector3(yan * 0.49f, 0f, 0f);
+                    ray.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                    ray.localScale = new Vector3(1f, 0.036f, 1f);
+                }
                 p._seritMat[no] = go.GetComponent<Renderer>().sharedMaterial;
                 p._serit[no++] = t;
             }
 
-            // Hava enerji halka kapıları (3 adet)
+            // Hava enerji halka kapıları (3 adet): dönen iç portal + yörüngede 3 altın elmas
             p._halka = new HavaHalka[y.HalkaKapilar.Length];
             var halkaAg = Bicim.Dondur(new[] { new Vector2(0.088f, -0.011f), new Vector2(0.112f, -0.011f), new Vector2(0.112f, 0.011f), new Vector2(0.088f, 0.011f) }, 24);
+            var portalDoku = PortalDiskDokusu();
+            var portalAg = new Mesh
+            {
+                vertices = new[] { new Vector3(-0.085f, -0.085f), new Vector3(0.085f, -0.085f), new Vector3(-0.085f, 0.085f), new Vector3(0.085f, 0.085f) },
+                uv = new[] { Vector2.zero, Vector2.right, Vector2.up, Vector2.one },
+                colors = new[] { Color.white, Color.white, Color.white, Color.white },
+                triangles = new[] { 0, 2, 1, 1, 2, 3 },
+            };
+            var miniElmas = Bicim.Dondur(new[] { new Vector2(0.001f, -0.018f), new Vector2(0.011f, 0f), new Vector2(0.001f, 0.018f) }, 5);
+            var miniElmasMat = Bicim.Toon(v, Ayarlar.Altin);
+            miniElmasMat.SetFloat("_KonturKalinlik", 0.0006f);
             for (int i = 0; i < p._halka.Length; i++)
             {
                 var hk = y.HalkaKapilar[i];
@@ -85,11 +122,27 @@ namespace HizliOyun
                 var sariHalka = Bicim.Toon(v, Ayarlar.Altin);
                 sariHalka.SetFloat("_KonturKalinlik", 0.0010f);
                 Bicim.Nesne("IcCember", don, icHalkaAg, sariHalka).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                p._halka[i] = new HavaHalka { Kok = kok, Doner = don, Mat = mat, S = hk.s };
+
+                var pMat = new Material(v.parcacik) { renderQueue = 3004 };
+                pMat.SetTexture("_BaseMap", portalDoku);
+                pMat.SetColor("_Renk", new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0.50f));
+                var portal = Bicim.Nesne("PortalDisk", kok, portalAg, pMat).transform;
+
+                var elmaslar = new GameObject("ElmasYorunge").transform;
+                elmaslar.SetParent(kok, false);
+                for (int d = 0; d < 3; d++)
+                {
+                    float a = d * Mathf.PI * 2f / 3f;
+                    var el = Bicim.Nesne("Elmas_" + d, elmaslar, miniElmas, miniElmasMat).transform;
+                    el.localPosition = new Vector3(Mathf.Cos(a) * 0.128f, Mathf.Sin(a) * 0.128f, 0f);
+                }
+                p._halka[i] = new HavaHalka { Kok = kok, Doner = don, Portal = portal, Elmaslar = elmaslar, Mat = mat, PortalMat = pMat, S = hk.s };
             }
 
             // 360° Festival Hava Balonları (yukarı ve yanlara bakınca yaşayan oda!)
             p._balon = BalonlarKur(y.Pist, v, p.transform);
+            p._fanPods = FanPodlarKur(y.Pist, v, p.transform);
+            p._carklar = CarklarKur(y.Pist, v, p.transform);
             return p;
         }
 
@@ -203,9 +256,121 @@ namespace HizliOyun
 
         public Vector3 AltinYeri(int i) => _altin[i].position;
 
-        public void Guncelle(Vector3 kamera, float dt)
+        static FanPod[] FanPodlarKur(Pist pist, Varliklar v, Transform ust)
+        {
+            string[] seyirciler = { "Panda", "Penguin", "Chicken", "Crab", "Mushroom", "Pig" };
+            var liste = new System.Collections.Generic.List<FanPod>();
+            const int hedefAdet = 4;
+            for (int k = 0; k < hedefAdet; k++)
+            {
+                float s = (k + 0.5f) * (pist.Boy / hedefAdet);
+                if (s < 1.0f || s > pist.Boy - 1.0f) continue;
+                int idx = pist.Sar(Mathf.RoundToInt(s / pist.Adim));
+                Vector2 yer = Vector2.zero;
+                int secYan = 0;
+                float enUzak = -1f;
+                foreach (int yan in new[] { -1, 1 })
+                {
+                    Vector2 aday = pist.Orta[idx] + pist.Normal[idx] * (yan * (Ayarlar.PistYarim + 0.28f));
+                    float u = Vector2.Distance(aday, pist.Orta[pist.EnYakin(aday)]);
+                    if (u > enUzak) { enUzak = u; yer = aday; secYan = yan; }
+                }
+                if (enUzak < Ayarlar.PistYarim + 0.14f) continue;
+                Vector2 icYon = -pist.Normal[idx] * secYan;
+                float yaw = Mathf.Atan2(icYon.x, icYon.y) * Mathf.Rad2Deg;
+                var kok = new GameObject("FanPod_" + k).transform;
+                kok.SetParent(ust, false);
+                kok.SetPositionAndRotation(new Vector3(yer.x, 0f, yer.y), Quaternion.Euler(0f, yaw, 0f));
+
+                PistAgi.Parca(kok, PrimitiveType.Cube, v, k % 2 == 0 ? Ayarlar.KenarTasi : Ayarlar.Nitro, null, new Vector3(0f, 0.032f, 0.055f), new Vector3(0.32f, 0.064f, 0.042f));
+                PistAgi.Parca(kok, PrimitiveType.Cube, v, Color.white, null, new Vector3(0f, 0.012f, -0.02f), new Vector3(0.34f, 0.024f, 0.14f));
+                var f1 = YaratikModeli.Kur(v, seyirciler[(k * 2) % seyirciler.Length], kok, 0.145f);
+                var f2 = YaratikModeli.Kur(v, seyirciler[(k * 2 + 1) % seyirciler.Length], kok, 0.145f);
+                var y1 = new Vector3(-0.075f, 0.024f, -0.02f);
+                var y2 = new Vector3(0.075f, 0.024f, -0.02f);
+                f1.transform.localPosition = y1;
+                f2.transform.localPosition = y2;
+                liste.Add(new FanPod { Kok = kok, Yer = kok.position, Fans = new[] { f1, f2 }, FanYer = new[] { y1, y2 } });
+            }
+            return liste.ToArray();
+        }
+
+        static Cark[] CarklarKur(Pist pist, Varliklar v, Transform ust)
+        {
+            Color[] renkler = { Ayarlar.KenarTasi, Ayarlar.Altin, Ayarlar.Nitro, Ayarlar.RakipRengi };
+            var liste = new System.Collections.Generic.List<Cark>();
+            int adet = 4;
+            for (int k = 0; k < adet; k++)
+            {
+                float s = (k + 0.28f) * (pist.Boy / adet);
+                int idx = pist.Sar(Mathf.RoundToInt(s / pist.Adim));
+                int yan = k % 2 == 0 ? 1 : -1;
+                Vector2 yer = pist.Orta[idx] + pist.Normal[idx] * (yan * (Ayarlar.PistYarim + 0.22f));
+                if (Vector2.Distance(yer, pist.Orta[pist.EnYakin(yer)]) < Ayarlar.PistYarim + 0.12f) continue;
+                Vector2 icYon = -pist.Normal[idx] * yan;
+                float yaw = Mathf.Atan2(icYon.x, icYon.y) * Mathf.Rad2Deg;
+                var kok = new GameObject("RuzgarGulu_" + k).transform;
+                kok.SetParent(ust, false);
+                kok.SetPositionAndRotation(new Vector3(yer.x, 0f, yer.y), Quaternion.Euler(0f, yaw, 0f));
+                PistAgi.Parca(kok, PrimitiveType.Cylinder, v, Color.white, null, new Vector3(0f, 0.11f, 0f), new Vector3(0.012f, 0.11f, 0.012f));
+                var rotor = new GameObject("Rotor").transform;
+                rotor.SetParent(kok, false);
+                rotor.localPosition = new Vector3(0f, 0.22f, 0.015f);
+                PistAgi.Parca(rotor, PrimitiveType.Sphere, v, Ayarlar.Altin, null, Vector3.zero, Vector3.one * 0.024f);
+                for (int b = 0; b < 4; b++)
+                {
+                    var kanat = PistAgi.Parca(rotor, PrimitiveType.Cube, v, renkler[(b + k) % renkler.Length], null, Vector3.zero, new Vector3(0.024f, 0.068f, 0.005f)).transform;
+                    float ang = b * 90f;
+                    kanat.localRotation = Quaternion.Euler(14f, 0f, ang);
+                    kanat.localPosition = kanat.localRotation * new Vector3(0f, 0.036f, 0f);
+                }
+                liste.Add(new Cark { Rotor = rotor, Yer = kok.position, Hiz = 190f, Faz = k * 1.4f });
+            }
+            return liste.ToArray();
+        }
+
+        static Texture2D RayDokusu()
+        {
+            var t = new Texture2D(4, 32, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < 32; y++)
+            {
+                float v = y / 31f;
+                float a = Mathf.Pow(1f - v, 1.8f);
+                var c = new Color(1f, 1f, 1f, a);
+                for (int x = 0; x < 4; x++) t.SetPixel(x, y, c);
+            }
+            t.Apply();
+            return t;
+        }
+
+        static Texture2D PortalDiskDokusu()
+        {
+            const int b = 96;
+            var t = new Texture2D(b, b, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < b; y++)
+            {
+                for (int x = 0; x < b; x++)
+                {
+                    Vector2 q = new Vector2((x - 47.5f) / 47.5f, (y - 47.5f) / 47.5f);
+                    float r = q.magnitude;
+                    if (r > 1f) { t.SetPixel(x, y, Color.clear); continue; }
+                    float ang = Mathf.Atan2(q.y, q.x);
+                    float kol = Mathf.Sin(ang * 3f + r * 12f) * 0.5f + 0.5f;
+                    float kenar = Mathf.Clamp01((1f - r) * 3.5f);
+                    Color c = Color.Lerp(Color.white, Ayarlar.Nitro, Mathf.Clamp01(r * 1.2f));
+                    c.a = kenar * (0.20f + 0.52f * kol) * (0.45f + 0.55f * r);
+                    t.SetPixel(x, y, c);
+                }
+            }
+            t.Apply();
+            return t;
+        }
+
+        public void Guncelle(Vector3 kamera, float dt, Efekt efekt = null)
         {
             float don = Time.time * 150f;
+            if (_altinMat != null)
+                _altinMat.SetFloat("_Parlama", 0.08f + 0.16f * (0.5f + 0.5f * Mathf.Sin(Time.time * 5.2f)));
             for (int i = 0; i < _altin.Length; i++)
             {
                 float s = _y.Altinlar[i].s, gor = Var(s);
@@ -213,7 +378,8 @@ namespace HizliOyun
                 _boy[i] = Mathf.MoveTowards(_boy[i], goster ? Uzak(_altin[i].position, kamera) : 0f, dt * (goster ? 4f : 12f));
                 _altin[i].gameObject.SetActive(_boy[i] > 0.01f);
                 _golge[i].gameObject.SetActive(_boy[i] > 0.4f);
-                _altin[i].localScale = Vector3.one * _boy[i];
+                float pirilti = 1f + 0.05f * Mathf.Sin(Time.time * 6.5f + i * 0.8f);
+                _altin[i].localScale = Vector3.one * (_boy[i] * pirilti);
                 if (Acilis < _y.Pist.Boy + 3f) _altin[i].position = Yer(_y.Pist, _y.Altinlar[i], Ayarlar.AltinYukseklik + 0.35f * (1f - Mathf.Clamp01((Acilis - s) / 1.2f)));
                 else _altin[i].position = Yer(_y.Pist, _y.Altinlar[i], Ayarlar.AltinYukseklik + Mathf.Sin(Time.time * 4.5f + i * 0.55f) * 0.015f);
                 _altin[i].rotation = Quaternion.Euler(0f, don + i * 24f, 0f) * Quaternion.Euler(90f, 0f, 0f);
@@ -248,7 +414,51 @@ namespace HizliOyun
                     hk.Patla = Mathf.MoveTowards(hk.Patla, 0f, dt * 2.2f);
                     hk.Kok.localScale = Vector3.one * Mathf.Max(0.001f, g * (1f + hk.Patla * 0.65f));
                     hk.Doner.Rotate(Vector3.forward, (85f + hk.Patla * 360f) * dt, Space.Self);
+                    if (hk.Portal != null)
+                    {
+                        hk.Portal.Rotate(Vector3.forward, -(130f + hk.Patla * 340f) * dt, Space.Self);
+                        Color pc = Color.Lerp(Ayarlar.Nitro, Ayarlar.Altin, hk.Patla * 0.7f);
+                        pc.a = 0.34f + 0.14f * Mathf.Sin(Time.time * 4.5f + i) + hk.Patla * 0.40f;
+                        hk.PortalMat.SetColor("_Renk", pc);
+                    }
+                    if (hk.Elmaslar != null) hk.Elmaslar.Rotate(Vector3.forward, (145f + hk.Patla * 260f) * dt, Space.Self);
                     hk.Mat.SetFloat("_Parlama", 0.16f + 0.10f * Mathf.Sin(Time.time * 5f + i) + hk.Patla * 0.65f);
+                }
+            }
+            if (_fanPods != null)
+            {
+                for (int i = 0; i < _fanPods.Length; i++)
+                {
+                    ref var fp = ref _fanPods[i];
+                    float mesafe = Vector2.Distance(new Vector2(kamera.x, kamera.z), new Vector2(fp.Yer.x, fp.Yer.z));
+                    bool yakin = mesafe < 1.15f;
+                    if (yakin && !fp.CoskuVerdin)
+                    {
+                        fp.CoskuVerdin = true;
+                        fp.Cosku = 1f;
+                        if (efekt != null) efekt.Parca.KonfetiSac(fp.Yer + Vector3.up * 0.18f, 12);
+                    }
+                    else if (mesafe > 1.65f) fp.CoskuVerdin = false;
+                    fp.Cosku = Mathf.MoveTowards(fp.Cosku, 0f, dt * 0.9f);
+                    bool coskulu = yakin || fp.Cosku > 0.1f;
+                    for (int f = 0; f < fp.Fans.Length; f++)
+                    {
+                        if (fp.Fans[f] == null) continue;
+                        fp.Fans[f].Oynat(coskulu ? "Jump" : (Mathf.FloorToInt(Time.time / 1.9f + i + f) % 2 == 0 ? "Dance" : "Yes"));
+                        float zip = Mathf.Abs(Mathf.Sin(Time.time * (coskulu ? 12.5f : 6.4f) + i + f * 1.6f)) * (coskulu ? 0.055f : 0.020f);
+                        fp.Fans[f].transform.localPosition = fp.FanYer[f] + Vector3.up * zip;
+                    }
+                }
+            }
+            if (_carklar != null)
+            {
+                for (int i = 0; i < _carklar.Length; i++)
+                {
+                    ref var ck = ref _carklar[i];
+                    float m = Vector2.Distance(new Vector2(kamera.x, kamera.z), new Vector2(ck.Yer.x, ck.Yer.z));
+                    float hedef = m < 1.25f ? 680f : 190f + 50f * Mathf.Sin(Time.time * 1.8f + ck.Faz);
+                    ck.Hiz = Mathf.MoveTowards(ck.Hiz, hedef, dt * 650f);
+                    ck.Rotor.Rotate(Vector3.forward, ck.Hiz * dt, Space.Self);
                 }
             }
             if (_balon != null)

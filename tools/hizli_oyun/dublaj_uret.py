@@ -1,11 +1,11 @@
 """Mini Pist Türkçe spiker dublaj ve efekt üreticisi.
 
-Doğal perdeyle (tr-TR-EmelNeural, +0Hz) temiz stüdyo işleme:
-- Sert tanh bozulması ve çift yankı kaldırıldı.
-- Önemli anonslarda hafif iki notalı kristal zil, zaferlerde stadyum tezahüratı yatağı.
-- Ek olarak seyirci_cosku.ogg ve kule_sarj.ogg efektleri de sentezlenir.
+Offline Piper (tr_TR-dfki-medium) + temiz, enerjik yarış pit telsizi / stadyum anonsu işleme:
+- Stillhouse'daki doğal Piper sesi kullanılır; ancak korku paraziti, hat kopması ve ürpertici salınım YOKTUR.
+- 240–4400 Hz sıcak pit telsizi bandı, yumuşak RMS sıkıştırma ve hafif analog doygunluk ile müzik üstünde net duyulur.
+- Önemli anonslarda keskin iki tonlu yarış pit bip işareti, zaferlerde hafif stadyum havası ve tezahürat yatağı.
+- Ek olarak seyirci_cosku, kule_sarj, zafer_fanfar, ejder_uyari ve maskot_sevin efektleri de sentezlenir.
 """
-import asyncio
 import os
 import subprocess
 import sys
@@ -13,41 +13,43 @@ import tempfile
 import wave
 
 import numpy as np
-from scipy.signal import butter, sosfilt
+from scipy.signal import butter, resample_poly, sosfilt
 
 KOK = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 CIKTI = os.path.join(KOK, "unity", "Assets", "HizliOyun", "Varlik", "Ses", "dublaj")
 SCRATCH_PKG = r"C:\Users\PC\.gemini\antigravity\brain\6bca327d-8097-45c2-8c40-fffc30514b9b\scratch\pypkg"
+DEFAULT_PIPER_DIR = r"C:\Users\PC\.gemini\antigravity\brain\6bca327d-8097-45c2-8c40-fffc30514b9b\scratch\piper_voices"
 if os.path.isdir(SCRATCH_PKG) and SCRATCH_PKG not in sys.path:
     sys.path.insert(0, SCRATCH_PKG)
 
 SR = 24000
-EDGE_VOICE = "tr-TR-EmelNeural"
+PIPER_VOICE = "tr_TR-dfki-medium"
 
-# (metin, hiz, perde, tur) -> tur: normal | zil | zafer
+# (metin, length_scale, tur) -> tur: normal | zil | zafer
+# length_scale: 0.92 heyecanlı/hızlı, 0.97 normal, 1.00 geri sayım
 REPLIKLER = {
-    "uc": ("Üç.", "+2%", "+0Hz", "normal"),
-    "iki": ("İki.", "+2%", "+0Hz", "normal"),
-    "bir": ("Bir.", "+4%", "+0Hz", "normal"),
-    "basla": ("Başla!", "+6%", "+0Hz", "normal"),
-    "av_basla": ("Av başlasın!", "+5%", "+0Hz", "zil"),
-    "roket": ("Roket kalkış!", "+6%", "+0Hz", "normal"),
-    "pist_hazir": ("Pist hazır, arena kilitlendi.", "+4%", "+0Hz", "zil"),
-    "ruzgar_gibi": ("Rüzgâr gibi!", "+5%", "+0Hz", "normal"),
-    "super_drift": ("Süper drift!", "+6%", "+0Hz", "normal"),
-    "halka": ("Hava halkası!", "+5%", "+0Hz", "normal"),
-    "lider": ("Liderliği aldın!", "+6%", "+0Hz", "normal"),
-    "gecis": ("Harika geçiş!", "+5%", "+0Hz", "normal"),
-    "son_tur": ("Son tur! Bas gaza!", "+6%", "+0Hz", "zil"),
-    "sampiyon": ("Şampiyon sensin!", "+4%", "+0Hz", "zafer"),
-    "rekor": ("Yeni pist rekoru!", "+5%", "+0Hz", "zafer"),
-    "bitis": ("Harika sürüş, rövanş?", "+3%", "+0Hz", "normal"),
-    "yakalandi": ("Tertemiz yakaladın!", "+5%", "+0Hz", "normal"),
-    "seri": ("Durdurulamıyorsun!", "+6%", "+0Hz", "normal"),
-    "kalkan": ("Kalkan kırıldı!", "+6%", "+0Hz", "normal"),
-    "ejder": ("Dikkat! Altın Ejder sahada!", "+4%", "+0Hz", "zil"),
-    "son_15": ("Son on beş saniye!", "+6%", "+0Hz", "zil"),
-    "sure_doldu": ("Süre doldu!", "+3%", "+0Hz", "normal"),
+    "uc": ("Üç.", 1.00, "normal"),
+    "iki": ("İki.", 1.00, "normal"),
+    "bir": ("Bir.", 1.00, "normal"),
+    "basla": ("Başla!", 0.92, "normal"),
+    "av_basla": ("Av başlasın!", 0.92, "zil"),
+    "roket": ("Roket kalkış!", 0.92, "normal"),
+    "pist_hazir": ("Pist hazır, arena kilitlendi.", 0.97, "zil"),
+    "ruzgar_gibi": ("Rüzgâr gibi!", 0.97, "normal"),
+    "super_drift": ("Süper drift!", 0.92, "normal"),
+    "halka": ("Hava halkası!", 0.97, "normal"),
+    "lider": ("Liderliği aldın!", 0.92, "normal"),
+    "gecis": ("Harika geçiş!", 0.97, "normal"),
+    "son_tur": ("Son tur! Bas gaza!", 0.92, "zil"),
+    "sampiyon": ("Şampiyon sensin!", 0.97, "zafer"),
+    "rekor": ("Yeni pist rekoru!", 0.97, "zafer"),
+    "bitis": ("Harika sürüş, rövanş?", 0.97, "normal"),
+    "yakalandi": ("Tertemiz yakaladın!", 0.92, "normal"),
+    "seri": ("Durdurulamıyorsun!", 0.92, "normal"),
+    "kalkan": ("Kalkan kırıldı!", 0.92, "normal"),
+    "ejder": ("Dikkat! Altın Ejder sahada!", 0.92, "zil"),
+    "son_15": ("Son on beş saniye!", 0.92, "zil"),
+    "sure_doldu": ("Süre doldu!", 0.97, "normal"),
 }
 
 
@@ -81,15 +83,19 @@ def trim_silence(x, thresh_db=-38.0, pad_ms=22.0):
     return x[a:b]
 
 
-def make_chime():
-    """Hafif iki notalı kristal PA anons zili."""
-    n = int(0.28 * SR)
+def make_pit_chirp():
+    """Enerjik iki tonlu motor sporları pit telsizi anons işareti (~95 ms)."""
+    n = int(0.095 * SR)
     t = np.arange(n) / SR
-    c1 = np.sin(2 * np.pi * 880.0 * t) * np.exp(-t * 14.0) * 0.28
-    t2 = np.maximum(0.0, t - 0.085)
-    m2 = (t >= 0.085).astype(np.float64)
-    c2 = np.sin(2 * np.pi * 1318.5 * t2) * np.exp(-t2 * 11.0) * m2 * 0.26
-    return c1 + c2
+    split = int(0.044 * SR)
+    out = np.zeros(n, dtype=np.float64)
+    t1 = t[:split]
+    e1 = np.sin(np.clip(t1 / 0.005, 0.0, 1.0) * np.pi * 0.5) * np.sin(np.clip((t1[-1] - t1) / 0.007, 0.0, 1.0) * np.pi * 0.5)
+    out[:split] = np.sin(2 * np.pi * 1046.5 * t1) * e1 * 0.42
+    t2 = t[split:] - t[split]
+    e2 = np.sin(np.clip(t2 / 0.005, 0.0, 1.0) * np.pi * 0.5) * np.exp(-t2 * 30.0)
+    out[split:] = np.sin(2 * np.pi * 1396.9 * t2) * e2 * 0.44
+    return out
 
 
 def make_crowd_cheer(dur_s=0.95, seed=42):
@@ -134,29 +140,33 @@ def make_tower_charge(dur_s=0.55):
     return stereo / peak * 0.80
 
 
-def master_studio(x, tur="normal"):
-    """Temiz, doğal stüdyo işleme: bozulma ve çift yankı yok."""
+def master_pit_pa(x, tur="normal"):
+    """Temiz, sıcak ve enerjik yarış pit telsizi / stadyum anonsu zinciri."""
     x = trim_silence(x)
     if len(x) < 120:
         return np.stack([x, x], axis=1)
 
-    # 85 Hz high-pass (temiz dip)
-    hp = butter(3, 85.0 / (SR * 0.5), btype="highpass", output="sos")
-    x = sosfilt(hp, x)
+    x = x / max(1e-6, float(np.max(np.abs(x))))
 
-    # Hafif +2 dB parlaklık (3.2 kHz presence)
-    pres = butter(2, [2400.0 / (SR * 0.5), 4800.0 / (SR * 0.5)], btype="bandpass", output="sos")
-    x = x + 0.22 * sosfilt(pres, x)
+    # Sıcak pit telsizi bandı: 240–4400 Hz (4. derece Butterworth)
+    bp = butter(4, [240.0 / (SR * 0.5), 4400.0 / (SR * 0.5)], btype="bandpass", output="sos")
+    x = sosfilt(bp, x)
 
-    # Yumuşak seviye dengeleme
-    peak0 = max(1e-6, float(np.max(np.abs(x))))
-    x = x / peak0 * 0.88
-    # Hafif yumuşak limiter (sadece tepe koruma, tıraşlama yok)
-    x = np.where(np.abs(x) > 0.80, np.sign(x) * (0.80 + 0.20 * np.tanh((np.abs(x) - 0.80) / 0.20)), x)
+    # Hafif 2.2–4.2 kHz anlaşılırlık / parlaklık vurgusu
+    pres = butter(2, [2200.0 / (SR * 0.5), 4200.0 / (SR * 0.5)], btype="bandpass", output="sos")
+    x = x + 0.18 * sosfilt(pres, x)
+
+    # Yumuşak RMS sıkıştırma (50 ms pencere): müzik üstünde her hece net okunur
+    win = max(1, int(0.05 * SR))
+    guc = np.sqrt(np.convolve(x ** 2, np.ones(win) / win, mode="same") + 1e-6)
+    x = x / (guc + 0.08) * 0.22
+
+    # Hafif sıcak analog doygunluk (parazit ve kırpılma yok)
+    x = np.tanh(x * 1.9) * 0.72
 
     if tur == "zil":
-        ch = make_chime()
-        pad = int(0.16 * SR)
+        ch = make_pit_chirp()
+        pad = int(0.115 * SR)
         n = max(len(ch), pad + len(x))
         out = np.zeros(n, dtype=np.float64)
         out[:len(ch)] += ch * 0.85
@@ -166,14 +176,17 @@ def master_studio(x, tur="normal"):
     left = x.copy()
     right = x.copy()
     if tur == "zafer":
-        cheer = make_crowd_cheer(dur_s=max(1.2, len(x) / SR + 0.45), seed=99)
-        n = max(len(x), len(cheer))
+        # Hafif stadyum havası (18 ms sağ kanal yansıması) + sıcak alkış yatağı
+        slap = int(0.018 * SR)
+        cheer = make_crowd_cheer(dur_s=max(1.25, len(x) / SR + 0.45), seed=99)
+        n = max(len(x) + slap, len(cheer))
         l2 = np.zeros(n, dtype=np.float64)
         r2 = np.zeros(n, dtype=np.float64)
         l2[:len(x)] += x
         r2[:len(x)] += x
-        l2[:len(cheer)] += cheer[:, 0] * 0.28
-        r2[:len(cheer)] += cheer[:, 1] * 0.28
+        r2[slap:slap + len(x)] += x * 0.14
+        l2[:len(cheer)] += cheer[:, 0] * 0.26
+        r2[:len(cheer)] += cheer[:, 1] * 0.26
         left, right = l2, r2
 
     stereo = np.stack([left, right], axis=1)
@@ -204,16 +217,18 @@ def write_ogg(stereo, out_path):
             os.remove(wav_path)
 
 
-async def synth_edge_all(temp_dir):
-    import edge_tts
+def synth_piper_one(voice, text, length_scale):
+    from piper_tts import SynthesisConfig
 
-    paths = {}
-    for key, (text, rate, pitch, _) in REPLIKLER.items():
-        mp3_path = os.path.join(temp_dir, f"{key}.mp3")
-        comm = edge_tts.Communicate(text, EDGE_VOICE, rate=rate, pitch=pitch)
-        await comm.save(mp3_path)
-        paths[key] = mp3_path
-    return paths
+    cfg = SynthesisConfig(length_scale=length_scale, noise_scale=0.55, noise_w_scale=0.70)
+    chunks = [p.audio_float_array for p in voice.synthesize(text.strip(), cfg)]
+    if not chunks:
+        return np.zeros(240, dtype=np.float64)
+    x = np.concatenate(chunks).astype(np.float64)
+    src_sr = voice.config.sample_rate
+    if src_sr != SR:
+        x = resample_poly(x, SR, src_sr)
+    return x
 
 
 def make_victory_fanfare(dur_s=1.65):
@@ -291,19 +306,26 @@ def make_mascot_cheer(dur_s=0.38):
 
 def main():
     os.makedirs(CIKTI, exist_ok=True)
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
     sadece_efekt = "--sadece-efekt" in sys.argv
+    piper_dir = args[0] if args else os.environ.get("PIPER_DIR", DEFAULT_PIPER_DIR)
     toplam = 0
     if not sadece_efekt:
-        with tempfile.TemporaryDirectory() as td:
-            raw_files = asyncio.run(synth_edge_all(td))
-            for key, (text, _, _, tur) in REPLIKLER.items():
-                mono = decode_to_mono_f32(raw_files[key])
-                stereo = master_studio(mono, tur)
-                out_path = os.path.join(CIKTI, f"{key}.ogg")
-                write_ogg(stereo, out_path)
-                sz = os.path.getsize(out_path)
-                toplam += sz
-                print(f"  {key:14s} {len(stereo)/SR:4.2f} sn  {sz/1024:5.1f} KB  {text}")
+        from piper_tts import PiperVoice
+
+        model_path = os.path.join(piper_dir, PIPER_VOICE + ".onnx")
+        if not os.path.exists(model_path):
+            raise FileNotFoundError(f"Piper model bulunamadı: {model_path}")
+        print(f"[dublaj] Piper yükleniyor: {model_path}")
+        voice = PiperVoice.load(model_path)
+        for key, (text, length_scale, tur) in REPLIKLER.items():
+            mono = synth_piper_one(voice, text, length_scale)
+            stereo = master_pit_pa(mono, tur)
+            out_path = os.path.join(CIKTI, f"{key}.ogg")
+            write_ogg(stereo, out_path)
+            sz = os.path.getsize(out_path)
+            toplam += sz
+            print(f"  {key:14s} {len(stereo)/SR:4.2f} sn  {sz/1024:5.1f} KB  {text}")
 
     efektler = [
         ("seyirci_cosku", make_crowd_cheer()),

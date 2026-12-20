@@ -7,8 +7,11 @@ namespace HizliOyun
     public sealed class Araba : MonoBehaviour
     {
         Transform _ic, _govde, _golge;
+        Transform[] _egzoz;
         Renderer[] _cizim;
-        Material _hayalet;
+        Material _hayalet, _egzozMat;
+        bool _hayaletMi;
+        static Mesh _egzozMesh;
         readonly List<(Transform t, bool on, Quaternion bas)> _teker = new List<(Transform, bool, Quaternion)>();
         float _yatma, _yatmaHiz, _burun, _burunHiz, _hiz, _teker360, _yay, _yayHiz, _uzama;
         Vector3 _surucuBazYer;
@@ -36,12 +39,27 @@ namespace HizliOyun
             a.Surucu.transform.localPosition = a._surucuBazYer;
             a._cizim = a._ic.GetComponentsInChildren<Renderer>();
             a._golge = Bicim.Golge(v, a.transform, 0.19f, 0.30f);
+
+            // Rakip arabalar için çift arka egzoz parıltı konisi
+            if (_egzozMesh == null)
+                _egzozMesh = Bicim.Dondur(new[] { new Vector2(0.001f, 0.85f), new Vector2(0.24f, 0.0f) }, 10);
+            a._egzozMat = new Material(v.parcacik) { renderQueue = 3003 };
+            a._egzozMat.SetColor("_Renk", new Color(1f, 0.62f, 0.16f, 0.65f));
+            a._egzoz = new Transform[2];
+            for (int i = 0; i < 2; i++)
+            {
+                var eg = Bicim.Nesne("RakipEgzoz_" + i, g.transform, _egzozMesh, a._egzozMat).transform;
+                eg.localPosition = new Vector3(i == 0 ? -0.50f : 0.50f, 0.34f, -1.60f);
+                eg.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+                a._egzoz[i] = eg;
+            }
             return a;
         }
 
         /// <summary>Bütün araba yarı saydam ve tek renk olur.</summary>
         public void HayaletYap(Varliklar v)
         {
+            _hayaletMi = true;
             _hayalet = new Material(v.hayalet);
             _hayalet.SetColor("_Renk", Ayarlar.HayaletRengi);
             foreach (var r in _cizim)
@@ -50,6 +68,7 @@ namespace HizliOyun
                 for (int i = 0; i < d.Length; i++) d[i] = _hayalet;
                 r.sharedMaterials = d;
             }
+            if (_egzoz != null) foreach (var e in _egzoz) if (e != null) e.gameObject.SetActive(false);
             _golge.localScale *= 0.8f;
         }
 
@@ -93,6 +112,15 @@ namespace HizliOyun
                 float zip = Mathf.Abs(Mathf.Sin(Time.time * (nitro ? 10.5f : 6.5f) + faz)) * (hiz > 0.05f ? 0.075f : 0.025f);
                 Surucu.transform.localPosition = _surucuBazYer + Vector3.up * zip;
                 Surucu.transform.localRotation = Quaternion.Euler(0f, yan * 14f, Mathf.Sin(Time.time * 4f + faz) * 6f);
+            }
+            if (!_hayaletMi && _egzoz != null && _egzozMat != null)
+            {
+                float tit = 0.5f + 0.5f * Mathf.Sin(Time.time * 36f + transform.GetInstanceID());
+                float uz = nitro ? Mathf.Lerp(1.35f, 1.95f, tit) : hiz > 0.08f ? Mathf.Lerp(0.55f, 0.95f, tit) : 0.20f;
+                Color ec = nitro ? Ayarlar.Nitro : Color.Lerp(Ayarlar.Kivilcim, Ayarlar.Altin, tit * 0.5f);
+                ec.a = nitro ? 0.82f : hiz > 0.08f ? 0.62f : 0.25f;
+                _egzozMat.SetColor("_Renk", ec);
+                for (int i = 0; i < _egzoz.Length; i++) _egzoz[i].localScale = new Vector3(0.85f, uz, 0.85f);
             }
         }
     }

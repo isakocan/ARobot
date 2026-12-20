@@ -9,15 +9,17 @@ namespace HizliOyun
     /// </summary>
     public sealed class Govde : MonoBehaviour
     {
-        Transform _ic, _solTeker, _sagTeker, _isikDisk, _verici;
-        Material _isikMat, _vericiMat;
+        Transform _ic, _solTeker, _sagTeker, _isikDisk, _verici, _ruzgarKoni;
+        Transform[] _egzozDis, _egzozIc;
+        Material _isikMat, _vericiMat, _egzozDisMat, _egzozIcMat, _ruzgarMat;
         TrailRenderer[] _aeroIz;
         Material _aeroMat;
         float _yatma, _yatmaHiz, _burun, _burunHiz, _hiz, _zipla, _ziplaHiz, _don, _yon, _yonHiz;
-        float _varil, _varilSure, _ezil, _ezilHiz, _temelOlcek = 0.045f, _tepkiSure;
+        float _varil, _varilSure, _ezil, _ezilHiz, _temelOlcek = 0.045f, _tepkiSure, _ruzgarGor;
         string _tepkiKlip;
         Vector3 _surucuBazYer;
-        static Texture2D _haleDoku;
+        static Texture2D _haleDoku, _ruzgarDoku;
+        static Mesh _egzozMesh, _ruzgarMesh;
 
         public YaratikModeli Surucu { get; private set; }
         /// <summary>Safari modunda kristal kement ışınının çıktığı dünya noktası.</summary>
@@ -51,7 +53,7 @@ namespace HizliOyun
             disk.transform.localScale = new Vector3(3.8f, 1f, 5.8f);
             g._isikDisk = disk.transform;
 
-            // Çift arka aero ışık şeridi (TrailRenderer): nitro, drift, rüzgâr tüneli ve varil dönüşünde akar
+            // Çift arka aero ışık şeridi (TrailRenderer): normal sürüşte zarif, nitro/drift/rüzgâr tüneli/varilde parlak geniş iz
             g._aeroMat = new Material(v.parcacik) { renderQueue = 3001 };
             g._aeroMat.SetColor("_Renk", Ayarlar.Nitro);
             g._aeroIz = new TrailRenderer[2];
@@ -62,15 +64,48 @@ namespace HizliOyun
                 izGo.transform.localPosition = new Vector3(i == 0 ? -0.92f : 0.92f, 0.52f, -1.55f);
                 var tr = izGo.AddComponent<TrailRenderer>();
                 tr.material = g._aeroMat;
-                tr.time = 0.22f;
+                tr.time = 0.24f;
                 tr.minVertexDistance = 0.015f;
-                tr.startWidth = 0.008f;
+                tr.startWidth = 0.006f;
                 tr.endWidth = 0.001f;
                 tr.emitting = false;
                 tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 tr.receiveShadows = false;
                 g._aeroIz[i] = tr;
             }
+
+            // Çift 3B hacimli egzoz jet alevi konileri (dış + beyaz iç plazma çekirdeği)
+            if (_egzozMesh == null)
+                _egzozMesh = Bicim.Dondur(new[] { new Vector2(0.001f, 0.92f), new Vector2(0.26f, 0.0f) }, 12);
+            g._egzozDisMat = new Material(v.parcacik) { renderQueue = 3004 };
+            g._egzozIcMat = new Material(v.parcacik) { renderQueue = 3005 };
+            g._egzozDisMat.SetColor("_Renk", new Color(1f, 0.65f, 0.12f, 0.45f));
+            g._egzozIcMat.SetColor("_Renk", new Color(1f, 1f, 1f, 0.55f));
+            g._egzozDis = new Transform[2];
+            g._egzozIc = new Transform[2];
+            for (int i = 0; i < 2; i++)
+            {
+                var dis = Bicim.Nesne("EgzozDis_" + i, g._ic, _egzozMesh, g._egzozDisMat).transform;
+                dis.localPosition = new Vector3(i == 0 ? -0.52f : 0.52f, 0.36f, -1.62f);
+                dis.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+                g._egzozDis[i] = dis;
+                var ic = Bicim.Nesne("EgzozIc_" + i, dis, _egzozMesh, g._egzozIcMat).transform;
+                ic.localPosition = new Vector3(0f, 0.04f, 0f);
+                ic.localScale = new Vector3(0.58f, 0.72f, 0.58f);
+                g._egzozIc[i] = ic;
+            }
+
+            // 3B holografik rüzgâr tüneli konisi (slipstream / nitro anında tampon önünde parlar)
+            if (_ruzgarMesh == null)
+                _ruzgarMesh = Bicim.Dondur(new[] { new Vector2(1.55f, -0.60f), new Vector2(0.75f, 1.35f) }, 24);
+            if (_ruzgarDoku == null) _ruzgarDoku = RuzgarDokusu();
+            g._ruzgarMat = new Material(v.parcacik) { renderQueue = 3006 };
+            g._ruzgarMat.SetTexture("_BaseMap", _ruzgarDoku);
+            g._ruzgarMat.SetColor("_Renk", new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0f));
+            g._ruzgarKoni = Bicim.Nesne("RuzgarKoni", g._ic, _ruzgarMesh, g._ruzgarMat).transform;
+            g._ruzgarKoni.localPosition = new Vector3(0f, 0.65f, 1.15f);
+            g._ruzgarKoni.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            g._ruzgarKoni.gameObject.SetActive(false);
 
             // Safari modunda ön kaputta küçük kristal kement vericisi
             if (yakalaModu)
@@ -171,14 +206,83 @@ namespace HizliOyun
                 _isikMat.SetColor("_Renk", Color.Lerp(_isikMat.GetColor("_Renk"), c, 1f - Mathf.Exp(-dt * 12f)));
             }
 
-            // Çift arka aero şeritleri
+            // Çift arka aero şeritleri: normal sürüşte ince parıltı, özel anlarda geniş parlak iz
             if (_aeroIz != null && _aeroMat != null)
             {
-                bool izAcik = nitro || kivilcim > 0.20f || ruzgar > 0.25f || _varilSure > 0f;
-                Color icRenk = _varilSure > 0f ? Ayarlar.Altin : kivilcim >= 1f ? Ayarlar.Renk(0xC65BFF) : kivilcim >= 0.52f ? Ayarlar.Kivilcim : nitro ? Ayarlar.Nitro : Color.white;
-                icRenk.a = izAcik ? 0.78f : 0f;
+                bool guclu = nitro || kivilcim > 0.20f || ruzgar > 0.25f || _varilSure > 0f;
+                bool normal = hiz > 0.15f;
+                bool izAcik = guclu || normal;
+                Color icRenk = _varilSure > 0f ? Ayarlar.Altin : kivilcim >= 1f ? Ayarlar.Renk(0xC65BFF) : kivilcim >= 0.52f ? Ayarlar.Kivilcim : nitro ? Ayarlar.Nitro : guclu ? Color.white : Ayarlar.Nitro;
+                icRenk.a = guclu ? 0.85f : normal ? 0.38f : 0f;
                 _aeroMat.SetColor("_Renk", icRenk);
-                for (int i = 0; i < _aeroIz.Length; i++) _aeroIz[i].emitting = izAcik;
+                float genislik = guclu ? 0.011f : 0.006f;
+                for (int i = 0; i < _aeroIz.Length; i++)
+                {
+                    _aeroIz[i].startWidth = genislik;
+                    _aeroIz[i].emitting = izAcik;
+                }
+            }
+
+            // Çift 3B egzoz jet alevleri (32 Hz titreşim)
+            if (_egzozDis != null && _egzozDisMat != null && _egzozIcMat != null)
+            {
+                bool plazma = nitro || kivilcim >= 1f || _varilSure > 0f;
+                float tit = 0.5f + 0.5f * Mathf.Sin(Time.time * 32f * Mathf.PI * 2f);
+                float tit2 = 0.5f + 0.5f * Mathf.Sin(Time.time * 47f * Mathf.PI * 2f + 1.3f);
+                float uz, en, alfa;
+                Color disRenk, icRenk;
+                if (plazma)
+                {
+                    uz = Mathf.Lerp(1.60f, 2.40f, tit);
+                    en = Mathf.Lerp(1.05f, 1.28f, tit2);
+                    alfa = 0.88f;
+                    disRenk = _varilSure > 0f ? Ayarlar.Altin : kivilcim >= 1f ? Ayarlar.Renk(0xC65BFF) : Ayarlar.Nitro;
+                    icRenk = Color.white;
+                }
+                else if (hiz > 0.15f)
+                {
+                    uz = Mathf.Lerp(0.70f, 1.05f, tit);
+                    en = Mathf.Lerp(0.85f, 1.02f, tit2);
+                    alfa = 0.68f;
+                    disRenk = Color.Lerp(Ayarlar.Kivilcim, Ayarlar.Altin, tit2 * 0.6f);
+                    icRenk = Ayarlar.Altin;
+                }
+                else
+                {
+                    uz = Mathf.Lerp(0.25f, 0.45f, tit);
+                    en = 0.65f;
+                    alfa = 0.35f;
+                    disRenk = Ayarlar.Kivilcim;
+                    icRenk = Ayarlar.Altin;
+                }
+                disRenk.a = alfa;
+                icRenk.a = Mathf.Clamp01(alfa + 0.10f);
+                _egzozDisMat.SetColor("_Renk", disRenk);
+                _egzozIcMat.SetColor("_Renk", icRenk);
+                for (int i = 0; i < _egzozDis.Length; i++)
+                {
+                    float sFark = i == 0 ? uz : Mathf.Lerp(uz * 0.90f, uz * 1.10f, tit2);
+                    _egzozDis[i].localScale = new Vector3(en, sFark, en);
+                }
+            }
+
+            // 3B holografik rüzgâr tüneli konisi
+            if (_ruzgarKoni != null && _ruzgarMat != null)
+            {
+                bool rAcik = ruzgar > 0.12f || nitro;
+                _ruzgarGor = Mathf.MoveTowards(_ruzgarGor, rAcik ? (nitro ? 0.58f : Mathf.Clamp01(ruzgar) * 0.52f) : 0f, dt * 3.8f);
+                bool goster = _ruzgarGor > 0.01f;
+                if (_ruzgarKoni.gameObject.activeSelf != goster) _ruzgarKoni.gameObject.SetActive(goster);
+                if (goster)
+                {
+                    float nabiz = 1f + 0.06f * Mathf.Sin(Time.time * 18f);
+                    _ruzgarKoni.localScale = new Vector3(nabiz, nabiz, nabiz);
+                    _ruzgarKoni.localRotation = Quaternion.Euler(90f, 0f, Time.time * (nitro ? 210f : 120f));
+                    _ruzgarMat.SetTextureOffset("_BaseMap", new Vector2(0f, Time.time * (nitro ? 3.2f : 2.0f)));
+                    Color rc = Color.Lerp(Ayarlar.Nitro, Color.white, nitro ? 0.35f : 0.15f);
+                    rc.a = _ruzgarGor;
+                    _ruzgarMat.SetColor("_Renk", rc);
+                }
             }
 
             if (_verici != null && _vericiMat != null)
@@ -208,6 +312,26 @@ namespace HizliOyun
                     Surucu.Oynat(klip);
                 }
             }
+        }
+
+        static Texture2D RuzgarDokusu()
+        {
+            const int en = 128, boy = 64;
+            var t = new Texture2D(en, boy, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
+            for (int y = 0; y < boy; y++)
+            {
+                float v = y / (float)(boy - 1);
+                float uFade = Mathf.Sin(v * Mathf.PI);
+                for (int x = 0; x < en; x++)
+                {
+                    float u = x / (float)en;
+                    float serit = Mathf.Pow(Mathf.Abs(Mathf.Sin((u * 8f + v * 0.6f) * Mathf.PI)), 6f);
+                    float kesik = Mathf.Clamp01(Mathf.Sin((v * 4f + u * 2f) * Mathf.PI * 2f) * 0.5f + 0.6f);
+                    t.SetPixel(x, y, new Color(1f, 1f, 1f, serit * kesik * uFade));
+                }
+            }
+            t.Apply();
+            return t;
         }
 
         static Texture2D HaleDokusu()
