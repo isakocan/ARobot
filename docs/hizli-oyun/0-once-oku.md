@@ -138,6 +138,9 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 - Menüler gamepad'le de kullanılır (kullanıcı, 18 Ara): yön tuşu ya da sol çubuk gezer, A basar, B geri, Select ile Start'a 1,5 sn basınca ekip menüsü. Ad boş bırakılırsa "Misafir N" olur. Wi-Fi şifresi yalnız klavyeyle yazılır. `oyna.ps1 -mod gamepad` sanal kolla dener.
 - 0 numaralı işaret şart değil (kullanıcı, 18 Ara): yeni pist çizilirken robotun 3 m içinde ilk gördüğü düz işaret başlangıç olur. Pistle birlikte bu işaretin numarası kaydedilir, sonraki açılışlarda konum o işaretten başlar. Stillhouse'ta yine yalnız 0 numaralı işaret. Konum yokken (işaret aranırken) gaz ve çubukla yavaş elle sürülür. İşaret kaybolunca robot önce 1 sn durur.
 - Başlangıcı oyuncu seçer (kullanıcı, 18 Ara): keşifte kapı robotun önünde onunla gezer, BURADAN BAŞLA ya da kolda A ile yerine oturur. İşaret kaybolunca konum kamera odometrisiyle sürer, 8 sn hiç işaret görülmezse pist gizlenir ve uyarı çıkar, sürüş durmaz.
+- Ana ekranda `AYARLAR` düğmesi gerçek ve sanal robotta her zaman görünür (kullanıcı, 21 Ara), yoksa yeni pist çizilemiyor ve ayarlara girilemiyor.
+- Oyun içinde üst ekranda sürekli duran `VR BAKIŞ` etiketi olmaz (kullanıcı, 20 Ara). Ayar menüsünden seçilir, yalnız kameradan uzaklaşınca `İLERİ DÖN` çıkar.
+- 360° bakışta ve VR jiroskop modunda aşağı bakış kilitlidir (kullanıcı, 20 Ara). Yan ve arka açılarda ufuk koruması robot gövdesini gizler, hassasiyet ayarlardan seçilir.
 
 ## Çözülemeyenler
 
