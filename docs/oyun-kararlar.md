@@ -360,6 +360,7 @@ Robotun derinlik modeli eşyaların tam yerini güvenilir veremediği için sana
 - **Kaçış ve tempo dengesi:** Yaratık hız/sabır/hazırlık süreleri adil kaçışa göre yumuşatıldı, alet tepki temposu 5–8 sn'ye çekildi ve şans koruması tutarlılaştırıldı.
 - **Arkadan çıkma ve arka tehlike hissi:** Arkadan çıkma yalnız sinsi türlerde (Kikimora, Changeling) olur; diğerleri ön/yan (en son uzak arka) dener. Arkadan yaklaşan varlık soğuk sis/kül dalgası, çift titreşim ve alt-yan kenar gölge nabzıyla bakmadan hissedilir.
 - **Zengin AR efektleri ve sabit ekran:** Kamera/arayüz sarsıntısı tamamen kaldırıldı; gerilme uyarı halkası, alet tepki parçacıkları, kule koruma şok dalgası, portal/tamir ve darbe kıvılcımları eklendi.
+- **Far yuvarlak ve gerçekçi kalarak geniş alanı aydınlatır:** Dar hüzme yerine yumuşak geçişli geniş daire kullanılır.
 
 ## Açık
 - Arayüz: sade yerleşimin ayrıntısı, renkler.
