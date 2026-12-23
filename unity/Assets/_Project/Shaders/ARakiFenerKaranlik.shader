@@ -30,14 +30,12 @@ Shader "ARaki/FenerKaranlik"
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "ARakiOrtam.hlsl"
 
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
             TEXTURE2D(_ARakiYumusakDerinlik);
             SAMPLER(sampler_ARakiYumusakDerinlik);
-
-            float _ARakiFenerAcik;
-            float4 _ARakiSisAralik;
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _MainTex_ST;
@@ -73,25 +71,19 @@ Shader "ARaki/FenerKaranlik"
             half4 frag(Varyings i) : SV_Target
             {
                 float3 col = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).rgb;
+                // Kamera dereceye yalnız ~3,5 piksel verir, ekranda beş kat büyür. Kenarlar yaklaşık bir kamera pikseli
+                // aralıkla hafifçe belirginleştirilir (fazlası halıda kurtçuk gibi sahte doku üretiyordu).
+                float2 adim = float2(_ScreenParams.y / _ScreenParams.x, 1.0) * 0.0062;
+                float3 k1 = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv + float2(adim.x, 0)).rgb, k2 = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv - float2(adim.x, 0)).rgb;
+                float3 k3 = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv + float2(0, adim.y)).rgb, k4 = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv - float2(0, adim.y)).rgb;
+                float3 enAz = min(col, min(min(k1, k2), min(k3, k4))), enCok = max(col, max(max(k1, k2), max(k3, k4)));
+                col = clamp(col + (col - 0.25 * (k1 + k2 + k3 + k4)) * 0.35, enAz, enCok);
                 float z = SAMPLE_TEXTURE2D(_ARakiYumusakDerinlik, sampler_ARakiYumusakDerinlik, i.uv).r;
                 z = (z > 0.05) ? clamp(z, 0.25, 3.80) : 2.50;
+                z = ARakiArkaPlanZ(i.uv, z);
 
-                float2 d = (i.uv - _FenerMerkez.xy) / max(_FenerYaricap.xy, 0.01);
-                float r = length(d);
-                float koni = 1.0 - smoothstep(0.18, 1.05, r);
-                float vinyet = 1.0 - 0.38 * smoothstep(0.55, 1.35, r);
-
-                float mesafeIsik = pow(saturate((2.45 - z) / 1.95), 1.35);
-                float3 ortam = (0.14 + 0.14 * saturate((1.70 - z) / 1.40)) * _OrtamRenk.rgb;
-                float3 huzme = (_FenerGucu * _ARakiFenerAcik * koni * (0.24 + 0.76 * mesafeIsik)) * _FenerRenk.rgb;
-
-                float3 isik = min(ortam + huzme, 1.18);
-                float3 sonuc = col * isik * vinyet;
-
-                float sisBas = (_ARakiSisAralik.x > 0.01) ? _ARakiSisAralik.x : 1.45;
-                float sisBit = (_ARakiSisAralik.y > sisBas) ? _ARakiSisAralik.y : 2.55;
-                float sis = smoothstep(sisBas, sisBit, z) * _SisGucu;
-                sonuc = lerp(sonuc, _SisRenk.rgb, sis);
+                // Işık ve sis ARakiOrtam.hlsl'de: yaratıklar ve eşyalar da aynı formülle aydınlanır
+                float3 sonuc = ARakiKameraIsigi(col, i.uv, z);
 
                 return half4(saturate(sonuc), 1.0);
             }

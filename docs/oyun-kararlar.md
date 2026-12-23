@@ -1,6 +1,6 @@
 # Oyun kararları (konuşma günlüğü)
 
-Son güncelleme: 9 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `oyun-wiki.md` bu kararlara göre yazıldı. Çelişirse **bu dosya geçerli**.
+Son güncelleme: 16 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `oyun-wiki.md` bu kararlara göre yazıldı. Çelişirse **bu dosya geçerli**.
 
 ## Oyun türü
 - **Tek oyunculu** (7 Ara). Çok oyunculu yok.
@@ -64,9 +64,10 @@ Son güncelleme: 9 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
 - Pil azalınca yeni pil portaldan istenir, yani yine para gider.
 - **Teşhis bildirmek ücretsiz**, kule üzerinden sinyalle gider. Portal yalnız fiziksel işler içindir: eşya, pil, teslim.
 - **Hasar ve ölüm (7 Ara):** Robot vuruş aldıkça hasar birikir, yavaşlar, kamerası karıncalanır. Hasar dolunca ya da batarya bitince robot bozulur, tur biter.
-- **Bozulunca:** Ekranda "robot bozuldu, Kapı'ya sür" yazar. Oyuncu bozuk robotu kendisi Kapı'ya sürer (yavaş, görüntü bozuk, sensörler kapalı, yaratık saldırmaz), sonra tur sonu raporu gelir. Kapı'ya yapay bir yol çizilmesi istenir: Kapı yönünü gösteren ok kolay (kule koordinatları biliniyor), duvarları dolaşan yol harita ister, zor olursa yapılmaz.
+- **Bozulunca (değişti, 15 Ara):** Robot bozulunca sürülemez. Ekran kararır, kısa çöküşten sonra tur biter ve rapor gelir. Üstündeki aletler kayıp sayılır. *Eski karar, geçersiz:* Ekranda "robot bozuldu, Kapı'ya sür" yazar. Oyuncu bozuk robotu kendisi Kapı'ya sürer (yavaş, görüntü bozuk, sensörler kapalı, yaratık saldırmaz), sonra tur sonu raporu gelir. Kapı'ya yapay bir yol çizilmesi istenir: Kapı yönünü gösteren ok kolay (kule koordinatları biliniyor), duvarları dolaşan yol harita ister, zor olursa yapılmaz. Yakalanmış ama Kapı'ya teslim edilmemiş yaratık da robotla birlikte kaybolur, ücreti ödenmez.
+- **Kullanılan ve geri gelmeyen ekipman ücretli (15 Ara):** Dökülen her tuz 4 SK, biten mum 8, patlayan ampul 12. Kapı'dan geri getirilmeyen diyapazon 20, prizma 25, yakalama aletleri 35–50 SK. Raporda tek tek yazılır, eğitimde kesilmez. Sayılar denemede ayarlanır.
 - **Enkaz yok.** Şirket arka planda halleder, eşyalar geri alınmaz, aynı işi yeniden deneme de yok.
-- **Sigorta otomatik:** Şirket kendisi keser, gün sonu hesabında "otomatik robot sigortası" kalemi olarak düşer. Robot her bozulduğunda prim biraz artar.
+- **Sigorta otomatik:** Şirket kendisi keser, gün sonu hesabında "otomatik robot sigortası" kalemi olarak düşer. Robot her bozulduğunda prim biraz artar. **15 Ara (kullanıcı):** robot bozulunca üstündeki geliştirmeler de sigorta payını artırır. Oran takılı parçaların market fiyatının dörtte biri (hepsi takılıyken yaklaşık 208 SK), parçalar oyuncuda kalır. Marketteki her parçada ve raporda ayrı yazar.
 - **3 slot.** Robot en fazla 3 eşya taşır (7 Ara, 4. eşya seçeneği kaldırıldı).
 - **Para ne işe yarar (7 Ara):** Temel ekipmanı şirket verir. Para şunlara harcanır:
   - **Portal** (Taşma'dan sonra ücretsiz).
@@ -79,6 +80,7 @@ Son güncelleme: 9 Aralık 2026. Bu liste konuşarak verilen kararları tutar. `
     - Zırhlı tampon: bir vuruş daha dayanır, robot ağırlaşır, pil biraz daha çabuk biter.
     - Yalıtımlı kapak: Termos ve Leyden'de kapanma süresi biraz uzar. Yalnız o alete takılır, pahalı.
     - Telefoto lens: fotoğraf daha çok para getirir, çekerken görüş daralır.
+    - **Ekipman geliştirme (15 Ara):** markette ayrı bölüm. Uzun fitilli mum, parlak telli ampul ve beş yakalama aletinin her biri için daha kısa basılı tutma. Her alet ayrı alınır.
     - Bilerek yok: ekstra slot ve sensörleri kesinleştiren eşya (3 slot ve belirsizlik dengesini bozar). Sayılar prototipte.
   - **Kozmetik:** robotun görünümü (oyundaki 3B robot modeli), şirketteki ofis odamız ve robotu sürdüğümüz bilgisayar.
 - **Tur süresini oyundaki robot bataryası belirler** (7 Ara). Batarya bitmeden robot Kapı'ya döndürülmeli. İş bitmese bile oyuncu, robotu kaybedip daha büyük ceza ödememek için dönmeye çalışır. Para kazandıkça batarya yükseltilir, süre uzar, artan zorluğa uyum sağlanır.
@@ -172,7 +174,7 @@ Hiçbir şey hemen kesin değil, ama dikkatli oynayan her zaman çözebilir.
 ## Konum bulma: robotun üstündeki sensörler (slot kaplamaz)
 - **Bölge:** Her yaratığın küçük bir bölgesi var. İpuçları yalnız orada çıkar. Bölge her tur rastgele bir kulenin çevresine düşer, oda haritası gerekmez.
 - Bedava ipucu yok. Keşif teması geçerli: her zaman bulunmak zorunda değil, oyuncu gerekirse dönüp malzeme alır.
-- **Tılsım** (robotta asılı, Witcher madalyonu gibi): yaklaşınca titrer. "Ruhsal" türlerde daha etkili.
+- **Tılsım** (robotta asılı, eskimiş pirinç şirket rozeti, ortasında sinyal kulesi ve cam göz, 16 Ara): yaklaştıkça üç cam dalga içten dışa yanar, yakında titrer. Kehribar normal, kızıl tehlike, turkuaz saklanma. "Ruhsal" türlerde daha etkili.
 - **Termometre:** normal ev 18-26°C. Bazı bölgeler soğuk ya da sıcak, ısıyla ilgili türlerde daha belirgin. Kalorifer gibi gerçek nesne modeli yok.
 - **Telsiz:** robotun **gerçek buzzer'ından** rastgele cızırtı ve sesler gelir. Yakındaki tehlikeyi hissettirir. Gerekirse saklanmak gerekir, yaratık gelip robota hasar verebilir.
 - **Kamera:** Fotoğrafı **oyuncu kendisi çeker**, otomatik değil. Yaratık genelde tehlike anlarında görünür olur. O kargaşada fotoğraf çekmek zor ama **ekstra para** getirir.
@@ -218,19 +220,21 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 ## Arayüz (7 Ara, ilk adım)
 - **Sürüş:** tek joystick (ileri-geri ve dönüş tek parmakla). Sağ el aletlere kalır.
 - **3 vites (7 Ara):** yavaş, normal, hızlı. Vites en yüksek hızı belirler. Hızlı vites oyundaki pili daha çok yer. **Hız ses demektir (genel mekanik):** robot ne kadar hızlı giderse motoru o kadar çok ses çıkarır, sese gelen yaratıklar (Gremlin, Dullahan gibi) bunu duyar. Hıza göre motor sesi telefondan da duyulur (ses perdesi hızla yükselir).
-  - **Gamepad ile:** vites yok, analog tetik hızı doğrudan belirler. Ses ve pil hıza göre aynı kuralla işler.
+  - **Gamepad ile (14 Ara kesinleşti, tuşlar 14 Ara akşam Bilal'in düzenine göre güncellendi; Xbox adları, parantezde PlayStation):** vites yok, **R2 / L2** (analog tetik) ileri ve geri gaz (hız, ses ve pil buna göre, ikisi birden basılıysa robot durur), **Sol çubuk** yalnız sağa-sola direksiyon, **Sağ çubuk** 360° bakış ve **R3** (sağ çubuğa basma) öne dön, **LB / RB** (L1 / R1) 3 yuva arası önceki / sonraki (`1 → 2 → 3 → 1`), **D-pad ← ↑ →** 1. / 2. / 3. yuvayı doğrudan seçer, **A** (×) ana eylem (bırak / yakalamada basılı tut / Saklan · Tamir · Kapı · Al), **X** (□) far, **Y** (△) fotoğraf, **Back** (Create / Share) Defter aç/kapat (içindeyken LB/RB ile sekmeler arası geçiş), **B** (○) açık pencereyi kapat / geri, pencere yoksa bakışı ortaya döndür (16 Ara), **Start** (Options) duraklatma menüsü. Menülerde D-pad ya da sol çubuk seçili tuşu gezdirir, A basar. Kol bağlıyken titreşim yalnızca kolda (çift motorlu), telefon sessiz kalır. Kol çıkınca telefon kendi titreşimine döner.
   - **Vites tuşu (dokunmatik):** joystick halkasının sağ üst kenarında küçük bir düğme, dokununca sıradaki vitese geçer (yavaş → normal → hızlı → yavaş). Seçili vites hem joystick halkasındaki çentik sayısıyla (1, 2, 3) hem renk tonuyla gösterilir, her geçişte kısa titreşim. Joystick tam itilince o vitesin en yüksek hızına çıkılır.
   - **Başlangıç sayıları (prototipte ayarlanır):**
 
 | Vites | Gerçek hız | Ses yarıçapı (oyun) | Pil tüketimi |
 |---|---|---|---|
-| Duruyor | 0 | 0 | ×0,5 |
-| Yavaş | ~0,15 m/sn | ~0,5 m | ×0,8 |
-| Normal | ~0,30 m/sn | ~1,5 m | ×1 |
-| Hızlı | ~0,45 m/sn (robotun en yükseği) | ~3 m | ×1,5 |
+| Duruyor | 0 | 0 | ×0,4 |
+| Yavaş | ~0,15 m/sn | ~0,5 m | ×0,65 |
+| Normal | ~0,30 m/sn | ~1,5 m | ×0,85 |
+| Hızlı | ~0,45 m/sn (robotun en yükseği) | ~3 m | ×1,25 |
 
-  - Far açıkken pil tüketimine +0,3 eklenir. Başlangıç bataryası normal sürüşte ~8 dakikalık tur. Dullahan uyanıkken ses yarıçapları ×1,5 sayılır.
+  - Far açıkken pil tüketimine +0,15 eklenir (güçlü far +0,25, zırhlı tampon +0,10). Başlangıç bataryası 16 Ara'da kullanıcı isteğiyle kısaltıldı: üç gerçek turun sürüşüyle hesap 4,4-5,9 dakika (pil geliştirmesiyle ~%40 fazlası). **Far robotun önüne sabittir (16 Ara):** oyuncu etrafa bakınca hüzme dönmez, yana ve arkaya bakış karanlıktır. Hüzme yuvarlak ve net, dışı karanlık. Dullahan uyanıkken ses yarıçapları ×1,5 sayılır.
 - **360° görüntü iki mod:** (1) sabit öne bakan geniş pencere, kaydırarak etrafa bakılır, tek dokunuşla öne döner. (2) Telefonu çevirerek bakma (jiroskop), isteyen açar.
+- **Boş kanca (16 Ara):** oyuncu boş yuvayı seçebilir, kanca boş kalır. Eldeki eşya bitince yine sıradaki dolu yuvaya geçilir.
+- **Bölgede durunca (16 Ara):** robot yaratığın bölgesinde dursa da yaratık görünür, bölgesinin biraz dışına taşabilir. Huyu yalnız kızma hızını değiştirir.
 - **Sade ekran:** Her şey ekrana yığılmaz. Aletler ve araçlar "Kullan" tuşuyla ortaya çıkar. Sensörlere bakmak için tıklamak gerekir.
 - **Dikiz şeridi yok.** Arkada ne olduğunu görmek için oyuncu görüntüyü kendisi çevirip bakar, bu daha heyecanlı.
 - **Arkadan gelen tehlike için ekranda ipucu yok** (kenar parlaması da yok, şimdilik). Uyarıyı telsiz, Tılsım titreşimi ve gerçek buzzer verir, ama bunlar her zaman gelmez ve yaratık da sahte uyarı verebilir. Oyuncu sürekli etrafını kontrol eder, gerilim buradan gelir. Prototipte çok zor gelirse yeniden bakılır.
@@ -247,7 +251,7 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 
 ## Yakalama
 - Her yaratığın 3 enerjisinden biri **baskın**. Oyuncu bunu aletlere verilen tepkinin gücünden tahmin eder, ama güçlü görünen yanıltıcı olabilir. Emin değilse tekrar dolaşıp yeniden dener.
-- **5 yakalama aleti**, her baskın enerjiye bir tane. Yanlış alet seçilirse çalışmaz ve robot hasar alır. Tuzak ya da halat yok, alet yaratığı kendisi hapseder.
+- **5 yakalama aleti**, her baskın enerjiye bir tane. Yanlış alet tutmaz, kısa süre içinde bırakılmazsa elden fırlar (15 Ara: artık doğrudan hasar vermez). Tuzak ya da halat yok, alet yaratığı kendisi hapseder.
 
 | Baskın | Alet | Nasıl yakalar |
 |---|---|---|
@@ -255,8 +259,13 @@ Dünya folklorundan tek kelime. Wiki'de her biri için kısa köken/hikâye, öz
 | Ses | **Gramofon** | Yaratık kızdırılıp ses, titreşim ya da şarkı çıkarması sağlanır, ses plağa kaydedilir ve yaratık plak olarak yakalanır. Kayıt bitene kadar robot kıpırdamaz, telsiz susar. |
 | Isı | **Termos** | Sıcak ya da soğuk, yaratığın ısısını içine çeker. Kapak zamanında kapanmazsa yaratık geri çıkar ve robota saldırabilir. |
 | Işık | **Ayna** | Far ile iki ayna karşılıklı tutulur, aradaki sonsuz yansımaya hapsolur. Sonra aynalar yaklaştırılıp kutu gibi kapanır. Far pil yer. |
-| Elektrik | **Leyden Şişesi** | Eski tip elektrik kavanozu, yaratığı emer. Fazla tutulursa patlar: robot hasar alıp yavaşlar, yaratık kovalar. |
+| Elektrik | **Leyden Şişesi** | Eski tip elektrik kavanozu, yaratığı emer. Fazla tutulursa aşırı yüklenip elden fırlar, yaratık kovalar (15 Ara: şişe hasar vermez). |
 
+- **Yaratık her yönden çıkabilir (15 Ara, kullanıcı):** yalnız bakılan yönde değil, yandan ya da arkadan da belirir, sesi o yönden gelir. Yalnız açık zeminde çıkar: duvarın ve mobilyanın içinde, masa altında ve kulenin dibinde (45 cm) belirmez. Görülmeyen yönde yalnız daha önce açık zemin olarak görülmüş yer kullanılır.
+- **Saldırı ve kaçırma (15 Ara):** Robota yalnız yaratığın kendi vuruşu hasar verir. Yaratık yaklaşır, gerilir (0,55–0,9 sn kaçma payı), öne atılır. O an geri çekilen robotu ıskalar. Vuruştan sonra en az 6 saniye yeni darbe olmaz. Wisp gövdeye değil pile dokunur.
+  - Yakalama tutmazsa alet elden fırlayıp robotun önüne düşer, AL ile geri alınır. Yaratık önce geri çekilir, sonra huyuna göre davranır: Kobold, Lampad ve Wisp uzaklaşır, ötekiler kovalar.
+  - Kovalama huya bağlıdır: Kikimora yalnız robot dururken gelir, Gremlin hareketliyken, Dullahan motor sesine, Ifrit fara hızlanır. Kobold ve Wisp fardan kaçar.
+- **Saklı görünüm (15 Ara):** Her yaratığın kendi bedeninin soluk, yarı erimiş hayaleti görünür (üç ortak beden kaldırıldı). Sakinken biçimi zor seçilir, kızdıkça toparlanır, saldırıda ve yakalamada asıl hâli görünür.
 - **Yakalama da olasılıklı.** Alet çalışmazsa oyuncu emin olamaz: baskını yanlış mı belirledi, yoksa o an mı tutmadı? Tekrar denemek gerekebilir.
 - Yaratığa ön hazırlık (önce ısıt, önce tuz dök gibi) **yok**, akılda tutmak zor. Önemli olan aleti kullanma biçimi ve becerisi (örn. gramofonda yaratığı ses çıkaracak kadar kızdırmak). Kullanma biçimi yaratığa göre değişir ve baştan wikide yazar.
 - **Yaratığa özel yanıltıcı özellikler** var (Phasmophobia'daki Mimic gibi). Örnek öneri: Changeling'in en güçlü görünen enerjisi hiçbir zaman baskın olanı değildir. Wiki'yi okuyan oyuncu avantajlı ve temkinli olur.
@@ -334,14 +343,24 @@ Wikiye yazılan her davranış burada, prototipte hepsi olmalı.
 
 ### Prototipte yapılacaklar (unutma)
 - **Derinlikle çarpışma freni:** Derinlik modeli engele yaklaşıldığını görünce gerçek robotu durdurur. Genel güvenlik için de, Kör Uçuş için de gerekli.
-- **Uçtan uca görüntü gecikmesini ölç:** robotun kamerası bir kronometreye bakar, aynı kronometre telefon ekranıyla yan yana tek fotoğrafa çekilir, fark toplam gecikmedir. Robot hareket etmez. Sonuç gelince zamanlama pencereleri ayarlanır (pencere zorluğa göre daralır, kolay olmasın).
+- **Ölçüldü (13 Ara, PC, LED ile): ~157 ms.** Telefon ekranıyla ölçüm hâlâ yapılacak. **Uçtan uca görüntü gecikmesini ölç:** robotun kamerası bir kronometreye bakar, aynı kronometre telefon ekranıyla yan yana tek fotoğrafa çekilir, fark toplam gecikmedir. Robot hareket etmez. Sonuç gelince zamanlama pencereleri ayarlanır (pencere zorluğa göre daralır, kolay olmasın).
 
 ## Yaratık ve eşya nerede görünür (9 Ara)
 Robotun derinlik modeli eşyaların tam yerini güvenilir veremediği için sanal şeyler açık zemine bağlandı (teknik ayrıntı `2-ar-sabitlik.md` 2.6).
 - Yaratıklar yalnız açık zeminde görünür. Bir duvardan ya da mobilyadan çıkar, açık zeminde yürür, başka bir duvara ya da mobilyaya girip kaybolur. Girerken ve çıkarken yavaşça solar, hayalet oldukları için bu doğal durur.
 - Yere bırakılan eşya açık zemine konur. Eşyanın arasına bırakmak isteyene oyun "buraya koymak iyi olmaz" gibi bir uyarı verir.
-- Eşyayı bırakıp uzaklaşınca eşya kaybolur. Oyun bunu "yaratık almış götürmüş" diye anlatır ve oyuncuya eşyasını yerde bırakmamasını söyler.
+- Eşyayı bırakıp uzaklaşınca eşya yerde kalır; malzeme geri götürme ve sarf/kayıp para kesintisi yoktur. Oyuncu isterse `AL` ile başka odaya taşıyabilir.
 - Sinyal kulesi yalnız ArUco işareti açıkça görünürken konur.
+
+## 20 Ara 2026 denge ve hissiyat güncellemeleri (kullanıcı kararı)
+- **Kapı alanı daraltıldı, kule saklanma alanı rahatlatıldı:** Kapı yalnız dibine girince açılır (0,36 m), kule saklanma sınırı 0,48 m oldu.
+- **Malzeme geri götürme ve para kesintisi kaldırıldı:** Yerde kalan, tüketilen veya kaybolan aletlerden ücret kesilmez.
+- **3 can korunur + Kapı'da gövde tamiri:** Hasarlı robot Kapı'da darbe başına 15 SK (Taşma'da ve eğitimde ücretsiz) onarılabilir; portal açıldığında gövde de ücretsiz onarılır.
+- **Görev başında zorluk seçimi:** Eğitim dışındaki her görevde `RAHAT / NORMAL / ZOR` seçilir (kalıcı).
+- **Kaçış ve tempo dengesi:** Yaratık hız/sabır/hazırlık süreleri adil kaçışa göre yumuşatıldı, alet tepki temposu 5–8 sn'ye çekildi ve şans koruması tutarlılaştırıldı.
+- **Arkadan çıkma ve arka tehlike hissi:** Arkadan çıkma yalnız sinsi türlerde (Kikimora, Changeling) olur; diğerleri ön/yan (en son uzak arka) dener. Arkadan yaklaşan varlık soğuk sis/kül dalgası, çift titreşim ve alt-yan kenar gölge nabzıyla bakmadan hissedilir.
+- **Zengin AR efektleri ve sabit ekran:** Kamera/arayüz sarsıntısı tamamen kaldırıldı; gerilme uyarı halkası, alet tepki parçacıkları, kule koruma şok dalgası, portal/tamir ve darbe kıvılcımları eklendi.
+- **Far yuvarlak ve gerçekçi kalarak geniş alanı aydınlatır:** Dar hüzme yerine yumuşak geçişli geniş daire kullanılır.
 
 ## Açık
 - Arayüz: sade yerleşimin ayrıntısı, renkler.

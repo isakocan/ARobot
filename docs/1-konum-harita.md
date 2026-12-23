@@ -1,6 +1,6 @@
 # Parça 1 — Konum ve harita
 
-Son güncelleme: 5 Aralık 2026. **Parça 1 kararları ve ölçümleri tamamlandı — Parça 2'ye geçişe hazır.**
+Son güncelleme: 13 Aralık 2026. **Parça 1 kararları ve ölçümleri tamamlandı — Parça 2'ye geçişe hazır.**
 
 Etiketler: **karar** = verildi · **çalışıyor** = kodda var, denendi · **öneri** = araştırmadan geldi, karar değil · **açık** = seçilmedi · **bırakıldı**
 
@@ -34,6 +34,17 @@ Ağır Mac hattı (XFeat + DINOv2 + 4 yüz DAv2 + 2B harita + bulanıklık kapı
 
 ---
 
+## Çalışan konum motoru (13 Ara 2026, yalnız Windows)
+
+`native/araki_konum/araki_konum.cpp`: ArUco işaretleri + zemin odometrisi tek süzgeçte (EKF) birleşir, işaretlerin yeri de süzgecin içinde iyileşir. Motor komutundan yol ya da dönüş tahmin edilmez. Tek istisna (**karar**, kullanıcı, 14 Ara): motorlar duruyorsa **ve** kamera da neredeyse hareket görmüyorsa konum sabit tutulur, dururken titreme azalsın diye.
+- **Kayma (ekranda, medyan):** 13 Ara canlı kaydı 16,6 → 4,0 px, `oda_15fps` 25,3 → 2,3 px. Titreme dururken 4,31 → 1,95 px, giderken 5,27 → 2,78 px.
+- **İşaretsiz yol:** 29 sn hiç işaret görmeden dönüşte ~12 cm hata (eski yol 3 sn'de donuyordu).
+- **Güven:** sabit süreden değil süzgecin belirsizliğinden hesaplanır (0,07-0,28 arası 1'den 0'a iner). "Sinyal zayıf" uyarısı böylece birkaç saniyelik işaret kaybında çıkmaz.
+- **Kamera:** yükseklik 18,15 cm, eğim yan 2,05°, ileri 0,30° (`tools/konum_olcum/zemin_kalibre.py`).
+- **Tur başı eğimi (16 Ara):** eğim artık son turlarda öğrenilen değerden başlar ve yavaş değişir. Eski motor tur başında 3°'ye kadar yanlıştı, kule bu yüzden havada görünüyordu. Altı turda ilk 5 sn hatası ~3° → ~0,9°.
+- **Sarsıntı süzgeci (16 Ara):** ileri geri giderken gövde sallanması ayrı küçük bir süzgeçle izlenir. İşaretin görüntüdeki oynaması giderken 0,291 → 0,083°, dururken 0,246 → 0,103°. Son konum farkı ≤0,8 cm.
+- **Ölçüm:** `tools/konum_olcum/`. **Derleme:** `native/araki_konum/derle_windows.bat`. Android arm64 derlemesi yapılmadı.
+
 ## Alt adımların son durumu
 
 ### 1.1 Kamera modeli ve kalibrasyon
@@ -60,6 +71,7 @@ Ağır Mac hattı (XFeat + DINOv2 + 4 yüz DAv2 + 2B harita + bulanıklık kapı
   - **`MiDaS-V2` FP16 (`256×256`, 66 MB):** Mali-G78 GPU **`22,2 ms`** (138/138 katman GPU'da), 45 sn kesintisiz **15 fps**'te **`24,3 ms` medyan** ve sıcaklık **`31,6 → 32,2 °C` (+0,6 °C)**. RealSense D435'e göre tüm oda `10,0 cm`, yakın (`<1,5 m`) `6,3 cm` hata.
   - **`MiDaS-V2` INT8 (`256×256`, 17,7 MB):** Mali-G78 GPU **`23,7 ms`**, CPU **`46,0 ms`**.
   - **`DAv2 Small` (`252×252`, 99,4 MB):** Kenar keskinliği daha yüksek (ince koltuk ayakları dahil), ancak LiteRT TFLite GPU delegesi ViT'in 3B `CONCAT` tensöründe hata verdiği için S21+ GPU'da açılamadı; CPU'da **`222 ms` (4,5 fps)**.
+- **Oyundaki hız (16 Ara):** hareketliyken PC'de ~7 Hz, telefonda ~5 Hz, dururken 3 ve 2 Hz (eskiden 3 ve 1 Hz). Telefondaki ısı ve 30 fps etkisi robotlu turda ölçülecek.
 - **Karar:** Varsayılan olarak sıfır ısınma ve 15 fps GPU hızıyla **`MiDaS-V2` (`256×256` FP16)** seçildi. İleride daha keskin kenar istenirse `DAv2 252×252` ONNX Runtime GPU veya 4D yama ile denenebilir — mimari değişmez.
 
 ### 1.6 Hat nerede çalışacak — **karar**

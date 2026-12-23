@@ -1,0 +1,14 @@
+# Yalnız önizlemenin (onizleme.html) ihtiyaç duyduğu üretilmiş dosyalar ve sonuç görselleri repoda.
+# Diğerleri hata ayıklama çıktısı: tilsim_mesh.py her çalıştığında yeniden yazılır.
+*
+!.gitignore
+!albedo.png
+!normal.png
+!isima.png
+!hale.png
+!isi.png
+!kenar.json
+!renkler.json
+!tilsim_madalyon.glb
+!onizleme_4asama_sade.png
+!sade_karsilastir.png

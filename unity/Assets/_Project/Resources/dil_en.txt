@@ -1,0 +1,2384 @@
+# Stillhouse ingilizce sozlugu. "= Turkce" satirini "> English" izler. {0} degisen yer, \n alt satir.
+# Eksikleri bulmak icin: python tools/oyun_deneme/dil_kontrol.py
+
+# StillhouseArayuz.cs
+= Wi-Fi bağlantısı kapalı
+> Wi-Fi is turned off
+= Robot kurulum ağı hazır
+> Robot setup network ready
+= Robot bağlı
+> Robot connected
+= '{0}' ağı bekleniyor…
+> Waiting for network '{0}'…
+= Robot bulunamadı
+> Robot not found
+= Robot aranıyor…
+> Looking for the robot…
+= Robotla bağlantı kurabilmek için telefonun Wi-Fi bağlantısını açman gerekiyor.
+> Turn on your phone's Wi-Fi to connect to the robot.
+= Saha robotu çevredeki Wi-Fi ağlarını taradı. Kullanmak istediğin ağları seçip kaydedebilirsin.
+> The field robot has scanned the Wi-Fi networks around it. Pick and save the ones you want to use.
+= Saha robotu '{0}' ağında hazır bekliyor.
+> The field robot is ready and waiting on '{0}'.
+= Saha robotu göreve hazır.
+> The field robot is ready for duty.
+= Robot '{0}' ağına geçiyor. Telefonu da aynı ağa bağladığında ofis kendiliğinden açılacak.
+> The robot is switching to '{0}'. Join the same network on your phone and the office will open by itself.
+= Robot bu ağda görünmüyor. Yeni bir yere geçtiysen kendi kurulum ağını açmıştır. Telefonun Wi-Fi ayarlarından o ağa bağlanıp geri dön.
+> The robot is not on this network. If you moved somewhere new, it has opened its own setup network. Join that one in your phone's Wi-Fi settings, then come back.
+= Ağdaki saha robotu dinleniyor. Sinyal yakalandığında doğrudan ofise geçilecek.
+> Listening for the field robot on this network. The office opens as soon as its signal is found.
+= WI-FI AYARLARINI AÇ
+> OPEN WI-FI SETTINGS
+= WI-FI AĞI SEÇ
+> CHOOSE WI-FI
+= OFİSE GİR
+> ENTER THE OFFICE
+= WI-FI AYARLARI
+> WI-FI SETTINGS
+= ROBOT AĞINA BAĞLAN
+> JOIN ROBOT NETWORK
+= TEKRAR ARA
+> SEARCH AGAIN
+= ROBOT YANINDA DEĞİL Mİ? ÖZGÜRCE TEST ET
+> ROBOT NOT WITH YOU? TRY IT FREELY
+= SİMÜLASYON EV  ›
+> SIMULATION HOUSE  ›
+= SAHA EĞİTİMİ
+> FIELD TRAINING
+= Kayıt
+> Recording
+= ROBOTU KAPAT
+> SHUT DOWN ROBOT
+= Robot kapatılsın mı?
+> Shut down the robot?
+= Robot güvenli biçimde kapanır. Yeniden açmak için güç tuşuna basman gerekir.
+> The robot will shut down safely. You will need to press its power button to start it again.
+= KAPAT
+> SHUT DOWN
+= BÖLÜM 01  ·  41 HOLLIS LANE
+> CHAPTER 01  ·  41 HOLLIS LANE
+= Bazı evler hiç boş kalmaz.
+> Some houses are never empty.
+= Şehirde kimsenin yüksek sesle konuşmadığı bir liste vardır. Gece yarısı durduk yere buz kesen koridorlar, kendi kendine patlayan ampuller, boş odalardan gelen fısıltılar... Polis dosyayı kapatır, ev sahipleri anahtarı zarfa koyup Stillhouse Inc.'e gönderir.
+> There is a list in this city that nobody talks about out loud. Hallways that freeze over at midnight, bulbs that burst on their own, whispers from empty rooms... The police close the file. The owners put the key in an envelope and mail it to Stillhouse Inc.
+= BÖLÜM 02  ·  MASA 8
+> CHAPTER 02  ·  DESK 8
+= İçeri giren son operatör geri dönmedi.
+> The last operator who went in never came back.
+= Şirketin bodrum katındaki 8 numaralı masa iki aydır boştu. Bugün o sandalyeye sen oturdun. Duvarın köşesindeki kart artık senin adını taşıyor, önünde eski bir şirket terminali ve solunda küçük, tekerlekli bir keşif robotu duruyor.
+> Desk 8 in the company basement has been empty for two months. Today you sat down in that chair. The card in the corner carries your name now. In front of you is an old company terminal, and to your left a small wheeled scout robot.
+= BÖLÜM 03  ·  ENERJİ FORMLARI VE TILSIM
+> CHAPTER 03  ·  FORMS OF ENERGY AND THE TALISMAN
+= Kapının altından yalnızca robot geçer.
+> Only the robot goes under the door.
+= Bu evlerdeki varlıklar etten kemikten değildir. Her biri üç farklı enerjiden iz bırakan gölge formlardır. İnsan sıcaklığına ve paniğe hızla tepki verdikleri için içeri yalnız robot girer. Robotun sol önüne asılı pirinç Tılsım şirket yapımıdır: enerji dalgalanmalarını hisseder ama ilk dakikalarda yanılabilir, odada durdukça kendini kalibre eder.
+> The entities in these houses are not flesh and bone. They are shadow forms, each leaving traces of three different energies. They react quickly to human warmth and panic, so only the robot goes in. The brass Talisman hanging at its front left is company-made. It senses energy swings, may be wrong in the first minutes, and calibrates itself the longer it stays in the room.
+= BÖLÜM 04  ·  SİNYAL KULELERİ
+> CHAPTER 04  ·  SIGNAL TOWERS
+= Karanlıkta hayatta kalmanın tek kuralı.
+> The only rule for surviving the dark.
+= Gönderildiğin her evde bağlantını ayakta tutan eski pirinç kuleler ve bir çıkış Kapısı vardır. Odada boş bekleyip Tılsım'ın kalibre olmasını beklersen içerideki varlık hırslanır. Bir varlık yaklaştığında bir kulenin sinyaline sığınıp motoru susturursan karanlık seni göremez.
+> Every house you are sent to has old brass towers that keep your connection alive, and one Gate that leads out. Sit idle waiting for the Talisman to calibrate and the entity inside grows bold. When something comes close, hide in a tower's signal and go quiet. The dark cannot see you there.
+= BÖLÜM 05  ·  SENİN AMACIN
+> CHAPTER 05  ·  YOUR JOB
+= Aletlerle bölgeyi bul, türü teşhis et.
+> Find the lair with your tools. Name what lives there.
+= Tılsım tek başına kesin yer vermez. Yanındaki saha aletlerini zemine bırakıp izleyerek gerçek bölgeyi sen keşfedersin. Madde, Ses, Isı, Işık ya da Elektrik izlerini gözünle gör, Saha Kitabı'ndan türleri ele ve bataryan bitmeden Kapı'ya dön. Kazandığın kredilerle robotunu geliştir.
+> The Talisman alone never gives an exact place. You find the real lair by setting field tools on the floor and watching them. See the traces of Matter, Sound, Heat, Light or Electricity with your own eyes, rule out suspects with the Field Guide, and get back to the Gate before the battery dies. Spend your credits on a better robot.
+= BÖLÜM 06  ·  İLK VARDİYA
+> CHAPTER 06  ·  FIRST SHIFT
+= Monitör az önce yandı.
+> The monitor just lit up.
+= İlk çağrı masana düştü bile. Ofisteki her şeye dokunabilirsin: görev için Bilgisayar'a, varlıkları öğrenmek için Saha Kitabı'na, robotunu güçlendirmek için soldaki Market standına bak. Hazır olduğunda ilk vardiyana başla.
+> Your first call has already landed on your desk. You can touch everything in the office: the Computer for jobs, the Field Guide to learn about the entities, and the Market stand on the left to improve your robot. Start your first shift when you are ready.
+= OLAY KAYDI  ·  KULE TAŞMASI
+> INCIDENT LOG  ·  TOWER SURGE
+= Kuleler yalnızca sinyal taşımıyor.
+> The towers do not only carry signal.
+= Az önceki görevde evdeki pirinç kuleler aniden aşırı yüklendi. Şirket ofisindeki floresanlar titremeye, duvarların arkasından derin bir uğultu gelmeye başladı. Operatör 7'nin uyarısı boşuna değildi: kuleler sınırı aştı ve evlerdeki mühürler çatladı.
+> On your last job the brass towers in the house suddenly overloaded. The fluorescents in the office began to flicker, and a deep hum rose from behind the walls. Operator 7's warning was not for nothing. The towers went past their limit, and the seals in the houses cracked.
+= UYANIŞ  ·  YENİ TEHLİKE
+> AWAKENING  ·  A NEW DANGER
+= İçerideki varlıklar artık uyanık.
+> The entities inside are awake now.
+= Taşma dalgası evlerdeki varlıkları kışkırttı. Artık sadece gölgede bekleyip izlemiyorlar: sinyal kulelerine saldırıp bağlantını kırabilir, sıkıştıklarında ya da kaçış yolunda kendi gerçek güçlerini (alev, ayaz, yanılsama, karanlık...) üzerine salabilirler.
+> The surge stirred up whatever lives in these houses. They no longer just wait and watch from the shadows. They can attack signal towers to cut your connection, and when cornered they may turn their true powers on you: flame, frost, illusion, darkness...
+= YENİ PROTOKOL  ·  STILLHOUSE INC.
+> NEW PROTOCOL  ·  STILLHOUSE INC.
+= Şirket geri adım atmıyor.
+> The company is not backing down.
+= Yönetim olayı 'planlanmamış çevresel dalgalanma' deyip geçiştirdi ve ikinci bir duyuruya kadar portal ücretlerini kaldırdı. Bundan sonraki görevlerde kırılan kuleleri onarman gerekecek — ta ki ana kuleyi dengeleyeceğin son çağrı masana düşene kadar.
+> Management brushed the incident off as an 'unscheduled environmental fluctuation' and waived portal fees until further notice. From now on you will have to repair broken towers, until the last call lands on your desk and you rebalance the main tower.
+= TAŞMA RAPORU
+> SURGE REPORT
+= Geç
+> Skip
+= Tanıtımı Geç
+> Skip Intro
+= ‹  GERİ
+> ‹  BACK
+= OFİSE DÖN  ›
+> BACK TO OFFICE  ›
+= EĞİTİME BAŞLA  ›
+> START TRAINING  ›
+= OFİSE BAŞLA  ›
+> START AT THE OFFICE  ›
+= DEVAM  ›
+> CONTINUE  ›
+= VAZGEÇ
+> CANCEL
+= Wi-Fi Kurulumu
+> Wi-Fi Setup
+= Wi-Fi Ayarları
+> Wi-Fi Settings
+= Robotun gördüğü Wi-Fi ağları aşağıda. İstediğin ağları kaydedip sonra bağlanabilirsin.
+> These are the Wi-Fi networks the robot can see. Save the ones you want, then connect.
+= Yakındaki Wi-Fi ağları okunuyor…
+> Reading nearby Wi-Fi networks…
+= Robotun gördüğü Wi-Fi ağlarını seç, şifresini girip kaydet. İstediğin kadar ağ ekleyebilirsin.
+> Pick the Wi-Fi networks the robot can see, enter the password and save. Add as many as you like.
+= Robot '{0}' ağına bağlanıyor…
+> The robot is joining '{0}'…
+= Bağlı Wi-Fi: <b>{0}</b>
+> Connected Wi-Fi: <b>{0}</b>
+= TARANIYOR…
+> SCANNING…
+= AĞLARI YENİLE
+> REFRESH NETWORKS
+= Bağlı
+> Connected
+= Kayıtlı
+> Saved
+= Açık
+> Open
+= Yakında Wi-Fi ağı görünmüyor.
+> No Wi-Fi networks nearby.
+= Bu ağ kullanıcı adı gerektiriyor. Ev veya telefon Wi-Fi ağı seçebilirsin.
+> This network needs a user name. You can pick a home or phone network instead.
+= Wi-Fi şifresi
+> Wi-Fi password
+= Şifreyi yaz
+> Type the password
+= GİZLE
+> HIDE
+= GÖSTER
+> SHOW
+= Önce Kaydet deyip başka ağlar da ekleyebilirsin. Hazır olunca Bağlan'a bas.
+> Press Save to add more networks first. When you are ready, press Connect.
+= Bu Wi-Fi kayıtlı. Bağlan dediğinde robot bu ağa geçer ve bundan sonra kendiliğinden bağlanır.
+> This Wi-Fi is saved. Press Connect and the robot switches to it, then joins by itself from now on.
+= Şifresiz Wi-Fi ağı. Kaydedebilir ya da hemen bağlanabilirsin.
+> Open Wi-Fi network. You can save it or connect right away.
+= KAYDET
+> SAVE
+= ZATEN BU AĞDA
+> ALREADY ON THIS NETWORK
+= BAĞLAN
+> CONNECT
+= Bu Wi-Fi'a bağlanmak istiyor musun?
+> Connect to this Wi-Fi?
+= Robot '{0}' ağına geçecek ve kendi kurulum ağını kapatacak.\nTelefonunu da '{1}' ağına bağladığında oyun kendiliğinden açılır.
+> The robot will switch to '{0}' and close its own setup network.\nJoin '{1}' on your phone too and the game opens by itself.
+= EVET, BAĞLAN
+> YES, CONNECT
+= Soldan bir Wi-Fi ağı seç.\n\n• İstediğin kadar Wi-Fi kaydedebilirsin.\n• Bağlan deyince robot o ağa geçer ve bir daha kurulum ağı açmaz.
+> Pick a Wi-Fi network on the left.\n\n• You can save as many as you like.\n• Press Connect and the robot switches to it. It will not open its setup network again.
+= BAŞKA AĞA GEÇ
+> SWITCH NETWORK
+= Yeni Wi-Fi ağına geçilsin mi?
+> Switch to a new Wi-Fi network?
+= Robot kendi kurulum ağını açar. Telefonu o ağa bağlayınca yeni Wi-Fi seçebilirsin.
+> The robot opens its own setup network. Join it on your phone to pick a new Wi-Fi.
+= GEÇ
+> SWITCH
+= ROBOTU YENİDEN BAŞLAT
+> RESTART ROBOT
+= Robot yeniden başlasın mı?
+> Restart the robot?
+= Robot yeniden başlar ve açılınca kendiliğinden bağlanır.
+> The robot restarts and reconnects by itself.
+= BAŞLAT
+> RESTART
+= Bilgisayar
+> Computer
+= STILLHOUSE TERMİNAL
+> STILLHOUSE TERMINAL
+= Saha Kitabı
+> Field Guide
+= SAHA KİTABI
+> FIELD GUIDE
+= Market
+> Market
+= ROBOT MARKETİ
+> ROBOT MARKET
+= Posta
+> Mail
+= GELEN POSTALAR
+> INBOX
+= Raporlar
+> Reports
+= DOSYA DOLABI · RAPORLAR
+> FILING CABINET · REPORTS
+= Çalışan Belgesi
+> Employee Card
+= PERSONEL KİMLİĞİ
+> EMPLOYEE ID
+= SEVİYE {0}
+> LEVEL {0}
+= AYARLAR
+> SETTINGS
+= Bilgisayar  ·  Yeni Görev
+> Computer  ·  New Job
+= Masa 8'e hoş geldin (1/5) · Önündeki eski terminal şirketten gelen yeni ev çağrılarını taşır.
+> Welcome to Desk 8 (1/5) · The old terminal in front of you carries new house calls from the company.
+= Saha Kitabı (2/5) · Solundaki yıpranmış deri defterde önceki operatörlerin tuttuğu varlık notları durur.
+> Field Guide (2/5) · The worn leather book on your left holds what earlier operators wrote about the entities.
+= Robot Standı ve Market (3/5) · Sol köşedeki küçük saha robotunu kazandığın kredilerle zamanla güçlendirebilirsin.
+> Robot Stand and Market (3/5) · You can improve the small field robot in the left corner with the credits you earn.
+= Posta ve Arşiv (4/5) · Kurum içi yazışmalar masadaki posta kutusuna, tamamladığın dosyalar sağdaki çelik dolaba gider.
+> Mail and Archive (4/5) · Company mail goes to the box on your desk, finished files to the steel cabinet on the right.
+= İlk Vardiya (5/5) · Masadaki Bilgisayar az önce bir çağrı aldı. Hazır olduğunda ekranı açıp ilk evine göz at.
+> First Shift (5/5) · The Computer on your desk just took a call. When you are ready, open the screen and look at your first house.
+= Ofisteki eşyalara dokunarak inceleyebilirsin.
+> Touch the things in the office to look at them.
+= ←  OFİSE DÖN
+> ←  BACK TO OFFICE
+= Eğitimi Geç
+> Skip Tour
+= STILLHOUSE TERMİNAL  //  MASA 08
+> STILLHOUSE TERMINAL  //  DESK 08
+= ● ROBOT BAĞLI
+> ● ROBOT CONNECTED
+= ○ ROBOT BEKLENİYOR
+> ○ WAITING FOR ROBOT
+= ● SİMÜLASYON EV
+> ● SIMULATION HOUSE
+= ● KAYITLI ODA
+> ● RECORDED ROOM
+= Yanına alacağın 3 saha aletini seç (ayrıntı için köşedeki i'ye bak) ve robotu Kapı'dan içeri gönder.
+> Choose 3 field tools to bring (tap the i in the corner for details) and send the robot in through the Gate.
+= Gelen ev çağrısını incele. Hazır olduğunda ekipmanını seçip ilk vardiyana çıkabilirsin.
+> Read the incoming call. When you are ready, choose your equipment and start your first shift.
+= İLK VARDİYA  ·  TESPİT
+> FIRST SHIFT  ·  DETECTION
+= ÖZEL ÇAĞRI  ·  ANA KULE
+> SPECIAL CALL  ·  MAIN TOWER
+= SAHA SÖZLEŞMESİ  ·  ZORLUK {0}
+> FIELD CONTRACT  ·  DIFFICULTY {0}
+= MUHAFAZA SÖZLEŞMESİ
+> CONTAINMENT CONTRACT
+= TESPİT ÇAĞRISI
+> DETECTION CALL
+= Ev sahipleri üç gece önce anahtarı zarfa koyup gitmiş. Odalardaki sessizliği acele etmeden dinle, bıraktığın aletlerin tepkilerini izle ve içeride ne olduğunu defterine işle.
+> The owners put the key in an envelope three nights ago and left. Listen to the silence in the rooms without rushing, watch how your tools react and write down what is inside.
+= Merkez ana sinyal kulesindeki uğultunun normal sınırlara çekilmesini istiyor. Karanlık koridoru aşıp ana kuleyi yeniden dengele ve güvenle geri dön.
+> Dispatch wants the hum in the main signal tower brought back to normal. Cross the dark hallway, rebalance the main tower and come back safely.
+= Bu çağrı yalnızca teşhisle bitmiyor. İçerideki varlığın izlerini doğruladıktan sonra uygun muhafaza aracını ön kancaya takıp onu yakalaman bekleniyor.
+> This call does not end with a diagnosis. Confirm the entity's traces, then put the right containment tool on the front hook and capture it.
+= Komşular gece yarısı boş evden gelen garip sesler ve ışıklar bildirmiş. Robotu gönder, izleri sabırla gözlemle ve bataryan tükenmeden Kapı'ya dön.
+> Neighbors reported strange sounds and lights from the empty house at midnight. Send the robot in, watch the traces patiently and get back to the Gate before the battery runs out.
+= VAKA
+> CASE
+= GELEN ÇAĞRI
+> INCOMING CALL
+= DOSYA #{0}   ·   {1}
+> FILE #{0}   ·   {1}
+= Bu çağrıda varlığı yakalaman da bekleniyor.
+> You are also expected to capture the entity on this call.
+= RİCA
+> REQUEST
+= ZORLUK DÜZEYİ:
+> DIFFICULTY:
+= Not: Muhafaza (yakalama) sözleşmeleri Seviye {0}'te açılır.
+> Note: Containment (capture) contracts open at Level {0}.
+= Not: Seviye {0}'da yeni şirket protokolü başlıyor.
+> Note: A new company protocol begins at Level {0}.
+= EKİPMAN SEÇ VE HAZIRLAN  ›
+> CHOOSE EQUIPMENT  ›
+= EKİPMAN YÜKLEME   ·   {0}
+> EQUIPMENT   ·   {0}
+= Robot 3 eşya taşır. Detay için aletlerin köşesindeki (i) simgesine dokun.
+> The robot carries 3 items. Tap the (i) in a tool's corner for details.
+= KAPI (ID 0) GÖRÜLDÜ · HAZIR
+> GATE (ID 0) IN VIEW · READY
+= KAPI (ID 0) ARANIYOR · 0 NOLU İŞARETE BAK
+> LOOKING FOR GATE (ID 0) · FACE MARKER 0
+= çıkar
+> remove
+= ← GERİ
+> ← BACK
+= KAPI'DAN GÖNDER  ›
+> SEND THROUGH THE GATE  ›
+= TÜR ALETLERİ
+> DETECTION TOOLS
+= YAKALAMA ALETLERİ
+> CAPTURE TOOLS
+= YAKALAMA ALETLERİ  (SEVİYE {0}'TE AÇILIR)
+> CAPTURE TOOLS  (OPEN AT LEVEL {0})
+= YAKALAMA ALETİ  ·  ÖN KANCAYA TAKILIR
+> CAPTURE TOOL  ·  GOES ON THE FRONT HOOK
+= TÜR ALETİ  ·  ZEMİNE BIRAKILIR
+> DETECTION TOOL  ·  GOES ON THE FLOOR
+= SAHA KİTABINI AÇ  ›
+> OPEN FIELD GUIDE  ›
+= TAMAM
+> OK
+= Yere ince bir tuz şeridi döker. Madde enerjisi taşıyan bir yaratık üzerinden geçtiğinde ayak izi veya donma izi bırakır.
+> Pours a thin line of salt on the floor. A creature that carries Matter leaves footprints or frost when it crosses.
+= Yere bırakıldığında metal çatalı yankılanır. Ses enerjili yaratıklar yaklaştığında çınlar, fısıldar ya da aniden susar.
+> Its metal fork rings once set down. Creatures that carry Sound make it ring, whisper or fall silent when they come near.
+= Isı değişimlerine duyarlıdır. Yakında Isı enerjili bir yaratık varsa alev sertçe harlar ya da buz gibi bir esintiyle söner.
+> Sensitive to temperature. If a creature that carries Heat is near, the flame flares up or goes out in an icy draft.
+= Robotun farı üzerine tutulduğunda kırılma bandı verir. Işık enerjili yaratıklar prizmanın rengini bozar veya parlama yaratır.
+> Shows a band of color when the robot's light is on it. Creatures that carry Light shift its colors or make it flash.
+= Ortamdaki elektriksel dalgalanmayı ölçer. Elektrik enerjili yaratıklar ampulü titreştirir, mavi kıvılcım çıkarır ya da patlatır.
+> Reads electrical swings in the room. Creatures that carry Electricity make the bulb tremble, spark blue or burst.
+= Madde tabanlı yaratıkları yakalamak için ön kancaya takılır. Yakına girip sağ alttaki tuşa basılı tutarak fanusu kapat.
+> Goes on the front hook to capture creatures bound to Matter. Get close and hold the button at the lower right to close the jar.
+= Ses tabanlı yaratıkların yankısını kaydedip hapseder. Tuşa basılı tutarken robotu sabit tut.
+> Records and traps the echo of creatures bound to Sound. Keep the robot still while you hold the button.
+= Isı tabanlı yaratıkları içine çeker. Çekim dolduğunda bırakma penceresini kaçırmadan tuşu bırakıp kapağı kapat.
+> Draws in creatures bound to Heat. When it is full, release the button in time to close the lid.
+= Işık tabanlı yaratıkları kendi yansımalarına hapseder. Hedefe doğru tutup tuşa basılı tut (karanlıkta saklananlar için far gerekebilir).
+> Traps creatures bound to Light in their own reflection. Aim at the target and hold the button. You may need your light for those that hide in the dark.
+= Elektrik tabanlı yaratıkların yükünü şişede toplar. Tuşa basılı tut ama aşırı yüklenmeden zamanında bırak.
+> Collects the charge of creatures bound to Electricity. Hold the button, but release it in time before it overloads.
+= GELEN KUTUSU
+> INBOX
+= (konu yok)
+> (no subject)
+= Okumak için bir e-posta seç.
+> Pick a message to read.
+= GÖNDEREN: 
+> FROM:
+= yanıt gönderildi
+> reply sent
+= SEN:
+> YOU:
+= ayaz dede
+> old man frost
+= vidasöken
+> screw thief
+= şapkasız
+> no hat
+= üst kat komşusu
+> upstairs neighbor
+= FİHRİST
+> INDEX
+= BÖLÜM {0}
+> CHAPTER {0}
+=  (Soğuk)
+>  (Cold)
+=  (Sıcak)
+>  (Hot)
+= Taşıdığı Enerjiler
+> Energies It Carries
+= Yakalama Aracı
+> Capture Tool
+= ‹  Önceki
+> ‹  Previous
+= Sonraki  ›
+> Next  ›
+= RAPORLAR ({0})
+> REPORTS ({0})
+= BULUNAN EŞYALAR ({0}/{1})
+> FOUND ITEMS ({0}/{1})
+= Henüz arşivlenmiş rapor yok. İlk görevini tamamla.
+> No reports on file yet. Finish your first job.
+= Görev #{0}  ·  {1}
+> Job #{0}  ·  {1}
+= Teşhis yok
+> No diagnosis
+= Batarya
+> Battery
+= Uzun Ömürlü Batarya
+> Long-Life Battery
+= Robot sahada belirgin biçimde daha uzun kalır, yeni pil için portal açmaya daha az gerek duyarsın.
+> The robot stays in the field noticeably longer, so you need fewer portals for a new battery.
+= Dişli
+> Gears
+= Sessiz Dişli Takımı
+> Silent Gear Set
+= Motor sesi çok daha kısa mesafeden duyulur. Sese duyarlı yaratıklar seni geç fark eder.
+> The motor can only be heard from much closer. Creatures that hunt by sound notice you late.
+= Far
+> Light
+= Güçlü Halojen Far
+> Strong Halogen Light
+= Hüzme belirgin biçimde genişler ve odanın daha uzağına ulaşır. Prizma izleri de daha uzaktan seçilir.
+> The beam gets clearly wider and reaches further into the room. Prism bands can be seen from further away too.
+= Tampon
+> Bumper
+= Zırhlı Ön Tampon
+> Armored Front Bumper
+= Robot bir yaratık darbesine daha dayanır, hemen bozulmaz.
+> The robot survives one more hit before it breaks down.
+= Kanca
+> Hook
+= Yalıtımlı Kapak
+> Insulated Lid
+= Yakalama aletlerinde kapanma penceresi uzar, kaçırma riski azalır.
+> The closing window of capture tools gets longer, so you are less likely to miss it.
+= Kamera
+> Camera
+= Telefoto Lens
+> Telephoto Lens
+= Yaratık fotoğrafları çok daha fazla kredi (35–60 SK) kazandırır. Film robotun içindedir, robot dönmezse ödenmez.
+> Creature photos earn far more credits (35–60 SK). The film is inside the robot. If it does not return, it does not pay.
+= Kese
+> Pouch
+= Büyük Tuz Kesesi
+> Large Salt Pouch
+= Tuz aleti 3 yerine 5 kez dökülebilir.
+> Salt can be poured 5 times instead of 3.
+= Anten
+> Antenna
+= Güçlü Sinyal Anteni
+> Strong Signal Antenna
+= Sinyal kulelerinin kapsama alanını genişletir, uzak odalarda bağlantı daha geç zayıflar.
+> Widens the range of the signal towers. The connection weakens later in far rooms.
+= Mum
+> Candle
+= Uzun Fitilli Mum
+> Long-Wick Candle
+= Mum 85 saniye yerine 150 saniye yanar.
+> The candle burns for 150 seconds instead of 85.
+= Ampul
+> Bulb
+= Parlak Telli Ampul
+> Bright-Filament Bulb
+= Ampul daha parlak yanar, ışığı uzaktan seçilir ve daha geç söner.
+> The bulb glows brighter, can be seen from further away and goes out later.
+= Diyapazon
+> Tuning Fork
+= Gümüş Diyapazon
+> Silver Tuning Fork
+= Çınlaması daha uzun sürer ve daha uzaktan izlenir. Yaratığa yaklaşmadan dinlersin.
+> Rings longer and can be followed from further away. You listen without getting close.
+= Fanus
+> Bell Jar
+= Yaylı Fanus Kapağı
+> Spring-Loaded Jar
+= Cam fanus daha çabuk kapanır, tuşu daha kısa basılı tutarsın.
+> The bell jar closes faster, so you hold the button for less time.
+= Gramofon
+> Gramophone
+= Hızlı Kayıt İğnesi
+> Fast Recording Needle
+= Gramofon sesi daha çabuk kaydeder, tuşu daha kısa basılı tutarsın.
+> The gramophone records faster, so you hold the button for less time.
+= Termos
+> Thermos
+= Geniş Ağızlı Termos
+> Wide-Mouth Thermos
+= Termos daha hızlı çeker, tuşu daha kısa basılı tutarsın.
+> The thermos draws faster, so you hold the button for less time.
+= Ayna
+> Mirror
+= Gümüş Sırlı Ayna
+> Silver-Backed Mirror
+= Ayna yansımayı daha çabuk hapseder, tuşu daha kısa basılı tutarsın.
+> The mirror traps reflections faster, so you hold the button for less time.
+= Leyden
+> Leyden
+= Kalın Folyolu Şişe
+> Thick-Foil Jar
+= Leyden şişesi yükü daha çabuk toplar, tuşu daha kısa basılı tutarsın.
+> The Leyden jar collects charge faster, so you hold the button for less time.
+= MARKET
+> MARKET
+= ROBOT
+> ROBOT
+= EKİPMAN GELİŞTİRME
+> EQUIPMENT UPGRADES
+=  YÜKSELTMESİ
+>  UPGRADE
+= Robot bozulursa sigortaya +{0} SK
+> +{0} SK insurance if the robot breaks down
+= ✓  ALINDI
+> ✓  OWNED
+= ✓  TAKILI
+> ✓  INSTALLED
+= SEVİYE {0}'DE AÇILIR
+> OPENS AT LEVEL {0}
+= YETERSİZ KREDİ ({0} / {1} SK)
+> NOT ENOUGH CREDIT ({0} / {1} SK)
+= SATIN AL
+> BUY
+= SATIN AL VE ROBOTA TAK
+> BUY AND INSTALL
+=  ekipmanına eklendi.
+>  added to your equipment.
+=  robota takıldı.
+>  installed on the robot.
+= SESSİZ
+> MUTED
+= SES AÇIK
+> SOUND ON
+= Ayarlar
+> Settings
+= SES SEVİYESİ
+> VOLUME
+= TEST VE SEVİYE SEÇİMİ  ·  ŞU AN S{0} (TEST MODU)
+> TESTING AND LEVEL SELECT  ·  NOW AT L{0} (TEST MODE)
+= TEST VE SEVİYE SEÇİMİ  ·  ŞU AN S{0}
+> TESTING AND LEVEL SELECT  ·  NOW AT L{0}
+= İstediğin aşamaya atlayıp test et. Gerçek kaydın korunur, istediğin zaman geri dönebilirsin.
+> Jump to any stage and test it. Your real save is kept, and you can go back whenever you like.
+= Test modu: {0} yüklendi.
+> Test mode: {0} loaded.
+= S1 · EĞİTİM
+> L1 · TRAINING
+= S1 Eğitim
+> L1 Training
+= S1 · TESPİT
+> L1 · DETECTION
+= S1 Tespit
+> L1 Detection
+= S3 · YAKALAMA
+> L3 · CAPTURE
+= S3 Yakalama
+> L3 Capture
+= S6 · TAŞMA
+> L6 · SURGE
+= S6 Taşma
+> L6 Surge
+= S9 · SON İŞ
+> L9 · LAST JOB
+= S9 Son İş
+> L9 Last Job
+= S10 · SONSUZ
+> L10 · ENDLESS
+= S10 Sonsuz
+> L10 Endless
+= GÖRÜNTÜ KAYDI: AÇIK
+> VIDEO RECORDING: ON
+= GÖRÜNTÜ KAYDI: KAPALI
+> VIDEO RECORDING: OFF
+= Sonraki turun videosu da kaydedilecek (dakikada yaklaşık 30 MB).
+> The next run will also be recorded as video (about 30 MB per minute).
+= Video kaydı kapatıldı. Tur günlüğü yine tutulur.
+> Video recording is off. The run log is still kept.
+= GERÇEK KAYDA DÖN
+> BACK TO REAL SAVE
+= Gerçek kaydına dönüldü (S{0}).
+> Back to your real save (L{0}).
+= SIFIRDAN BAŞLA
+> START OVER
+= Tüm ilerleme sıfırlansın mı?
+> Reset all progress?
+= Para, seviye, raporlar ve yedek silinir, oyun açılış hikâyesinden en baştan başlar.
+> Money, level, reports and the backup are deleted. The game starts again from the opening story.
+= SIFIRLA
+> RESET
+= Oyun sıfırdan başlatıldı.
+> The game has been reset.
+= ROBOT VE BAĞLANTI
+> ROBOT AND CONNECTION
+= Saha robotu '{0}' ağına bağlı. Harita her turda anlık çıkarılır.
+> The field robot is on '{0}'. The map is drawn live on every run.
+= Saha robotu bağlı. Harita her turda anlık çıkarılır.
+> The field robot is connected. The map is drawn live on every run.
+= Saha robotuyla bağlantı kesildi.
+> Lost connection to the field robot.
+= Şu an 3B Simülasyon Ev modundasın — gerçek robot olmadan özgürce test edebilirsin.
+> You are in the 3D Simulation House. You can try everything freely without a real robot.
+= Şu an Kayıtlı Oda modundasın — gerçek robot bağlı değil.
+> You are in Recorded Room mode. No real robot is connected.
+= BAĞLANTI EKRANI
+> CONNECTION SCREEN
+= Saha robotu kapatılsın mı?
+> Shut down the field robot?
+= Robot güvenli biçimde kapanır. Yeniden açmak için üzerindeki güç anahtarını kullanman gerekir.
+> The robot will shut down safely. You will need its power switch to start it again.
+= NO: OP-08
+> NO: OP-08
+= ACİL PROTOKOL
+> EMERGENCY PROTOCOL
+= AKTİF PERSONEL
+> ACTIVE STAFF
+= DURUM|
+> Tower Operations
+= Kule Operasyonları
+> Independent
+= Bağımsız
+> After the surge
+= Taşma sonrası
+> Active
+= TILSIM
+> TALISMAN
+= ⏹ DURDUR
+> ⏹ STOP
+= ▶ OTO-TUR
+> ▶ AUTO RUN
+= DEFTER
+> NOTEBOOK
+= MENÜ
+> MENU
+= ▲  MOTOR SÜRÜCÜSÜ ARIZA BİLDİRİYOR  ·  DUR VE KONTROL ET
+> ▲  MOTOR DRIVER FAULT  ·  STOP AND CHECK
+= ▲  KULE SİNYALİ ZAYIFLIYOR  ·  KULEYE YAKLAŞ
+> ▲  TOWER SIGNAL FADING  ·  MOVE CLOSER TO A TOWER
+= ▲  ÖNÜNDE ENGEL VAR  ·  DÖN VEYA GERİ ÇEKİL
+> ▲  OBSTACLE AHEAD  ·  TURN OR BACK UP
+= ›  YAVAŞ
+> ›  SLOW
+= ›››  HIZLI
+> ›››  FAST
+= ·  DUR
+> ·  STOP
+= ››  NORMAL
+> ››  NORMAL
+= BAĞLANTI KOPTU
+> CONNECTION LOST
+= Pil bitti, robot içeride kaldı.
+> The battery died. The robot is still inside.
+= Robot ağır hasar aldı.
+> The robot took heavy damage.
+= Robotla bağlantı koptu\n<size=24>Robot durdu. Bağlantı dönünce devam edebilirsin.</size>
+> Lost connection to the robot\n<size=24>The robot has stopped. You can go on once the connection is back.</size>
+= FAR
+> LIGHT
+= FOTO
+> PHOTO
+= BOŞ
+> EMPTY
+= Varlık önünde basılı tut
+> Hold when the entity is in front
+= Yere koy (Isı)
+> Set on floor (Heat)
+= Yere dök (Madde)
+> Pour on floor (Matter)
+= Yere koy (Ses)
+> Set on floor (Sound)
+= Yere koy, far tut (Işık)
+> Set down, light it up (Light)
+= Yere koy (Elektrik)
+> Set on floor (Electricity)
+= SAKLAN
+> HIDE
+= AL
+> TAKE
+= TAMİR
+> REPAIR
+= KALİBRE
+> CALIBRATE
+= \n<size=16>BASILI TUT</size>
+> \n<size=16>HOLD</size>
+= \n<size=13>BASILI TUT</size>
+> \n<size=13>HOLD</size>
+= EVİ KAYDET
+> SAVE HOUSE
+= Ev haritası kaydedildi. Tüm sinyal kuleleri görev için hazır!
+> House map saved. All signal towers are ready for duty!
+= KAPI
+> GATE
+= SOĞUYOR ({0}s)
+> COOLING ({0}s)
+= ŞİMDİ BIRAK!
+> RELEASE NOW!
+= YAKALIYOR...
+> CAPTURING...
+= TUTULUYOR...
+> HOLDING...
+= BASILI TUT
+> HOLD
+= KULLAN
+> USE
+= ORTAYA DÖN
+> FACE FORWARD
+= HAZIR
+> READY
+= ÇEKİYOR
+> DRAWING IN
+= YAKALANDI
+> CAPTURED
+= KAÇTI
+> ESCAPED
+= BEKLİYOR
+> WAITING
+= ●  KULE SİNYALİNDE SAKLANIYORSUN
+> ●  HIDING IN THE TOWER'S SIGNAL
+= ●  KAPI GÜVENLİ ALANI
+> ●  SAFE AREA BY THE GATE
+= Tuz üzerinde ayak izi veya temas
+> Footprints or contact on the salt
+= Diyapazonda yankı veya fısıltı
+> Echo or whisper in the fork
+= Mumda titreşim veya sert soğuma
+> Candle trembling or sudden cold
+= Prizmada parlama veya ışık oyunu
+> Flash or trick of light in the prism
+= Ampulde kıvılcım veya parazit
+> Sparks or static in the bulb
+= FOTO ({0}/{1})
+> PHOTOS ({0}/{1})
+= FOTOĞRAFLAR
+> PHOTOS
+= KİTAP
+> GUIDE
+= SAHA KANITLARI
+> FIELD EVIDENCE
+= Satıra dokunarak işaretle:  DOĞRULANDI  /  ELENDİ  /  BOŞ
+> Tap a row to mark it:  CONFIRMED  /  RULED OUT  /  BLANK
+= DOĞRULANDI
+> CONFIRMED
+= ELENDİ
+> RULED OUT
+= OLASI TÜRLER  ({0})
+> POSSIBLE TYPES  ({0})
+= Kanıtlara uyan türler kalır  ·  Teşhis için türe dokun
+> Types that fit the evidence stay  ·  Tap a type to name it
+= TEŞHİS
+> DIAGNOSIS
+= SEÇİLİ TEŞHİS: {0}
+> DIAGNOSIS: {0}
+= Turu Kapı'da bitirince rapora işlenir.
+> Goes into the report when you finish at the Gate.
+= KİTAPTA GÖR  ›
+> SEE IN GUIDE  ›
+= Sol sayfadan bulduğun kanıtları işaretle — uymayan türler elenir, kalanlardan teşhisini seç.
+> Mark the evidence you found on the left page. Types that do not fit are ruled out. Pick your diagnosis from the rest.
+= SAHA FOTOĞRAFLARI
+> FIELD PHOTOS
+= FİLM KAYDI  ({0}/{1})
+> FILM  ({0}/{1})
+= BOŞ FİLM KARESİ  #{0}
+> EMPTY FRAME  #{0}
+= FİLM ÖZETİ
+> FILM SUMMARY
+= Geçerli kanıt karesi:  {0} / {1}
+> Valid evidence frames:  {0} / {1}
+= Fotoğraf kazancı:  +{0} SK
+> Photo earnings:  +{0} SK
+= Varlık görünürken çekilen kareler tur sonu ödemesine eklenir. Saldırı anında çekilen kareler daha yüksek prim verir.
+> Frames taken while the entity is visible are added to your pay at the end of the run. Frames taken during an attack pay more.
+= Menü
+> Menu
+= DEVAM ET
+> RESUME
+= KULE KURULUMUNDAN ÇIK
+> LEAVE TOWER SETUP
+= İŞİ BIRAK (ÖDEME YOK)
+> ABANDON JOB (NO PAY)
+= Kurulumdan çıkılsın mı?
+> Leave setup?
+= İş bırakılsın mı?
+> Abandon the job?
+= Kule bağlantısı kaydedilmeden ofise dönülür.
+> You return to the office without saving the tower connection.
+= Bu iş için rapor yazılmaz, ödeme alınmaz. İşi bitirip rapor yazmak için Kapı'ya dönmelisin.
+> No report is written and no money is paid for this job. To finish it with a report, go back to the Gate.
+= ÇIK
+> LEAVE
+= BIRAK
+> ABANDON
+= Tur biter ve robot güvenli biçimde kapanır. Yeniden açmak için güç tuşuna basman gerekir.
+> The run ends and the robot shuts down safely. You will need to press its power button to start it again.
+= Kapı
+> Gate
+= İŞİ BİTİR VE RAPOR YAZ
+> FINISH JOB AND WRITE REPORT
+= PORTAL  ·  YENİ PİL VE EKİPMAN DEĞİŞİMİ
+> PORTAL  ·  NEW BATTERY AND EQUIPMENT SWAP
+= SLOT {0} BOŞ
+> SLOT {0} EMPTY
+= SAHAYA DÖN
+> BACK TO THE FIELD
+= PORTALI AÇ  ·  YENİ EKİPMAN & PİL  (ÜCRETSİZ)
+> OPEN PORTAL  ·  NEW EQUIPMENT & BATTERY  (FREE)
+= PORTALI AÇ  ·  YENİ EKİPMAN & PİL  (-{0} SK)
+> OPEN PORTAL  ·  NEW EQUIPMENT & BATTERY  (-{0} SK)
+= PORTALI AÇ  ·  YENİ EKİPMAN & PİL  (-{0} SK AVANS)
+> OPEN PORTAL  ·  NEW EQUIPMENT & BATTERY  (-{0} SK ADVANCE)
+= DOĞRU
+> CORRECT
+= TEŞHİS YOK
+> NO DIAGNOSIS
+= HATALI
+> WRONG
+= STILLHOUSE INC.  ·  SAHA FİŞİ
+> STILLHOUSE INC.  ·  FIELD SLIP
+= DOSYA
+> FILE
+= ADRES
+> ADDRESS
+= TARİH
+> DATE
+= Teşhis konmadı
+> No diagnosis made
+= GERÇEK TÜR
+> ACTUAL TYPE
+= KANITLAR
+> EVIDENCE
+= İşaretlenmedi
+> Not marked
+= MUHAFAZA
+> CONTAINMENT
+= yakalandı
+> captured
+= başarısız
+> failed
+= yakalandı, teslim edilemedi
+> captured, could not be delivered
+= bırakıldı
+> released
+= FOTOĞRAF
+> PHOTOS
+= PORTAL
+> PORTALS
+= yerine getirildi
+> honored
+= yerine getirilmedi
+> not honored
+= içeride kaldı
+> still inside
+= ÖLÇÜMLER
+> READINGS
+= SAHA KAYDI
+> FIELD LOG
+= ROBOTUN ALTINA TAKILMIŞ
+> CAUGHT UNDER THE ROBOT
+= HESAP
+> ACCOUNT
+= KULLANILAN VE GERİ GELMEYEN EKİPMAN
+> EQUIPMENT USED UP OR NOT RETURNED
+= KAZANÇ : {0} SK   GİDER : {1} SK
+> EARNED : {0} SK   SPENT : {1} SK
+= ŞİRKET NOTU:
+> COMPANY NOTE:
+= kare bulunamadı
+> frame not found
+= ↕  Yukarı / aşağı kaydır
+> ↕  Scroll up / down
+= OFİSE DÖN
+> BACK TO OFFICE
+= TEKLİFİ KABUL ET
+> ACCEPT THE OFFER
+= Teklif kabul edilsin mi?
+> Accept the offer?
+= Kule Operasyonları'na geçersin. Bu seçim geri alınamaz.
+> You move to Tower Operations. This cannot be undone.
+= KABUL
+> ACCEPT
+= İSTİFA ET
+> RESIGN
+= İstifa edilsin mi?
+> Resign?
+= Şirketten ayrılırsın. Bu seçim geri alınamaz.
+> You leave the company. This cannot be undone.
+= İSTİFA
+> RESIGN
+= Yeni ofisin kulenin en üst katında. Ekranlarda yüzlerce saha robotu yanıp sönüyor. Raporlar artık sana geliyor. Uğultu hiç kesilmiyor.
+> Your new office is on the top floor of the tower. Hundreds of field robots blink on the screens. The reports come to you now. The hum never stops.
+= Kartını masaya bıraktın. Robot standı boş kaldı. Bir hafta sonra tanımadığın bir adresten kısa bir e-posta geldi.
+> You left your card on the desk. The robot stand stayed empty. A week later a short e-mail came from an address you did not know.
+= Kartını masaya bıraktın. Robot standı boş kaldı. Artık kendi adına çalışıyorsun, evler hâlâ sessiz değil.
+> You left your card on the desk. The robot stand stayed empty. You work for yourself now, and the houses are still not quiet.
+= \n\nYeni ürün kataloğunun kapağındaki fotoğraf tanıdık. Sen çekmiştin.
+> \n\nThe photo on the cover of the new product catalog looks familiar. You took it.
+= \n\nÇektiğin fotoğraflar hâlâ çekmecende.
+> \n\nThe photos you took are still in your drawer.
+= Sürekli sözleşme açıldı: istediğin kadar iş al, zorluğu sen seç.
+> Open-ended contract unlocked: take as many jobs as you like and set the difficulty yourself.
+
+# StillhouseUygulama.cs
+= Sinyal Kulesi
+> Signal Tower
+= Sinyal Kulesi #{0}
+> Signal Tower #{0}
+= {0} oda haritasına eklendi.
+> {0} added to the room map.
+= Saha eğitimi tamamlandı. Artık saha görevlerine hazırsın.
+> Field training complete. You are ready for the field.
+= Eğitim geçildi. Ofisteki ? tuşundan istediğin zaman tekrar açabilirsin.
+> Training skipped. You can open it again any time with the ? button in the office.
+= Robot bağlı değil.
+> The robot is not connected.
+= Robot kapanıyor…
+> The robot is shutting down…
+= Robot kapanıyor. Işıklar sönünce şalteri kapatabilirsin.
+> The robot is shutting down. You can flip its switch once the lights go out.
+= '{0}' kaydedildi.
+> '{0}' saved.
+= '{0}' kaydediliyor…
+> Saving '{0}'…
+= '{0}' kaydedildi. İstersen başka bir ağ daha kaydedebilir ya da Bağlan'a basabilirsin.
+> '{0}' saved. You can save another network or press Connect.
+= '{0}' bağlanmaya hazır. Bağlan tuşuna basınca robota kaydedilecek.
+> Ready to join '{0}'. Press Connect and it will be saved on the robot.
+= '{0}' bağlanmaya hazır.
+> Ready to join '{0}'.
+= Robot '{0}' ağına geçiyor…
+> The robot is switching to '{0}'…
+= Robot '{0}' ağına bağlanıyor. Telefonunu da '{1}' ağına bağla, oyun otomatik açılacak.
+> The robot is joining '{0}'. Join '{1}' on your phone too and the game opens by itself.
+= Robot '{0}' ağına geçiyor. Telefonu da aynı ağa bağla.
+> The robot is switching to '{0}'. Join the same network on your phone.
+= Robot yeniden başlatılıyor…
+> Restarting the robot…
+= Robot yeniden başlıyor, açılınca otomatik bağlanacak.
+> The robot is restarting. It will connect by itself when it is up.
+= Robot kendi kurulum ağına geçiyor…
+> The robot is switching to its own setup network…
+= Robot '{0}' ağını açıyor. Telefonun Wi-Fi ayarlarından seçip geri dön.
+> The robot is opening '{0}'. Pick it in your phone's Wi-Fi settings, then come back.
+= Robot bağlı değil. Bağlantı ekranından kontrol et.
+> The robot is not connected. Check the connection screen.
+= Kapı (0 nolu ArUco) görünmüyor
+> The Gate (ArUco 0) is not in view
+= Görevi başlatmak için robotun 0 numaralı Kapı işaretini görmesi gerekir. Robotu 0 nolu işaretin önüne koyup tekrar dene.
+> The robot has to see Gate marker 0 to start the job. Put it in front of marker 0 and try again.
+= Turun videosu bu bilgisayara kaydediliyor.
+> The video of this run is being saved to this computer.
+= Robot '{0}' ağına bağlandı.
+> The robot joined '{0}'.
+= Oto-Tur izleme başladı. İstediğin an kontrolü alabilirsin.
+> Auto run started. You can take control at any time.
+
+# TurOyunu.cs
+= TUZ
+> SALT
+= DİYAPAZON
+> TUNING FORK
+= MUM
+> CANDLE
+= PRİZMA
+> PRISM
+= AMPUL
+> BULB
+= CAM FANUS
+> BELL JAR
+= GRAMOFON
+> GRAMOPHONE
+= TERMOS
+> THERMOS
+= AYNA
+> MIRROR
+= LEYDEN
+> LEYDEN
+= Madde
+> Matter
+= Ses
+> Sound
+= Isı
+> Heat
+= Işık
+> Light
+= Elektrik
+> Electricity
+= Yere dök · iz bırakan Madde
+> Pour on the floor · what leaves a trace is Matter
+= Yere koy · çınlarsa Ses
+> Set on the floor · if it rings, Sound
+= Yere koy · harlar ya da söner: Isı
+> Set on the floor · flares or goes out: Heat
+= Yere koy, fara tut · bant: Işık
+> Set down, light it up · color band: Light
+= Yere koy · titrer, yanar: Elektrik
+> Set on the floor · trembles, lights up: Electricity
+= Kancaya tak · çok yaklaş, kapat
+> Put on the hook · get very close and shut it
+= Kancaya tak · kıpırdama, kaydet
+> Put on the hook · keep still and record
+= Kancaya tak · çek, zamanında kapat
+> Put on the hook · draw it in, shut it in time
+= Kancaya tak · yansımaya hapset
+> Put on the hook · trap it in its reflection
+= Kancaya tak · doldur, patlatma
+> Put on the hook · fill it, do not let it burst
+= henüz belli değil
+> not known yet
+= Evdeki pirinç sinyal kulelerini bulup haritaya bağla.
+> Find the brass signal towers in the house and link them to the map.
+= Odayı gezerek sinyal kulelerini tara. Tüm kuleler görülünce tarama tamamlanır.
+> Drive around the room and scan the signal towers. The scan is complete once all of them have been seen.
+= Ev sessiz görünüyor. Sol çubukla yavaşça içeri doğru ilerle.
+> The house seems quiet. Move slowly inside with the left stick.
+= Ana kuleye ulaşıp sinyali yeniden dengele.
+> Reach the main tower and rebalance the signal.
+= İçerideki varlığı izle, türünü doğrula ve muhafaza altına al.
+> Watch the entity inside, confirm its type and contain it.
+= İçeride bir şey var. İzlerini topla, türünü deftere işle.
+> Something is in here. Gather its traces and enter its type in your notebook.
+= Kulede saklanırken far açılamaz.
+> You cannot use the light while hiding at a tower.
+= Soluk ışık bir anda kayboldu.
+> The pale light vanished all at once.
+=  kancada. Varlık göründüğünde basılı tut.
+>  is on the hook. Hold the button when the entity appears.
+= Kulenin dibine eşya konamaz, biraz açıl.
+> You cannot set things down right at the tower. Move away a little.
+= Buraya koymak iyi olmaz. Önündeki açık zemine bırak.
+> This is not a good spot. Leave it on the open floor in front of you.
+= Kamera flaşı doluyor...
+> The flash is recharging...
+= Film doldu ({0}/{1}).
+> The film is full ({0}/{1}).
+= Saha içi
+> Inside the house
+= TEHLİKE ANI · +{0} SK
+> MOMENT OF DANGER · +{0} SK
+= İYİ KADRAJ · +{0} SK
+> GOOD FRAMING · +{0} SK
+= SAHA KASETİ
+> FIELD TAPE
+= İLK TEMAS
+> FIRST CONTACT
+= İLK TEMAS · {0}:{1}
+> FIRST CONTACT · {0}:{1}
+= DARBE · {0}:{1}
+> IMPACT · {0}:{1}
+= YAKALANDI · {0}:{1}
+> CAPTURED · {0}:{1}
+= FOTOĞRAF · {0}:{1}
+> PHOTO · {0}:{1}
+= KANIT KARE #{0} · +{1} SK
+> EVIDENCE FRAME #{0} · +{1} SK
+= Fotoğraf: {0}{1}
+> Photo: {0}{1}
+= KADRAJDA VARLIK YOK
+> NO ENTITY IN FRAME
+= Kadrajda bir şey yok.
+> Nothing in the frame.
+= Kulede saklanma: 
+> Hid at a tower:
+= Seni saklanırken gördü! Hemen uzaklaş!
+> It saw you hide! Get away now!
+= Kule sinyaline sığındın. Farlar söndü, robot güvende.
+> You took shelter in the tower's signal. Lights are out and the robot is safe.
+= Slotların dolu.
+> Your slots are full.
+= Aletini geri aldın.
+> You took your tool back.
+=  geri alındı.
+>  picked up.
+=  tükenmiş, atıldı.
+>  was used up and thrown away.
+=  (kayıp)
+>  (lost)
+= Kule tamir edildi. Sinyal yeniden güçlü.
+> Tower repaired. The signal is strong again.
+= Kule tamiri: 
+> Tower repair:
+= Ana kule kalibre edildi
+> Main tower calibrated
+= Kalibrasyon tamam. Kulelerin uğultusu kesildi. Kapı'ya dön.
+> Calibration complete. The hum of the towers has stopped. Return to the Gate.
+= Portal açıldı
+> Portal opened
+=  (ücretsiz)
+>  (free)
+=  (-{0} SK · şirket avansı)
+>  (-{0} SK · company advance)
+=  (-{0} SK)
+>  (-{0} SK)
+= Portal açıldı ({0} SK avans, tur sonunda kesilir).
+> Portal opened ({0} SK advance, deducted after the run).
+= Yeni pil takıldı.
+> New battery fitted.
+= Teşhis kule sinyaliyle bildirildi: 
+> Diagnosis sent over the tower signal:
+= Teşhis: 
+> Diagnosis:
+= Batarya %20. Kapı'ya dönmeyi planla
+> Battery at 20%. Plan your way back to the Gate
+= Batarya kritik (%10)! Hemen Kapı'ya dön
+> Battery critical (10%)! Return to the Gate now
+= önünde
+> ahead
+= sağ önünde
+> ahead to the right
+= sağında
+> to the right
+= sağ arkanda
+> behind to the right
+= sol arkanda
+> behind to the left
+= sol önünde
+> ahead to the left
+= Batarya bitti, robot bozuldu
+> The battery died and the robot broke down
+= Robot ağır hasar aldı ve bozuldu
+> The robot took heavy damage and broke down
+= Pil bitti. Robotla bağlantı koptu.
+> The battery died. Connection to the robot is lost.
+= Robot bozuldu. Bağlantı koptu.
+> The robot broke down. Connection lost.
+= Tüm sinyal kuleleri bağlandı. Kapı'ya dönüp ev haritasını kaydet.
+> All signal towers are linked. Return to the Gate and save the house map.
+= Kule bağlantısı ({0}/{1}) · Evdeki diğer kuleyi bul.
+> Tower link ({0}/{1}) · Find the other tower in the house.
+= Bir şey geride bıraktığın aleti alıp götürdü. Aletleri yerde unutma.
+> Something took the tool you left behind. Do not forget your tools on the floor.
+= Mum eriyip söndü.
+> The candle burned down and went out.
+= Ifrit mumun sönmesine öfkelendi
+> The Ifrit was angered when the candle went out
+= Alete çok yakınsın, biraz geri çekilip izle.
+> You are too close to the tool. Back up a little and watch.
+= Prizma karanlıkta yansıtmaz, farı ona tut.
+> A prism shows nothing in the dark. Point your light at it.
+= tepki yok
+> no reaction
+= gerçek tepki
+> real reaction
+= sahte tepki
+> false reaction
+= İlk kuleye ulaşıldı: 
+> Reached the first tower:
+= Saldırıdan kaçıldı
+> Dodged an attack
+= Wisp pile dokundu
+> The Wisp touched the battery
+= Soğuk bir ışık değdi, pil bir anda düştü!
+> A cold light touched the robot. The battery dropped at once!
+= Saldırı: 
+> Attack:
+= Bir şey robotun üstüne atladı!
+> Something jumped on the robot!
+= Robot darbe aldı!
+> The robot took a hit!
+= Kule saldırıya uğradı: 
+> Tower attacked:
+= Bir Sinyal Kulesi hasar gördü. Yanına gidip tamir et.
+> A Signal Tower was damaged. Go to it and repair it.
+= Yakında görünen bir varlık yok. Biraz yaklaşıp BASILI TUT.
+> No entity in sight nearby. Get a little closer and HOLD.
+= Varlık kilitten kurtuldu
+> The entity broke free
+= Kilitten kurtuldu!
+> It broke free!
+= Far kendi kendine yandı! Hemen kapat.
+> Your light turned itself on! Turn it off, now.
+= Seni kendine çekiyor! Geri sür.
+> It is pulling you in! Back up.
+= Robotu itiyor! İleri diren.
+> It is pushing the robot! Push forward.
+= Aynada kendi yüzünü gördü, bir an dondu!
+> It saw its own face in the mirror and froze for a moment!
+= Karanlıktan biri adınla seslendi... Kıpırdama!
+> Someone called your name from the dark... Do not move!
+= Kıpırdadın, termostan kaçtı!
+> You moved. It slipped out of the thermos!
+= Şimdi bırak ve kapat!
+> Release now and shut it!
+=  yakalandı. Kapı'dan teslim et.
+>  captured. Deliver it at the Gate.
+= Bu alet onu tutmadı!
+> This tool did not hold it!
+= Şişe aşırı yüklendi!
+> The jar overloaded!
+= Geç kaldın, alet dayanmadı!
+> Too late, the tool gave out!
+= Yakalandı: 
+> Captured:
+= Varlık muhafazada. Pil bitmeden Kapı'ya dön ve teslim et.
+> The entity is contained. Return to the Gate and deliver it before the battery dies.
+=  Alet elinden fırladı.
+>  The tool flew off the hook.
+= ŞİMDİ BIRAK VE KAPAT!
+> RELEASE NOW AND SHUT IT!
+= YAKALANDI — KAPI'YA DÖN
+> CAPTURED — RETURN TO THE GATE
+= KİLİTLENDİ — BASILI TUT!
+> LOCKED ON — HOLD!
+= BASILI TUTMAYA DEVAM ET
+> KEEP HOLDING
+= MESAFE UZAK — BİRAZ YAKLAŞ
+> TOO FAR — MOVE A LITTLE CLOSER
+= KAYIT İÇİN ROBOTU DURDUR
+> STOP THE ROBOT TO RECORD
+= ÇEKİM TUTMUYOR — BIRAK YA DA KONUMUNU DEĞİŞTİR
+> IT IS NOT TAKING — RELEASE OR CHANGE POSITION
+= ZAYIFLADI — BASILI TUT VE BİTİR!
+> IT IS WEAK — HOLD AND FINISH!
+= VARLIK ZAYIFLADI — YAKLAŞIP BİTİR
+> THE ENTITY IS WEAK — GET CLOSE AND FINISH
+= VARLIK ÖNÜNDE — BASILI TUT
+> ENTITY IN FRONT — HOLD
+= VARLIK BELİRİNCE YAKLAŞ VE BASILI TUT
+> WHEN THE ENTITY APPEARS, GET CLOSE AND HOLD
+= Kuleler aşırı yüklendi
+> The towers overloaded
+= Sinyal kuleleri aşırı yüklendi! Mühürler çatlıyor — içerideki varlık uyandı!
+> The signal towers have overloaded! The seals are cracking — the entity inside is awake!
+= Far ışığı onu ürküttü, bir şey robottan koptu.
+> The light scared it off. Something let go of the robot.
+= Alevlerin içinden geçtin!
+> You drove through the flames!
+= Uyanık olay: 
+> Awakened event:
+= Bir anda ayaz çöktü. Robot ağırlaştı.
+> Frost set in all at once. The robot feels heavy.
+= Görüntü kesildi! Dur.
+> The picture is gone! Stop.
+= Önüne bir alev duvarı çekildi. Farı kapatınca zayıf yeri görünür.
+> A wall of flame rose in front of you. Turn off your light to see its weak spot.
+= EF_ULUMA
+> A long howl... It knows where you are.
+= Etrafında birden çok gölge belirdi.
+> More than one shadow appeared around you.
+= Bir meşale parladı. Ona bakma.
+> A torch flared up. Do not look at it.
+= Önünde yerde bir şey var. Yavaş viteste sessizce geç.
+> Something is on the floor ahead. Pass it quietly in slow gear.
+= Hava ağırlaştı... Durursan karanlık çöker, hareket et!
+> The air grew heavy... If you stop, the dark closes in. Keep moving!
+= Far söndü, pil hızla düşüyor! Farı hemen yak!
+> Your light went out and the battery is draining fast! Turn the light back on!
+=  koridorda belirdi.
+>  appeared in the hallway.
+= Sinyal zayıf. En yakın kuleye git.
+> Weak signal. Go to the nearest tower.
+= Tılsım hareketlenene kadar odaların derinliğine doğru ilerle.
+> Move deeper into the rooms until the Talisman stirs.
+= Hava ağırlaştı. Yanındaki mumu zemine bırakabilirsin.
+> The air is heavy now. You can set your candle on the floor.
+= Biraz geri çekil ve sessizce izle. Yakında durursan kendini göstermez.
+> Back up a little and watch quietly. It will not show itself if you stay close.
+= Gördüğünü unutmadan Defter'e not düşebilirsin.
+> You can note what you saw in the Notebook before you forget it.
+= Karanlıktan ses yükselir ya da tehlike yaklaşırsa en yakın sinyal kulesine sığın.
+> If you hear something in the dark or danger comes close, shelter at the nearest signal tower.
+= Emin olduğunda teşhisini Defter'de işaretle ve Kapı'ya dön.
+> When you are sure, mark your diagnosis in the Notebook and return to the Gate.
+= Yakalanan varlık robotla birlikte kayboldu
+> The captured entity was lost with the robot
+= Teşhis ücreti
+> Diagnosis fee
+= Temiz tespit
+> Clean detection
+= Varlık teslimi
+> Entity delivery
+= Film robotla içeride kaldı, kareler için ücret ödenmedi
+> The film stayed inside with the robot, so the photos were not paid
+= Fotoğraf ({0})
+> Photos ({0})
+= Ana kule kalibrasyonu
+> Main tower calibration
+= Müşterinin ricası
+> Client's request
+= Portal ({0})
+> Portal ({0})
+= Sigorta primi (yarısı şirketten)
+> Insurance premium (half on the company)
+= Sigorta primi
+> Insurance premium
+= Takılı donanım farkı ({0})
+> Installed parts surcharge ({0})
+= Gövde onarımı ({0} darbe)
+> Body repair ({0} hits)
+= : gerçek tepki
+> : real reaction
+= : sahte tepki
+> : false reaction
+= {0}: {1} ölçümde iz yok
+> {0}: no trace in {1} readings
+= Not: Changeling sahte kopyasıyla şaşırtır, gölgesi olan gerçektir
+> Note: the Changeling deceives with a false copy, the real one casts a shadow
+= {0} tarandı ({1} kule). Diğer kuleleri de gez.
+> {0} scanned ({1} towers). Visit the other towers too.
+= Sadece 1 kule tarandı. Diğer kuleleri bulmak için odayı gez.
+> Only 1 tower scanned. Drive around the room to find the others.
+= Sinyal ağı tamamlandı. Tılsım artık içerideki varlığı sezebiliyor.
+> The signal network is complete. The Talisman can now sense the entity inside.
+
+# YakalamaSistemi.cs
+
+# SimulasyonEv.cs
+
+# OyunKaynagi.cs
+= Robotsuz oyun (kayıt)
+> Game without a robot (recording)
+= Kayıt yok
+> No recording
+= Simülasyon Ev · ArUco ({0})
+> Simulation House · ArUco ({0})
+= Simülasyon Ev · Kapı ArUco aranıyor
+> Simulation House · Looking for Gate ArUco
+= Robot bağlantısı yok
+> No connection to the robot
+= Robotsuz deneme bağlantısı
+> Test connection without a robot
+= Robot aranıyor
+> Looking for the robot
+= Robot sinyali zayıf
+> The robot's signal is weak
+= Robot bağlı, kamera açılıyor
+> Robot connected, camera starting
+= Robot bağlı, Kapı (ID 0) ArUco bekleniyor
+> Robot connected, waiting for Gate (ID 0) ArUco
+= Robot bağlı · ArUco ({0})
+> Robot connected · ArUco ({0})
+= Robot bağlı · ArUco kilitli
+> Robot connected · ArUco locked
+
+# FotoArsivi.cs
+= KADRAJ BOŞ
+> EMPTY FRAME
+
+# StillhouseGezinme.cs
+= Seç
+> Select
+= Geri
+> Back
+= Sekme
+> Tab
+= Bölüm
+> Chapter
+= Sayfa
+> Page
+= Alet bilgisi
+> Tool info
+
+# TurHissi.cs
+= Kapı bulundu.
+> Gate found.
+= Merkezden masa sekize. Görüntünüz geliyor. Başlayabilirsiniz.
+> Dispatch to field unit. We have your picture. You may begin.
+= Masa sekiz, bağlantı temiz. Kapı hemen arkanızda.
+> Field unit, the line is clean. The Gate is right behind you.
+= Merkez dinlemede. Acele etmeyin, ev sizden eski.
+> Dispatch standing by. Take your time. The house is older than you are.
+= Masa sekiz, kayıt başladı. Kolay gelsin.
+> Field unit, recording has started. Good luck in there.
+= Ev sahipleri dışarıda. İçeride yalnız olmanız gerekiyor.
+> The owners are out. You should be alone in there.
+= Sinyal ağı kuruldu. Sizi net görüyoruz.
+> The signal network is up. We see you clearly.
+= Bütün kuleler hatta. Tılsıma güvenin.
+> All towers on the line. Trust the Talisman.
+= Teşhisiniz kayda geçti.
+> Your diagnosis is on record.
+= Teşhis alındı. Dosyaya işliyoruz.
+> Diagnosis received. Adding it to the file.
+= Anlaşıldı. Adını yazdık.
+> Understood. We wrote down its name.
+= Kapak kapandı. Şimdi onu eve getirin.
+> The lid is shut. Now bring it home.
+= Muhafaza onaylandı. Kapıya dönün.
+> Containment confirmed. Return to the Gate.
+= Masa sekiz, görüntünüz kesildi. Masa sekiz?
+> Field unit, we lost your picture. Field unit?
+= Masa sekiz, cevap verin. Hattı kapatıyoruz.
+> Field unit, please respond. We are closing the line.
+= Robot içeride. Kapı kapandı.
+> The robot is in. The Gate is closed.
+= Dönüşünüz kaydedildi. Fişiniz masada.
+> Your return is logged. Your slip is on the desk.
+= Masa sekiz, az önce siz mi konuştunuz?
+> Field unit, was that you talking just now?
+= Ekranda iki robot görünüyor. Cihaz hatası olmalı.
+> We have two robots on the screen. It must be the equipment.
+= Dosyada bu evin boş olduğu yazıyor. Siz işinize bakın.
+> The file says this house is empty. Carry on with your work.
+= Masa sekiz, burada kapı çalıyor. Siz misiniz?
+> Field unit, someone is knocking here. Is that you?
+= Operatör yedi, duyuyor musunuz? Affedersiniz, yanlış hat.
+> Operator seven, do you read me? I am sorry, wrong line.
+= Merkezden yeni operatöre. Bu bir eğitim. Robot zarar görmez, hesabınızdan para kesilmez.
+> Dispatch to new operator. This is a training run. The robot cannot be harmed and nothing is charged to your account.
+= Eğitim tamam. Gerçek evler bu kadar sabırlı değildir.
+> Training complete. Real houses are not this patient.
+
+# StillhouseEkranlar.cs
+= SAHA EĞİTİMİ  ·  ÖRNEK HESAP
+> FIELD TRAINING  ·  SAMPLE ACCOUNT
+= Varlık teslim edildi.
+> Entity delivered.
+= Hesabına geçecek
+> Paid to your account
+= Robot içeride kalsaydı
+> If the robot had stayed inside
+= Kazandığın krediyle Market'ten robotunu ve aletlerini geliştirirsin.
+> Spend the credits you earn at the Market to improve your robot and tools.
+= MASAYA DÖN  ›
+> BACK TO THE DESK  ›
+= DOSYA #{0}
+> FILE #{0}
+= ÖZEL ÇAĞRI
+> SPECIAL CALL
+= Ana Kule
+> Main Tower
+= SAHİBİNE GÖNDERİLDİ
+> RETURNED TO OWNER
+
+# StillhouseIlerleme.cs
+= Stillhouse İnsan Kaynakları
+> Stillhouse Human Resources
+= Stillhouse Inc.'e Hoş Geldiniz
+> Welcome to Stillhouse Inc.
+= Aramıza hoş geldiniz, Saha Operatörü.\n\nSaha robotunuz ilk ev görevleriniz için kalibre edildi. Bağlantının kesilmemesi için her eve sinyal kuleleri yerleştirildi. Kulelerin yerini değiştirmeyin.\n\nİlk göreviniz rehberli bir tespit çalışmasıdır. Bilgisayar ekranındaki adımları takip edin.\n\nStillhouse Inc. — Sessiz evler. Berrak zihinler.
+> Welcome aboard, Field Operator.\n\nYour field robot has been calibrated for your first house calls. Signal towers have been placed in every house so that your connection holds. Please do not move them.\n\nYour first job is a guided detection. Follow the steps on your computer screen.\n\nStillhouse Inc. — Quiet houses. Clear minds.
+= operatör 7
+> operator 7
+= selam. 8 numaralı masadaki yeni operatör sensin değil mi\n\ndördüncü kattaki kahve makinesi bozuk para yutuyor. asansörün yanındakini kullan.\n\nbir şey soracağım. seni de aynı eve iki kez gönderdiler mi hiç
+> hi. you're the new operator at desk 8, right\n\nthe coffee machine on the fourth floor eats coins. use the one by the elevator.\n\nlet me ask you something. have they ever sent you to the same house twice
+= Henüz değil. Neden?
+> Not yet. Why?
+= Meşgulüm, sonra.
+> Busy. Later.
+= hiç. gönderirlerse bana yaz
+> nothing. write me if they do
+= tabii. sonra
+> sure. later
+= Stillhouse Tedarik
+> Stillhouse Supply
+= Ekipman Sorumluluğu
+> Equipment Responsibility
+= Sahada tüketilen ve Kapı'dan geri getirilmeyen ekipmanın bedeli, görev sonunda hesabınızdan düşülür. Dökümü tur raporunuzda bulabilirsiniz.\n\nRobot bataryası sınırlıdır. Durduğunuzda daha yavaş tükenir. Bataryası biten robot ve üzerindekiler geri alınmaz. Kaybedilen robotun sigorta payı, üzerine takılan her parçayla artar.\n\nYerde bıraktığınız ekipmanı kimin aldığı bu departmanın konusu değildir.
+> Equipment used up in the field or not brought back through the Gate is deducted from your account at the end of the job. You will find the breakdown in your run report.\n\nThe robot's battery is limited. It drains more slowly while you stand still. A robot whose battery dies is not recovered, nor is anything on it. The insurance share of a lost robot grows with every part installed on it.\n\nWho takes the equipment you leave on the floor is not a matter for this department.
+= Stillhouse Performans Ofisi
+> Stillhouse Performance Office
+= Performans Değerlendirmesi
+> Performance Review
+= Bu dönemdeki tespit doğruluğunuz kabul edilebilir sınırlar içindedir.\n\nDoğruluğunu koruyan operatörler yakalama görevleri için yetkilendirilir.
+> Your detection accuracy this term is within acceptable limits.\n\nOperators who keep their accuracy are cleared for capture jobs.
+= Stillhouse Operasyon
+> Stillhouse Operations
+= Yakalama Yetkisi Onaylandı
+> Capture Clearance Approved
+= Tebrikler. Artık yakalama sözleşmeleri için yetkilisiniz.\n\nYakalama aletleri portal üzerinden verilir. Yakalanan örnekler teslim edildiğinde B Deposuna aktarılır.\n\nSahada yakalamadan vazgeçebilirsiniz, tespit ücreti yine ödenir.
+> Congratulations. You are now cleared for capture contracts.\n\nCapture tools are issued through the portal. Captured specimens are moved to Warehouse B once delivered.\n\nYou may call off a capture in the field. The detection fee is still paid.
+= hollis lane
+> hollis lane
+= 41 hollis lane. bu ay üçüncü kez.\n\naynı ev. her seferinde içinde başka bir şey var. ev temiz diyorlar.\n\nsinyal kulelerine hiç yakından baktın mı
+> 41 hollis lane. third time this month.\n\nsame house. every time there's something else in it. they say the house is clean.\n\nhave you ever looked closely at the signal towers
+= Bana da Hollis Lane geldi.
+> I got Hollis Lane too.
+= İşine bak bence.
+> Mind your own work.
+= tahmin etmiştim. bir dahakine duvarlara bak, kulelerin arkasına
+> figured. next time look at the walls, behind the towers
+= bakıyorum zaten. sorun da bu
+> i am. that's the problem
+= dün gece 41 hollis lane'in önünden geçtim. iş yoktu, öyle geçtim\n\nev boş, elektriği de kesik. üst katın ışığı yanıyordu\n\nfotoğrafı sana yolluyorum, bende durmasın
+> i walked past 41 hollis lane last night. no job, just walked past\n\nthe house is empty, power's cut too. the light upstairs was on\n\nsending you the photo, i don't want to keep it
+= Kim açmış?
+> Who turned it on?
+= Bana gönderme.
+> Don't send me this.
+= kimse. onu diyorum işte
+> nobody. that's what i'm saying
+= haklısın. sildim say
+> you're right. pretend i didn't
+= Haftalık Kota
+> Weekly Quota
+= Haftalık hedef: 3 yakalama.\n\nKota uyumu üç ayda bir incelenir. Beklentileri karşılayacağınıza güveniyoruz.
+> Weekly target: 3 captures.\n\nQuota compliance is reviewed every quarter. We trust that you will meet expectations.
+= Stillhouse İdari İşler
+> Stillhouse Administration
+= 7 Numaralı Masa
+> Desk Number 7
+= 7 numaralı çalışma masası yeniden tahsis edilmiştir.\n\nMasada bırakılan kişisel eşyalar beş iş günü sonunda imha edilecektir.
+> Workstation 7 has been reassigned.\n\nPersonal items left at the desk will be destroyed after five business days.
+= Stillhouse Arşiv
+> Stillhouse Archive
+= Kule Bakım Kılavuzu (s. 14)
+> Tower Maintenance Manual (p. 14)
+= KULE BAKIMI — BÖLÜM 4.2\n\nÇıkış gücü her zaman [ 3 ] altında tutulmalıdır.\nToplama döngüleri sırasında ________ aşmayın.\n\n(Sayfa kenarlarında el yazısı notlar var. 3 rakamı iki kez daire içine alınmış.)
+> TOWER MAINTENANCE — SECTION 4.2\n\nOutput must be kept below [ 3 ] at all times.\nDuring collection cycles do not exceed ________.\n\n(There are handwritten notes in the margins. The number 3 is circled twice.)
+= Planlanmamış Çevresel Dalgalanma
+> Unscheduled Environmental Fluctuation
+= Son ölçümler planlanmamış bir çevresel dalgalanma göstermektedir.\n\nNormal operasyonlara devam edin. İkinci bir duyuruya kadar portal ücretleri alınmayacaktır.\n\nHasarlı kuleleri uygun olduğunda onarın.
+> Recent readings show an unscheduled environmental fluctuation.\n\nContinue normal operations. Portal fees are waived until further notice.\n\nRepair damaged towers when convenient.
+= B Deposu Doluluk Bildirimi
+> Warehouse B Occupancy Notice
+= B Deposu doluluk oranı: %31.\n\nGeçen ay aynı tarihte: %94.\n\nAradaki fark planlı sevkiyattan kaynaklanmaktadır. Sevkiyat adresleri operatörlerle paylaşılmaz.
+> Warehouse B occupancy: 31%.\n\nSame date last month: 94%.\n\nThe difference is due to scheduled shipments. Shipping addresses are not shared with operators.
+= Rutin Kalibrasyon
+> Routine Calibration
+= Ana kule için rutin kalibrasyon planlanmıştır.\n\nLütfen bir sonraki görevinizde ilgilenin.
+> A routine calibration has been scheduled for the main tower.\n\nPlease see to it on your next job.
+= Haftalık Yemek Listesi
+> Weekly Menu
+= Pazartesi: Mercimek çorbası, tavuk sote\nSalı: Kuru fasulye, pilav\nÇarşamba: Yemekhane kapalıdır\nPerşembe: Yemekhane dün kapalıydı. Işığı açık bırakan birim lütfen bildirsin\nCuma: Balık, salata\n\nMasalardaki tuzluklar geçici olarak toplanmıştır.
+> Monday: Lentil soup, chicken stew\nTuesday: White beans, rice\nWednesday: The cafeteria is closed\nThursday: The cafeteria was closed yesterday. Would the unit that left the light on please come forward\nFriday: Fish, salad\n\nThe salt shakers have been temporarily collected from the tables.
+= Stillhouse Bina Yönetimi
+> Stillhouse Building Management
+= Kahve Makinesi
+> Coffee Machine
+= Dördüncü kattaki kahve makinesi onarım için kapatılmıştır.\n\nMakinenin yuttuğu bozuk paralar iade edilmeyecektir.
+> The coffee machine on the fourth floor is out of service for repair.\n\nCoins swallowed by the machine will not be refunded.
+= Kahve Makinesi (2)
+> Coffee Machine (2)
+= Dördüncü kattaki kahve makinesi onarılmıştır.\n\nFişi takılı değilken de çalıştığı bildirilmiştir. Bu bir arıza sayılmaz.
+> The coffee machine on the fourth floor has been repaired.\n\nIt is reported to work while unplugged as well. This is not considered a fault.
+= Kahve Makinesi (3)
+> Coffee Machine (3)
+= Dördüncü kattaki kahve makinesi kaldırılmıştır.\n\nYerinden hâlâ kahve kokusu gelmesi beklenen bir durumdur.
+> The coffee machine on the fourth floor has been removed.\n\nThe smell of coffee where it stood is to be expected.
+= Tilda, Muhasebe
+> Tilda, Accounting
+= Saksı
+> The plant
+= Merhaba,\n\nAsansörün yanındaki saksıyı sulayan siz misiniz? Öyleyse teşekkür ederim. Yalnız günde bir kez yeter, toprağı hep ıslak.
+> Hello,\n\nAre you the one watering the plant by the elevator? If so, thank you. Once a day is enough though, the soil is always wet.
+= Ben değilim.
+> It is not me.
+= Evet, benim.
+> Yes, that is me.
+= Tuhaf. Herkes öyle diyor.
+> Strange. Everyone says that.
+= Öyle mi? Az önce başkası da evet dedi.
+> Really? Someone else just said yes as well.
+= Saksı, yine
+> The plant, again
+= Kimse üstlenmedi. Cumartesi binada kimse yokken de sulanmış.\n\nNöbetçiye sordum, kata çıkan olmamış. Bitki çok iyi görünüyor ama.
+> Nobody owned up. It was watered on Saturday too, when the building was empty.\n\nI asked the guard. No one came up to our floor. The plant looks wonderful, though.
+= Saksı hakkında son kez
+> The plant, one last time
+= Bitki plastikmiş. Bugün fark ettim.\n\nYine de bir yaprak daha açtı.
+> The plant is plastic. I only noticed today.\n\nIt still grew another leaf.
+= Stillhouse Pazarlama
+> Stillhouse Marketing
+= Slogan Yarışması Sonucu
+> Slogan Contest Results
+= Çalışanlar arası slogan yarışması sonuçlanmıştır. Katılan herkese teşekkür ederiz.\n\n"Siz uyuyun, biz dinleriz" önerisi hukuk birimince geri çevrilmiştir. Mevcut slogan kullanılmaya devam edecektir.\n\nSessiz evler. Berrak zihinler.
+> The staff slogan contest has ended. Thank you to everyone who took part.\n\n"You sleep, we listen" was turned down by the legal department. The current slogan will stay in use.\n\nQuiet houses. Clear minds.
+= Bayan Ardith Vance
+> Mrs. Ardith Vance
+= Oğlumun resmi
+> My son's drawing
+= Merhaba,\n\nOğlum robotunuzu çok sevmiş, resmini yaptı. Size göndermemi istedi.\n\nAltına da şunu yazdırdı: robotu çizdim, arkasındakini de çizdim.
+> Hello,\n\nMy son loved your robot and drew a picture of it. He asked me to send it to you.\n\nHe had me write this under it: I drew the robot, and I drew the one behind it.
+= Stillhouse Muhasebe
+> Stillhouse Accounting
+= Açıklama Talebi: Tuz
+> Request for Explanation: Salt
+= Masraf dökümünüzde "tuz, 4 kilo" kalemi görünmektedir.\n\nBu miktar bir saha görevi için olağan değildir. Kısa bir açıklama bekliyoruz.
+> Your expense report shows an entry for "salt, 4 kilos".\n\nThis amount is unusual for a field job. We expect a short explanation.
+= Yemekhane içindi.
+> It was for the cafeteria.
+= İş gereği.
+> The job required it.
+= Kaydedildi. Yemekhane tuz kullanmıyor.
+> Noted. The cafeteria does not use salt.
+= Kaydedildi. Hangi iş olduğu sorulmayacaktır.
+> Noted. You will not be asked which job.
+= Asansör
+> Elevator
+= Asansör bir süredir beşinci katta da durmaktadır.\n\nBinamız dört katlıdır. Lütfen beşinci katta inmeyiniz.
+> For some time now the elevator has also been stopping at the fifth floor.\n\nOur building has four floors. Please do not get off at the fifth.
+= Fenn, Teknik Servis
+> Fenn, Technical Service
+= Robotun bakımı
+> Robot service
+= Selam,\n\nRobotunun bakımını yaptım. Tekerlerinden bir saç tokası, kuru nane ve bir süt dişi çıktı.\n\nAtayım mı?
+> Hey,\n\nI serviced your robot. Found a hairpin, some dried mint and a milk tooth in the wheels.\n\nShould I throw them out?
+= Kalsın.
+> Keep them.
+= At.
+> Throw them out.
+= Kutuya koydum. Kutu sabah boştu, haberin olsun.
+> I put them in a box. Just so you know, the box was empty this morning.
+= Attım. Dişi iki kez attım.
+> Threw them out. The tooth, twice.
+= Stillhouse İş Güvenliği
+> Stillhouse Workplace Safety
+= Hatırlatma
+> Reminder
+= Saha dönüşünde ayakkabılarınızı değiştiriniz.\n\nÇalıştığınız adreslerden taş, anahtar ya da fotoğraf almayınız.\n\nEve iş götürmeyiniz. Bunu mecazi söylemiyoruz.
+> Please change your shoes when you return from the field.\n\nDo not take stones, keys or photographs from the addresses you work at.\n\nDo not take work home. We do not mean this figuratively.
+= Piknik Fotoğrafı
+> Picnic Photo
+= Geçen ayki şirket pikniğinden bir kare ektedir. Güzel bir gündü.\n\nFotoğrafta kendinizi bulamazsanız bize yazınız. Bulursanız yazmanıza gerek yoktur.
+> Attached is a picture from last month's company picnic. It was a lovely day.\n\nIf you cannot find yourself in the photo, please write to us. If you can, there is no need.
+= Yangın Tatbikatı
+> Fire Drill
+= Dünkü tatbikat iki dakika kırk saniyede tamamlanmıştır. Katılımınız için teşekkür ederiz.\n\nToplanma alanında sayılan kişi: 214\nBordroda görünen kişi: 213\n\nFazla olan kişinin İnsan Kaynakları'na uğramasını rica ederiz.
+> Yesterday's drill was completed in two minutes and forty seconds. Thank you for taking part.\n\nPeople counted at the assembly point: 214\nPeople on the payroll: 213\n\nWould the extra person please stop by Human Resources.
+= Koridor Halısı
+> Hallway Carpet
+= Üçüncü kat koridorunun halısı yenilenmiştir.\n\nEski halıdaki izler yeni halıda da görülürse temizlik birimine haber veriniz. Silmeye çalışmayınız.
+> The carpet in the third floor hallway has been replaced.\n\nIf the marks from the old carpet appear on the new one, please inform the cleaning staff. Do not try to remove them.
+= Yıldönümünüz Kutlu Olsun
+> Happy Anniversary
+= Şirketimizdeki on birinci yılınızı kutlarız.\n\nBu iletinin size yanlışlıkla ulaştığını düşünüyorsanız bir şey yapmanıza gerek yoktur. Sistem kendini düzeltir.
+> We congratulate you on your eleventh year with the company.\n\nIf you think you received this message by mistake, you do not need to do anything. The system corrects itself.
+= Arşiv Düzeltmesi
+> Archive Correction
+= Şirketimizin ilk binasının fotoğrafı ektedir. Bina yıllar önce yanmış, yerine bir şey yapılmamıştır.\n\nFotoğrafın arkasında geçen salının tarihi yazılıdır. Tarih düzeltilmiştir.
+> Attached is a photograph of our company's first building. It burned down years ago and nothing was built in its place.\n\nThe back of the photograph is dated last Tuesday. The date has been corrected.
+= Ses kaydı
+> Voice recording
+= Selam,\n\nRobotun hafızasında bir ses kaydı vardı. Biri "geç kaldın" diyor.\n\nSildim, yine geldi. Bu kez saati de söylüyor.
+> Hey,\n\nThere was a voice recording in your robot's memory. Someone says "you're late".\n\nI deleted it and it came back. Now it says the time too.
+= Gece bekçisi
+> Night guard
+= Masanız hakkında
+> About your desk
+= İyi geceler,\n\nSaat 03.14'te masanızda biri oturuyordu. Selam verdim, almadı. Kartına baktım, sizin kartınızdı.\n\nSiz o saatte evdeydiniz herhalde.
+> Good evening,\n\nAt 3:14 a.m. someone was sitting at your desk. I said hello, they did not answer. I looked at the card, it was yours.\n\nYou were at home at that hour, I suppose.
+= Evdeydim.
+> I was at home.
+= Bendim.
+> That was me.
+= Ben de öyle düşündüm. Işığı kapatıp çıktım.
+> That is what I thought. I turned off the light and left.
+= O zaman neden hiç arkanıza bakmadınız?
+> Then why did you never turn around?
+= Stillhouse Kayıp Eşya Bürosu
+> Stillhouse Lost Property Office
+= Bulunan Eşyalar
+> Found Items
+= Sahadan dönen robotların altından zaman zaman eşya çıkmaktadır. Bunlar rapor dolabınızda saklanır.\n\nSahibi yazarsa geri gönderebilir ya da saklayabilirsiniz.\n\nSahibi yazar da eşyayı tanımazsa lütfen ikinci kez sormayınız.
+> From time to time items are found under robots returning from the field. They are kept in your report cabinet.\n\nIf the owner writes, you may send the item back or keep it.\n\nIf the owner writes but does not recognize the item, please do not ask a second time.
+= Stillhouse Sigorta
+> Stillhouse Insurance
+= Kayıp Birim
+> Lost Unit
+= Kayıp birim bildiriminiz alınmıştır. Yeni biriminiz standa yerleştirilmiştir.\n\nKayıp birimlerin bir kısmı kendiliğinden dönmektedir. Dönen birimi içeri almayınız, bize haber veriniz.
+> Your lost unit report has been received. Your new unit has been placed on the stand.\n\nSome lost units return on their own. Do not let a returning unit in. Inform us.
+= Kota Tamamlandı
+> Quota Completed
+= Haftalık hedefinizi tamamladınız. Bu başarı dosyanıza işlenmiştir.\n\nYeni haftalık hedef: 4 yakalama.
+> You have completed your weekly target. This success has been added to your file.\n\nNew weekly target: 4 captures.
+= (bilinmeyen gönderen)
+> (unknown sender)
+= oradaki kahve hâlâ berbat mı
+> is the coffee there still awful
+= Dün gece ilk kez deliksiz uyuduk. Ne yaptıysanız teşekkür ederiz.
+> We slept through the night for the first time. Whatever you did, thank you.
+= Ev şimdi fazla sessiz. Buna da alışırız herhalde.
+> The house is almost too quiet now. I suppose we will get used to that too.
+= Kahvaltıyı yine mutfakta yapıyoruz. Küçük bir şey ama bizim için büyük.
+> We have breakfast in the kitchen again. A small thing, but a big one for us.
+= Adını öğrenmek iyi geldi. Artık neden korktuğumuzu biliyoruz.
+> It helped to learn its name. Now we know what we were afraid of.
+= Hâlâ orada, ama en azından ne istediğini biliyoruz. Evi ona göre düzenledik.
+> It is still there, but at least we know what it wants. We arranged the house around it.
+= Komşuya da anlattım. O da kendi evinden söz etmeye başladı.
+> I told the neighbor. Now they have started talking about their own house.
+= Raporunuzda yazan her şeyi yaptık. Hiçbiri işe yaramadı.
+> We did everything your report said. None of it worked.
+= Raporu iki kez okuduk. Bizim evi anlatmıyor gibi.
+> We read the report twice. It does not seem to describe our house.
+= Dün gece daha da kötüydü. Yanlış kapıyı mı çaldık acaba?
+> Last night was even worse. Did we knock on the wrong door?
+= Robotunuz geldi, dolaştı, gitti. Ne bulduğunu kimse söylemedi.
+> Your robot came, drove around and left. Nobody told us what it found.
+= Bize boş bir rapor ulaştı. İmza yerinde bizim imzamız vardı, atmamıştık.
+> We received an empty report. It carried our signature. We never signed it.
+= Robotunuz hâlâ burada. Işığı sönük ama geceleri yer değiştiriyor.
+> Your robot is still here. Its light is dim, but it moves around at night.
+= Robotunuzu kapının önüne koyduk. Sabah yine salondaydı.
+> We put your robot outside the door. In the morning it was in the living room again.
+= Salonda size ait bir şey kaldı. Kim alacak?
+> Something of yours is still in our living room. Who will pick it up?
+= Ricamızı da unutmamışsınız, sağ olun.
+> You even remembered our request. Thank you.
+= Söylediğimize dikkat etmişsiniz, çok teşekkür ederiz.
+> You paid attention to what we asked. Thank you so much.
+= Bir tek ricamız vardı, o da olmamış.
+> We only had one request, and even that was not met.
+= Rica ettiğimiz şeyi yazılı mı vermeliydik?
+> Should we have put our request in writing?
+= Taşındığımızda ev temiz dediler. Bu hafta çıkıyoruz.
+> When we moved in they said the house was clean. We are leaving this week.
+= Yeni kiracıya bir şey söylemeyin dediler, size söylüyorum.
+> They told us not to say anything to the new tenant. So I am telling you.
+= Stillhouse Yönetim
+> Stillhouse Management
+= Yeni Görev Teklifi
+> A New Position
+= Saha birimi geri dönmedi. Yeni birim kaydınıza işlenmiştir.
+> The field unit did not return. A new unit has been entered in your file.
+= Birim içeride kaldı. Adres bir süre ziyaret edilmeyecektir.
+> The unit stayed inside. The address will not be visited for some time.
+= Kayıp birim bildirildi. Aramaya çıkılmayacaktır.
+> Lost unit reported. There will be no search.
+= Teşhis bildirilmedi. Boş raporlar ücretlendirilmez.
+> No diagnosis was submitted. Empty reports are not paid.
+= Rapor boş geldi. Dosya açık bırakılmıştır.
+> The report arrived empty. The file has been left open.
+= Operasyonlar normal şekilde sürüyor.
+> Operations are proceeding as normal.
+= Ölçümler beklenen aralıkta. Aralık bugün genişletilmiştir.
+> Readings are within the expected range. The range was widened today.
+= Dalgalanma sürmektedir. Endişe edilecek bir durum tanımlanmamıştır.
+> The fluctuation continues. No cause for concern has been defined.
+= Düzensizlikler bekleniyor. Devam edin.
+> Irregularities are expected. Carry on.
+= Tespit hatası bu dönem için olağandır.
+> Detection errors are normal for this period.
+= Örnek değeri kaydedildi.
+> Specimen value recorded.
+= Kayıt işlendi. Depo bilgilendirildi.
+> Entry processed. The warehouse has been informed.
+= Adres yeniden kiraya uygundur.
+> The address is fit to be rented again.
+= Doğruluk hedefin altında. Saha Kitabı'nı inceleyin.
+> Accuracy is below target. Review the Field Guide.
+= Etiket ile bulgu uyuşmuyor. Etiket değiştirildi.
+> The label and the findings do not match. The label has been changed.
+= Müşteriye temiz raporu gönderilmiştir.
+> The client was sent a clean report.
+= Performans kabul edilebilir sınırlar içinde.
+> Performance is within acceptable limits.
+= Tespit kaydedildi. Adres temiz listesine alındı.
+> Detection recorded. The address was added to the clean list.
+= Rapor eksiksiz. Müşteriye ayrıntı verilmemiştir.
+> The report is complete. The client was given no details.
+= Tespit hatası kaydedildi.
+> Detection error recorded.
+= Bulgular örtüşmüyor. Müşteriye temiz raporu gönderilmiştir.
+> The findings do not match. The client was sent a clean report.
+= Teşhis düzeltildi. Bu seferlik ücret kesilmemiştir.
+> The diagnosis was corrected. No fee was charged this time.
+
+# IsDosyasi.cs
+= Bay ve Bayan Colby
+> Mr. and Mrs. Colby
+= Bay Nils Harrow
+> Mr. Nils Harrow
+= Bay Osric Dunn, terzi
+> Mr. Osric Dunn, tailor
+= Bayan Ingrid Falk
+> Mrs. Ingrid Falk
+= Kaptan Elias Moor, emekli
+> Captain Elias Moor, retired
+= Bayan June Whitlock
+> Mrs. June Whitlock
+= Bay Amos Reed
+> Mr. Amos Reed
+= Bayan Maud Ellery
+> Mrs. Maud Ellery
+= Bay Peter Lang
+> Mr. Peter Lang
+= Bayan Ruth Keller
+> Mrs. Ruth Keller
+= Bay ve Bayan Ames
+> Mr. and Mrs. Ames
+= Bay Leon Marsh
+> Mr. Leon Marsh
+= Bayan Ivy Cole
+> Miss Ivy Cole
+= Gece Yarısı Tıkırtısı
+> The Midnight Ticking
+= Uzun Koridor
+> The Long Hallway
+= Tavan Arası
+> The Attic
+= Boş Beşik
+> The Empty Crib
+= Üçüncü Ziyaret
+> The Third Visit
+= Çekmecedeki Düğmeler
+> Buttons in the Drawer
+= Kapanmayan Kapı
+> The Door That Won't Close
+= Merdiven Altı
+> Under the Stairs
+= Duvar Kâğıdının Altı
+> Beneath the Wallpaper
+= İkinci Tabak
+> The Second Plate
+= Alt Kattaki Saat
+> The Clock Downstairs
+= Yarım Kalan Mektup
+> The Unfinished Letter
+= Sırtı Dönük Sandalye
+> The Chair Facing Away
+= Kilitli Oda
+> The Locked Room
+= Camdaki Parmak İzi
+> A Fingerprint on the Glass
+= Islak Paspas
+> The Wet Doormat
+= Kedi üç gündür mutfağa girmiyor.
+> The cat has not gone into the kitchen for three days.
+= Çocuklar bu odada oynamak istemiyor, nedenini söylemiyorlar.
+> The children do not want to play in this room and will not say why.
+= Misafirler geceye kalmadan kalkıyor.
+> Guests always leave before nightfall.
+= Eşim evi satalım diyor, ben daha perdeleri yeni taktım.
+> My spouse says we should sell the house. I only just put up new curtains.
+= Köpek bütün gece aynı köşeye bakıyor.
+> The dog stares at the same corner all night.
+= Evi üç ay önce aldık, emlakçı bir şey söylememişti.
+> We bought the house three months ago. The agent never mentioned a thing.
+= Sofraya bir tabak fazla koyduğumu fark ettim, nedenini bilmiyorum.
+> I noticed I had set one plate too many. I do not know why.
+= Üç gecedir salonda uyuyoruz.
+> We have been sleeping in the living room for three nights.
+= Annem o odanın kapısını hiç açtırmazdı, şimdi anlıyorum.
+> My mother never let anyone open the door to that room. Now I understand.
+= Postacı paketleri artık bahçe duvarına bırakıyor.
+> The mail carrier leaves our packages on the garden wall now.
+= Kızım yeni arkadaşından söz ediyor, sınıfında öyle biri yok.
+> My daughter talks about a new friend. There is no one by that name in her class.
+= Sakin bir sokaktayız, gece araba bile geçmez.
+> We are on a quiet street. Not even a car goes by at night.
+= Çevrede başka ev yok, gece çıt çıkmaz.
+> There are no other houses around. At night you cannot hear a thing.
+= Bu gece fırtına var, böyle havalarda lambalarımız kendiliğinden titrer.
+> There is a storm tonight. Our lamps flicker on their own in weather like this.
+= Yağmur bastırınca evin elektriği oynar, ona takılmayın.
+> When the rain gets heavy the power jumps around. Pay no attention to it.
+= Pencere kasaları eski, evin içinde hep bir esinti dolaşır.
+> The window frames are old. There is always a draft inside.
+= Kapıları kapatsanız da cereyan kesilmez, mumlarımız hiç düzgün yanmaz.
+> Even with the doors shut the draft never stops. Our candles never burn straight.
+= Arkadan tren geçer, bardaklar raflarda çınlar.
+> A train runs behind the house. The glasses rattle on the shelves.
+= Demiryolu iki sokak ötede, her geçişte ev titrer.
+> The railway is two streets away. The house shakes every time one passes.
+= Döşeme tahtaları gevşek, yere konan şey yerinde durmaz.
+> The floorboards are loose. Nothing you put down stays where it is.
+= Salonun tabanı eğridir, bilye bıraksanız yuvarlanır.
+> The living room floor is crooked. Put down a marble and it rolls away.
+= Köşe başındayız, gece boyu araba farları duvarda gezinir.
+> We are on the corner. Headlights wander across the wall all night.
+= Karşıdaki tabelanın ışığı perdeden içeri vurur.
+> The sign across the street shines in through the curtains.
+= Ne zaman olacağı belli olmuyor.
+> You never know when it will happen.
+= Günlerdir ortalık durgun, belki de gitti.
+> It has been calm for days. Maybe it is gone.
+= Bizi rahatsız etmiyor, yalnız orada olduğunu biliyoruz.
+> It does not bother us. We just know that it is there.
+= Dün gece dolap kapaklarını söktü, lütfen acele edin.
+> Last night it tore off the cupboard doors. Please hurry.
+= Son gelen ekibinizden beri daha da kötü.
+> It has been worse ever since your last team came.
+= Gazeteci yeğenim için iki net kare çekerseniz sevinirim.
+> I would be grateful for two clear pictures for my nephew. He works for a newspaper.
+= İki net fotoğraf çek
+> Take two clear photos
+= Üst katta bebek uyuyor, robotunuz hızlı gitmesin.
+> The baby is asleep upstairs, so please do not let your robot go fast.
+= Hızlı vitese geçme
+> Do not use fast gear
+= Nineme ışık dokunuyor, feneri az yakın lütfen.
+> Light hurts my grandmother's eyes. Please use the headlight sparingly.
+= Farı bir dakikadan az yak
+> Light on for under a minute
+= O mavi ışıktan korkuyoruz, içeride bir daha açmayın.
+> We are afraid of that blue light. Please do not open it again inside.
+= Portal açma
+> Do not open a portal
+= Halı yeni yıkandı, yere tuz dökmeyin.
+> The carpet was just washed. Please do not pour salt on the floor.
+= Tuz dökme
+> Do not pour salt
+= Geçen yıl yangın atlattık, içeride mum yakmayın.
+> We had a fire last year. Please do not light candles inside.
+= Mum yakma
+> Do not light a candle
+= Her odaya bir göz atın, içimiz rahat etsin.
+> Please look into every room. It would put our minds at ease.
+= Bütün kulelerin yanına git
+> Visit every tower
+= Bize evin temiz olduğu söylenmişti.
+> We were told the house was clean.
+= Köstekli saat
+> Pocket watch
+= Hep aynı saatte duruyor. Kurunca bir dakika yürüyor, sonra yerine dönüyor.
+> It always stops at the same time. Wind it and it runs for a minute, then goes back to its place.
+= Babamın saati
+> My father's watch
+= Babamın köstekli saati yerinde yok. Çalışmaz, yine de evde dursun isteriz. Robotunuza takılmış olabilir mi?
+> My father's pocket watch is missing. It does not work, but we would still like to have it at home. Could it have caught on your robot?
+= Geri gönderiyorum.
+> I am sending it back.
+= Öyle bir şey bulmadık.
+> We found nothing like that.
+= Geldi, sağ olun. Yolda biri kurmuş, on üç dakika yürümüş.
+> It arrived, thank you. Someone wound it on the way. It ran for thirteen minutes.
+= Peki. Gece tık tık sesi duyarsanız bize yazın.
+> All right. Write to us if you hear ticking at night.
+= Etiketli anahtar
+> Labeled key
+= Etiketinde yalnız B harfi var. Ofisteki hiçbir kapıya uymadı.
+> The label just says B. It fits no door in the office.
+= Kilerin anahtarı
+> The cellar key
+= Kilerin anahtarını bulamıyoruz, etiketinde B yazar. Kileri yıllar önce ördürmüştük, yine de anahtar bizde dursun.
+> We cannot find the key to the cellar, it is marked B. We had the cellar bricked up years ago, but we would still like to keep the key.
+= Teşekkürler. Duvara çivi çaktık, orada duruyor.
+> Thank you. We put a nail in the wall, it hangs there now.
+= Sorun değil. Kapı zaten içeriden kilitliydi.
+> Never mind. The door was locked from the inside anyway.
+= Müzik kutusu
+> Music box
+= Kapağı kapalıyken çalıyor, açınca susuyor.
+> It plays while the lid is closed and stops when you open it.
+= Kızımın müzik kutusu kaybolmuş. Doğrusu evimiz ilk kez bu kadar sessiz. Siz bilirsiniz.
+> My daughter's music box is missing. To be honest, our house has never been this quiet. It is up to you.
+= Bizde kalsın.
+> We will keep it.
+= Geldi. Kızım çok sevindi, biz biraz daha az.
+> It arrived. My daughter was delighted. We were a little less so.
+= İyi yapmışsınız. Kapağını açık tutun.
+> Good decision. Keep the lid open.
+= Aile fotoğrafı
+> Family photograph
+= Beş kişiler. Altıncının yeri boş, gölgesi duruyor.
+> There are five of them. The sixth place is empty, but its shadow is still there.
+= Aile fotoğrafımız
+> Our family photograph
+= Şöminenin üstündeki aile fotoğrafımız yok. Beşimiz varız orada, hemen tanırsınız.
+> The family photograph above our fireplace is gone. All five of us are in it, you will know it right away.
+= Geldi, teşekkürler. Yalnız bu fotoğrafta altı kişi var.
+> It arrived, thank you. But there are six people in this photograph.
+= Üzüldük. Başka fotoğrafımız yoktu.
+> That is a pity. We had no other photograph.
+= Çocuk ayakkabısı
+> Child's shoe
+= Tek. Bağcığı bu sabah bağlanmış gibi.
+> Just one. The lace looks as if it was tied this morning.
+= Bir soru
+> A question
+= Robotunuz bizden bir çocuk ayakkabısı aldıysa bilin ki bizim değil. Bu evde hiç çocuk olmadı.
+> If your robot took a child's shoe from us, please know that it is not ours. There was never a child in this house.
+= Kapının önüne koyduk. Sabah yoktu.
+> We put it outside the door. It was gone in the morning.
+= Nasıl isterseniz. Öbür teki hâlâ burada.
+> As you wish. The other one is still here.
+= Porselen kuş
+> Porcelain bird
+= Yönünü değiştiriyor. Kimse değiştirirken görmedi.
+> It turns to face a different way. No one has ever seen it move.
+= Vitrindeki kuş
+> The bird in the cabinet
+= Vitrindeki porselen kuş yerinde yok. Hep pencereye bakardı, son günlerde kapıya bakmaya başlamıştı.
+> The porcelain bird in our cabinet is gone. It always looked toward the window. Lately it had begun to look at the door.
+= Yerine koyduk. Şimdi bize bakıyor.
+> We put it back. Now it looks at us.
+= Demek sonunda çıkmış.
+> So it got out in the end.
+= Mühürlü zarf
+> Sealed envelope
+= Alıcı: 8 numaralı masa. Damgası senden çok eski.
+> To: Desk 8. The stamp is much older than you are.
+= Bir zarf
+> An envelope
+= Evi alırken çekmecede mühürlü bir zarf bulmuştuk, robotunuzdan sonra göremedik. Üstünde bizim adımız yoktu zaten.
+> When we bought the house we found a sealed envelope in a drawer. We have not seen it since your robot came. It did not have our name on it anyway.
+= Bende kalsın.
+> I will keep it.
+= Geri geldi. Açmayacağız.
+> It came back. We will not open it.
+= Olur. Belli ki size yazılmış.
+> Fine. It was clearly written to you.
+= Gümüş el aynası
+> Silver hand mirror
+= Aynada oda görünüyor, tutan el görünmüyor.
+> It shows the room, but not the hand that holds it.
+= Annemin aynası
+> My mother's mirror
+= Annemin el aynası kayıp. Bulursanız lütfen yüzü aşağı gelecek biçimde paketleyin.
+> My mother's hand mirror is missing. If you find it, please pack it face down.
+= Geldi. Paketi açarken yüzü yukarıdaydı.
+> It arrived. When I opened the package it was lying face up.
+= Peki. Siz de uzun uzun bakmayın.
+> All right. Do not look into it for long either.
+= Lavanta demeti
+> Bunch of lavender
+= Hâlâ taze kokuyor. Bahçede lavanta yok.
+> It still smells fresh. There is no lavender in the garden.
+= Lavantalar
+> The lavender
+= Bir demet lavanta eksilmiş, dert değil. Nasıl olsa yarın yenisi gelir. Kim getiriyor, onu bilmiyoruz.
+> One bunch of lavender is missing, no matter. There will be a new one tomorrow anyway. We do not know who brings it.
+= Geldi. Artık iki demetimiz var.
+> It arrived. Now we have two.
+= Güle güle kullanın. Bugün yenisi geldi bile.
+> Enjoy it. The new one has already come today.
+
+# SahaEgitimi.cs
+= SÜRÜŞ
+> DRIVING
+= KULELER
+> TOWERS
+= KANIT
+> EVIDENCE
+= YAKALAMA
+> CAPTURE
+= A ile Kapı'yı aç.
+> Open the Gate with A.
+= KAPI tuşuna dokun.
+> Tap the GATE button.
+= Boşluk ile Kapı'yı aç.
+> Open the Gate with Space.
+= View tuşuyla defteri aç.
+> Open the notebook with View.
+= DEFTER'e dokun.
+> Tap NOTEBOOK.
+= Tab ile defteri aç.
+> Open the notebook with Tab.
+= Ev karanlık.
+> The house is dark.
+= X ile farı yak.
+> Turn on the light with X.
+= FAR tuşuna dokun.
+> Tap the LIGHT button.
+= F ile farı yak.
+> Turn on the light with F.
+= Robot içerideki gözün.
+> The robot is your eyes inside.
+= RT ile ilerle, LT ile geri gel, sol çubukla dön.
+> RT drives forward, LT backs up, the left stick turns.
+= Soldaki çubukla sür.
+> Drive with the stick on the left.
+= W A S D tuşlarıyla sür.
+> Drive with W A S D.
+= Kamera her yönü görür.
+> The camera sees in every direction.
+= Sağ çubukla etrafına bak.
+> Look around with the right stick.
+= Ekranın ortasını kaydırıp etrafına bak.
+> Swipe the middle of the screen to look around.
+= Q ve E ile ya da fareyle sürükleyip etrafına bak.
+> Look around with Q and E, or by dragging the mouse.
+= B ile önüne dön.
+> Face forward with B.
+= ORTAYA DÖN'e dokun.
+> Tap FACE FORWARD.
+= R ile önüne dön.
+> Face forward with R.
+= Duvardaki pirinç kuleler robotun sinyalini taşır.
+> The brass towers on the walls carry the robot's signal.
+= Yerdeki ışıkları izle, ilk kuleye yaklaş.
+> Follow the lights on the floor to the first tower.
+= Sol üstteki Tılsım varlığa yaklaştıkça parlar.
+> The Talisman at the upper left glows brighter as you near the entity.
+= Işıkları izle, en parlak olduğu köşeyi bul.
+> Follow the lights and find the corner where it is brightest.
+= Varlık bu köşede dolaşıyor.
+> The entity wanders around this corner.
+= A ile önüne mum bırak.
+> Set a candle in front of you with A.
+= KULLAN ile önüne mum bırak.
+> Set a candle in front of you with USE.
+= Boşluk ile önüne mum bırak.
+> Set a candle in front of you with Space.
+= Dibinde durursan kendini göstermez.
+> It will not show itself while you stand right there.
+= Biraz geri çekil.
+> Back up a little.
+= Çok uzaklaştın.
+> You went too far.
+= Mumu görebileceğin kadar yaklaş.
+> Get close enough to see the candle.
+= Şimdi gözün mumda olsun.
+> Now keep your eyes on the candle.
+= Güzel kare.
+> Nice shot.
+= Şirket her net fotoğraf için öder.
+> The company pays for every clear photo.
+= Varlık kadrajda değil, ona dön.
+> The entity is not in the frame, turn toward it.
+= İşte orada!
+> There it is!
+= Y ile fotoğrafını çek.
+> Take its photo with Y.
+= FOTO ile fotoğrafını çek.
+> Take its photo with PHOTO.
+= C ile fotoğrafını çek.
+> Take its photo with C.
+= Mum buz gibi söndü, enerjilerinden biri Isı.
+> The candle went out ice cold. One of its energies is Heat.
+= Isı satırını DOĞRULANDI yap.
+> Set the Heat row to CONFIRMED.
+= Uymayan dört tür elendi.
+> Four types that did not fit are ruled out.
+= Defteri kapat.
+> Close the notebook.
+= Altı şüpheli kaldı, yeni alet gerek.
+> Six suspects left. You need a new tool.
+= Mavi ışıkları izle, Kapı'ya dön.
+> Follow the blue lights back to the Gate.
+= Kapı'nın yanı güvenlidir.
+> You are safe next to the Gate.
+= Portal parayla açılır, pili de yeniler.
+> A portal costs money and also gives you a new battery.
+= DİYAPAZON ve TERMOS'u seç, sonra portalı aç.
+> Choose the TUNING FORK and the THERMOS, then open the portal.
+= Varlığın köşesine geri dön.
+> Go back to the entity's corner.
+= A ile diyapazonu önüne bırak.
+> Set the tuning fork in front of you with A.
+= KULLAN ile diyapazonu önüne bırak.
+> Set the tuning fork in front of you with USE.
+= Boşluk ile diyapazonu önüne bırak.
+> Set the tuning fork in front of you with Space.
+= Diyapazonu duyabileceğin kadar yaklaş.
+> Get close enough to hear the tuning fork.
+= Şimdi sessizce dinle.
+> Now listen quietly.
+= Diyapazon kendi kendine çınladı, enerjilerinden biri de Ses.
+> The tuning fork rang by itself. Another of its energies is Sound.
+= Ses satırını DOĞRULANDI yap.
+> Set the Sound row to CONFIRMED.
+= Üç şüpheli kaldı.
+> Three suspects left.
+= İçeride kalan eşyanın parası hesabından kesilir.
+> Anything left inside is charged to your account.
+= Diyapazonun yanına git.
+> Go to the tuning fork.
+= A ile diyapazonu geri al.
+> Pick the tuning fork up with A.
+= AL ile diyapazonu geri al.
+> Pick the tuning fork up with TAKE.
+= Boşluk ile diyapazonu geri al.
+> Pick the tuning fork up with Space.
+= Varlığın köşesine yaklaş.
+> Move close to the entity's corner.
+= Kalan üç türü huyları ayırır.
+> Habits tell the last three types apart.
+= Hiç kıpırdama, camı ve evin sesini izle.
+> Keep completely still. Watch the glass and listen to the house.
+= Ev sustu, camı buğu bastı.
+> The house went silent and the glass fogged over.
+= KİTAP sayfalarında kalan üç türün huyunu oku.
+> In the GUIDE, read the habits of the last three types.
+= Buğu bırakanı bul ve adına dokunup teşhis et.
+> Find the one that leaves fog, then tap its name to diagnose it.
+= Doğru.
+> Correct.
+= Doğru teşhis iş sonunda {0} SK eder, defteri kapat.
+> A correct diagnosis pays {0} SK at the end of the job. Close the notebook.
+= Dullahan nal sesiyle gelir, camı buğulamaz.
+> The Dullahan comes with the sound of hooves and does not fog the glass.
+= Tekrar düşün.
+> Think again.
+= Lampad sıcaktır, mumu söndürmez, harlatır.
+> The Lampad is hot. It makes a candle flare up, not go out.
+= O tür bulduğun kanıtlara uymuyor.
+> That type does not fit the evidence you found.
+= Kızdı, üstüne geliyor!
+> It is angry and coming at you!
+= Işıkları izle, kulenin dibine gir.
+> Follow the lights and get right up to the tower.
+= A ile kulenin sinyaline saklan.
+> Hide in the tower's signal with A.
+= SAKLAN'a dokun.
+> Tap HIDE.
+= Boşluk ile kulenin sinyaline saklan.
+> Hide in the tower's signal with Space.
+= Kule sinyali robotu örter.
+> The tower's signal covers the robot.
+= Varlık burada seni bulamaz.
+> The entity cannot find you here.
+= Uzaklaştı.
+> It moved away.
+= A ile saklandığın yerden çık.
+> Leave your hiding place with A.
+= ÇIK'a dokun.
+> Tap LEAVE.
+= Boşluk ile saklandığın yerden çık.
+> Leave your hiding place with Space.
+= Termos elinden fırladı.
+> The thermos flew off the hook.
+= Yanına git ve geri al.
+> Go to it and pick it up.
+= Termos doldu, şimdi bırak!
+> The thermos is full, release now!
+= Bırakma.
+> Do not let go.
+= Adınla seslenirse sakın kıpırdama.
+> If it calls your name, do not move at all.
+= Soğuk varlığı Termos tutar.
+> The Thermos holds a cold entity.
+= LB ve RB ile Termos'u seç.
+> Select the Thermos with LB and RB.
+= Termos'un yuvasına dokun.
+> Tap the Thermos slot.
+= 1, 2, 3 ile Termos'u seç.
+> Select the Thermos with 1, 2, 3.
+= Yaklaş ve A'ya basılı tut.
+> Get close and hold A.
+= Yaklaş ve BASILI TUT tuşunu bırakma.
+> Get close and keep holding the HOLD button.
+= Yaklaş ve Boşluk'a basılı tut.
+> Get close and hold Space.
+= Yakaladın! Robot içeride kalırsa hepsi gider.
+> You caught it! If the robot stays inside, all of it is lost.
+= İŞİ BİTİR'e bas.
+> Press FINISH JOB.
+= Varlık ve film ancak teslim edilince para eder.
+> The entity and the film only pay once they are delivered.
+= Far pil yer. Kimi varlığı kızdırır, kimini kaçırır.
+> The light uses battery. It angers some entities and scares others away.
+= Kule bağlandı. Kulelerden uzaklaştıkça sinyal zayıflar.
+> Tower linked. The signal weakens as you move away from the towers.
+
+# Birlesik yazilar
+= {0} kancada. Varlık göründüğünde basılı tut.
+> {0} is on the hook. Hold the button when the entity appears.
+= {0} yakını
+> near {0}
+= {0} geri alındı.
+> {0} picked up.
+= {0} tükenmiş, atıldı.
+> {0} was used up and thrown away.
+= {0} (kayıp)
+> {0} (lost)
+= Kulede saklanma: {0}
+> Hid at a tower: {0}
+= Kule tamiri: {0}
+> Tower repair: {0}
+= İlk kuleye ulaşıldı: {0}
+> Reached the first tower: {0}
+= Saldırı: {0}
+> Attack: {0}
+= Kule saldırıya uğradı: {0}
+> Tower attacked: {0}
+= Yakalandı: {0}
+> Captured: {0}
+= Uyanık olay: {0}
+> Awakened event: {0}
+= Teşhis: {0}
+> Diagnosis: {0}
+= Teşhis kule sinyaliyle bildirildi: {0}.
+> Diagnosis sent over the tower signal: {0}.
+= Yanıltma: {0} boşuna tepki verdi
+> Decoy: {0} reacted for nothing
+= Fotoğraf: {0} (tehlike anı)
+> Photo: {0} (moment of danger)
+= Fotoğraf: {0}
+> Photo: {0}
+= Portal açıldı (ücretsiz)
+> Portal opened (free)
+= Portal açıldı (-{0} SK · şirket avansı)
+> Portal opened (-{0} SK · company advance)
+= Portal açıldı (-{0} SK)
+> Portal opened (-{0} SK)
+= Batarya %20. Kapı'ya dönmeyi planla.
+> Battery at 20%. Plan your way back to the Gate.
+= Batarya %20. Kapı'ya dönmeyi planla ({0}, yaklaşık {1} m).
+> Battery at 20%. Plan your way back to the Gate ({0}, about {1} m).
+= Batarya kritik (%10)! Hemen Kapı'ya dön.
+> Battery critical (10%)! Return to the Gate now.
+= Batarya kritik (%10)! Hemen Kapı'ya dön ({0}, yaklaşık {1} m).
+> Battery critical (10%)! Return to the Gate now ({0}, about {1} m).
+= arkanda
+> behind you
+= solunda
+> to the left
+= {0} yakalandı. Kapı'dan teslim et.
+> {0} captured. Deliver it at the Gate.
+= {0} Alet elinden fırladı.
+> {0} The tool flew off the hook.
+= Bir şey kıkırdayarak {0} aletini kaptı!
+> Something giggled and grabbed your {0}!
+= {0} koridorda belirdi.
+> {0} appeared in the hallway.
+= {0}: gerçek tepki
+> {0}: real reaction
+= {0}: sahte tepki
+> {0}: false reaction
+= {0} x {1}
+> {0} x {1}
+= {0} robota takıldı.
+> {0} installed on the robot.
+= {0} ekipmanına eklendi.
+> {0} added to your equipment.
+= GÖNDEREN: {0}
+> FROM: {0}
+= {0} YÜKSELTMESİ
+> {0} UPGRADE
+= {0}  ·  {1}
+> {0}  ·  {1}
+= {0} · {1}
+> {0} · {1}
+= {0} (Soğuk)
+> {0} (Cold)
+= {0} (Sıcak)
+> {0} (Hot)
+= {0} görev
+> {0} jobs
+= {0} arşiv karesi
+> {0} frames on file
+= {0}  (deneme süresi)
+> {0}  (trial period)
+= Seviye {0}  ·  {1} TP
+> Level {0}  ·  {1} XP
+= {0} TP
+> {0} XP
+= TP
+> XP
+= UNVAN
+> TITLE
+= SEVİYE
+> LEVEL
+= BAKİYE
+> BALANCE
+= TAMAMLANAN
+> COMPLETED
+= DOĞRU TEŞHİS
+> CORRECT
+= SİGORTA PRİMİ
+> INSURANCE
+= DURUM
+> STATUS
+= Saha Operatörü (Masa 8)
+> Field Operator (Desk 8)
+= <color=#247040><b>{0}✓</b></color>
+> <color=#247040><b>{0}✓</b></color>
+= SLOT {0}
+> SLOT {0}
+= Robot {0}
+> Robot {0}
+= selam
+> hi
+= ekte
+> attached
+= Kayıtlarınızda yakalanmadan bırakılan örnekler görünüyor. Bunun sadakat değil, muhakeme meselesi olduğuna inanıyoruz.
+> Your records show specimens that were let go without capture. We believe this is a matter of judgment, not loyalty.
+= Kayıtlarınız örnek niteliğinde. Yönetim bağlılığınızı dikkate aldı.
+> Your records are exemplary. Management has taken note of your commitment.
+= Son kriz sırasındaki hızlı müdahalenize özellikle değer veriyoruz.
+> We especially value your quick response during the recent crisis.
+= Aktif örnekler konusunda uzman bir operatör olarak size Kule Operasyonları'nda yeni bir görev teklif ediyoruz. Kendi biriminizden doğrudan kule yönetimini üstleneceksiniz.
+> As an operator with expertise in active specimens, we would like to offer you a new position in Tower Operations. You will manage the towers directly from your own unit.
+= Dikkatli ve güvenilir bir operatör olarak size Kule Operasyonları'nda yeni bir görev teklif ediyoruz. Kendi biriminizden doğrudan kule yönetimini üstleneceksiniz.
+> As a careful and reliable operator, we would like to offer you a new position in Tower Operations. You will manage the towers directly from your own unit.
+= Bu görev maaş artışı ve özel bir ofis içerir.
+> This position includes a raise and a private office.
+= Lütfen kararınızı bilgisayarınızdan onaylayın.
+> Please confirm your decision on your computer.
+= {0} bağlandı, ev haritasına işlendi.
+> {0} connected and added to the house map.
+= {0} bağlandı.
+> {0} connected.
+= {0}  (%{1})
+> {0}  ({1}%)
+= {0} · {1} yakını
+> {0} · near {1}
+= ÖZEL ÇAĞRI  ·  ANA KULE  ·  {0}
+> SPECIAL CALL  ·  MAIN TOWER  ·  {0}
+= SAHA SÖZLEŞMESİ  ·  {0}
+> FIELD CONTRACT  ·  {0}
+= RAHAT
+> RELAXED
+= NORMAL
+> NORMAL
+= ZOR
+> HARD
+= ZORLUK:
+> DIFFICULTY:
+= Sakin tempo, rahat kaçış
+> Calm pace, easier escapes
+= Dengeli gerilim ve tempo
+> Balanced tension and pace
+= Hızlı ve ısrarcı varlık
+> Fast, relentless entity
+= GÖVDEYİ ONAR ({0} HASAR · ÜCRETSİZ)
+> REPAIR HULL ({0} DMG · FREE)
+= GÖVDEYİ ONAR ({0} HASAR · -{1} SK)
+> REPAIR HULL ({0} DMG · -{1} SK)
+= PORTAL  ·  PİL, ONARIM VE EKİPMAN DEĞİŞİMİ
+> PORTAL  ·  BATTERY, REPAIR AND EQUIPMENT SWAP
+= Sahaya bırakılan aletler için ekstra ücret kesilmez ve malzemeleri geri taşımanız gerekmez.\n\nRobot bataryası sınırlıdır. Durduğunuzda daha yavaş tükenir. Hasar alan robotu Kapı'da onarabilir ya da portal açtığınızda ücretsiz onarım alabilirsiniz. Kaybedilen robotun sigorta payı, üzerine takılan her parçayla artar.
+> No extra fee is charged for tools left in the field, and you do not need to carry equipment back.\n\nThe robot's battery is limited and drains slower when stopped. You can repair a damaged robot at the Gate, or get a free repair when opening a portal. Insurance for a lost robot grows with every installed part.
+= Kapı'da gövde onarıldı
+> Hull repaired at the Gate
+= Gövde onarıldı, sistemler temiz.
+> Hull repaired, systems clear.
+= Kapı onarımı
+> Gate repair

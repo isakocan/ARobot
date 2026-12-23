@@ -5,8 +5,11 @@ Arayüzü uygulamadadır (menü › ROBOT); burada yalnızca JSON API (/api/*) v
 
 Akış:
   - Açılışta NetworkManager kayıtlı ağları kendisi dener.
+  - Bağlanamazsa görünen kayıtlı ağı YENIDEN_DENE saniyede bir kendisi baştan dener (bant tercihine dokunmaz).
   - BEKLEME saniye boyunca hiçbir ağa bağlanamazsa robot kendi ağını açar (kurulum modu).
+    Kullanıcı boş bekletilmez (karar, kullanıcı, 14 Ara 2026): kayıtlı ağ görünse bile süre uzamaz.
   - Telefon o ağa girince DNS her adı 10.42.0.1'e çevirir; uygulama robotu bulup ağ listesini API'den alır.
+    Cihazların "internet var mı" yoklamasına "var" denir ki tarayıcı kendiliğinden açılmasın.
   - Uygulamadan ağ seçilir, şifre yazılır; robot o ağa geçer ve onu en öncelikli ağ yapar.
   - Bağlanamazsa kurulum ağını hata mesajıyla yeniden açar.
   - Çalışan bir ağdan başka ağa geçilince, yeni ağda ONAY_SURESI boyunca kimse panele
@@ -15,17 +18,23 @@ Akış:
   - Bağlıyken uygulamadaki "Başka ağa geç" düğmesi robotu kurulum moduna alır.
   - Giriş sayfası isteyen ağlarda (okul Wi-Fi'ı) kayıtlı bilgilerle kendisi giriş yapar,
     oturum düşerse yeniden girer (ag_girisi.py).
+  - Bağlıyken daha güçlü bir 2,4 GHz erişim noktası varsa (sinyal zayıfsa ya da yanlışlıkla 5 GHz'e düştüyse)
+    robot dururken kendisi geçer; geçemezse önceki noktaya güvenle döner.
   - Güç: uygulamadan kapat / yeniden başlat (gücü kesmeden önce SD kart güvenle kapanır).
 
-Python 3.6 uyumlu (Ubuntu 18.04), yalnızca standart kütüphane + nmcli.
+Bant (karar, kullanıcı, 14 Ara 2026): robot hiçbir ağda 5 GHz kullanmaz, uzaklaşınca çekmiyor. Bütün profiller 2,4 GHz'e
+kilitlenir, 5 GHz yayınları listede gösterilmez ve dolaşmada asla seçilmez.
+
+Python 3.6 uyumlu (Ubuntu 18.04), yalnızca standart kütüphane + nmcli + iw.
 """
 
 import json
-import urllib.request
 import os
+import re
 import subprocess
 import threading
 import time
+import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
 
@@ -36,15 +45,44 @@ AP_PROFIL = "Kurulum-Agi"
 AYAR_DOSYASI = "/etc/robot/kurulum_agi.json"
 PORTAL_IP = "10.42.0.1"
 PORT = 80
+KOPRU_DURUM_URL = "http://127.0.0.1:8080/api/durum"
 
-BEKLEME = 20          # sn: bağlı ağ yoksa bu kadar sonra kurulum ağı açılır (kullanıcı hızlıca yeni ağ seçebilsin)
-BOS_AP_SURE = 60      # sn: kurulum ağında kimse yoksa kayıtlı ağları yeniden dene
+BEKLEME = 15          # sn: bağlı ağ yoksa bu kadar sonra kurulum ağı açılır, kullanıcı beklemeden ağ seçebilsin
+YENIDEN_DENE = 5      # sn: okulun erişim noktaları açılışta "dolu" diye reddediyor (durum 17), baştan denenince alıyor
+BOS_AP_SURE = 45      # sn: kurulum ağında kimse yoksa kayıtlı ağları yeniden dene
 BAGLANMA_SURESI = 40  # sn: seçilen ağa bağlanma için üst sınır
 ONAY_SURESI = 300     # sn: yeni ağda bu sürede kimse panele ulaşmazsa önceki ağa dönülür
 INTERNET_ARALIGI = 10   # sn: internet varken kontrol aralığı
 INTERNET_KESIK_ARALIGI = 3  # sn: yokken / giriş beklerken (geri geldiği an görünsün)
 INTERNET_GECMIS = 40    # panelde gösterilecek son durum değişimi sayısı
 CANLI_TUT_ARALIGI = 240 # sn: giriş yapılmış oturumu canlı tutma
+
+# Daha güçlü 2,4 GHz erişim noktasına kendiliğinden geçiş (dolaşma / BSSID roam)
+DOLASMA_ADIM_ARALIGI = 2        # sn: dolaşma döngüsü nabız aralığı (sürüş takibi de buradan yapılır)
+DOLASMA_ILK_BEKLEME = 12        # sn: bağlandıktan bu kadar sonra ilk kez kontrol et (açılışta yakın AP doluysa)
+DOLASMA_ZAYIF_SINYAL = -68      # dBm: bunun altındayken daha güçlü 2,4 GHz nokta ara
+DOLASMA_EN_AZ_FARK = 12         # dBm: normal geçiş için en az sinyal kazancı
+DOLASMA_GUCLU_ADAY = -60        # dBm: aday bu kadar güçlüyse daha küçük fark da yeter
+DOLASMA_GUCLU_FARK = 10         # dBm: güçlü aday için en az sinyal kazancı
+DOLASMA_ONAY_SAYISI = 2         # art arda bu kadar taramada aynı aday kazanmalı
+DOLASMA_TARAMA_ARALIGI = 15     # sn: aday bulunamadığında iki tarama arası en az süre
+DOLASMA_ONAY_ARALIGI = 5        # sn: aday görüldüğünde ikinci doğrulama taraması aralığı
+DOLASMA_DURGUN_BEKLE = 5        # sn: motorlar en az bu kadar süredir sıfır olmalı
+DOLASMA_GECIS_BEKLEME = 120     # sn: başarılı geçiş sonrası bekleme (iki nokta arası gidip gelmeyi önler)
+DOLASMA_BASARISIZ_BEKLEME = 90  # sn: reddeden / "dolu" nokta ilk kez bu kadar atlanır
+DOLASMA_BASARISIZ_UST = 300     # sn: art arda başarısızlıkta üst sınır
+DOLASMA_BAGLANMA_SURESI = 12    # sn: yeni noktaya geçiş denemesi üst sınırı
+DOLASMA_GERIDON_SURESI = 10     # sn: başarısız geçişte önceki noktaya dönüş üst sınırı
+KANAL_24_MHZ = (
+    "2412", "2417", "2422", "2427", "2432", "2437", "2442",
+    "2447", "2452", "2457", "2462", "2467", "2472",
+)
+KANAL_24_TEMEL_MHZ = (
+    "2412", "2417", "2422", "2427", "2432", "2437", "2442",
+    "2447", "2452", "2457", "2462",
+)
+_BSSID_RE = re.compile(r"^[0-9A-F]{2}(:[0-9A-F]{2}){5}$")
+_IW_HEX_RE = re.compile(r"\\x([0-9a-fA-F]{2})")
 
 
 def log(*parca):
@@ -131,17 +169,254 @@ def onbellekli(sure, fonk, *arg):
     return deger
 
 
-def frekans():
-    """Bağlı olunan erişim noktasının frekansı (MHz), bağlı değilse None."""
+def frekans_24ghz_mi(freq):
+    """Frekans (MHz) 2,4 GHz bandında mı (yalnız 2400-2500 MHz)."""
+    return freq is not None and 2400 <= freq <= 2500
+
+
+def _bssid_duzenle(metin):
+    """BSSID metnini büyük harfli XX:XX:XX:XX:XX:XX biçimine çevirir; geçersizse None."""
+    if not metin:
+        return None
+    temiz = metin.strip().upper()
+    return temiz if _BSSID_RE.match(temiz) else None
+
+
+def _iw_ssid_coz(metin):
+    """iw çıktısındaki \\xNN kaçışlarını UTF-8 metne çevirir (Türkçe ağ adları için)."""
+    if not metin:
+        return ""
+    if "\\x" not in metin:
+        return metin
+    baytlar = bytearray()
+    i = 0
+    n = len(metin)
+    while i < n:
+        eslesme = _IW_HEX_RE.match(metin, i)
+        if eslesme:
+            baytlar.append(int(eslesme.group(1), 16))
+            i = eslesme.end()
+        else:
+            baytlar.extend(metin[i].encode("utf-8"))
+            i += 1
+    return baytlar.decode("utf-8", "replace")
+
+
+def _proc_wifi_sinyali():
+    """/proc/net/wireless üzerinden wlan0 sinyal gücü (dBm), okunamazsa None."""
     try:
-        cikti = subprocess.run(["iw", "dev", ARAYUZ, "link"], stdout=subprocess.PIPE,
-                               stderr=subprocess.DEVNULL, timeout=3).stdout.decode()
+        with open("/proc/net/wireless") as f:
+            for satir in f:
+                if satir.strip().startswith(ARAYUZ + ":"):
+                    return int(float(satir.split()[3].rstrip(".")))
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
+
+
+def iw_link_coz(cikti):
+    """`iw dev wlan0 link` çıktısından bağlı AP bilgilerini çıkarır."""
+    if not cikti:
+        return None
+    bssid = ssid = freq = sinyal = None
+    for satir in cikti.splitlines():
+        temiz = satir.strip()
+        if temiz.startswith("Connected to "):
+            parca = temiz.split()
+            if len(parca) >= 3:
+                bssid = _bssid_duzenle(parca[2])
+        elif temiz.startswith("SSID:") and ssid is None:
+            ham = satir.split("SSID:", 1)[1].rstrip("\r\n")
+            if ham.startswith(" "):
+                ham = ham[1:]
+            ssid = _iw_ssid_coz(ham)
+        elif temiz.startswith("freq:") and freq is None:
+            try:
+                freq = int(float(temiz.split()[1]))
+            except (ValueError, IndexError):
+                pass
+        elif temiz.startswith("signal:") and sinyal is None:
+            try:
+                sinyal = int(round(float(temiz.split()[1])))
+            except (ValueError, IndexError):
+                pass
+    if not bssid:
+        return None
+    return {"bssid": bssid, "ssid": ssid or "", "freq": freq, "signal": sinyal}
+
+
+def link_bilgisi():
+    """Bağlı olunan erişim noktasının BSSID, SSID, frekans (MHz) ve sinyal (dBm) bilgisini verir."""
+    try:
+        p = subprocess.run(["iw", "dev", ARAYUZ, "link"], stdout=subprocess.PIPE,
+                           stderr=subprocess.DEVNULL, timeout=3)
+        cikti = p.stdout.decode("utf-8", "replace")
     except (OSError, subprocess.SubprocessError):
         return None
+    bilgi = iw_link_coz(cikti)
+    if bilgi is not None and bilgi["signal"] is None:
+        bilgi["signal"] = _proc_wifi_sinyali()
+    return bilgi
+
+
+def frekans():
+    """Bağlı olunan erişim noktasının frekansı (MHz), bağlı değilse None."""
+    bilgi = link_bilgisi()
+    return bilgi["freq"] if bilgi else None
+
+
+def iw_tarama_coz(cikti, azami_yas_ms=15000):
+    """`iw dev wlan0 scan` çıktısından yalnızca 2,4 GHz erişim noktalarını çıkarır."""
+    if not cikti:
+        return []
+    bulunan = {}
+    mevcut = None
+
+    def _kaydet(o):
+        if not o:
+            return
+        if o["bayat"] or not o["bssid"] or not o["ssid"] or not o["ssid"].strip("\x00") or o["signal"] is None:
+            return
+        if not frekans_24ghz_mi(o["freq"]):
+            return
+        onceki = bulunan.get(o["bssid"])
+        if onceki is None or o["signal"] > onceki["signal"]:
+            bulunan[o["bssid"]] = {
+                "bssid": o["bssid"],
+                "ssid": o["ssid"],
+                "freq": o["freq"],
+                "signal": o["signal"],
+            }
+
     for satir in cikti.splitlines():
-        if satir.strip().startswith("freq:"):
-            return int(float(satir.split()[1]))
-    return None
+        if satir.startswith("BSS "):
+            _kaydet(mevcut)
+            bas = satir[4:].split("(", 1)[0].split()[0]
+            mevcut = {"bssid": _bssid_duzenle(bas), "ssid": None, "freq": None, "signal": None, "bayat": False}
+            continue
+        if mevcut is None:
+            continue
+        # Alt IE satırlarını (iki sekme) atla; üst düzey BSS alanlarını oku
+        if satir.startswith("\t\t"):
+            continue
+        temiz = satir.strip()
+        if temiz.startswith("freq:") and mevcut["freq"] is None:
+            try:
+                mevcut["freq"] = int(float(temiz.split()[1]))
+            except (ValueError, IndexError):
+                pass
+        elif temiz.startswith("signal:") and mevcut["signal"] is None:
+            try:
+                mevcut["signal"] = int(round(float(temiz.split()[1])))
+            except (ValueError, IndexError):
+                pass
+        elif temiz.startswith("SSID:") and mevcut["ssid"] is None:
+            ham = satir.split("SSID:", 1)[1].rstrip("\r\n")
+            if ham.startswith(" "):
+                ham = ham[1:]
+            mevcut["ssid"] = _iw_ssid_coz(ham)
+        elif temiz.startswith("last seen:") and "ms ago" in temiz:
+            try:
+                yas = int(float(temiz.split()[2]))
+                if yas > azami_yas_ms:
+                    mevcut["bayat"] = True
+            except (ValueError, IndexError):
+                pass
+    _kaydet(mevcut)
+    return sorted(bulunan.values(), key=lambda a: -a["signal"])
+
+
+def nmcli_tarama_coz(cikti):
+    """`nmcli -t -f BSSID,SSID,FREQ,SIGNAL dev wifi list` çıktısından yalnızca 2,4 GHz AP'leri çıkarır (yedek)."""
+    if not cikti:
+        return []
+    bulunan = {}
+    for satir in cikti.splitlines():
+        alan = terse_bol(satir)
+        if len(alan) < 4:
+            continue
+        bssid = _bssid_duzenle(alan[0])
+        ssid = alan[1]
+        if not bssid or not ssid:
+            continue
+        try:
+            freq = int(float(alan[2].strip().split()[0]))
+            yuzde = int(alan[3].strip())
+        except (ValueError, IndexError):
+            continue
+        if not frekans_24ghz_mi(freq):
+            continue
+        sinyal = int(round(max(0, min(100, yuzde)) / 2.0 - 100.0))
+        onceki = bulunan.get(bssid)
+        if onceki is None or sinyal > onceki["signal"]:
+            bulunan[bssid] = {"bssid": bssid, "ssid": ssid, "freq": freq, "signal": sinyal}
+    return sorted(bulunan.values(), key=lambda a: -a["signal"])
+
+
+def ap_tara_24ghz():
+    """Yalnızca 2,4 GHz kanallarını hızlıca tarar (5 GHz'i hiç taramaz/döndürmez)."""
+    def _iw_calistir(arglar, sure=10):
+        try:
+            p = subprocess.run(["iw", "dev", ARAYUZ] + list(arglar), stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE, timeout=sure)
+            return p.returncode, p.stdout.decode("utf-8", "replace"), p.stderr.decode("utf-8", "replace")
+        except (OSError, subprocess.SubprocessError):
+            return -1, "", ""
+
+    kod, cikti, hata = _iw_calistir(["scan", "freq"] + list(KANAL_24_MHZ), sure=10)
+    if kod == 0:
+        return iw_tarama_coz(cikti)
+    if "busy" in hata.lower() or kod in (240, 16):
+        time.sleep(0.5)
+        kod2, cikti2, _ = _iw_calistir(["scan", "dump"], sure=5)
+        if kod2 == 0:
+            return iw_tarama_coz(cikti2)
+    else:
+        # Bazı ülke kodlarında 12-13. kanallar kapalı olabilir; 1-11. kanalları dene
+        kod2, cikti2, _ = _iw_calistir(["scan", "freq"] + list(KANAL_24_TEMEL_MHZ), sure=10)
+        if kod2 == 0:
+            return iw_tarama_coz(cikti2)
+    # Son yedek: nmcli önbelleği (yine yalnızca 2,4 GHz süzülür)
+    kod3, cikti3 = nmcli("-t", "-f", "BSSID,SSID,FREQ,SIGNAL", "dev", "wifi", "list", "ifname", ARAYUZ, sure=10)
+    return nmcli_tarama_coz(cikti3) if kod3 == 0 else []
+
+
+def surus_durumu():
+    """Sürüş köprüsünden (127.0.0.1:8080/api/durum) motor/kamera durumunu okur. Köprü yoksa None."""
+    try:
+        with urllib.request.urlopen(KOPRU_DURUM_URL, timeout=0.5) as r:
+            veri = json.loads(r.read().decode("utf-8", "replace"))
+        return veri if isinstance(veri, dict) else None
+    except Exception:
+        return None
+
+
+def motor_hareketli_mi(durum):
+    """Sürüş köprüsü durumuna göre motorlar şu an hareket ediyor mu?"""
+    if not durum:
+        return False
+    motor = durum.get("motor")
+    if not isinstance(motor, dict):
+        return False
+    try:
+        return int(motor.get("sol") or 0) != 0 or int(motor.get("sag") or 0) != 0
+    except (TypeError, ValueError):
+        return False
+
+
+def aday_uygun_mu(mevcut_dbm, mevcut_freq, aday_dbm, aday_freq):
+    """Aday erişim noktası 2,4 GHz geçiş koşullarını sağlıyor mu?"""
+    if not frekans_24ghz_mi(aday_freq) or aday_dbm is None:
+        return False
+    # Yanlışlıkla 5 GHz'e bağlıysa ulaşılabilir herhangi bir 2,4 GHz noktasına geç
+    if mevcut_freq is not None and not frekans_24ghz_mi(mevcut_freq):
+        return aday_dbm >= -85
+    if mevcut_dbm is None or mevcut_dbm >= DOLASMA_ZAYIF_SINYAL:
+        return False
+    fark = aday_dbm - mevcut_dbm
+    if fark >= DOLASMA_EN_AZ_FARK:
+        return True
+    return aday_dbm >= DOLASMA_GUCLU_ADAY and fark >= DOLASMA_GUCLU_FARK
 
 
 def bant_tercihi(ad):
@@ -153,11 +428,11 @@ def bant_tercihi(ad):
 def ag_tara():
     nmcli("dev", "wifi", "rescan", "ifname", ARAYUZ, sure=15)
     time.sleep(3)
-    _, cikti = nmcli("-t", "-f", "SSID,SIGNAL,SECURITY", "dev", "wifi", "list", "ifname", ARAYUZ)
+    _, cikti = nmcli("-t", "-f", "SSID,SIGNAL,SECURITY,FREQ", "dev", "wifi", "list", "ifname", ARAYUZ)
     aglar = {}
     for satir in cikti.splitlines():
         alan = terse_bol(satir)
-        if len(alan) < 3 or not alan[0]:
+        if len(alan) < 4 or not alan[0] or not alan[3].strip().startswith("24"):
             continue
         ssid, sinyal, guvenlik = alan[0], int(alan[1] or 0), alan[2]
         if ssid not in aglar or aglar[ssid]["sinyal"] < sinyal:
@@ -210,7 +485,9 @@ class Durum:
     def __init__(self):
         self.kilit = threading.Lock()
         self.mod = "istemci"       # istemci | kurulum | baglaniyor
-        self.son_bagli = time.time()
+        # Süre sayaçları time.monotonic: açılışta internet gelince saat saatlerce ileri atlıyor, sayaçlar bundan etkilenmesin
+        self.son_bagli = time.monotonic()
+        self.son_yeniden = -1e9  # son deneme anı (bu kopuklukta hiç denenmediyse çok eski)
         self.ap_bos_baslangic = None
         self.aglar = []
         self.son_hata = ""
@@ -322,7 +599,7 @@ def gecisi_geri_al():
         if o["yeni"]:
             nmcli("con", "delete", o["ad"])
         kod, cikti = nmcli("--wait", str(BAGLANMA_SURESI), "con", "up", o["onceki"], sure=BAGLANMA_SURESI + 10)
-        D.son_bagli = time.time()
+        D.son_bagli = time.monotonic()
         if kod == 0:
             D.son_hata = "“{}” ağında {} dakika boyunca robota kimse ulaşamadı; “{}” ağına geri dönüldü.".format(
                 o["ssid"], ONAY_SURESI // 60, o["onceki"])
@@ -332,26 +609,27 @@ def gecisi_geri_al():
             kurulum_modunu_ac("geri dönüş başarısız")
 
 
-def bant_degistir(bant):
-    """Bağlı ağın bandını değiştirip yeniden bağlanır; olmazsa eski ayara döner.
-    Aynı ağ adı iki bantta da yayınlanıyorsa 2,4 GHz duvardan daha iyi geçer, 5 GHz daha hızlıdır."""
+def gorunen_kayitli_aglar():
+    """Şu an havada görünen kayıtlı ağların profil adları, en öncelikli başta."""
+    _, cikti = nmcli("-t", "-f", "SSID,FREQ", "dev", "wifi", "list", "ifname", ARAYUZ, sure=15)
+    gorunen = {a[0] for a in map(terse_bol, cikti.splitlines()) if len(a) > 1 and a[1].strip().startswith("24")}
+    return [ad for ssid, (ad, _) in sorted(kayitli_wifi_profilleri().items(), key=lambda k: -k[1][1]) if ssid in gorunen]
+
+
+def kayitli_agi_yeniden_dene():
+    """Görünen kayıtlı ağa baştan bağlanmayı dener. NetworkManager'ın süren denemesi reddeden noktaları kara listeye
+    alıp giderek seyrek dener, yeni deneme listeyi sıfırlar. Bant değiştirilmez: robot uzaklaşınca 5 GHz çekmiyor (kullanıcı)."""
     with D.kilit:
-        ad = aktif_baglanti()
-        if not ad or ad == AP_PROFIL:
-            return
-        onceki = bant_tercihi(ad)
-        log("bant:", ad, repr(onceki), "→", repr(bant))
-        time.sleep(1.5)           # uygulamaya verilen yanıt ulaşsın
-        nmcli("con", "modify", ad, "802-11-wireless.band", bant)
-        kod, cikti = nmcli("--wait", str(BAGLANMA_SURESI), "con", "up", ad, sure=BAGLANMA_SURESI + 10)
-        if kod != 0:
-            log("bu bantta bağlanılamadı:", cikti)
-            nmcli("con", "modify", ad, "802-11-wireless.band", onceki)
-            nmcli("--wait", str(BAGLANMA_SURESI), "con", "up", ad, sure=BAGLANMA_SURESI + 10)
-            D.son_hata = "“{}” bu bantta bulunamadı; önceki ayara dönüldü.".format(ad)
-        else:
-            D.son_hata = ""
-        D.son_bagli = time.time()
+        for ad in gorunen_kayitli_aglar()[:1]:   # süre kısa: yalnız en öncelikli ağ
+            if aktif_baglanti():
+                return
+            log("bağlanamadı, baştan deneniyor:", ad)
+            kod, cikti = nmcli("--wait", "6", "con", "up", ad, sure=10)
+            if kod == 0:
+                log("bağlandı:", ad, frekans() or "", "MHz", ip_adresi())
+                D.son_bagli = time.monotonic()
+                return
+            log("olmadı:", ad, cikti[-120:])
 
 
 def kurulum_modunu_ac(neden):
@@ -362,13 +640,41 @@ def kurulum_modunu_ac(neden):
         log("kurulum ağı açılamadı:", cikti)
         return
     D.mod = "kurulum"
-    D.ap_bos_baslangic = time.time()
+    D.ap_bos_baslangic = time.monotonic()
 
 
 def kurulum_modunu_kapat():
     nmcli("con", "down", AP_PROFIL, sure=20)
     D.mod = "istemci"
-    D.son_bagli = time.time()   # kayıtlı ağlara bağlanmak için yeniden BEKLEME süresi tanı
+    D.son_bagli = time.monotonic()   # kayıtlı ağlara bağlanmak için yeniden BEKLEME süresi tanı
+
+
+def ag_kaydet(ssid, sifre):
+    """Ağı kurulum modunu kapatmadan NetworkManager profili olarak kaydeder (birden fazla ağ kaydetmek için)."""
+    profiller = kayitli_wifi_profilleri()
+    if ssid in profiller:
+        ad = profiller[ssid][0]
+        if sifre:
+            kod, cikti = nmcli("con", "modify", ad, "wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk", sifre,
+                               "connection.autoconnect", "yes", "connection.autoconnect-retries", "0",
+                               "802-11-wireless.band", "bg", "802-11-wireless.bssid", "",
+                               "connection.permissions", "")
+        else:
+            kod, cikti = nmcli("con", "modify", ad, "connection.autoconnect", "yes",
+                               "connection.autoconnect-retries", "0", "802-11-wireless.band", "bg",
+                               "802-11-wireless.bssid", "", "connection.permissions", "")
+    else:
+        arg = ["con", "add", "type", "wifi", "ifname", ARAYUZ, "con-name", ssid, "ssid", ssid,
+               "connection.autoconnect", "yes", "connection.autoconnect-retries", "0",
+               "802-11-wireless.band", "bg", "connection.permissions", ""]
+        if sifre:
+            arg += ["wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk", sifre]
+        kod, cikti = nmcli(*arg)
+    if kod != 0:
+        log("ağ kaydedilemedi:", ssid, cikti)
+        return False, "Ağ kaydedilemedi: " + cikti
+    log("ağ kaydedildi (geçiş beklemede):", ssid)
+    return True, ""
 
 
 def baglan(ssid, sifre):
@@ -389,30 +695,32 @@ def baglan(ssid, sifre):
         if not yeni_profil:
             ad = profiller[ssid][0]
             if sifre:
-                nmcli("con", "modify", ad, "wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk", sifre)
+                nmcli("con", "modify", ad, "wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk", sifre,
+                      "802-11-wireless.band", "bg", "802-11-wireless.bssid", "")
+            else:
+                nmcli("con", "modify", ad, "802-11-wireless.band", "bg", "802-11-wireless.bssid", "")
             kod, cikti = nmcli("--wait", str(BAGLANMA_SURESI), "con", "up", ad, sure=BAGLANMA_SURESI + 10)
         else:
+            # Profil önce kaydedilir ki ilk bağlanma da 2,4 GHz'de olsun ("dev wifi connect" bandı kendisi seçer)
             nmcli("dev", "wifi", "rescan", "ifname", ARAYUZ, sure=15)
             time.sleep(4)
-            arg = ["--wait", str(BAGLANMA_SURESI), "dev", "wifi", "connect", ssid]
-            if sifre:
-                arg += ["password", sifre]
-            kod, cikti = nmcli(*(arg + ["ifname", ARAYUZ]), sure=BAGLANMA_SURESI + 10)
+            tamam, cikti = ag_kaydet(ssid, sifre)
+            kod = 1
+            if tamam:
+                kod, cikti = nmcli("--wait", str(BAGLANMA_SURESI), "con", "up", ssid, sure=BAGLANMA_SURESI + 10)
 
         if kod == 0 and aktif_baglanti():
             ad = kayitli_wifi_profilleri().get(ssid, (ssid, 0))[0]
             log("bağlandı:", ssid, ip_adresi())
             D.son_hata = ""
             D.mod = "istemci"
-            D.son_bagli = time.time()
+            D.son_bagli = time.monotonic()
             nmcli("con", "modify", ad, "connection.autoconnect-retries", "0")
-            if yeni_profil:
-                iki_dort_tercih_et(ad, ssid)
             if onceki and onceki != ad:
                 # Önceliği ancak biri robota bu ağdan ulaşınca ver; ulaşılamazsa önceki ağa dön.
                 # (Ör. giriş sayfası isteyen okul ağı: bağlanılır ama kimse robotu göremez.)
                 D.onay = {"ad": ad, "ssid": ssid, "yeni": yeni_profil, "onceki": onceki,
-                          "bitis": time.time() + ONAY_SURESI}
+                          "bitis": time.monotonic() + ONAY_SURESI}
             else:
                 oncelik_ver(ad)
             return
@@ -433,27 +741,281 @@ def ana_dongu():
         if D.kilit.locked():
             continue
         if D.mod == "istemci":
-            if D.onay and time.time() > D.onay["bitis"]:
+            if D.onay and time.monotonic() > D.onay["bitis"]:
                 gecisi_geri_al()
                 continue
             etkin = aktif_baglanti()
             if etkin and etkin != AP_PROFIL:
-                D.son_bagli = time.time()
-            elif time.time() - D.son_bagli > BEKLEME:
+                D.son_bagli = time.monotonic()
+                D.son_yeniden = -1e9
+                continue
+            gecen = time.monotonic() - D.son_bagli
+            if gecen > BEKLEME:
                 D.onceki_ag = None
-                kurulum_modunu_ac("{} sn boyunca bağlı ağ yok".format(BEKLEME))
+                kurulum_modunu_ac("{:.0f} sn boyunca bağlı ağ yok".format(gecen))
+            elif gecen > YENIDEN_DENE and time.monotonic() - D.son_yeniden > YENIDEN_DENE:
+                kayitli_agi_yeniden_dene()
+                D.son_yeniden = time.monotonic()
         elif D.mod == "kurulum":
             if aktif_baglanti() != AP_PROFIL:
                 kurulum_modunu_ac("kurulum ağı kapanmış")
                 continue
             if ap_istemci_sayisi() > 0:
-                D.ap_bos_baslangic = time.time()
-            elif time.time() - D.ap_bos_baslangic > BOS_AP_SURE and kayitli_wifi_profilleri():
+                D.ap_bos_baslangic = time.monotonic()
+            elif time.monotonic() - D.ap_bos_baslangic > BOS_AP_SURE and kayitli_wifi_profilleri():
                 log("kurulum ağında kimse yok, kayıtlı ağlar yeniden deneniyor")
                 kurulum_modunu_kapat()
 
 
+# ---------------------------------------------------------------- güçlü 2,4 GHz AP dolaşma
+
+class DolasmaYoneticisi:
+    """Zayıf 2,4 GHz noktada (veya 5 GHz'de) takılı kalınca daha güçlü 2,4 GHz BSSID'ye güvenle geçer."""
+
+    def __init__(self):
+        self.bagli_profil = None
+        self.bagli_beri = None
+        self.son_hareket = -1e9
+        self.son_tarama = -1e9
+        self.son_gecis = -1e9
+        self.aday_bssid = None
+        self.aday_sayac = 0
+        self.basarisiz = {}   # {bssid: (bitis_monotonic, hata_sayisi)}
+        self.son_olay = ""
+        self.gecis_sayisi = 0
+
+    def _adayi_sifirla(self):
+        self.aday_bssid = None
+        self.aday_sayac = 0
+
+    def _baglanti_sifirla(self):
+        self.bagli_profil = None
+        self.bagli_beri = None
+        self._adayi_sifirla()
+
+    def _basarisiz_isaretle(self, bssid, simdi):
+        bitis, onceki_sayac = self.basarisiz.get(bssid, (0.0, 0))
+        if bitis and simdi > bitis + DOLASMA_BASARISIZ_UST:
+            onceki_sayac = 0
+        sayac = onceki_sayac + 1
+        bekle = min(DOLASMA_BASARISIZ_UST, DOLASMA_BASARISIZ_BEKLEME * (2 ** (sayac - 1)))
+        self.basarisiz[bssid] = (simdi + bekle, sayac)
+        return bekle
+
+    def _bssid_engelli_mi(self, bssid, simdi):
+        kayit = self.basarisiz.get(bssid)
+        if not kayit:
+            return False
+        if simdi >= kayit[0]:
+            return False
+        return True
+
+    def _en_iyi_aday(self, adaylar, mevcut_ssid, mevcut_bssid, mevcut_dbm, mevcut_freq, simdi):
+        en_iyi = None
+        for a in adaylar:
+            bssid = _bssid_duzenle(a.get("bssid"))
+            if not bssid or bssid == mevcut_bssid:
+                continue
+            if a.get("ssid") != mevcut_ssid:
+                continue
+            if self._bssid_engelli_mi(bssid, simdi):
+                continue
+            if not aday_uygun_mu(mevcut_dbm, mevcut_freq, a.get("signal"), a.get("freq")):
+                continue
+            if en_iyi is None or a["signal"] > en_iyi["signal"]:
+                en_iyi = {"bssid": bssid, "ssid": a["ssid"], "freq": a["freq"], "signal": a["signal"]}
+        return en_iyi
+
+    def _bssid_kilidi_ac(self, profil):
+        """Profildeki geçici BSSID kilidini siler, 2,4 GHz (bg) ayarını korur."""
+        nmcli("con", "modify", profil, "802-11-wireless.bssid", "", "802-11-wireless.band", "bg")
+
+    def _geri_don(self, profil, onceki_bssid, onceki_freq):
+        """Geçiş başarısız olursa önceki çalışan 2,4 GHz noktaya veya serbest 2,4 GHz profile döner."""
+        self._bssid_kilidi_ac(profil)
+        if onceki_bssid and frekans_24ghz_mi(onceki_freq):
+            try:
+                kod_m, _ = nmcli("con", "modify", profil, "802-11-wireless.band", "bg",
+                                 "802-11-wireless.bssid", onceki_bssid)
+                if kod_m == 0:
+                    kod_u, _ = nmcli("--wait", str(DOLASMA_GERIDON_SURESI), "con", "up", profil,
+                                     sure=DOLASMA_GERIDON_SURESI + 6)
+                    if kod_u == 0 and aktif_baglanti() == profil:
+                        return True
+            finally:
+                self._bssid_kilidi_ac(profil)
+        kod, _ = nmcli("--wait", str(DOLASMA_BAGLANMA_SURESI), "con", "up", profil,
+                       sure=DOLASMA_BAGLANMA_SURESI + 6)
+        return kod == 0 and aktif_baglanti() == profil
+
+    def _gecis_yap(self, profil, onceki_bssid, onceki_freq, onceki_dbm, aday, simdi):
+        if not D.kilit.acquire(False):
+            return False
+        hedef_bssid = aday["bssid"]
+        try:
+            # Kilidi aldıktan sonra son güvenlik denetimi: sürüş başlamışsa hemen vazgeç
+            if D.mod != "istemci" or D.onay is not None or aktif_baglanti() != profil:
+                return False
+            if motor_hareketli_mi(surus_durumu()):
+                self.son_hareket = simdi
+                return False
+
+            log("dolaşma: %s (%s MHz, %s dBm) → %s (%s MHz, %s dBm)" % (
+                onceki_bssid, onceki_freq, onceki_dbm, hedef_bssid, aday["freq"], aday["signal"]))
+            kod_m, cikti_m = nmcli("con", "modify", profil, "802-11-wireless.band", "bg",
+                                   "802-11-wireless.bssid", hedef_bssid)
+            if kod_m != 0:
+                log("dolaşma profili ayarlanamadı:", cikti_m[-120:])
+                self._basarisiz_isaretle(hedef_bssid, simdi)
+                return False
+
+            try:
+                kod_u, cikti_u = nmcli("--wait", str(DOLASMA_BAGLANMA_SURESI), "con", "up", profil,
+                                       sure=DOLASMA_BAGLANMA_SURESI + 6)
+            finally:
+                # Etkin bağlantı seçilen AP'de kalır; diskteki profil kilitli kalmasın (yeniden başlangıçta serbest olsun)
+                self._bssid_kilidi_ac(profil)
+
+            _onbellek.clear()
+            yeni_aktif = aktif_baglanti()
+            yeni_link = link_bilgisi()
+            bagli_24 = (kod_u == 0 and yeni_aktif == profil and yeni_link is not None
+                        and frekans_24ghz_mi(yeni_link.get("freq")))
+
+            if bagli_24 and yeni_link["bssid"] != onceki_bssid:
+                yeni_bssid = yeni_link["bssid"]
+                yeni_dbm = yeni_link.get("signal")
+                iyilesti = (yeni_bssid == hedef_bssid
+                            or not frekans_24ghz_mi(onceki_freq)
+                            or onceki_dbm is None
+                            or (yeni_dbm is not None and yeni_dbm >= onceki_dbm + 6))
+                if iyilesti:
+                    self.basarisiz.pop(hedef_bssid, None)
+                    self.basarisiz.pop(yeni_bssid, None)
+                    self.son_gecis = simdi
+                    self.gecis_sayisi += 1
+                    D.son_bagli = time.monotonic()
+                    self.son_olay = "%s -> %s (%s -> %s dBm)" % (
+                        onceki_bssid, yeni_bssid, onceki_dbm, yeni_dbm)
+                    log("dolaşma başarılı:", self.son_olay, yeni_link.get("freq"), "MHz")
+                    return True
+
+            bekle = self._basarisiz_isaretle(hedef_bssid, simdi)
+            log("dolaşma olmadı (%s, %d sn ertelendi):" % (hedef_bssid, bekle), cikti_u[-120:])
+            # Halen çalışan bir 2,4 GHz bağlantımız yoksa önceki noktaya dön
+            if not bagli_24:
+                log("dolaşma geri alınıyor:", profil, onceki_bssid)
+                dondu = self._geri_don(profil, onceki_bssid, onceki_freq)
+                _onbellek.clear()
+                if dondu:
+                    D.son_bagli = time.monotonic()
+                    log("önceki bağlantıya dönüldü:", profil)
+                else:
+                    log("önceki bağlantıya hemen dönülemedi; ana döngü yeniden deneyecek")
+            else:
+                D.son_bagli = time.monotonic()
+            self.son_olay = "başarısız: %s (%d sn bekle)" % (hedef_bssid, bekle)
+            return False
+        finally:
+            D.kilit.release()
+
+    def tek_adim(self, simdi=None):
+        """Dolaşma durum makinesinin bir adımını çalıştırır; sonuç etiketini döndürür."""
+        simdi = time.monotonic() if simdi is None else simdi
+        if D.mod != "istemci" or D.onay is not None:
+            self._baglanti_sifirla()
+            return "pasif"
+        if D.kilit.locked():
+            return "mesgul"
+        profil = aktif_baglanti()
+        if not profil or profil == AP_PROFIL:
+            self._baglanti_sifirla()
+            return "bagli_degil"
+        if profil != self.bagli_profil:
+            self.bagli_profil = profil
+            self.bagli_beri = simdi
+            self._adayi_sifirla()
+
+        surus = surus_durumu()
+        if motor_hareketli_mi(surus):
+            self.son_hareket = simdi
+            self._adayi_sifirla()
+            return "hareketli"
+
+        if simdi - self.bagli_beri < DOLASMA_ILK_BEKLEME:
+            return "ilk_bekleme"
+
+        bag = link_bilgisi()
+        if not bag or not bag.get("bssid") or not bag.get("ssid"):
+            return "bilgi_yok"
+
+        mevcut_bssid = bag["bssid"]
+        mevcut_ssid = bag["ssid"]
+        mevcut_freq = bag.get("freq")
+        mevcut_dbm = bag.get("signal")
+        bant_hatali = mevcut_freq is not None and not frekans_24ghz_mi(mevcut_freq)
+
+        if not bant_hatali:
+            if mevcut_dbm is None or mevcut_dbm >= DOLASMA_ZAYIF_SINYAL:
+                self._adayi_sifirla()
+                return "sinyal_iyi"
+            if simdi - self.son_gecis < DOLASMA_GECIS_BEKLEME:
+                self._adayi_sifirla()
+                return "bekleme_suresi"
+
+        if simdi - self.son_hareket < DOLASMA_DURGUN_BEKLE:
+            return "durgun_bekliyor"
+
+        aralik = DOLASMA_ONAY_ARALIGI if self.aday_bssid else DOLASMA_TARAMA_ARALIGI
+        if simdi - self.son_tarama < aralik:
+            return "tarama_araligi"
+
+        self.son_tarama = simdi
+        adaylar = ap_tara_24ghz()
+        en_iyi = self._en_iyi_aday(adaylar, mevcut_ssid, mevcut_bssid, mevcut_dbm, mevcut_freq, simdi)
+        if en_iyi is None:
+            self._adayi_sifirla()
+            return "aday_yok"
+
+        if en_iyi["bssid"] == self.aday_bssid:
+            self.aday_sayac += 1
+        else:
+            self.aday_bssid = en_iyi["bssid"]
+            self.aday_sayac = 1
+
+        if self.aday_sayac < DOLASMA_ONAY_SAYISI:
+            log("dolaşma adayı (%d/%d): %s (%s MHz, %s dBm; mevcut %s, %s dBm)" % (
+                self.aday_sayac, DOLASMA_ONAY_SAYISI, en_iyi["bssid"], en_iyi["freq"],
+                en_iyi["signal"], mevcut_bssid, mevcut_dbm))
+            return "aday_onay_bekliyor"
+
+        self._adayi_sifirla()
+        basarili = self._gecis_yap(profil, mevcut_bssid, mevcut_freq, mevcut_dbm, en_iyi, simdi)
+        return "gecildi" if basarili else "gecis_basarisiz"
+
+
+DOLASMA = DolasmaYoneticisi()
+
+
+def dolasma_dongusu():
+    while True:
+        time.sleep(DOLASMA_ADIM_ARALIGI)
+        try:
+            DOLASMA.tek_adim()
+        except Exception as e:
+            log("dolaşma hatası:", repr(e))
+
+
 # ---------------------------------------------------------------- web sunucusu
+
+APPLE = b"<HTML><HEAD><TITLE>Success</TITLE></HEAD><BODY>Success</BODY></HTML>"
+YOKLAMALAR = {
+    "/generate_204": b"", "/gen_204": b"",                                          # Android
+    "/hotspot-detect.html": APPLE, "/library/test/success.html": APPLE,              # iPhone, Mac
+    "/connecttest.txt": b"Microsoft Connect Test", "/ncsi.txt": b"Microsoft NCSI",   # Windows
+    "/success.txt": b"success\n",                                                    # Firefox
+}
+
 
 class Sunucu(ThreadingMixIn, HTTPServer):
     daemon_threads = True
@@ -483,12 +1045,17 @@ class Istek(BaseHTTPRequestHandler):
     def do_GET(self):
         host = (self.headers.get("Host") or "").split(":")[0]
         yol = self.path.split("?")[0]
-        # Kurulum modunda telefonun internet kontrolü (generate_204 vb.) köke yönlendirilir
+        # Kurulum ağında cihazların internet yoklaması: beklediği cevabı alan cihaz giriş sayfası (tarayıcı) açmaz
         if D.mod == "kurulum" and host not in (PORTAL_IP, "") and not yol.startswith("/api/"):
-            self.send_response(302)
-            self.send_header("Location", "http://{}/".format(PORTAL_IP))
-            self.send_header("Content-Length", "0")
+            govde = YOKLAMALAR.get(yol)
+            self.send_response(404 if govde is None else 200 if govde else 204)
+            if govde:
+                self.send_header("Content-Type", "text/html" if govde.startswith(b"<") else "text/plain")
+            self.send_header("Cache-Control", "no-store")
+            if govde != b"":
+                self.send_header("Content-Length", str(len(govde or b"")))
             self.end_headers()
+            self.wfile.write(govde or b"")
             return
         if yol == "/api/durum":
             # Yeni ağdan panele ulaşan biri geçişi onaylamış olur
@@ -499,6 +1066,7 @@ class Istek(BaseHTTPRequestHandler):
             aglar = [dict(a, kayitli=a["ssid"] in kayitli) for a in D.aglar]
             ag = onbellekli(3, aktif_baglanti) if D.mod == "istemci" else None
             giris = ag_girisi.bilgi(ag) if ag else None
+            bag = onbellekli(5, link_bilgisi) if ag else None
             self._json({
                 "mod": D.mod,
                 "ag": ag,
@@ -511,8 +1079,12 @@ class Istek(BaseHTTPRequestHandler):
                 "giris_kullanici": giris["kullanici"] if giris else None,
                 "giris_hata": D.giris_hata,
                 "ip": ip_adresi() if D.mod == "istemci" else PORTAL_IP,
-                "frekans": onbellekli(5, frekans) if ag else None,
+                "frekans": bag["freq"] if bag else None,
+                "bssid": bag["bssid"] if bag else None,
+                "sinyal_dbm": bag["signal"] if bag else None,
                 "bant": onbellekli(10, bant_tercihi, ag) if ag else None,
+                "dolasma_sayisi": DOLASMA.gecis_sayisi,
+                "son_dolasma": DOLASMA.son_olay,
                 "kurulum_agi": ayarlar()["ssid"],
                 "aglar": aglar,
                 "son_hata": D.son_hata,
@@ -533,6 +1105,25 @@ class Istek(BaseHTTPRequestHandler):
     def do_POST(self):
         _onbellek.clear()
         yol = self.path.split("?")[0]
+        if yol == "/api/kaydet":
+            veri = self._govde()
+            ssid = (veri.get("ssid") or "").strip()
+            sifre = veri.get("sifre") or ""
+            if not ssid:
+                self._json({"hata": "Ağ adı boş."}, 400)
+                return
+            if sifre and not 8 <= len(sifre) <= 63:
+                self._json({"hata": "Wi-Fi şifresi 8-63 karakter olmalı."}, 400)
+                return
+            if D.kilit.locked():
+                self._json({"hata": "Robot şu an başka bir ağ işlemi yapıyor."}, 409)
+                return
+            ok, hata = ag_kaydet(ssid, sifre)
+            if ok:
+                self._json({"tamam": True})
+            else:
+                self._json({"hata": hata}, 500)
+            return
         if yol == "/api/baglan":
             veri = self._govde()
             ssid = (veri.get("ssid") or "").strip()
@@ -588,15 +1179,7 @@ class Istek(BaseHTTPRequestHandler):
             self._json({"tamam": True})
             return
         if yol == "/api/bant":
-            bant = self._govde().get("bant")
-            if bant not in ("", "bg", "a") or D.mod != "istemci":
-                self._json({"hata": "Geçersiz bant."}, 400)
-                return
-            if D.kilit.locked():
-                self._json({"hata": "Robot şu an ağ değiştiriyor."}, 409)
-                return
-            threading.Thread(target=bant_degistir, args=(bant,), daemon=True).start()
-            self._json({"tamam": True})
+            self._json({"hata": "Robot yalnızca 2,4 GHz kullanır."}, 400)
             return
         if yol == "/api/tara" and D.mod == "istemci":
             D.aglar = ag_tara()
@@ -605,34 +1188,27 @@ class Istek(BaseHTTPRequestHandler):
         self.send_error(404)
 
 
-def sinirsiz_yeniden_dene():
+def profilleri_hazirla():
     """NetworkManager bir ağa birkaç kez bağlanamayınca onu bir süre hiç denemez (autoconnect-retries, varsayılan 4).
-    Kayıtlı ağlar sınırsız denensin: sinyal dönünce robot kendisi geri bağlansın."""
+    Kayıtlı ağlar sınırsız denensin: sinyal dönünce robot kendisi geri bağlansın. Hepsi 2,4 GHz'e kilitlenir ve
+    önceki oturumdan kalmış olabilecek tekil BSSID kilidi temizlenir."""
     for ssid, (ad, _) in kayitli_wifi_profilleri().items():
-        nmcli("con", "modify", ad, "connection.autoconnect-retries", "0")
-
-
-def iki_dort_tercih_et(ad, ssid):
-    """Yeni kaydedilen ağ 2,4 GHz'te de yayın yapıyorsa o bant seçilir (duvardan daha iyi geçer, menzil uzun).
-    Yalnızca 5 GHz'teyse dokunulmaz."""
-    _, cikti = nmcli("-t", "-f", "SSID,FREQ", "dev", "wifi", "list", "ifname", ARAYUZ)
-    frekanslar = [terse_bol(s)[1] for s in cikti.splitlines() if terse_bol(s)[0] == ssid and len(terse_bol(s)) > 1]
-    if any(f.strip().startswith("24") for f in frekanslar) and bant_tercihi(ad) == "":
-        log("2,4 GHz tercih ediliyor:", ssid)
-        threading.Thread(target=bant_degistir, args=("bg",), daemon=True).start()
+        nmcli("con", "modify", ad, "connection.autoconnect-retries", "0",
+              "802-11-wireless.band", "bg", "802-11-wireless.bssid", "")
 
 
 def main():
     ap_profilini_hazirla()
-    sinirsiz_yeniden_dene()
+    profilleri_hazirla()
     # Servis yeniden başlarsa kurulum ağı açık kalmış olabilir
     if aktif_baglanti() == AP_PROFIL:
         D.mod = "kurulum"
-        D.ap_bos_baslangic = time.time()
+        D.ap_bos_baslangic = time.monotonic()
     else:
         D.aglar = ag_tara()
     threading.Thread(target=ana_dongu, daemon=True).start()
     threading.Thread(target=internet_dongusu, daemon=True).start()
+    threading.Thread(target=dolasma_dongusu, daemon=True).start()
     log("Robot paneli hazır, port", PORT)
     Sunucu(("0.0.0.0", PORT), Istek).serve_forever()
 

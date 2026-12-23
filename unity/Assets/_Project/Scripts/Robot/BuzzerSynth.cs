@@ -12,13 +12,15 @@ namespace ARaki.Robot
     [RequireComponent(typeof(AudioSource))]
     public class BuzzerSynth : MonoBehaviour
     {
-        [SerializeField, Range(0f, 0.3f)] float volume = 0.08f;
+        [SerializeField, Range(0f, 0.3f)] float volume = 0.11f;
 
         FirmwareData fw;
         readonly object gate = new object();
-        double sampleRate;
+        double sampleRate = 48000.0;
         double clockMs;            // ses saatine göre "millis()"
         double phase;
+        float hpPrevIn, hpPrevOut, lpPrevOut, env;
+        AudioClip _carrier;
 
         // Arduino'nun değişkenleri (gate kilidiyle)
         double hornEnd, hornStart;
@@ -44,12 +46,21 @@ namespace ARaki.Robot
         void Awake()
         {
             fw = FirmwareData.Load();
-            sampleRate = AudioSettings.outputSampleRate;
+            sampleRate = AudioSettings.outputSampleRate > 0 ? AudioSettings.outputSampleRate : 48000;
             var src = GetComponent<AudioSource>();
             src.playOnAwake = true;
             src.loop = true;
             src.spatialBlend = 0f;
-            if (!src.isPlaying) src.Play();
+            // Unity 6'da clip == null iken OnAudioFilterRead her aygıtta tetiklenmeyebilir: sessiz taşıyıcı klip şart!
+            int sr = Mathf.Max(8000, (int)sampleRate);
+            _carrier = AudioClip.Create("BuzzerCarrier", sr, 1, sr, false);
+            src.clip = _carrier;
+            src.Play();
+        }
+
+        void OnDestroy()
+        {
+            if (_carrier != null) Destroy(_carrier);
         }
 
         // ---------------------------------------------------------------- komutlar (ana iş parçacığı)
@@ -169,8 +180,12 @@ namespace ARaki.Robot
 
         void OnAudioFilterRead(float[] data, int channels)
         {
-            if (fw == null) return;
+            if (fw == null || sampleRate <= 0) return;
             double msPerSample = 1000.0 / sampleRate;
+            // Gerçek 5V piezo buzzer tınısı: 650 Hz altı zayıflar, 4.2 kHz üstü keskin aliasing yumuşar, tıklama olmaz
+            float hpA = (float)(1.0 / (1.0 + 2.0 * System.Math.PI * 650.0 / sampleRate));
+            float lpA = (float)(1.0 - System.Math.Exp(-2.0 * System.Math.PI * 4200.0 / sampleRate));
+            float envAdim = (float)(1.0 / (sampleRate * 0.0015)); // 1.5 ms yumuşak aç/kapa zarfı
             lock (gate)
             {
                 for (int i = 0; i < data.Length; i += channels)
@@ -178,13 +193,23 @@ namespace ARaki.Robot
                     double before = clockMs;
                     clockMs += msPerSample;
                     if ((long)clockMs != (long)before) Step(clockMs);   // her 1 ms'de bir loop()
-                    float v = 0f;
+                    float hedefEnv = playingHz > 0 ? 1f : 0f;
+                    if (env < hedefEnv) env = env + envAdim > hedefEnv ? hedefEnv : env + envAdim;
+                    else if (env > hedefEnv) env = env - envAdim < hedefEnv ? hedefEnv : env - envAdim;
+
+                    float ham = 0f;
                     if (playingHz > 0)
                     {
                         phase += playingHz / sampleRate;
                         if (phase >= 1.0) phase -= 1.0;
-                        v = phase < 0.5 ? volume : -volume;
+                        ham = phase < 0.5 ? 1f : -1f;
                     }
+                    // Yüksek geçirgen + alçak geçirgen: gerçek piezo tınısı
+                    float hp = hpA * (hpPrevOut + ham - hpPrevIn);
+                    hpPrevIn = ham;
+                    hpPrevOut = hp;
+                    lpPrevOut += lpA * (hp - lpPrevOut);
+                    float v = lpPrevOut * env * volume;
                     for (int c = 0; c < channels; c++) data[i + c] = v;
                 }
             }

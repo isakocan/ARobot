@@ -35,7 +35,7 @@ namespace ARaki.Stillhouse
         public AletTepkiSistemi Tepkiler { get; private set; }
         public YakalamaSistemi Yakalama { get; private set; }
         public Vector2 BolgeMerkezi { get; private set; }
-        public bool UyanikTur => asama >= OyunAsamasi.Tasma;
+        public bool UyanikTur { get; private set; }
         public bool AletCemberiAcik { get; private set; }
 
         public event Action<TepkiSonucu> AletTepkiVerdi;
@@ -60,17 +60,55 @@ namespace ARaki.Stillhouse
             AletCemberiDegisti?.Invoke(acik);
         }
 
-        public void YeniTurBaslat(Vector2 bolgeMerkezi, int? tohum = null)
+        public OyunAsamasi Asama => asama;
+        public float BolgeYaricapi => bolgeYaricapi;
+        bool _egitim;
+        TurAleti? _ortamAleti;
+        bool _yalitimliKapak;
+
+        /// <summary>Uygulama turu kurarken çağırır: aşama, zorluk ve (eğitim için) sabit yaratık.</summary>
+        public void Ayarla(OyunAsamasi a, int z, YaratikId? sabit, float yaricap, bool egitim = false, bool yalitimliKapak = false, bool uyanik = false, TurAleti? ortam = null)
         {
-            var rng = tohum.HasValue ? new System.Random(tohum.Value) : new System.Random();
-            var tur = rastgeleYaratik ? (YaratikId)rng.Next(0, 10) : sabitYaratik;
+            _ortamAleti = ortam;
+            asama = a;
+            zorluk = Mathf.Clamp(z, 1, 5);
+            rastgeleYaratik = !sabit.HasValue;
+            if (sabit.HasValue) sabitYaratik = sabit.Value;
+            bolgeYaricapi = yaricap;
+            _egitim = egitim;
+            _yalitimliKapak = yalitimliKapak;
+            UyanikTur = uyanik;
+        }
+
+        /// <summary>Taşma anında yakalama sistemi mevcut ilerlemeyi ve kancayı bozmadan uyanık kurallara geçer.</summary>
+        public void Uyandir()
+        {
+            asama = OyunAsamasi.Tasma;
+            UyanikTur = true;
+            if (Yakalama != null) Yakalama.Uyandir();
+            else Yakalama = new YakalamaSistemi(AktifYaratik.Id, true, _yalitimliKapak, zorluk);
+        }
+
+        public void BolgeGuncelle(Vector2 bolgeMerkezi) => BolgeMerkezi = bolgeMerkezi;
+
+        public void YeniTurBaslat(Vector2 bolgeMerkezi, int? tohum = null, YaratikId? haricTut = null)
+        {
+            var rng = tohum.HasValue ? new System.Random(tohum.Value) : new System.Random(Guid.NewGuid().GetHashCode());
+            YaratikId tur;
+            if (rastgeleYaratik)
+            {
+                int sec = rng.Next(0, 10);
+                if (haricTut.HasValue && sec == (int)haricTut.Value) sec = (sec + 1 + rng.Next(0, 9)) % 10;
+                tur = (YaratikId)sec;
+            }
+            else tur = sabitYaratik;
 
             AktifYaratik = StillhouseKatalog.Getir(tur);
             BolgeMerkezi = bolgeMerkezi;
             Robot = new RobotDurumu();
             Defter = new DefterMantigi();
-            Tepkiler = new AletTepkiSistemi(tur, zorluk, tohum);
-            Yakalama = new YakalamaSistemi(tur, UyanikTur);
+            Tepkiler = new AletTepkiSistemi(tur, zorluk, tohum, _egitim, _ortamAleti);
+            Yakalama = new YakalamaSistemi(tur, UyanikTur, _yalitimliKapak, zorluk);
         }
 
         public void RobotGuncelle(float dt, bool hareketEdiyor)
@@ -94,8 +132,7 @@ namespace ARaki.Stillhouse
 
         public YakalamaEtkiCiktisi YakalamaGuncelle(YakalamaGirdisi girdi)
         {
-            var etki = Yakalama.Guncelle(girdi, out bool hasar);
-            if (hasar) Robot.HasarAl(1);
+            var etki = Yakalama.Guncelle(girdi);
             if (etki.FariZorlaAc) Robot.FarAcik = true;
             return etki;
         }

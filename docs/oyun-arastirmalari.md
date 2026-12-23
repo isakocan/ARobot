@@ -217,3 +217,17 @@ Kaynak: "Free Unity AR Creature Pipeline" (Gemini Deep Research, 42 sayfa). PDF:
 
 ### Bizim denemelerle çelişen nokta
 - Bölüm 5'teki rapor "tek resimde 5 açı kötü" demişti. Denedik: 21:9 sayfada her açı ~800-900 px kaldı, TRELLIS/Pixal3D girdiyi zaten ~518 px'e indirdiği için yeterli (`tools/gorsel_pilot/sayfa_bol.py`).
+
+## 7. Geliştirme fikirleri (16 Aralık 2026, öneri, karar değil)
+
+Kaynaklar: Mario Kart Live'da gerçek araç oyundaki olaya tepki verir ([Digital Trends](https://digitaltrends.com/gaming/mario-kart-live-home-circuit-review), [Nintendo](https://nintendo.com/au/games/nintendo-switch/mario-kart-live-home-circuit)). Phasmophobia'da korku ses ve sessizlikten gelir ([GamesRadar](https://www.gamesradar.com/phasmophobia-turned-this-scaredy-cat-into-a-fear-junkie), [PC Gamer](https://www.pcgamer.com/phasmophobia-is-the-best-ghost-game-ever-made)). Karma gerçeklikte bakışı kamera yerine ses ve ışık yönlendirir ([Microsoft](https://techcommunity.microsoft.com/blog/themixedrealityblog/mixed-reality-design-for-game-designers/2424119)).
+
+| Konu | Eksik | Fikir |
+|---|---|---|
+| Robotun gerçek bedeni | Yaratık ekranda vuruyor, robot odada hiç etkilenmiyor | Vuruşta gerçek robot yarım saniye güç kaybeder, gerçek farı kırpışır, buzzer öter. Robotu kendiliğinden hareket ettiren hiçbir şey olmaz, yalnız oyuncunun verdiği hız kısılır |
+| Gerçek oda | Yaratık odaya dokunmuyor | Geçtiği yerde halıda sönen ayak izi, duvarda gölgesi, kapı altında ışık |
+| Tempo | 16 Ara turunda iki görünme arası 2 dakikayı aştı | Arada küçük izler: uzakta tıkırtı, bir anlık siluet, kendiliğinden dönen kadran |
+| Ses | Sürekli fon sesi | Yaratık yaklaşınca fon susar, yalnız robotun motoru ve tek bir nefes kalır |
+| Tur sonu | Rapor fişi düz yazı | "Saha kaseti": turun en iyi 3 anı 15 sn'lik titrek siyah beyaz görüntü, altında yaratığın odada gezdiği yol |
+| Ofis | Ofis hep aynı | Teşhis edilen yaratığın çizimi panoya asılır, hikâye ilerledikçe ofis değişir |
+| Arayüz | Fotoğraf sabit para veriyor, iyi kadrajın karşılığı yok | Yakınlık ve kadraja göre puan, kitaptaki sayfaya yapışan Polaroid |

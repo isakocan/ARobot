@@ -1,0 +1,20 @@
+// MiDaS derinliği için LiteRT (TFLite) + GPU vekili. Ölçüm: tools/telefon_olcum/SONUC.md (S21+ GPU 24,4 ms).
+apply plugin: 'com.android.library'
+
+android {
+    namespace 'com.bitirme.derinlik'
+    compileSdk 35
+    defaultConfig {
+        minSdk 26
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    implementation 'com.google.ai.edge.litert:litert:1.4.2'
+    implementation 'com.google.ai.edge.litert:litert-gpu:1.4.2'
+    implementation 'com.google.ai.edge.litert:litert-gpu-api:1.4.2'
+}

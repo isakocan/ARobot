@@ -16,7 +16,9 @@ Kurar: `python3-serial`, `v4l-utils`, `x11vnc`; `bs` → `dialout`; robot paneli
 
 Arayüzü uygulamada (menü › ROBOT); robot tarafında yalnızca JSON API (`/api/*`) var, `http://<robot>/` kısa bir yönlendirme metni döner. İki işi var: Wi-Fi kurulumu ve güç.
 
-- Açılışta NetworkManager kayıtlı ağları dener. 45 sn bağlantı yoksa robot kendi ağını açar: `Robot-XXXX`. XXXX, Wi-Fi kartının MAC adresinin son 4 hanesi; şifre `/etc/robot/kurulum_agi.json`.
+- **Yalnız 2,4 GHz (karar, kullanıcı, 14 Ara):** robot hiçbir ağda 5 GHz kullanmaz, uzaklaşınca çekmiyor. 5 GHz yayınları listede görünmez.
+- Açılışta kayıtlı ağlar denenir. Kayıtlı ağ görünüyor ama bağlanılamıyorsa (okulun noktaları açılışta "dolu" diye reddediyor) bir kez daha baştan denenir. 15 sn'de bağlanamazsa beklemeden kurulum ağı açılır, orada 45 sn kimse yoksa kayıtlı ağlar yine denenir. Kurulum ağı: `Robot-XXXX`. XXXX, Wi-Fi kartının MAC adresinin son 4 hanesi, şifre `/etc/robot/kurulum_agi.json`.
+- Kurulum ağına giren cihazda tarayıcı kendiliğinden açılmaz (14 Ara), ağ uygulamadan seçilir.
 - O ağa giren telefonda uygulama menü › ROBOT'tan ağ seçilip şifre yazılır; robot geçer ve o ağı en öncelikli yapar. Olmazsa kurulum ağını hata mesajıyla geri açar.
 - Kurulum ağında 5 dk kimse yoksa kayıtlı ağlar yeniden denenir.
 - Robot bir ağdayken "kurulum moduna al" ile başka ağa geçirilir.

@@ -32,18 +32,23 @@ import serial
 import ham_kayit
 import websoket
 
-# Hafif algılama (3 aşamalı bulanıklık kapısı + sıkıştırılmamış ham ArUco):
-# OpenCV/NumPy yoksa köprü yine sürüş + video ile çalışır, yalnız algılama kapalı olur.
-try:
-    import numpy as _np
-    import cv2 as _cv2
-    import teta_geometri as _teta
-    import bulaniklik as _bulaniklik
-    import aruco_bulucu as _aruco
-    ALGILAMA_HATASI = None if _aruco.ARUCO_VAR else "OpenCV aruco yok"
-except Exception as _e:
+# docs/1-konum-harita.md (5 Ara 2026 kararı):
+# ArUco ve odometri doğrudan istemcide (PC/telefon) aynı 15 fps video karesi üzerinde çalışır.
+# Jetson Nano 5W yalnızca H.264 video + UDP motor çalıştırır (isteğe bağlı ARAKI_JETSON_ALGILAMA=1 ile açılabilir).
+if os.environ.get("ARAKI_JETSON_ALGILAMA", "0") == "1":
+    try:
+        import numpy as _np
+        import cv2 as _cv2
+        import teta_geometri as _teta
+        import bulaniklik as _bulaniklik
+        import aruco_bulucu as _aruco
+        ALGILAMA_HATASI = None if _aruco.ARUCO_VAR else "OpenCV aruco yok"
+    except Exception as _e:
+        _np = _cv2 = _teta = _bulaniklik = _aruco = None
+        ALGILAMA_HATASI = repr(_e)
+else:
     _np = _cv2 = _teta = _bulaniklik = _aruco = None
-    ALGILAMA_HATASI = repr(_e)
+    ALGILAMA_HATASI = "istemci tarafında (5W hafif mod)"
 
 SERI_PORT = "/dev/ttyACM0"
 KAMERA_ADI = "THETA"         # /sys/class/video4linux/*/name içinde aranır
@@ -59,7 +64,12 @@ KAMERA_BOSTA_KAPAT = 10      # sn: izleyen kalmayınca kamerayı kapat
 VARSAYILAN_FPS = 15
 HAM_GEN, HAM_YUK = 1280, 720
 HAM_GRI_BAYT = HAM_GEN * HAM_YUK
-AKIS_TAMPONU = 128 * 1024    # bayt; ağ yavaşsa kareler kuyrukta birikmesin (~1 kare)
+AKIS_TAMPONU = 128 * 1024    # bayt; bir tam kare sığsın
+# Çekirdekte gönderilmeyi bekleyen veri bunun altına inmeden yeni kare yazılmaz: ağ yavaşlayınca kareler görünmeyen
+# TCP tamponunda değil bizim kuyruğumuzda birikir, eskisi atılır ve bit hızı düşer (13 Ara: birikme 100-620 ms'ti).
+TCP_NOTSENT_LOWAT = 25       # Linux; Python 3.6 socket modülünde adı yok
+GONDERILMEMIS_SINIR = 16 * 1024
+KUYRUK_TASMA = 6             # kare (0,4 sn): bundan uzun birikme atılır, sıradaki tam kareden devam edilir
 
 # Sadeleştirilmiş H.264 akışları (eski 6 kodlayıcı -> 3 tam kare uyarlanabilir kodlayıcı):
 # Varsayılan 4 Mbit (2.4 GHz Wi-Fi dostu); ağ sıkışırsa 2.5 ve 1.2 Mbit'e yumuşak iner.
@@ -479,7 +489,12 @@ class H264Abone:
             if len(self.dolu) == self.dolu.maxlen and sum(self.dolu) > 18:
                 self.dolu.clear()
                 self._sikisti(simdi)
-            if len(self.kuyruk) >= 3:
+            if anahtar and self.kuyruk:
+                # Tam kare geldi: bekleyen eski kareler artık gereksiz, görüntü hemen şimdiye yetişir
+                if len(self.kuyruk) >= 2:
+                    self._sikisti(simdi)
+                self.kuyruk.clear()
+            elif len(self.kuyruk) >= KUYRUK_TASMA:
                 self.kuyruk.clear()
                 self.anahtar_bekle = True
                 self._sikisti(simdi)
@@ -613,7 +628,9 @@ class Kamera:
                     "insert-aud=true",
                     "maxperf-enable=true",
                     "preset-level=1", "!",
-                    "h264parse", "!", "video/x-h264,stream-format=byte-stream", "!",
+                    "h264parse", "!", "video/x-h264,stream-format=byte-stream,alignment=au", "!",
+                    # JPEG kolundaki gibi uzunluk başlığıyla: karenin bittiği sonraki kareyi beklemeden bilinir
+                    "multipartmux", "boundary=kare", "!",
                     "fdsink", "fd={}".format(fd),
                 ]
             if gri_fd is not None:
@@ -736,28 +753,29 @@ class Kamera:
                 return
 
     def _h264_oku(self, fd, seviye):
-        AUD = b"\x00\x00\x00\x01\x09"
-        tampon = b""
-        with os.fdopen(fd, "rb", 0) as f:
+        # Kare sınırı eskiden SONRAKİ karenin başından anlaşılıyordu: her kare 66 ms geç çıkıyordu.
+        with os.fdopen(fd, "rb") as f:
             while True:
-                parca = f.read(65536)
-                if not parca:
-                    return
-                tampon += parca
+                uzunluk = None
                 while True:
-                    bas = tampon.find(AUD)
-                    son = tampon.find(AUD, bas + 5) if bas != -1 else -1
-                    if son == -1:
+                    satir = f.readline()
+                    if not satir:
+                        return
+                    satir = satir.strip()
+                    if satir.lower().startswith(b"content-length:"):
+                        uzunluk = int(satir.split(b":")[1])
+                    elif not satir and uzunluk is not None:
                         break
-                    au = tampon[bas:son]
-                    tampon = tampon[son:]
-                    self.son_h264 = time.time()
-                    self.h264_takilma = 0
-                    self.h264_calisti = True
-                    anahtar = anahtar_kare_mi(au)
-                    kare_no, _, _ = self._kare_eslestir(time.monotonic() - KODLAMA_GECIKMESI)
-                    for a in list(self.aboneler):
-                        a.ekle(au, anahtar, seviye, kare_no)
+                au = _tam_oku(f, uzunluk)
+                if au is None:
+                    return
+                self.son_h264 = time.time()
+                self.h264_takilma = 0
+                self.h264_calisti = True
+                anahtar = anahtar_kare_mi(au)
+                kare_no, _, _ = self._kare_eslestir(time.monotonic() - KODLAMA_GECIKMESI)
+                for a in list(self.aboneler):
+                    a.ekle(au, anahtar, seviye, kare_no)
 
     def _gri_oku(self, fd):
         """Donanım çözülmüş ham 1280x720 GRAY8 kareleri okur ve Algilayici'ya verir."""
@@ -1129,6 +1147,10 @@ class Istek(BaseHTTPRequestHandler):
         if not ws:
             return
         self.connection.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, AKIS_TAMPONU)
+        try:
+            self.connection.setsockopt(socket.IPPROTO_TCP, TCP_NOTSENT_LOWAT, GONDERILMEMIS_SINIR)
+        except OSError:
+            pass
         sorgu = parse_qs(urlsplit(self.path).query)
         ad = sorgu.get("akis", sorgu.get("kalite", [""]))[0]
         sira = AKIS_ADLARI.index(ad) if ad in AKIS_ADLARI else None

@@ -32,6 +32,11 @@ Parça 1'de kanıtlanan hattı (15 fps ArUco + boşlukta ucuz CPU odometri + mes
   2. **LiteRT Mali-G78 GPU:** `MiDaS-V2` (`256×256` FP16, ~22–24 ms; hareketli/bakış değişince 15 fps, durgun 0 fps).
   3. **Unity 6.3 URP:** 60 fps UI + yeni kare geldikçe kilitli **15 fps** AR dünya çizimi.
 
+- **Uygulandı (13 Ara, PC):** konum sonucu çözülen kareyle birlikte taşınır, ekrana basılan görüntü ile AR kamerası hep aynı karenin pozunu kullanır. Görüntü donarsa kuleler de o karede kalır.
+- **Gecikme (13 Ara):** asıl birikme köprünün TCP tamponundaydı. Köprü kareyi bütün hâlde hemen yollar, ağ yavaşlarsa eski kareleri atar. Uçtan uca 240 → 152-163 ms. Kötü ağ için yalnız benzetim var (1,6 Mbit'te p95 1206 → 250 ms).
+- **Netlik (13 Ara):** kamera görüntüsü 384 satırlık ara dokudan geçiyordu, ekran satır sayısına çıkarıldı ve sınırlı kenar belirginleştirme eklendi. Kalan yumuşaklık kameranın sınırı (dereceye ~3,5 piksel).
+- **İşaret kâğıdı (13 Ara):** kapı ve kulenin arkasındaki kâğıt `ARakiDuvarYama` ile duvar rengine boyanır.
+
 ### 2.4 3D fener, yapay karanlık ve derinlik sisi (karar, 10 Ara 2026)
 - **Bırakıldı (9 Ara 2026):** Dikey engel örtmesi (`y > 9 cm`, piksel piksel kesme). MiDaS dik yüzeylerde güvenilir değil. Yerine 2.6 (açık zemin örtme kuralı).
 - **Yapay karanlık + yumuşatılmış 3D fener (karar, 10 Ara 2026):** Fener ham MiDaS derinliğine bağlanmaz (dik yüzeylerde titrer). Bunun yerine 64×64'e indirilip iki geçişli bulanıklaştırılmış ve bir önceki kareyle harmanlanmış (`EMA = 0,25`) yumuşak MiDaS yakınlığı kullanılır. Fenerin keskin konisi bakış açımızdan gelir, yumuşak derinlik yalnız mesafe sönümünü (yakın eşya parlak, uzak duvar loş) ve `1,45–2,55 m` karanlık sisini sürer. Bu hem korku atmosferi verir hem de MiDaS'ın bozulduğu 2 m ötesini doğal olarak kapatır.
@@ -49,6 +54,13 @@ Parça 1'de kanıtlanan hattı (15 fps ArUco + boşlukta ucuz CPU odometri + mes
   - Yaratık eşyaya yaklaştıkça son 20 cm'de yumuşakça erir, içine girip kaybolur.
   - Robottan 1,6 m'den uzaklaşan nesne karanlıkta solar, 2 m'de yok olur.
   - **Çarpışma freni ve eşya bırakma (10 Ara 2026):** Aynı 4 cm haritanın robotun hemen önündeki `28–58 cm` şeridinde (genişlik `±16 cm`) ≥3 dolu hücre üst üste 2 kare görülünce çarpışma freni tetiklenir. Yere alet bırakılırken de hedefin açık ve çevresi temiz zemin olduğu aynı haritadan doğrulanır.
+- **Gizleme dengesi (16 Ara, üç gerçek turun görüntüsünde tarandı):** duvar arkasında kalan eşya ya hiç gizlenmiyor ya saniyelerce geç gizleniyordu. Artık iki kanıttan biri yeter: birikmiş harita ya da üst üste 3 karede önünde belirgin yakın yüzey gören anlık derinlik. Harita kapalı, anlık derinlik açık diyorsa gizlenmez. Ölçüt: turun sonundaki oda haritası, hesap `AcikZeminHaritasi` kodunun kendisiyle PC'de.
+  | Kayıt | Gizlenmede gecikme (%90) | Kapalıyken görünen süre | Açıkken yanlış gizlenen süre |
+  |---|---|---|---|
+  | 00:05 | 10,1 → 0,24 sn | %70 → %32 | %0,0 → %0,2 |
+  | 00:17 | 15,4 → 0,80 sn | %77 → %32 | %0,0 → %0,1 |
+  | 22:49 | değişmedi (0 → 0,6 sn) | %61 → %48 | %1,7 → %6,4 |
+  Kalan sınır: MiDaS bazı engelleri hiç görmüyor ve 22:49 turunda yanlış gizlemeyi artırdı. Bu bir dengedir, gerçek turda gözle denetlenecek.
 - **Oyundaki karşılığı (karar):** Yaratık yalnız açık zeminde dolaşır, eşyaya ya da duvara girip çıkar. Eşya yalnız açık zemine bırakılır, robot 2 m uzaklaşınca kaybolur ("yaratık almış"). Sinyal kulesi ArUco işareti açıkça görünürken konur. Ayrıntı `oyun-kararlar.md`.
 - **Görsel doğrulama ve ölçüm (10 Ara 2026):**
   - Önizleme kodu: `tools/sim_ortme/recete_onizleme.py`, 4'lü özet kart: `tools/sim_ortme/sonuc/recete_ozet.png`, videolar: `recete_gercek.mp4` ve `recete_sim.mp4`.

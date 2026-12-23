@@ -146,6 +146,36 @@ def kol(yan, ileri=0.0, ac=0.0, dirsek=0.0, ic=0.0, dirsek_ic=0.0, bilek=0.0):
         don_ver(yan + "Hand", X, -bilek)
 
 
+def yonelt(ad, hedef):
+    """Kemiği, ucu dünya konumundaki hedefe bakacak şekilde çevirir."""
+    bpy.context.view_layer.update()
+    M = b_arm.matrix_world @ PB[ad].matrix
+    bas = M.translation
+    fark = (M.to_3x3().normalized() @ Y).rotation_difference((Vector(hedef) - bas).normalized())
+    L = M.to_3x3().normalized()
+    PB[ad].rotation_quaternion = PB[ad].rotation_quaternion @ (L.inverted() @ fark.to_matrix() @ L).to_quaternion()
+
+
+# Baş kucakta (kullanıcı kararı, 9 Ara): sol dirsek gövde yanında aşağıda, ön kol başın dışından öne uzanır,
+# el çenenin altından destekler. Hedefler göğüs kemiğine bağlı, binici sallanınca kol ve baş birlikte kalır.
+KUCAK_DIRSEK = Vector((0.155, 0.045, 0.885))
+KUCAK_BILEK = Vector((0.158, -0.085, 0.835))
+KUCAK_EL = Vector((0.062, -0.150, 0.790))
+KUCAK_BAS = Vector((0.095, -0.112, 0.880))
+GOGUS0 = None
+
+
+def kucakla():
+    global GOGUS0
+    bpy.context.view_layer.update()
+    g = b_arm.matrix_world @ PB["UpperChest"].matrix
+    if GOGUS0 is None:
+        GOGUS0 = g.copy()
+    d = g @ GOGUS0.inverted()
+    for ad, hedef in (("LeftUpperArm", KUCAK_DIRSEK), ("LeftLowerArm", KUCAK_BILEK), ("LeftHand", KUCAK_EL)):
+        yonelt(ad, d @ hedef)
+
+
 def binici_pozu(bob=0.0, egim_ek=0.0, burk=0.0, salla=0.0):
     """Biniciyi atın gövdesini saracak açıklıkta oturtur, iki elini kucakta başı kavrayacak konuma getirir."""
     sifirla()
@@ -159,25 +189,18 @@ def binici_pozu(bob=0.0, egim_ek=0.0, burk=0.0, salla=0.0):
         konum_ver("ik_" + yan, (0.115 * sgn, -0.04, 0.095 + bob * 0.3))
         don_ver(yan + "Foot", X, -14)
     egil(8 + egim_ek, burk=burk)
-    # Sol kol bükülüp kesik başı sol yanda (kalça/kaburga hizasında, at boynundan uzak) kucaklar
-    # Sağ el önde dizginleri tutar
-    kol("Left", ileri=16 + 0.3 * egim_ek, ac=8, dirsek=72, ic=-4, dirsek_ic=22, bilek=16)
+    # Sağ el önde dizginleri tutar, sol kol kesik başı kucakta kavrar
     kol("Right", ileri=24 + 0.3 * egim_ek, ac=-10, dirsek=46, ic=10, dirsek_ic=20, bilek=6)
+    kucakla()
 
 
-# İlk pozu uygula ve başı sol kolun kıvrımına (atın boynundan net şekilde yana) yerleştir
+# İlk pozu uygula ve başı kucağa yerleştir
 binici_pozu()
 bpy.context.view_layer.update()
 
-lh = b_arm.matrix_world @ PB["LeftHand"].tail
-lh_h = b_arm.matrix_world @ PB["LeftHand"].head
-le = b_arm.matrix_world @ PB["LeftLowerArm"].head
-el_sol = (lh * 0.45 + lh_h * 0.40 + le * 0.15)
-print("SOL KOL BAS KONUM:", tuple(round(v, 3) for v in el_sol), "EL_UC:", tuple(round(v, 3) for v in lh))
-
-# Başı sol kol kıvrımında, yan/öne doğru tutar hâlde yerleştir (at şaha kalksa da boyna değmez!)
-bas_mesh.location = Vector((el_sol.x + 0.015, el_sol.y - 0.015, el_sol.z + 0.045))
-bas_mesh.rotation_euler = (math.radians(-6), math.radians(-8), math.radians(24))
+# Baş kucakta, yüzü öne ve biraz yukarı bakar
+bas_mesh.location = KUCAK_BAS
+bas_mesh.rotation_euler = (math.radians(-8), math.radians(-3), math.radians(10))
 bpy.context.view_layer.update()
 bas_mw0 = bas_mesh.matrix_world.copy()
 bas_mesh.parent = b_arm

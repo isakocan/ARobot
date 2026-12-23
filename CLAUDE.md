@@ -2,7 +2,7 @@
 
 360° kameralı fiziksel robot araç + telefon (Unity) ile ev içinde oynanan AR oyunu ve Ar-Ge konumlandırma/haritalama sistemi. 2 kişilik ekip (YTÜ BLM9000). Türkçe yanıtla.
 
-> **Önce `docs/guncel-durum.md` oku.** Neredeyiz, ne yaptık, ne araştırdık orada. İş üç parçaya bölündü: `docs/1-konum-harita.md`, `docs/2-ar-sabitlik.md`, `docs/3-oyun.md`. Bu dosyayla çelişirse o belgeler geçerlidir. Gemini önerileri karar değildir, belgelerde "öneri" diye ayrı tutulur.
+> **Önce `docs/guncel-durum.md` oku.** "Claude'un kaldığı yerden devam et" denirse oradaki **DEVİR** bölümünü uygula. Neredeyiz, ne yaptık, ne araştırdık orada. İş üç parçaya bölündü: `docs/1-konum-harita.md`, `docs/2-ar-sabitlik.md`, `docs/3-oyun.md`. Bu dosyayla çelişirse o belgeler geçerlidir. Gemini önerileri karar değildir, belgelerde "öneri" diye ayrı tutulur.
 
 ## Donanım (Sabit)
 - **Jetson Nano 4 GB** (Maxwell, Orin DEĞİL; JetPack 4.6, Ubuntu 18.04, Python 3.6, TensorRT 8.2.1, 5W pil modu).
@@ -26,3 +26,4 @@
 - UI/UX profesyonel, akıcı ve özgün olmalı; jenerik görünüm istenmiyor.
 - Kullanıcıya sormadan tasarım kuralı/karar koyma, öneriyi karar gibi yazma.
 - Güncel durum, ölçümler ve yapılacaklar: `docs/guncel-durum.md` ve parça belgeleri.
+- **Belgeleri eksiksiz okuma kuralı (ZORUNLU):** Her teknik değişiklik, hata ayıklama veya yeni çözüm öncesi `docs/` altındaki ilgili tüm `.md` belgeleri (`guncel-durum.md`, `1-konum-harita.md`, `2-ar-sabitlik.md`, `olasi-sorunlar.md`, `revize-notlari.md`, `robot-teknik-notlar.md` vb.) satır satır okunur, daha önce bulunmuş nedenler ve kararlar atlanmaz.
