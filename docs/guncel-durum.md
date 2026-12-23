@@ -117,3 +117,7 @@ Ara Rapor 1 teslim edildi. Ara Rapor 2 bitti (3 Ara), teslim 4 Ara Cuma. Hocanı
 | `robot-nasil-calisir.md`, `robot-teknik-notlar.md`, `olasi-sorunlar.md` | robot donanımı ve sürüş |
 
 3 Ara 2026'da silinenler git geçmişinde: `proje-durumu.md`, `robot-yapilacaklar.md`, `architecture.md`, `roadmap.md`, `oyun-kurgusu.md` (`git show 58eac6a:docs/<ad>`).
+
+## Hızlı oyun (ayrı uygulama)
+
+18 Ara 2026: yarış baştan sona oynanıyor (keşif turu, pist, altın, nitro, iki rakip, önceki oyuncuların hayaleti, skor, garaj, ekip menüsü, gösteri ekranı). Titreme çözüldü. 15 Ara'nın gerçek robot kaydında pist halıya oturdu. Canlı robotta henüz denenmedi. Gerçek robota bağlanınca oturum PC'ye kendiliğinden kaydedilir. Yüksek eforda yeniden tasarlanacaklar: yakalama oyunu (pistsiz, ayrı konsept), işaretlerin üstünü kapatan canlı nesneler, keşif turunun görünüşü, daha etkileşimli bir dünya. İş emri [`hizli-oyun/0-once-oku.md`](hizli-oyun/0-once-oku.md), dal `claude/game-racing-pokemon-mode-037cd8`.

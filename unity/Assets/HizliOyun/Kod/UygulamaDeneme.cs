@@ -1,0 +1,441 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using ARaki.AR;
+using UnityEngine;
+
+namespace HizliOyun
+{
+    /// <summary>
+    /// Kendi kendine deneme (AROBOT_SHOT_DIR). Modlar: yaris, kesif, hayalet, yakala, garaj, kurulum, odul.
+    /// AROBOT_SHOT_TEK: rakam pist şekli, iyi/orta/gaz oyuncu, video, hizli (3 kat), gece (tema).
+    /// Kayıtlar deneme klasörüne yazılır, gerçek skora dokunulmaz.
+    /// </summary>
+    public sealed partial class Uygulama
+    {
+        string _klasor, _tek;
+        DenemeOyuncusu _bot; KesifOyuncusu _kesifBot;
+        int _atis; float _atisBekle;
+        static readonly Vector2 Uzakta = new Vector2(9f, 9f);
+
+        void Cek(string ad) => ScreenCapture.CaptureScreenshot(Path.Combine(_klasor, ad + ".png"));
+        int Sekil { get { foreach (char c in _tek) if (char.IsDigit(c)) return Mathf.Min(c - '0', Deneme.Sekiller.Length - 1); return 0; } }
+
+        void DenemeBaslat(string klasor, string mod, string tek)
+        {
+            _klasor = klasor; _tek = tek; Directory.CreateDirectory(klasor);
+            string kayit = Path.Combine(klasor, "kayit");
+            if (tek.Contains("gece")) { Ayarlar.TemaSec(true); } else Ayarlar.TemaSec(false);
+            if (tek.Contains("hizli")) Time.timeScale = 3f;
+            _bot = new DenemeOyuncusu(tek.Contains("gaz") ? DenemeOyuncusu.Tip.Gaz : tek.Contains("orta") ? DenemeOyuncusu.Tip.Orta : DenemeOyuncusu.Tip.Iyi);
+            _deneme = BotKarar;
+            StartCoroutine(mod == "kesif" ? KesifDene() : mod == "hayalet" ? HayaletDene() : mod == "yakala" ? YakalaDene() : mod == "garaj" ? GarajDene() : mod == "kurulum" ? KurulumDene() : mod == "gamepad" ? GamepadDene() : YarisDene());
+        }
+
+        Girdi BotKarar()
+        {
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            if (_ekran == Ekran.Yaris && _oyun != null) return _bot.Karar(_oyun, dt);
+            if (_ekran == Ekran.Kesif && _kesif != null) return _kesif.Durum == KesifDurumu.Surus && _kesifBot != null ? _kesifBot.Karar(_kaynak) : default;
+            if (_ekran == Ekran.Ayar) return new Girdi { Gaz = true };
+            if (_ekran == Ekran.Yakala)
+            {
+                if (_yakala != null && _yakala.Isinma) return new Girdi { Gaz = true };
+                // Pistsiz 360° Safari botu: en yakın yaratığa 360° döner, kalkanlıysa SONAR atar, kementi tutar
+                AvGorsel hedef = null;
+                float enUzak = float.MaxValue;
+                foreach (var g in _av)
+                {
+                    if (g.Av.Durum != AvDurumu.Var) continue;
+                    float u = Vector3.Distance(g.Merkez, kamera.transform.position);
+                    if (g.Av.Tur.Kisilik == AvKisilik.Ejder) u *= 0.4f;
+                    if (u < enUzak) { enUzak = u; hedef = g; }
+                }
+                bool yakalaBasili = false;
+                if (hedef != null)
+                {
+                    var f = hedef.Merkez - kamera.transform.position;
+                    float hedefYaw = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg;
+                    float hedefEkYaw = Mathf.DeltaAngle(_goz.Yaw, hedefYaw);
+                    float yeniYaw = Mathf.MoveTowardsAngle(_bakis.EkYaw, hedefEkYaw, dt * 115f);
+                    float yeniPitch = Mathf.Clamp(-Mathf.Atan2(f.y, Mathf.Max(0.2f, new Vector2(f.x, f.z).magnitude)) * Mathf.Rad2Deg, -22f, 0f);
+                    _bakis.Ayarla(yeniYaw, yeniPitch);
+                    float aci = Vector3.Angle(kamera.transform.forward, f);
+                    yakalaBasili = aci < Ayarlar.KementAci + 4f && f.magnitude < Ayarlar.KementMenzil;
+                }
+                return new Girdi { Gaz = hedef == null || enUzak > 1.3f, YakalaBasili = yakalaBasili };
+            }
+            return default;
+        }
+
+        static Pist SekilPisti(int i)
+        {
+            var p = PistCikarici.Cikar(Deneme.CizTuru(Deneme.Sekiller[i].kose, false), out string hata);
+            if (p == null) Debug.LogError("[HizliOyun] pist yok: " + hata);
+            return p;
+        }
+
+        void HazirPist(int sekil)
+        {
+            var p = SekilPisti(sekil);
+            SanalKur(p, default, default, default, 0f);
+            _kayit.PistYaz(p, null);
+            PistKur(p, false);
+        }
+
+        IEnumerator Ekranda(Ekran e, float ust = 20f) { float t = 0f; while ((_ekran != e || _karartma.Suruyor) && (t += Time.unscaledDeltaTime) < ust) yield return null; if (_ekran != e) Debug.LogError($"[HizliOyun] beklenen ekran gelmedi: {e}, simdi {_ekran}"); yield return new WaitForSecondsRealtime(0.45f); }
+
+        void Cik() { Debug.Log("[HizliOyun] deneme bitti"); Application.Quit(); }
+
+        // ---------------------------------------------------------------- yarış
+        IEnumerator YarisDene()
+        {
+            HazirPist(Sekil);
+            _kisi = _kayit.Bul("Deneme");
+            YarisBaslat();
+            bool video = _tek.Contains("video");
+            bool nitro = false, engel = false, gecti = false, kivilcim = false;
+            _oyun.Oldu += (o, _) => { nitro |= o == Olay.Nitro; engel |= o == Olay.Engel; gecti |= o == Olay.Gecti; kivilcim |= o == Olay.KivilcimDoldu; };
+            IEnumerator Bekleyip(Func<bool> f, float ek, string ad) { while (!f()) yield return null; yield return new WaitForSeconds(ek); Cek(ad); }
+            StartCoroutine(Bekleyip(() => nitro, 0.35f, "e1_nitro"));
+            StartCoroutine(Bekleyip(() => engel, 0.3f, "e2_engel"));
+            StartCoroutine(Bekleyip(() => gecti, 0.2f, "e3_gecti"));
+            StartCoroutine(Bekleyip(() => kivilcim, 0.05f, "e4_kivilcim"));
+            yield return new WaitForSeconds(1.2f);
+            Cek("y00");
+            foreach (int t in video ? new[] { 1, 3, 8 } : new[] { 1, 3, 8, 14, 20, 30, 45, 60 })
+            {
+                while (_oyun.Saat < t) yield return null;
+                Cek($"y{t:00}");
+            }
+            if (video) { yield return Videola(900); Cik(); yield break; }
+            float enKotu = 0f, bas = Time.unscaledTime; int kare = 0; var sureler = new List<float>();
+            while (_oyun.Durum != YarisDurumu.Bitti) { sureler.Add(Time.unscaledDeltaTime); enKotu = Mathf.Max(enKotu, Time.unscaledDeltaTime); kare++; yield return null; }
+            sureler.Sort();
+            YarisYaz("yaris");
+            Debug.Log($"[HizliOyun] kare {kare / (Time.unscaledTime - bas):0}/sn, en yavas %5 {sureler[(int)(sureler.Count * 0.95f)] * 1000f:0.0} ms, en kotu {enKotu * 1000f:0} ms, " + _akisOlcer.Yaz());
+            yield return new WaitForSeconds(0.5f);
+            Cek("z1_bitis");
+            yield return Ekranda(Ekran.Sonuc);
+            Cek("z2_sonuc");
+            yield return new WaitForSecondsRealtime(1f);
+            Debug.Log($"[HizliOyun] bitisten sonra robot cizgiden {(_oyun.Oto.S - _oyun.Toplam) * 100f:0} cm uzakta durdu");
+            Gec(() => OdulGoster(YarisBaslat));
+            yield return Ekranda(Ekran.Odul);
+            yield return new WaitForSecondsRealtime(0.6f); Cek("z3_odul");
+            yield return new WaitForSecondsRealtime(0.4f);
+            _ekranlar.OdulSec(1);
+            yield return new WaitForSecondsRealtime(0.8f); Cek("z4_secildi");
+            yield return new WaitForSecondsRealtime(0.4f);
+            Gec(AnaGoster);
+            yield return Ekranda(Ekran.Ana);
+            yield return new WaitForSecondsRealtime(0.5f); Cek("z5_ana");
+            yield return new WaitForSecondsRealtime(0.4f);
+            Cik();
+        }
+
+        void YarisYaz(string ad)
+        {
+            var fark = new List<string>();
+            foreach (var h in _oyun.Hayaletler) fark.Add($"{h.Ad} {h.Kayit.sure:0.0}");
+            Debug.Log($"[HizliOyun] {ad}: {_kisi.ad} sure {_oyun.Saat:0.0}, tur {_oyun.TurSayisi}, sira {_oyun.Sira}, altin {_oyun.ToplananAltin}, carpma {_oyun.CarpmaSayisi}, tamam {_oyun.Tamamladi}, hayalet [{string.Join(", ", fark)}], yazida {_oyun.YakinFark().ad} {_oyun.YakinFark().sn:0.0}, kasa {_kisi.para}");
+        }
+
+        /// <summary>Saniyede 60 kare jpg. Akıcılık tools/hizli_oyun/video_akis.py ile ölçülür.</summary>
+        IEnumerator Videola(int adet)
+        {
+            string yer = Path.Combine(_klasor, "kare"); Directory.CreateDirectory(yer);
+            Time.captureFramerate = 60;
+            for (int i = 0; i < adet; i++)
+            {
+                yield return new WaitForEndOfFrame();
+                var t = ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes(Path.Combine(yer, $"k{i:0000}.jpg"), t.EncodeToJPG(88));
+                Destroy(t);
+            }
+            Time.captureFramerate = 0;
+        }
+
+        // ---------------------------------------------------------------- keşif: dört şekil
+        void KesifHazirla(int sekil)
+        {
+            var yol = Deneme.CizTuru(Deneme.Sekiller[sekil].kose, false);
+            Vector2 a = yol[0], b = a;
+            foreach (var p in yol) { a = Vector2.Min(a, p); b = Vector2.Max(b, p); }
+            var (yer, yaw) = KesifOyuncusu.Baslangic(yol);
+            a = Vector2.Min(a, yer); b = Vector2.Max(b, yer);
+            PistSil();
+            SanalKur(null, (a + b) * 0.5f, (b - a) * 0.5f, yer, yaw);
+            _kesifBot = new KesifOyuncusu(yol);
+        }
+
+        IEnumerator AdGir(string ad, string goruntu)
+        {
+            yield return Ekranda(Ekran.Ad);
+            _ekranlar.AdKoy(ad);
+            yield return new WaitForSecondsRealtime(0.4f);
+            if (goruntu != null) { Cek(goruntu); yield return new WaitForSecondsRealtime(0.3f); }
+            _ekranlar.AdTamamla();
+        }
+
+        IEnumerator KesifDene()
+        {
+            bool tekSekil = false; foreach (char c in _tek) tekSekil |= char.IsDigit(c);
+            for (int i = tekSekil ? Sekil : 0; i < (tekSekil ? Sekil + 1 : Deneme.Sekiller.Length); i++)
+            {
+                KesifHazirla(i);
+                AnaGoster();
+                yield return new WaitForSecondsRealtime(0.5f);
+                if (i == 0 || tekSekil) { Cek("k0_ana"); yield return new WaitForSecondsRealtime(0.3f); }
+                Gec(() => KesifBaslat(true));
+                yield return Ekranda(Ekran.Kesif);
+                yield return new WaitForSeconds(0.4f); Cek($"k{i}_1_kapi");
+                float bas = Time.time; bool orta = false, don = false;
+                while (_ekran == Ekran.Kesif && _kesif != null && _kesif.Durum <= KesifDurumu.Surus && Time.time - bas < 120f)
+                {
+                    if (!orta && _kesif.Boy > 3.4f) { orta = true; Cek($"k{i}_2_yol"); }
+                    if (!don && _kesif.KapiyaDon) { don = true; yield return new WaitForSeconds(0.5f); Cek($"k{i}_3_don"); }
+                    yield return null;
+                }
+                Debug.Log($"[HizliOyun] kesif {Deneme.Sekiller[i].ad}: {_kesif?.Durum}, {Time.time - bas:0} sn, yol {_kesif?.Boy:0.0} m, pist {(_kesif?.Pist != null ? _kesif.Pist.Boy : 0f):0.0} m {_kesif?.Hata}");
+                yield return new WaitForSeconds(0.35f); Cek($"k{i}_4_kalkis");
+                yield return new WaitForSeconds(1.1f); Cek($"k{i}_5_hazir");
+                yield return AdGir("Kâşif " + (i + 1), $"k{i}_6_ad");
+                yield return Ekranda(Ekran.Yaris);
+                while (_oyun.Saat < 4f) yield return null;
+                Cek($"k{i}_7_yaris");
+                yield return new WaitForSecondsRealtime(0.3f);
+                DunyaTemizle();
+            }
+            Cik();
+        }
+
+        // ---------------------------------------------------------------- hayalet: üç yarış arka arkaya
+        IEnumerator HayaletDene()
+        {
+            HazirPist(Sekil);
+            AnaGoster();
+            var kim = new[] { ("Ahmet", DenemeOyuncusu.Tip.Gaz), ("Mehmet", DenemeOyuncusu.Tip.Iyi), ("ahmet", DenemeOyuncusu.Tip.Orta) };
+            for (int i = 0; i < kim.Length; i++)
+            {
+                _bot = new DenemeOyuncusu(kim[i].Item2);
+                AdSec(false);
+                yield return AdGir(kim[i].Item1, $"h{i}_0_ad");
+                yield return Ekranda(Ekran.Yaris);
+                foreach (int t in new[] { 2, 6, 20, 50 })
+                {
+                    while (_oyun.Saat < t && _oyun.Durum != YarisDurumu.Bitti) yield return null;
+                    Cek($"h{i}_{t:00}");
+                }
+                while (_oyun.Durum != YarisDurumu.Bitti) yield return null;
+                YarisYaz($"hayalet{i}");
+                yield return new WaitForSeconds(0.2f); Cek($"h{i}_90_bitis");
+                yield return Ekranda(Ekran.Sonuc);
+                Cek($"h{i}_95_sonuc");
+                yield return new WaitForSecondsRealtime(0.4f);
+                Gec(AnaGoster);
+                yield return Ekranda(Ekran.Ana);
+            }
+            Cek("h9_ana");
+            yield return new WaitForSecondsRealtime(0.3f);
+            // uygulama kapanıp açılmış gibi: kayıtlar diskten okunur
+            var yeni = new Kayitlar(Path.Combine(_klasor, "kayit")) { Sanal = true };
+            Debug.Log($"[HizliOyun] diskten: pist {(yeni.PistOku() != null ? yeni.PistOku().pistId : "yok")}, hayalet {yeni.Hayaletler(_pist.Id, YarisOyunu.TurHesapla(_pist)).Count}, ahmet kasa {yeni.Varsa("AHMET")?.para}");
+            Gec(GosteriBaslat);
+            yield return Ekranda(Ekran.Gosteri);
+            yield return new WaitForSeconds(6f); Cek("h9_gosteri");
+            yield return new WaitForSecondsRealtime(0.4f);
+            Cik();
+        }
+
+        // ---------------------------------------------------------------- yakala (360° Kristal Safari)
+        IEnumerator YakalaDene()
+        {
+            HazirPist(Sekil);
+            _kisi = _kayit.Bul("Avcı");
+            YakalaBaslat();
+            bool kement = false, muk = false, sonar = false, ejder = false, kalkan = false;
+            _yakala.Oldu += (o, a, _) =>
+            {
+                muk |= o == Olay.Mukemmel;
+                sonar |= o == Olay.Sonar;
+                kalkan |= o == Olay.KalkanKirildi;
+                ejder |= o == Olay.YaratikCikti && a != null && a.Tur.Kisilik == AvKisilik.Ejder;
+            };
+            IEnumerator Bekleyip(Func<bool> f, float ek, string ad) { while (!f()) yield return null; yield return new WaitForSeconds(ek); Cek(ad); }
+            StartCoroutine(Bekleyip(() => { if (_yakala != null && _yakala.KementHedef != null) kement = true; return kement; }, 0.18f, "a0_kement"));
+            StartCoroutine(Bekleyip(() => muk, 0.12f, "a1_mukemmel"));
+            StartCoroutine(Bekleyip(() => sonar || kalkan, 0.22f, "a2_sonar"));
+            StartCoroutine(Bekleyip(() => ejder, 0.8f, "a3_ejder"));
+            int i = 0; var an = new[] { 86f, 75f, 55f, 35f, 12f };
+            while (!_yakala.Bitti)
+            {
+                if (i < an.Length && _yakala.Kalan < an[i]) Cek($"a{10 + i++}");
+                yield return null;
+            }
+            Debug.Log($"[HizliOyun] yakala: {_yakala.Yakalananlar.Count} yaratik, {_yakala.Para} para, kement {kement}, sonar {sonar}, kalkan {kalkan}, ejder {ejder}");
+            yield return Ekranda(Ekran.Sonuc);
+            yield return new WaitForSecondsRealtime(2f); Cek("a20_sonuc");
+            yield return new WaitForSecondsRealtime(0.4f);
+            Gec(() => OdulGoster(YakalaBaslat));
+            yield return Ekranda(Ekran.Odul);
+            yield return new WaitForSecondsRealtime(0.6f); Cek("a21_odul");
+            yield return new WaitForSecondsRealtime(0.4f);
+            Cik();
+        }
+
+        // ---------------------------------------------------------------- garaj
+        IEnumerator GarajDene()
+        {
+            HazirPist(Sekil);
+            _kisi = _kayit.Bul("Elif"); _kisi.para = 690; _kisi.yakalanan.AddRange(new[] { "Alien", "Pig", "YellowDragon", "Crab" });
+            _garajYuva = 0;
+            GarajGoster(AnaGoster);
+            for (int i = 0; i < 5; i++)
+            {
+                _garajYuva = i; GarajCiz("", AnaGoster);
+                yield return new WaitForSecondsRealtime(0.5f); Cek("g" + i);
+                yield return new WaitForSecondsRealtime(0.3f);
+            }
+            foreach (string s in new[] { "araba:2", "surucu:Alien", "iz:gokkusagi", "sapka:parti", "korna:EF_EZGI1", "araba:4" })
+            {
+                _garajYuva = Array.IndexOf(Esya.Yuvalar, s.Split(':')[0]);
+                EsyaBas(Esya.Hepsi.Find(e => e.Anahtar == s), AnaGoster);
+            }
+            yield return new WaitForSecondsRealtime(0.5f); Cek("g8_alindi");
+            Debug.Log($"[HizliOyun] garaj: para {_kisi.para}, takili {JsonUtility.ToJson(_kisi.takili)}, acik {string.Join(" ", _kisi.acik)}");
+            _kisi.takili.sapka = "tac";
+            GarajCiz("", AnaGoster);
+            yield return new WaitForSecondsRealtime(0.5f); Cek("g9_tac");
+            yield return new WaitForSecondsRealtime(0.3f);
+            YarisBaslat();
+            yield return Ekranda(Ekran.Yaris);
+            while (_oyun.Saat < 12f) yield return null;
+            Cek("g10_yaris");
+            yield return new WaitForSecondsRealtime(0.4f);
+            Cik();
+        }
+
+        // ---------------------------------------------------------------- ekip kurulumu
+        // ---------------------------------------------------------------- gamepad ile menüler (sanal kol)
+        IEnumerator GamepadDene()
+        {
+            HazirPist(Sekil);
+            UnityEngine.InputSystem.InputSystem.settings.backgroundBehavior = UnityEngine.InputSystem.InputSettings.BackgroundBehavior.IgnoreFocus;      // deneme penceresi arkada olabilir
+            var g = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Gamepad>();
+            g.MakeCurrent();
+            IEnumerator Bas(params UnityEngine.InputSystem.LowLevel.GamepadButton[] t)
+            {
+                var s = new UnityEngine.InputSystem.LowLevel.GamepadState();
+                foreach (var b in t) s = s.WithButton(b);
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(g, s);
+                yield return new WaitForSecondsRealtime(t.Length > 1 ? 1.8f : 0.1f);
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(g, new UnityEngine.InputSystem.LowLevel.GamepadState());
+                yield return new WaitForSecondsRealtime(0.6f);
+            }
+            AnaGoster(); yield return new WaitForSecondsRealtime(1f);
+            yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.Select, UnityEngine.InputSystem.LowLevel.GamepadButton.Start);
+            yield return new WaitForSecondsRealtime(0.5f); Debug.Log("[HizliOyun] gamepad: ekip " + _ekran);
+            yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.DpadDown); yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.DpadDown);
+            yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.DpadRight); Cek("gp0_ekip");
+            yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.East); yield return new WaitForSecondsRealtime(0.5f);
+            Debug.Log("[HizliOyun] gamepad: B sonrasi " + _ekran);
+            yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.DpadRight); Cek("gp1_ana");
+            yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.DpadRight); Cek("gp2_ana_sag");
+            yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.DpadLeft);
+            yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.South); yield return new WaitForSecondsRealtime(0.6f);
+            Debug.Log("[HizliOyun] gamepad: A sonrasi " + _ekran); Cek("gp3_ad");
+            yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.DpadDown); Debug.Log("[HizliOyun] gamepad: asagi sonrasi " + _ekran + " " + Time.frameCount); Cek("gp4_ad_secim");
+            yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.South); yield return new WaitForSecondsRealtime(0.6f);
+            Debug.Log("[HizliOyun] gamepad: ikinci A sonrasi " + _ekran);
+            yield return new WaitForSecondsRealtime(2f); Debug.Log($"[HizliOyun] gamepad: {_ekran}, oyuncu {_kisi?.ad}"); Cek("gp5_yaris");
+            Cik();
+        }
+
+        IEnumerator KurulumDene()
+        {
+            KesifHazirla(Sekil);
+            EkipGoster();
+            yield return new WaitForSecondsRealtime(0.5f); Cek("u0_menu");
+            yield return new WaitForSecondsRealtime(0.3f);
+            float bas = Time.time;
+            Gec(() => KesifBaslat(false));
+            yield return Ekranda(Ekran.Kesif);
+            yield return new WaitForSecondsRealtime(1.3f); Cek("u1_sec");
+            while (_ekran == Ekran.Kesif) yield return null;
+            Debug.Log($"[HizliOyun] kurulum: pist {(_pist != null ? _pist.Boy : 0f):0.0} m, {Time.time - bas:0} sn");
+            Gec(() => IsinmaBaslat(IsinmaBitti));
+            yield return Ekranda(Ekran.Yakala);
+            yield return new WaitForSeconds(4f); Cek("u1_isinma");
+            while (_ekran == Ekran.Yakala) yield return null;
+            yield return new WaitForSecondsRealtime(0.5f); Cek("u2_hazir");
+            Debug.Log($"[HizliOyun] kurulum: isinma bitti, toplam {Time.time - bas:0} sn");
+            yield return new WaitForSecondsRealtime(0.3f);
+            Gec(DonusAyariBaslat);
+            yield return Ekranda(Ekran.Ayar);
+            yield return new WaitForSeconds(3f); Cek("u3_ayar");
+            while (_ekran == Ekran.Ayar) yield return null;
+            yield return new WaitForSecondsRealtime(0.5f); Cek("u4_ayar_bitti");
+            yield return new WaitForSecondsRealtime(0.3f);
+            AdSec(false);
+            yield return AdGir("Jüri", null);
+            yield return Ekranda(Ekran.Yaris);
+            while (_oyun.Saat < 5f) yield return null;
+            Cek("u5_yaris");
+            yield return new WaitForSecondsRealtime(0.4f);
+            Cik();
+        }
+
+        // ---------------------------------------------------------------- gerçek kayıtla: robot yok, motor kilitli
+        /// <summary>Kaydın geçtiği yol mavi şerit olur, ilk güvenilir konumdan ileri 3 m'lik deneme pisti kurulur. Zemine oturma burada görülür.</summary>
+        void KayitlaDeneme()
+        {
+            _klasor = Ayar.Ortam("KAYIT_YERI"); _tek = "";
+            if (string.IsNullOrEmpty(_klasor)) _klasor = Path.Combine(Application.persistentDataPath, "kayit_denemesi");
+            Directory.CreateDirectory(_klasor);
+            _kayit = new Kayitlar(Path.Combine(_klasor, "kayit")); _kayit.PistSil(); PistSil();
+            _deneme = () => default;
+            StartCoroutine(KayitDene());
+        }
+
+        IEnumerator KayitDene()
+        {
+            AnaGoster();
+            float bas = Time.unscaledTime, log = 0f; int n = 0;
+            while (!_kaynak.KonumVar) { if ((log += Time.unscaledDeltaTime) > 3f) { log = 0f; Debug.Log($"[HizliOyun] kayit: {_robot.Durum}"); Cek($"r_bekle{n++}"); } yield return null; }
+            yield return new WaitForSecondsRealtime(1f);
+            Debug.Log($"[HizliOyun] kayit: konum geldi, {Time.unscaledTime - bas:0} sn");
+            if (Ayar.Ortam("DENEME_WIFI") == "1")      // Wi-Fi ekranının görüntüsü
+            {
+                WifiGoster(); yield return new WaitForSecondsRealtime(4f); Cek("w0");
+                _ekranlar.WifiSec(1, "deneme123"); yield return new WaitForSecondsRealtime(1f); Cek("w1");
+                yield break;
+            }
+            KesifBaslat(false);
+            yield return new WaitForSecondsRealtime(0.5f);
+            var kareler = new List<float>(); float son = -9f; n = 0; bool kuruldu = false;
+            while (Time.unscaledTime - bas < 600f)
+            {
+                kareler.Add(Time.unscaledDeltaTime);
+                if (!kuruldu && Time.unscaledTime - bas > 46f && _kaynak.Hiz > 0.25f) { kuruldu = true; DenemePisti(); }
+                if (Time.unscaledTime - son > 2f)
+                {
+                    son = Time.unscaledTime; kareler.Sort();
+                    Debug.Log($"[HizliOyun] kayit {Time.unscaledTime - bas:0} sn: {_robot.Durum}, konum {_kaynak.Konum.x:0.00} {_kaynak.Konum.y:0.00}, yaw {_kaynak.YawDerece:0}, yas {_kaynak.KonumYasi:0.00}, on {_kaynak.OnKapali}, poz {_kaynak.PozNo}, teker {_robot.SonTeker.x:0.00} {_robot.SonTeker.y:0.00}, kare p95 {kareler[(int)(kareler.Count * 0.95f)] * 1000f:0} ms, " + _akisOlcer.Yaz());
+                    kareler.Clear(); Cek($"r{n++:00}");
+                }
+                yield return null;
+            }
+        }
+
+        void DenemePisti()
+        {
+            // robotun önünde 3 m düz, 1,2 m enli kapalı pist
+            Vector2 o = _kaynak.Konum; float a = _kaynak.YawDerece * Mathf.Deg2Rad;
+            Vector2 ileri = new Vector2(Mathf.Sin(a), Mathf.Cos(a)), sag = new Vector2(ileri.y, -ileri.x);
+            var p = PistCikarici.Cikar(Deneme.CizTuru(new[] { o, o + ileri * 3f, o + ileri * 3f + sag * 1.2f, o + sag * 1.2f }, false), out string hata);
+            if (p == null) Debug.LogError("[HizliOyun] deneme pisti yok: " + hata); else PistKur(p, true);
+        }
+    }
+}

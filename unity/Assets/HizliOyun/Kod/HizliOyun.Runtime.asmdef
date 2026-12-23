@@ -1,0 +1,8 @@
+{
+    "name": "HizliOyun.Runtime",
+    "rootNamespace": "HizliOyun",
+    "references": ["ARaki.Runtime", "Unity.InputSystem", "UnityEngine.UI", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "autoReferenced": true
+}
