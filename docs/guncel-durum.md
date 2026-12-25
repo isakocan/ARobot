@@ -94,6 +94,10 @@ Enkoder, IMU, LiDAR ve mesafe sensörü yok, büyük ihtimalle olmayacak (hoca I
 
 Ara Rapor 1 teslim edildi. Ara Rapor 2 bitti (3 Ara), teslim 4 Ara Cuma. Hocanın notları, fizibilite bilgileri ve kaynaklar: [`rapor-notlari.md`](rapor-notlari.md).
 
+## Bitirme videosu
+
+İngilizce altyazılı, yaklaşık 1,5 dakika. Yalnız en yeni kayıtlar kullanılır (karar, 25 Ara): Mini Pist 19 Aralık, Stillhouse 16 Aralık. `tools/bitirme_videosu/kurgu.py` videoyu baştan kurar, altyazılar dosyanın içindeki `SAHNELER` listesindedir. Oda göründüğü için video dosyası depoya konmaz. Açık: robotun dışarıdan çekimi, Stillhouse'un hareketli kaydı.
+
 ## Dallar
 
 | Dal | İçerik |
