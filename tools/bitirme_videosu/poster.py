@@ -50,8 +50,9 @@ yy = y + h + 41; xa, xb = M + w / 2, M + 4 * (w + bos) + w / 2; ok(xb, yy - 7, x
 kutu(0, 736, 594, 105, KOYU); acik = RGBColor(170, 172, 180)
 for i, (a, b, c) in enumerate((('4.6 cm', 'position error (median),', 'accurate enough for a real race'), ('0.8°', 'direction error (median),', 'so the game stays on the floor'), ('1 camera', 'finds the robot,', 'no extra position sensor'))):
     yaz(M + (0, 146, 286)[i], 744, 150, 60, [(a, 84, BEYAZ, KAL), (b, 26, BEYAZ, NOR), (c, 26, acik, NOR)])
-yaz(M, 816, 60, 14, [('Technologies', 26, BEYAZ, KAL)], dikey=MSO_ANCHOR.MIDDLE)
-for g, b, gx in (('unity', 'Unity', 58), ('csharp', 'C#', 116), ('cplusplus', 'C++', 163), ('python', 'Python', 214), ('opencv', 'OpenCV', 276), ('nvidia', 'NVIDIA Jetson', 344)): resim(f'simge/{g}.png', M + gx, 816, 14, 14, b); yaz(M + gx + 18, 816, 75, 14, [(b, 26, acik, NOR)], dikey=MSO_ANCHOR.MIDDLE)
+# kullanılan teknolojiler: başlıksız, sayılarla QR arasını eşit aralıkla dolduran logolar
+tek = (('unity', 'Unity', 24), ('csharp', 'C#', 11), ('cplusplus', 'C++', 16), ('python', 'Python', 28), ('opencv', 'OpenCV', 32), ('nvidia', 'NVIDIA Jetson', 58)); ara = (594 - 2 * M - 72 - 26 - sum(18 + w for *_, w in tek)) / (len(tek) - 1); gx = M
+for g, b, w in tek: resim(f'simge/{g}.png', gx, 815, 14, 14, b); yaz(gx + 18, 815, w + 14, 14, [(b, 26, acik, NOR)], dikey=MSO_ANCHOR.MIDDLE); gx += 18 + w + ara
 q = 72; x, y = 594 - M - q, 748; kutu(x, y, q, q, BEYAZ)
 if LINK:
     import segno; b = io.BytesIO(); segno.make(LINK, error='m').save(b, kind='png', scale=20, border=2); b.seek(0); r = s.shapes.add_picture(b, Mm(x), Mm(y), Mm(q), Mm(q)); r.name = 'QR'

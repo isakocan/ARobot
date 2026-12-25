@@ -17,9 +17,14 @@ def netles(a,o,g1=1.1,g2=.7):
     a=a.astype(np.float32)
     for s,g in ((o*.55,g1),(o*1.3,g2)): b=cv2.GaussianBlur(a,(0,0),s); a=a+g*np.clip(a-b,-26,26)
     return np.clip(a,0,255).astype(np.uint8)
-# büyük görsel: solda gerçek oda, sağda aynı anın oyunu. Pistin düz ve simetrik, robotun dönmediği (en net) an, çizgi pistin tam ortasından
+# büyük görsel: solda gerçek oda, sağda aynı anın oyunu. Pistin düz ve simetrik, robotun dönmediği (en net) an, çizgi çapraz, arabanın hemen solundan
+ALT = .72
+def araba(ar):
+    "oyuncunun arabası: alt ortadaki turuncu gövdeden büyüyen, pistin mavisi olmayan bağlı parça. Çizgi bunun soluna konur ki araba bütün görünsün"
+    h, w = ar.shape[:2]; q = ar[::4, ::4, :3].astype(int); m = ((ar[::4, ::4, 3] > 200) & ~((q[..., 0] > q[..., 2] + 70) & (q[..., 0] > 120))).astype(np.uint8); m[:int(h * .6 / 4)] = 0; m[:, :int(w * .38 / 4)] = 0; m[:, int(w * .62 / 4):] = 0
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)); _, e, st, mr = cv2.connectedComponentsWithStats(m); i = 1 + int(np.argmax(st[1:, 4])); print('araba', st[i] * 4, 'kadraj', w, h); return cv2.resize((e == i).astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST)
 plan = np.genfromtxt(ARA + '/afis/plan.csv', delimiter=',', names=True); bul_ = lambda t: min(glob.glob(ARA + '/afis/ar/*.png'), key=lambda f: abs(plan['t'][int(f[-9:-4])] - t)); f = bul_(77.367); n = int(f[-9:-4]); r = plan[n]; B = Birlestir(ARA, r['t'] - .6, r['t'] + .6); ar = cv2.imread(f, -1); bh, bw = ar.shape[:2]; g = netles(yigin(B.A, r, 4, bw, bh)[1], bw / r['fov'] / 7.2, 1.3, .8)
-g = (255 * (g / 255.) ** .9).astype(np.uint8); o = B.koy(g, (ar, 1.)); X = np.repeat(np.arange(bw)[None], bh, 0); c = bw * .5; a = np.clip(X - c + .5, 0, 1)[..., None]; v = g * (1 - a) + o * a; k = np.clip(9 - abs(X - c), 0, 1)[..., None]; v = v * (1 - k) + np.array(VURGU[::-1]) * k; v = v[:, :int(c * 2)]; bw_ = v.shape[1]; oran = 594 / 290; yh = int(bw_ / oran); y0 = int((bh - yh) * .7); im = pil(v[y0:y0 + yh].astype(np.uint8)); d = ImageDraw.Draw(im); fz = lambda b: ImageFont.truetype(YAZI % 'SemiBold', b)
+g = (255 * (g / 255.) ** .9).astype(np.uint8); o = B.koy(g, (ar, 1.)); EGRI = .5; X = np.arange(bw)[None] + (np.arange(bh)[:, None] - bh * .5) * EGRI; ys, xs = np.nonzero(araba(ar)); c = (xs + (ys - bh * .5) * EGRI).min() - bw * .022; a = np.clip(X - c + .5, 0, 1)[..., None]; v = g * (1 - a) + o * a; k = np.clip(9 * (1 + EGRI ** 2) ** .5 - abs(X - c), 0, 1)[..., None]; v = v * (1 - k) + np.array(VURGU[::-1]) * k; bw_ = v.shape[1]; oran = 594 / 290; yh = int(bw_ / oran); y0 = int((bh - yh) * ALT); im = pil(v[y0:y0 + yh].astype(np.uint8)); d = ImageDraw.Draw(im); fz = lambda b: ImageFont.truetype(YAZI % 'SemiBold', b)
 for x, m_ in ((int(bw_ * .0609), 'What the robot sees'), (bw_ - int(bw_ * .0609), 'What the player sees')):
     w = d.textlength(m_, font=fz(96)); xx = x if x < bw_ / 2 else x - w; kutu(im, (xx - 40, yh - 230, xx + w + 40, yh - 90), a=.82, k=20); d = ImageDraw.Draw(im); d.text((xx, yh - 160), m_, font=fz(96), fill=BEYAZ, anchor='lm')
 kay('kahraman.jpg', im)
