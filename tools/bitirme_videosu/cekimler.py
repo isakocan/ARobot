@@ -3,7 +3,7 @@
 import sys, os
 import numpy as np
 # bakış anahtarları: (saniye, ek yön derece sağa +). Aralar yumuşak geçer.
-BAKIS = [(114.6, 0), (116.2, 80), (117.3, 80), (119.4, 170), (121.2, 170), (124.2, 0)]
+BAKIS = [(114.4, 0), (116.8, -75), (119.8, -75), (121.4, -170), (122.7, -170), (125.3, 0)]
 EGIM, FOV = 3.0, 86.
 CEK = [(83.4, 92.5), (45.4, 61.5), (112.8, 128), (62, 83.4)]                # yazılacak aralıklar
 KALK = [87.7]                      # pistin yerden kurulduğu an

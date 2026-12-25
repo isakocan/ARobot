@@ -21,6 +21,7 @@ Shader "HizliOyun/Parcacik"
                 float4 _BaseMap_ST;
                 half4 _Renk;
             CBUFFER_END
+            float4 _HizliUzak;
             struct Giris { float4 yer : POSITION; half4 renk : COLOR; float2 uv : TEXCOORD0; };
             struct Ara { float4 yer : SV_POSITION; half4 renk : COLOR; float2 uv : TEXCOORD0; };
             Ara vert(Giris i)
@@ -28,6 +29,7 @@ Shader "HizliOyun/Parcacik"
                 Ara o;
                 o.yer = TransformObjectToHClip(i.yer.xyz);
                 o.renk = half4(SRGBToLinear(i.renk.rgb), i.renk.a); o.uv = i.uv;
+                if (_HizliUzak.y > 0) o.renk.a *= 1 - smoothstep(_HizliUzak.x, _HizliUzak.y, distance(TransformObjectToWorld(i.yer.xyz).xz, _WorldSpaceCameraPos.xz));
                 return o;
             }
             half4 frag(Ara i) : SV_Target { return SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * i.renk * _Renk; }

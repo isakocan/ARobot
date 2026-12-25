@@ -96,7 +96,7 @@ Ara Rapor 1 teslim edildi. Ara Rapor 2 bitti (3 Ara), teslim 4 Ara Cuma. Hocanı
 
 ## Bitirme videosu ve posteri
 
-Video İngilizce, seslendirmeli ve altyazılı, 2 dk 27 sn (sınır 2–3 dk). Kararlar (25 Ara): bütün görüntüler tek kayıttan (19 Ara Mini Pist turu), Stillhouse yok, kamera görüntüsü filtresiz ve ham kareden, tek bakışta anlaşılır sade ekranlar. Yarış sahnesi aynı sürüş kaydından oyunun son sürümüyle yeniden çizildi, ekranda böyle yazıyor. Sayılar final rapordan alınır, gizleme sonucu 1,3 m sınırıyla birlikte söylenir.
+Video İngilizce, seslendirmeli ve altyazılı, 2 dk 30 sn (sınır 2–3 dk). Kararlar (25 Ara): bütün görüntüler tek kayıttan (19 Ara Mini Pist turu), Stillhouse yok, kamera görüntüsü filtresiz ve ham kareden, tek bakışta anlaşılır sade ekranlar. Yarış sahnesi aynı sürüş kaydından oyunun son sürümüyle yeniden çizildi, ekranda böyle yazıyor. Sayılar final rapordan alınır, gizleme sonucu 1,3 m sınırıyla birlikte söylenir. Derinlik "açık zemini bulup oyunu oraya, en çok 2 m öteye çizmek için" diye anlatılır, engele çarpmama denmez. Görsel odometri "işaret bir iki saniye görünmese de konum kaybolmasın diye" anlatılır.
 
 `tools/bitirme_videosu/`: metin `metin.py`, seslendirme `seslendir.py`, oyunu çizme `oyunu_ciz.sh`, sahneler `film.py`, ses ve birleştirme `ses_kur.py`, zemin haritası `zemin.py`. Poster `poster_gorsel.py`, sonra `poster.py` (A1 dikey PPTX, QR için `--link`), PDF için `pdf_yap.ps1`. Oda göründüğü için video, poster ve kareler depoya konmaz.
 

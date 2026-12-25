@@ -103,6 +103,16 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 5. **360° serbest bakış ve VR tarzı jiroskop (BakisKontrol.cs):** dokunma, sağ çubuk, jiroskop (Kapalı / VR Pencere / Yola Hizalı), hassasiyet ve yön ayarı. Aşağı bakış kapalı, dinamik ufuk korumasıyla gerçek robot gövdesi hiçbir yönde kadraja girmez.
 6. **Doğal ve net kamera hattı (Arka.shader):** soluk/karanlık görünüm kaldırıldı, yerine YCbCr bilateral chroma + hafif H.264 blok temizleme, halosuz AMD CAS ve loş odada gölge açma (Net Doğal / Canlı Kontrast / Ham).
 
+## Sıradaki istekler (kullanıcı, 25 Ara 2026, yapılmadı)
+
+Önce PC sürümünde (`MiniPist_PC_Ac.bat`), sonra telefonda.
+
+1. **Kamera görüntüsü videodaki kadar net olsun.** Bitirme videosunda ham kareye iki kademeli hafif netleştirme uygulandı (`tools/bitirme_videosu/arka.py`, `Arka.cek`: sigma 1,6 ve 4 px, güç 0,55 × 0,5, 1920 genişlikte, ayrıca bikubik büyütme). Aynısı `Arka.shader` içinde "Doğal Net" moduna uyarlanacak, `Ham` seçeneği kalacak.
+2. **Yaratık yakalamada kement yerine top fırlatılsın** (voleybol topu gibi, eskisi daha iyiydi). Bugünkü hâli kristal kement: `Kod/Yakala/YakalaOyunu.cs`, `AvGorsel.cs`, `UygulamaYakala.cs`.
+3. **Dublaj sesi beğenilmiyor**, daha doğal bir ücretsiz modelle yeniden üretilsin (`tools/hizli_oyun/dublaj_uret.py`, `Varlik/Ses/dublaj/`). Videodaki model (Kokoro) Türkçe bilmiyor, Türkçe konuşan bir model seçilmeli. Önce 2-3 örnek ses dinletilip seçtirilecek.
+4. **2 metreden ötesi çizilmesin.** Derinlik 2 m'den sonra güvenilir değil, uzaktaki nesneler havada duruyor gibi görünüyor. Yol bugün 2,6-4,0 m arasında soluyor, işaret süslerinin sınırı yok. Çekim modunda 1,6-2,0 m sınırı hazır (`UygulamaCekim.cs` `UzakBas/UzakSon`, gölgelendiricilerde `_HizliUzak`, `PistNesneleri.UzakSon`). Oyunda açmak için `Toon.shader` düz zemin rengi yerine noktalı eleme (`Ele`) ile solmalı.
+5. **360° birleşme yeri:** iki mercek birkaç santim ayrı olduğu için yanlara bakınca yakın cisimler çift görünüyor. Videoda düzeltildi (`arka.py`, `dikis_bedel`), oyunda aynı kusur var mı bakılacak.
+
 ## Riskler ve cevapları
 
 | Risk | Cevap | Nerede |

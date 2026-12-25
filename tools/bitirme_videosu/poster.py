@@ -39,7 +39,7 @@ for i, (b, m) in enumerate((('Problem', 'In most AR games, only the player moves
                             ('Expected impact', 'An ordinary room becomes a place to play, with low-cost hardware. The same method could also guide other small robots indoors.'))):
     yaz(M + i * (GEN + 21), Y, GEN, 90, [(b, 48, YAZI_, KAL)]); yaz(M + i * (GEN + 21), Y + 21, GEN, 70, [(m, 27, YAZI_, NOR)], ara=1.02)
 # akış
-Y = 561; yaz(M, Y, 300, 20, [('How it works', 48, YAZI_, KAL)]); A = [('a_robot.jpg', '1  Robot', 'sends live 360° video'), ('a_isaret.jpg', '2  Markers', 'show where the robot is'), ('a_odo.jpg', '3  Visual odometry', 'follows every movement'), ('a_derin.jpg', '4  Depth', 'finds the open floor'), ('a_oyun.jpg', '5  Game', 'is drawn on the real floor')]
+Y = 561; yaz(M, Y, 300, 20, [('How it works', 48, YAZI_, KAL)]); A = [('a_robot.jpg', '1  Robot', 'sends live 360° video'), ('a_isaret.jpg', '2  Markers', 'show where the robot is'), ('a_odo.jpg', '3  Visual odometry', 'follows every movement'), ('a_derin.jpg', '4  Depth', 'shows where to draw'), ('a_oyun.jpg', '5  Game', 'is drawn on the real floor')]
 bos = 13; w = (IC - 4 * bos) / 5; h = w * .75; y = Y + 23
 for i, (g, b, m) in enumerate(A):
     x = M + i * (w + bos); resim(g, x, y, w, h, b[3:]); yaz(x, y + h + 4, w + 6, 26, [(b, 31, YAZI_, KAL), (m, 24, GRI, NOR)])

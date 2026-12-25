@@ -15,6 +15,7 @@ Shader "HizliOyun/Hayalet"
             half4 _Renk;
             half _Guc;
         CBUFFER_END
+        float4 _HizliUzak;
         struct Giris { float4 yer : POSITION; float3 normal : NORMAL; };
         struct Ara { float4 yer : SV_POSITION; float3 normal : TEXCOORD0; float3 dunya : TEXCOORD1; };
         Ara vert(Giris i)
@@ -54,7 +55,7 @@ Shader "HizliOyun/Hayalet"
                 half kenar = smoothstep(0.35, 0.85, 1 - saturate(dot(n, b)));
                 half isik = 0.80 + 0.35 * saturate(dot(n, normalize(float3(-0.45, 0.8, -0.35))));
                 half3 c = lerp(_Renk.rgb * isik, half3(1, 1, 1), kenar * 0.8);
-                return half4(c, saturate(_Guc * (1 + kenar * 0.6)));
+                return half4(c, saturate(_Guc * (1 + kenar * 0.6)) * (_HizliUzak.y > 0 ? 1 - smoothstep(_HizliUzak.x, _HizliUzak.y, distance(i.dunya.xz, _WorldSpaceCameraPos.xz)) : 1));
             }
             ENDHLSL
         }

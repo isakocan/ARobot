@@ -128,10 +128,10 @@ class Plan:
         iz = [s.nk(*p) for p in s.P[(s.P[:, 0] > iz0) & (s.P[:, 0] <= tt), 1:3]] + [(rx, ry)]; d.line(iz, fill=(132, 136, 146), width=6, joint='curve')
         for n, m in s.I.items(): a, b = s.nk(m[0], m[2]); g = n in gorulen; d.rectangle((a - 16, b - 16, a + 16, b + 16), fill=VURGU if g else (92, 94, 102)); yaz(d, (a + 26, b - 2), str(n), 38, BEYAZ if g else GRI, 'SemiBold', 'lm')
         a = np.radians(yw); q, c = np.sin(a), np.cos(a); d.polygon([(rx + q * 34, ry - c * 34), (rx - q * 21 + c * 20, ry + c * 21 + q * 20), (rx - q * 21 - c * 20, ry + c * 21 - q * 20)], fill=BEYAZ)
-def isaret_bul(R, I):
+def isaret_bul(R, I, doldur=True):
     "her karede görülen işaretlerin köşe yönleri (derece), birkaç karelik kaçırmalar doldurulur"
     fark = lambda a, b: (a - b + 180) % 360 - 180; bul = [{n: np.stack([np.degrees(np.arctan2(v[:, 0], v[:, 2])), np.degrees(np.arctan2(v[:, 1], np.hypot(v[:, 0], v[:, 2])))], 1) for n, v in ham.kare(cv2.cvtColor(k, cv2.COLOR_BGR2GRAY)).items() if n in I} for _, k in R]
-    for n in I:
+    for n in I if doldur else ():
         q = [k for k in range(len(bul)) if n in bul[k]]
         for a, b in zip(q, q[1:]):
             if 1 < b - a <= 8:
@@ -140,7 +140,7 @@ def isaret_bul(R, I):
                     for k in range(a + 1, b): bul[k][n] = bul[a][n] + u * (k - a) / (b - a)
     return bul
 def s_isaret(sure, C):
-    t0 = 87.8; g = Gor(t0, sure); PH, UST, ALT = 480, 47., -43.; Y0 = 0; pl = Plan((60, 520, 1010, 440)); I = pl.I; bul = isaret_bul(g.A.R, I); fark = lambda a, b: (a - b + 180) % 360 - 180; yer = {}
+    t0 = 87.8; g = Gor(t0, sure); PH, UST, ALT = 440, 51., -31.5; Y0 = 0; pl = Plan((60, 486, 1010, 470)); I = pl.I; bul = isaret_bul(g.A.R, I); fark = lambda a, b: (a - b + 180) % 360 - 180; yer = {}
     def f(i, t):
         tt = t0 + t; im = tuval(); im.paste(pil(np_(g.pano(tt, W, PH, UST, ALT))), (0, Y0)); d = ImageDraw.Draw(im); k = g.no(tt); don = g.A.goz(tt)[3] - g.poz(k)[2]; x, z, _ = pl.poz(tt); L = []
         for n, v in bul[k].items():
@@ -152,12 +152,12 @@ def s_isaret(sure, C):
                 ly = {'ust': ust - 116, 'alt': alt + 16, 'ust2': ust - 226}[sat]
                 if ly > 6 and ly + 100 < PH + 30 and all(lx > r[2] + 8 or lx + w < r[0] - 8 or ly > r[3] + 6 or ly + 100 < r[1] - 6 for r in son.values()): break
             yer[n] = sat; son[n] = (lx, ly, lx + w, ly + 100); kutu(im, son[n], a=.84, k=10); d = ImageDraw.Draw(im); yaz(d, (lx + 18, ly + 6), f'Marker {n}', 38, VURGU); yaz(d, (lx + 18, ly + 49), m2, 38)
-        pl.ciz(d, tt, bul[k]); yaz(d, (1150, 560), 'Robot position', 48, GRI, 'Medium')
+        pl.ciz(d, tt, bul[k]); yaz(d, (1150, 540), 'Robot position', 48, GRI, 'Medium')
         for r, (h, v) in enumerate((('x', x), ('z', z))): yaz(d, (1150, 650 + r * 140), h, 110, GRI, 'Medium'); yaz(d, (1800, 650 + r * 140), eksi(v) + ' m', 118, BEYAZ, 'SemiBold', 'ra')
         return im
     return f
 def s_odo(sure, C):
-    b2, b3, b4 = [C[a][0] - .2 for a in ('odo2', 'odo3', 'odo4')]; g = Gor(95., 18.); z = np.load(ARA + '/konum.npz'); T = z['P'][:, 0] - KAYMA; Hh = z['H'][:, 0, :3]; SW, SH, KN, ADIM = 1800, 262, 660, 5; son = {}; pl = Plan((560, 130, 1300, 800)); bul = isaret_bul(g.A.R, pl.I)
+    b2, b3, b4 = [C[a][0] - .2 for a in ('odo2', 'odo3', 'odo4')]; g = Gor(95., 18.); z = np.load(ARA + '/konum.npz'); T = z['P'][:, 0] - KAYMA; Hh = z['H'][:, 0, :3]; SW, SH, KN, ADIM = 1800, 262, 660, 5; son = {}; pl = Plan((560, 130, 1300, 800)); g2 = Gor(52.6, 3.4); bul = isaret_bul(g2.A.R, pl.I, False)      # 54.13-54.54 arasında gerçekten hiç işaret görünmüyor
     def olc(tt, zemin):
         "5 kare (0,33 sn) aralıklı iki kare, saniyede üç kez yenilenir. Sayılar konum motorunun kendi ölçümü"
         j = g.no(tt); j -= j % ADIM; i = max(0, j - ADIM)
@@ -170,7 +170,7 @@ def s_odo(sure, C):
         son.update(s0=s0, s1=s1, cz=cz); return son
     def buyuk(d, a, b, y=846): yaz(d, (W / 2 - 14, y), a, 56, GRI, 'Medium', 'rm'); yaz(d, (W / 2 + 14, y), b, 92, BEYAZ, 'SemiBold', 'lm')
     def f(i, t):
-        tt = 100.6 + t if t < b2 else 95.6 + t - b2 if t < b3 else 103. + t - b3 if t < b4 else 108. + t - b4      # her adım kendi en anlaşılır anından
+        tt = 100.6 + t if t < b2 else 95.6 + t - b2 if t < b3 else 103. + t - b3 if t < b4 else 52.95 + (t - b4) * .5      # her adım kendi en anlaşılır anından
         im = tuval(); d = ImageDraw.Draw(im); etiket(im, 'Visual odometry')
         if t < b3:                                     # dönüş: iki şerit
             o = olc(tt, False); y0, y1 = 156, 156 + SH + 70; im.paste(pil(o['s0']), (60, y0)); im.paste(pil(o['s1']), (60, y1)); d = ImageDraw.Draw(im)
@@ -179,27 +179,36 @@ def s_odo(sure, C):
         elif t < b4:                                   # ilerleme: iki kuşbakışı
             o = olc(tt, True); X = (250, 1010); [im.paste(pil(a), (x, 130)) for a, x in zip(o['kb'], X)]; d = ImageDraw.Draw(im); L = o['dz'] * KN / 1.5 * 2; cx, cy = X[1] + KN / 2, 130 + KN * .24 + L / 2; d.line((cx, cy, cx, cy - L), fill=VURGU, width=14); d.polygon([(cx, cy - L - 36), (cx - 30, cy - L + 8), (cx + 30, cy - L + 8)], fill=VURGU); buyuk(d, 'Moved forward', f'{max(0, o["dz"]) * 100:.0f} cm', 872)
         else:                                          # hepsi birlikte: konum
-            pl.ciz(d, tt, bul[g.no(tt)])
-            for j, (m, r) in enumerate((('Markers', VURGU), ('+ Turning', BEYAZ), ('+ Moving', BEYAZ), ('= Position', VURGU))):
-                u = float(yum((t - b4 - .15 - j * .5) / .3)); yaz(d, (70, 260 + j * 130), m, 84, tuple(int(ZEMIN[c] + (r[c] - ZEMIN[c]) * u) for c in range(3)))
-            yaz(d, (74, 830), 'Extended Kalman filter', 38, GRI, 'Medium')
+            G = bul[g2.no(tt)]; pl.ciz(d, tt, G); n = len(G); yaz(d, (70, 236), 'Markers in view', 52, GRI, 'Medium'); yaz(d, (70, 292), str(n), 190, VURGU if n == 0 else BEYAZ, 'SemiBold')
+            yaz(d, (70, 566), 'Position', 52, GRI, 'Medium'); yaz(d, (70, 634), 'tracked', 104, BEYAZ, 'SemiBold'); yaz(d, (70, 860), 'Half speed', 36, GRI, 'Medium')
         return im
     return f
 def s_derin(sure, C):
+    "derinlik modelinin işi: açık zemini bulmak ve oyunu yalnız oraya, güvenilir olduğu 2 metreye kadar çizmek"
     from derinlik import ters, ortu
-    t0 = 46.3; g = Gor(t0, sure); z = np.load(ARA + '/zemin.npz'); zT, zL = z['T'], z['L'].astype(np.float32); st = {}; b2 = C['derin2'][0] - .1; EG, FV = -3., 92.
+    t0 = 46.3; g = Birlestir(ARA, t0, t0 + sure + .2); z = np.load(ARA + '/zemin.npz'); zT, zL = z['T'], z['L'].astype(np.float32); st = {}; b2, b3 = C['derin2'][0] - .1, C['derin3'][0]; b4 = b3 + (C["derin3"][1] - b3) * .47
+    def zemin_uzak(eg, fv):
+        F = W / 2 / np.tan(np.radians(fv / 2)); u, v = np.meshgrid((np.arange(W) + .5 - W / 2) / F, (np.arange(H) + .5 - H / 2) / F); e = np.radians(eg); q = YUK / np.maximum(np.sin(e) + v * np.cos(e), 1e-4); return (q * np.hypot(u, np.cos(e) - v * np.sin(e))).astype(np.float32)
     def f(i, t):
-        tt = t0 + t; a = g.duz(tt, egim=EG, fov=FV); w1 = int(W * yum((t - .9) / 1.1)); w2 = int(W * yum((t - b2) / 1.)); o = a.copy()
+        tt = t0 + t; n = g.no(tt); r = g.p[n]; eg, fv = float(r['egim']), float(r['fov']); a = g.arka(n); w1 = int(W * yum((t - .9) / 1.1)); w2 = int(W * yum((t - b2) / 1.)); o = a.copy(); s3 = float(yum((t - b3) / .8)); s4 = float(yum((t - b4) / .7))
         if w1 > w2:
             d = ters(a); d = d if 'd' not in st else .55 * st['d'] + .45 * d; st['d'] = d; k = (np.percentile(d, 1), np.percentile(d, 97)); q = st['q'] = k if 'q' not in st else tuple(.9 * u + .1 * v for u, v in zip(st['q'], k))
-            n = np.clip((cv2.resize(d.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC) - q[0]) / (q[1] - q[0]), 0, 1) ** .6; o[:, w2:w1] = cv2.applyColorMap((n * 245).astype(np.uint8), cv2.COLORMAP_INFERNO)[:, w2:w1]
+            c = np.clip((cv2.resize(d.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC) - q[0]) / (q[1] - q[0]), 0, 1) ** .6; o[:, w2:w1] = cv2.applyColorMap((c * 245).astype(np.uint8), cv2.COLORMAP_INFERNO)[:, w2:w1]
         if w2 > 0:
-            j = min(len(zT) - 2, max(0, np.searchsorted(zT, tt) - 1)); u = float(np.clip((tt - zT[j]) / (zT[j + 1] - zT[j]), 0, 1)); x, zz, _, b = g.A.goz(tt); ac, en = ortu(zL[j] * (1 - u) + zL[j + 1] * u, x, zz, b, EG, FV); M = cv2.GaussianBlur(cv2.resize(ac, (W, H), interpolation=cv2.INTER_LINEAR), (0, 0), 3)
-            v = a * (1 - .45 * M[..., None]) + np.array([92, 190, 66]) * .45 * M[..., None]; k = np.clip(1 - abs(M - .5) / .32, 0, 1)[..., None] * .9; o[:, :w2] = (v * (1 - k) + np.array([110, 240, 90]) * k).astype(np.uint8)[:, :w2]
+            j = min(len(zT) - 2, max(0, np.searchsorted(zT, tt) - 1)); u = float(np.clip((tt - zT[j]) / (zT[j + 1] - zT[j]), 0, 1)); ac, _ = ortu(zL[j] * (1 - u) + zL[j + 1] * u, float(r['x']), float(r['z']), float(r['bak'] + r['ek']), eg, fv, uzak=3.4); A = cv2.resize(ac, (W, H), interpolation=cv2.INTER_LINEAR); U = st['U'] = zemin_uzak(eg, fv) if 'U' not in st or st.get('e') != (eg, fv) else st['U']; st['e'] = (eg, fv)
+            M = cv2.GaussianBlur(A * (1 - s3 * (U > 2.)), (0, 0), 3); gu = .45 * (1 - .7 * s4); v = a.astype(np.float32)
+            if s4 > 0: v = g.koy(a, (g.oku('ar', n), s4)).astype(np.float32); gu *= 1 - s4
+            v = v * (1 - gu * M[..., None]) + np.array([92, 190, 66]) * gu * M[..., None]; k = np.clip(1 - abs(M - .5) / .32, 0, 1)[..., None] * .9 * (1 - s4); v = v * (1 - k) + np.array([110, 240, 90]) * k; v = v.astype(np.uint8).copy()
+            if s3 > 0:                                   # 2 metre çizgisi, yalnız açık zeminde
+                y = np.argmax(U <= 2., 0); acik = cv2.GaussianBlur((A > .3).astype(np.float32), (0, 0), 20); xs = np.arange(0, W, 6); ok_ = [x for x in xs if acik[min(H - 1, y[x] + 45), x] > .4 and abs(x - W / 2) < W / 2 * s3]; ok_ = list(range(min(ok_), max(ok_) + 1, 6)) if ok_ else ok_
+                for x in ok_: cv2.line(v, (int(x), int(y[x])), (int(min(W - 1, x + 6)), int(y[min(W - 1, x + 6)])), VURGU[::-1], 6, cv2.LINE_AA)
+                if ok_: st['son'] = (float(np.median(ok_)), float(y[W // 2]))
+            o[:, :w2] = v[:, :w2]
         for x in (w1, w2):
             if 0 < x < W: o[:, max(0, x - 2):x + 2] = VURGU[::-1]
-        im = pil(o); etiket(im, 'Open floor' if t > b2 + .5 else 'Estimated depth' if t > 1.4 else 'Camera')
+        im = pil(o); etiket(im, 'Game on the open floor' if t > b4 + .3 else 'Open floor' if t > b2 + .5 else 'Estimated depth' if t > 1.4 else 'Camera')
         if 1.4 < t < b2 + .5: G = cv2.applyColorMap(np.linspace(245, 0, 260).astype(np.uint8)[None].repeat(18, 0), cv2.COLORMAP_INFERNO); kutu(im, (1440, 48, 1860, 114), k=10); im.paste(pil(G), (1532, 72)); d_ = ImageDraw.Draw(im); yaz(d_, (1464, 81), 'near', 30, BEYAZ, 'Medium', 'lm'); yaz(d_, (1840, 81), 'far', 30, BEYAZ, 'Medium', 'rm')
+        if s3 > .6 and 'son' in st: x, y = W / 2, st['son'][1]; kutu(im, (x - 62, y - 92, x + 62, y - 20), a=.84, k=10); yaz(ImageDraw.Draw(im), (x, y - 56), '2 m', 54, VURGU, 'SemiBold', 'mm')
         return im
     return f
 def s_yaris(sure, C):

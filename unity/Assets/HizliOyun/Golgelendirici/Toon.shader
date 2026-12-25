@@ -32,6 +32,9 @@ Shader "HizliOyun/Toon"
 
         float4 _ARakiKamTon;
         float _HizliRitim;
+        float4 _HizliUzak;     // x başlangıç, y bitiş (m), 0 ise kapalı: derinliğin güvenilir olduğu uzaklıktan ötesi çizilmez
+        float4 _HizliZemin;    // çekimde arkadaki düz renk
+        half3 UzakSol(half3 c, float3 d) { return _HizliUzak.y > 0 ? lerp(c, _HizliZemin.rgb, smoothstep(_HizliUzak.x, _HizliUzak.y, distance(d.xz, _WorldSpaceCameraPos.xz))) : c; }
         // Saydamlık sıralaması gerekmesin diye çözülme noktalı elemeyle yapılır
         void Ele(float2 piksel)
         {
@@ -82,7 +85,7 @@ Shader "HizliOyun/Toon"
                     float gren = frac(sin(dot(i.yer.xy + frac(_Time.y * 15.0), float2(12.9898, 78.233))) * 43758.5453) - 0.5;
                     c += gren * 0.022;
                 }
-                return half4(c, 1);
+                return half4(UzakSol(c, i.dunya), 1);
             }
             ENDHLSL
         }
@@ -109,7 +112,7 @@ Shader "HizliOyun/Toon"
                 o.uv = i.uv;
                 return o;
             }
-            half4 fragK(Ara i) : SV_Target { Ele(i.yer.xy); return half4(_Kontur.rgb, 1); }
+            half4 fragK(Ara i) : SV_Target { Ele(i.yer.xy); return half4(UzakSol(_Kontur.rgb, i.dunya), 1); }
             ENDHLSL
         }
     }
