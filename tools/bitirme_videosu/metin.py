@@ -1,0 +1,28 @@
+"""Videonun İngilizce anlatımı. Her parça: (ad, sahne, metin, sesten önce boşluk sn). Altyazı da buradan çıkar ('|' altyazı satırını böler)."""
+SES, HIZ = 'af_heart', 1.0
+METIN = [
+    ('acilis1', 'acilis', 'This is a real hallway, seen by a small robot.', .5),
+    ('acilis2', 'acilis', 'And this is the same hallway, turned into a race.', .5),
+    ('sorun1', 'sorun', 'In most augmented reality games, everything that moves is virtual.| We wanted the player to drive a real machine through a real place.', .3),
+    ('sorun2', 'sorun', 'But if the game gets the robot\'s position wrong, even slightly,| the virtual world slides off the floor. And indoors, there is no GPS.', .35),
+    ('cozum1', 'cozum', 'Our solution needs one 360-degree camera and a few printed markers.', .3),
+    ('cozum2', 'cozum', 'The robot sends live video over Wi-Fi.| The app, on a phone or a computer, works out where the robot is,| draws the game around it, and sends driving commands back.', .3),
+    ('cevre1', 'cevre', 'Two fisheye lenses capture everything around the robot in a single frame.', .3),
+    ('cevre2', 'cevre', 'The app unwraps it, so the player can look in any direction while driving.', .3),
+    ('isaret1', 'isaret', 'Each marker has its own ID and a fixed place in the room.', .3),
+    ('isaret2', 'isaret', 'When the camera sees one, the app works out where the robot is.', .4),
+    ('odo1', 'odo', 'When no marker is in view, the app follows how the picture moves.| This is called visual odometry.', .3),
+    ('odo2', 'odo', 'When the robot turns, the view shifts sideways.', .35),
+    ('odo3', 'odo', 'When it drives forward, the floor slides underneath.', .35),
+    ('odo4', 'odo', 'Together with the markers, this gives the position at every moment.', .35),
+    ('derin1', 'derin', 'From the same camera, a neural network estimates how far away things are.', .3),
+    ('derin2', 'derin', 'It shows which parts of the floor are open,| so the game can stop the robot before it hits an obstacle.', .3),
+    ('yaris1', 'yaris', 'Now, everything works together.', .4),
+    ('yaris2', 'yaris', 'The player steers the robot,| while rivals, coins and boosts stay fixed to the real floor.', .4),
+    ('yaris3', 'yaris', 'Look to the side, or behind, and the world is still there.', 2.5),
+    ('sonuc1', 'sonuc', 'We tested the system on recordings of the real robot.', .3),
+    ('sonuc2', 'sonuc', 'Over thirteen and a half minutes, the median position error was 4.6 centimeters.', .25),
+    ('sonuc3', 'sonuc', 'Video reaches the app in about 160 milliseconds.', .3),
+    ('sonuc4', 'sonuc', 'Up to 1.3 meters, virtual objects always hid correctly behind real ones.', .3),
+    ('kapanis', 'kapanis', 'One camera, a few printed markers,| and an ordinary room becomes a place to play.', .4),
+]

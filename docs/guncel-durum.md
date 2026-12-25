@@ -94,9 +94,13 @@ Enkoder, IMU, LiDAR ve mesafe sensörü yok, büyük ihtimalle olmayacak (hoca I
 
 Ara Rapor 1 teslim edildi. Ara Rapor 2 bitti (3 Ara), teslim 4 Ara Cuma. Hocanın notları, fizibilite bilgileri ve kaynaklar: [`rapor-notlari.md`](rapor-notlari.md).
 
-## Bitirme videosu
+## Bitirme videosu ve posteri
 
-İngilizce altyazılı, yaklaşık 1,5 dakika. Yalnız en yeni kayıtlar kullanılır (karar, 25 Ara): Mini Pist 19 Aralık, Stillhouse 16 Aralık. `tools/bitirme_videosu/kurgu.py` videoyu baştan kurar, altyazılar dosyanın içindeki `SAHNELER` listesindedir. Oda göründüğü için video dosyası depoya konmaz. Açık: robotun dışarıdan çekimi, Stillhouse'un hareketli kaydı.
+Video İngilizce, seslendirmeli ve altyazılı, 2 dk 27 sn (sınır 2–3 dk). Kararlar (25 Ara): bütün görüntüler tek kayıttan (19 Ara Mini Pist turu), Stillhouse yok, kamera görüntüsü filtresiz ve ham kareden, tek bakışta anlaşılır sade ekranlar. Yarış sahnesi aynı sürüş kaydından oyunun son sürümüyle yeniden çizildi, ekranda böyle yazıyor. Sayılar final rapordan alınır, gizleme sonucu 1,3 m sınırıyla birlikte söylenir.
+
+`tools/bitirme_videosu/`: metin `metin.py`, seslendirme `seslendir.py`, oyunu çizme `oyunu_ciz.sh`, sahneler `film.py`, ses ve birleştirme `ses_kur.py`, zemin haritası `zemin.py`. Poster `poster_gorsel.py`, sonra `poster.py` (A1 dikey PPTX, QR için `--link`), PDF için `pdf_yap.ps1`. Oda göründüğü için video, poster ve kareler depoya konmaz.
+
+Açık: danışman onayı, videonun yükleneceği adres (posterdeki QR), posterin baskı boyutu, istenirse robotun dıştan çekimi.
 
 ## Dallar
 

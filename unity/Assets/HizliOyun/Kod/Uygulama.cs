@@ -90,7 +90,8 @@ namespace HizliOyun
             _karartma = Karartma.Kur();
             _ekranlar = Ekranlar.Kur(varliklar);
             KaynakKur(!string.IsNullOrEmpty(Ayar.Ortam("ROBOT")) || (string.IsNullOrEmpty(klasor) && PlayerPrefs.GetInt("hizli_robot", 1) == 1));      // açılışta gerçek robot aranır, ekip menüsünden sanala geçilir
-            if (!string.IsNullOrEmpty(klasor)) DenemeBaslat(klasor, mod, Ayar.Ortam("SHOT_TEK") ?? "");
+            if (mod == "cekim") CekimBaslat(klasor);
+            else if (!string.IsNullOrEmpty(klasor)) DenemeBaslat(klasor, mod, Ayar.Ortam("SHOT_TEK") ?? "");
             else if (_robot != null && Ayar.Ortam("OTOTUR") == "1") KayitlaDeneme();
             else AnaGoster();
         }
@@ -314,7 +315,7 @@ namespace HizliOyun
         {
             var yer = kamera.transform.position + kamera.transform.forward * 0.42f; yer.y = 0.05f;
             var k = _hud.Kumanda;
-            if (o == Olay.Altin) { yer = _nesneler.AltinYeri((int)deger); _hud.AltinUcur(yer); }
+            if (o == Olay.Altin) { yer = _nesneler.AltinYeri((int)deger); if (_cekim == null) _hud.AltinUcur(yer); }
             else if (o == Olay.Engel)
             {
                 yer = _nesneler.EngelYeri((int)deger);
@@ -610,6 +611,8 @@ namespace HizliOyun
 
             if (_oyun != null ? _oyun.Durum == YarisDurumu.Yaris : _robot != null && _kaynak.Hiz > 0.1f) _akisOlcer.Ekle(_goz.Konum, _goz.Yaw, Time.unscaledDeltaTime);
             else _akisOlcer.Ekle(_goz.Konum, _goz.Yaw, 0f);      // ara verilince ölçüm baştan başlar
+
+            if (_cekim != null) CekimBak();
 
             // yolda oyuncuya doğru akan ışık: yol burada biriktirilir, hız değişince sıçramaz
             float hiz = nitro ? Ayarlar.AkisNitro : Ayarlar.AkisHiz * Mathf.Clamp01(oyuncuHizi / Ayarlar.HizNormal);

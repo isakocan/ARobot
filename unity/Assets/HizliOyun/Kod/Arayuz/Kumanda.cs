@@ -204,7 +204,7 @@ namespace HizliOyun
         bool Icinde(RectTransform r, Vector2 ekran, float pay) => Vector2.Distance(ekran, r.position) < r.rect.width * 0.5f * pay * Tuval.scaleFactor;
         bool DikdortgenIcinde(RectTransform r, Vector2 ekran) => RectTransformUtility.RectangleContainsScreenPoint(r, ekran, null);
 
-        public void Mesaj(string yazi, float omur, Color renk, float boy = 1f) { _mesajBoy = boy; _mesaj.text = yazi; _mesaj.color = renk; _mesajYas = 0f; _mesajOmur = omur; }
+        public void Mesaj(string yazi, float omur, Color renk, float boy = 1f) { _mesajBoy = boy; _mesaj.text = Parca.Cevir(yazi); _mesaj.color = renk; _mesajYas = 0f; _mesajOmur = omur; }
         public bool MesajVar => _mesaj != null && _mesaj.enabled;
 
         public void OyunGoster(bool goster) => Oyun.gameObject.SetActive(goster);

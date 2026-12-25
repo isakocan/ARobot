@@ -23,6 +23,9 @@ namespace HizliOyun
         /// <summary>Robotun yumuşatılmış burun yönü, derece. Gövde ekranda buna göre döner.</summary>
         public float RobotYaw { get; private set; }
 
+        /// <summary>Video çekiminde göz plandaki yere doğrudan konur.</summary>
+        public void Koy(Vector2 yer, float yaw, float robotYaw) { Konum = yer; Yaw = yaw; RobotYaw = robotYaw; }
+
         public void Sifirla() { _n = 0; _hiz = _yerHiz = Vector2.zero; _donus = _robotHiz = _bakisHiz = 0f; }
 
         /// <summary>Yeni ölçülen poz. Her pozda bir kez çağrılır.</summary>

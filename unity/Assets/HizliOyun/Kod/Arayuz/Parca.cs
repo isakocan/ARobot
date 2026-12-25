@@ -56,7 +56,7 @@ namespace HizliOyun
         public static Text Yazi(Transform ust, Font f, int punto, string yazi, TextAnchor hiza, Vector2 kose, Vector2 yer, Vector2 boy, int golge = 4)
         {
             var t = Bos(ust, "Yazi", kose, yer, boy).gameObject.AddComponent<Text>();
-            t.font = f; t.fontSize = punto; t.text = yazi; t.alignment = hiza; t.color = Color.white; t.raycastTarget = false;
+            t.font = f; t.fontSize = punto; t.text = Cevir(yazi); t.alignment = hiza; t.color = Color.white; t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow;
             if (golge > 0)
             {
@@ -66,7 +66,18 @@ namespace HizliOyun
             return t;
         }
 
-        public static void Yaz(Text t, string s) { if (t.text != s) t.text = s; }
+        public static void Yaz(Text t, string s) { s = Cevir(s); if (t.text != s) t.text = s; }
+
+        /// <summary>Yalnız video çekiminde İngilizceye çevirir.</summary>
+        public static string Cevir(string s)
+        {
+            var d = Uygulama.CekimDili;
+            if (d == null || string.IsNullOrEmpty(s)) return s;
+            if (d.TryGetValue(s, out var y)) return y;
+            var h = s.ToCharArray();
+            for (int i = 1; i < h.Length - 1; i++) if (h[i] == ',' && char.IsDigit(h[i - 1]) && char.IsDigit(h[i + 1])) h[i] = '.';      // 0:17,0 yerine 0:17.0
+            return new string(h).Replace("TUR ", "LAP ").Replace("Fıstık", "Peanut").Replace(" sn önde", " s ahead").Replace(" sn geride", " s behind");
+        }
 
         public static RectTransform Dugme(Transform ust, Font f, string yazi, Color renk, Vector2 kose, Vector2 yer, Vector2 boy, Action basildi)
         {
