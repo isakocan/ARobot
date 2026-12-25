@@ -3,9 +3,23 @@ import sys, glob
 ARGS = list(sys.argv); sys.argv = [ARGS[0], ARGS[1], '.']; from film import *; from derinlik import ters, zemin_siniri, sinir_ortu
 CK = ARGS[2]; os.makedirs(CK, exist_ok=True); kay = lambda ad, im: im.convert('RGB').save(f'{CK}/{ad}', quality=94, subsampling=0); OW, OH = 1200, 900
 Image.open(LOGO).convert('RGBA').save(CK + '/logo_ham.png'); l = Image.open(LOGO).convert('RGB').resize((600, 600), Image.LANCZOS); m = Image.new('L', (2400, 2400), 0); ImageDraw.Draw(m).ellipse((24, 24, 2375, 2375), fill=255); l.putalpha(m.resize((600, 600), Image.LANCZOS)); l.save(CK + '/logo.png')
-# büyük görsel: solda gerçek oda, sağda aynı anın oyunu
-plan = np.genfromtxt(ARA + '/afis/plan.csv', delimiter=',', names=True); bul_ = lambda t: min(glob.glob(ARA + '/afis/ar/*.png'), key=lambda f: abs(plan['t'][int(f[-9:-4])] - t)); f = bul_(78.8); n = int(f[-9:-4]); r = plan[n]; B = Birlestir(ARA, r['t'], r['t'] + .1, net=.6); ar = cv2.imread(f, -1); bh, bw = ar.shape[:2]; g = B.A.cek(r['t'], r['x'], r['z'], r['bak'] + r['ek'], r['egim'], r['fov'], w=bw, h=bh, net=.35)
-g = (255 * (g / 255.) ** .86).astype(np.uint8); o = B.koy(g, (ar, 1.)); X = np.arange(bw)[None] + (np.arange(bh)[:, None] - bh * .55) * .27 + bh * .02; c = bw * .5; a = np.clip(X - c + .5, 0, 1)[..., None]; v = g * (1 - a) + o * a; k = np.clip(9 - abs(X - c), 0, 1)[..., None]; v = v * (1 - k) + np.array(VURGU[::-1]) * k; v = v[:, :int(c * 2)]; bw_ = v.shape[1]; oran = 594 / 290; yh = int(bw_ / oran); y0 = int((bh - yh) * .7); im = pil(v[y0:y0 + yh].astype(np.uint8)); d = ImageDraw.Draw(im); fz = lambda b: ImageFont.truetype(YAZI % 'SemiBold', b)
+def yigin(B, r, n, w, h, fov=None):
+    "baskı için: ardışık 2n+1 gerçek kare aynı bakışa taşınır, optik akışla hizalanıp ortalanır (gürültü ve sıkıştırma izi azalır, uydurma ayrıntı eklenmez)"
+    fov=fov or r['fov']; T=B.T; i0=max(0,int(np.searchsorted(T,r['t']+1e-3))-1); al=lambda j,W,H:B.cek(T[j]+.002,r['x'],r['z'],r['bak']+r['ek'],r['egim'],fov,w=W,h=H,net=0)
+    ref=al(i0,w,h).astype(np.float32); W,H=960,540; g0=cv2.cvtColor(cv2.resize(ref,(W,H),interpolation=cv2.INTER_AREA).astype(np.uint8),cv2.COLOR_BGR2GRAY); top=ref.copy(); ag=np.ones((h,w,1),np.float32); dis=cv2.DISOpticalFlow_create(2)
+    U,V=np.meshgrid(np.arange(w,dtype=np.float32),np.arange(h,dtype=np.float32))
+    for j in range(i0-n,i0+n+1):
+        if j==i0: continue
+        k=al(j,w,h); g=cv2.cvtColor(cv2.resize(k,(W,H),interpolation=cv2.INTER_AREA),cv2.COLOR_BGR2GRAY); f=cv2.GaussianBlur(dis.calc(g0,g,None),(0,0),6); f=cv2.resize(f,(w,h))*(w/W); k=cv2.remap(k,U+f[...,0],V+f[...,1],cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
+        d=cv2.GaussianBlur(np.abs(k-ref).mean(2),(0,0),6)[...,None]; q=np.exp(-(d/7.)**2); top+=q*k; ag+=q
+    return ref,top/ag
+def netles(a,o,g1=1.1,g2=.7):
+    a=a.astype(np.float32)
+    for s,g in ((o*.55,g1),(o*1.3,g2)): b=cv2.GaussianBlur(a,(0,0),s); a=a+g*np.clip(a-b,-26,26)
+    return np.clip(a,0,255).astype(np.uint8)
+# büyük görsel: solda gerçek oda, sağda aynı anın oyunu. Pistin düz ve simetrik, robotun dönmediği (en net) an, çizgi pistin tam ortasından
+plan = np.genfromtxt(ARA + '/afis/plan.csv', delimiter=',', names=True); bul_ = lambda t: min(glob.glob(ARA + '/afis/ar/*.png'), key=lambda f: abs(plan['t'][int(f[-9:-4])] - t)); f = bul_(77.367); n = int(f[-9:-4]); r = plan[n]; B = Birlestir(ARA, r['t'] - .6, r['t'] + .6); ar = cv2.imread(f, -1); bh, bw = ar.shape[:2]; g = netles(yigin(B.A, r, 4, bw, bh)[1], bw / r['fov'] / 7.2, 1.3, .8)
+g = (255 * (g / 255.) ** .9).astype(np.uint8); o = B.koy(g, (ar, 1.)); X = np.repeat(np.arange(bw)[None], bh, 0); c = bw * .5; a = np.clip(X - c + .5, 0, 1)[..., None]; v = g * (1 - a) + o * a; k = np.clip(9 - abs(X - c), 0, 1)[..., None]; v = v * (1 - k) + np.array(VURGU[::-1]) * k; v = v[:, :int(c * 2)]; bw_ = v.shape[1]; oran = 594 / 290; yh = int(bw_ / oran); y0 = int((bh - yh) * .7); im = pil(v[y0:y0 + yh].astype(np.uint8)); d = ImageDraw.Draw(im); fz = lambda b: ImageFont.truetype(YAZI % 'SemiBold', b)
 for x, m_ in ((int(bw_ * .0609), 'What the robot sees'), (bw_ - int(bw_ * .0609), 'What the player sees')):
     w = d.textlength(m_, font=fz(96)); xx = x if x < bw_ / 2 else x - w; kutu(im, (xx - 40, yh - 230, xx + w + 40, yh - 90), a=.82, k=20); d = ImageDraw.Draw(im); d.text((xx, yh - 160), m_, font=fz(96), fill=BEYAZ, anchor='lm')
 kay('kahraman.jpg', im)
