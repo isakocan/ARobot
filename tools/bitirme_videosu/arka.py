@@ -3,10 +3,13 @@ Oda, zemin ve OK metre uzakta yuvarlak duvar sayılır: göz iki kare arasında 
 import torch, torch.nn.functional as TF
 from kaynak import *
 D = 'cuda' if torch.cuda.is_available() else 'cpu'
-YUK, DUVAR = .189, 3.2
+YUK, DUVAR, ODA = .189, 3.2, 1.15      # ODA: işaretlerin çevrelediği alan bu kadar büyütülüp duvar sayılır
 class Arka:
     def __init__(s, ara, t0, t1):
-        s.yol = np.load(ara + '/yol.npz'); s.k = s.yol['kare']; s.R = ham_kareler(t0 - .3, t1 + .2); s.T = np.array([r[0] for r in s.R]); s._g = {}
+        s.yol = np.load(ara + '/yol.npz'); s.k = s.yol['kare']; s.R = ham_kareler(t0 - .3, t1 + .2); s.T = np.array([r[0] for r in s.R]); s._g = {}; J = s.yol['isaret'][:, 1:3]; m = J.mean(0); s.oda = (m + (J[np.argsort(np.arctan2(*(J - m).T))] - m) * ODA) if ODA else None
+    def duvar(s, x, z, d):
+        "ışın odanın sınırına (işaretlerin asılı olduğu çizgi) yatayda kaç birimde değer"
+        a = torch.tensor(s.oda, device=D, dtype=torch.float32); b = torch.roll(a, -1, 0); e = b - a; dx, dz = d[..., 0, None], d[..., 2, None]; px, pz = a[:, 0] - x, a[:, 1] - z; k = dx * e[:, 1] - dz * e[:, 0]; k = torch.where(k.abs() < 1e-6, torch.full_like(k, 1e-6), k); n = (px * e[:, 1] - pz * e[:, 0]) / k; q = (px * dz - pz * dx) / k; n = torch.where((n > .05) & (q >= -1e-3) & (q <= 1.001), n, torch.full_like(n, 1e9)).amin(-1); y = DUVAR / torch.hypot(d[..., 0], d[..., 2]).clamp(min=1e-6); return torch.where(n < 1e8, n, y)
     def goz(s, t): g = s.yol['goz']; return [float(np.interp(t, g[:, 0], g[:, j])) for j in (1, 2, 3, 4)]      # x, z, robot yönü, bakış
     def kare(s, i):
         if i not in s._g:
@@ -27,6 +30,7 @@ class Arka:
         v, u = torch.meshgrid(torch.arange(h, device=D) + .5, torch.arange(w, device=D) + .5, indexing='ij'); d = torch.stack([(u - w / 2) / F, -(v - h / 2) / F, torch.ones_like(u)], -1) @ R.T
         # ışının odaya değdiği yer, kareyi çeken kameraya göre
         ox, oz = x - kx, z - kz; a = d[..., 0] ** 2 + d[..., 2] ** 2; b = ox * d[..., 0] + oz * d[..., 2]; duv = (-b + torch.sqrt(torch.clamp(b * b - a * (ox * ox + oz * oz - DUVAR ** 2), min=0))) / torch.clamp(a, min=1e-6)
+        if s.oda is not None: duv = s.duvar(x, z, d)
         zem = torch.where(d[..., 1] < -1e-4, -YUK / torch.clamp(d[..., 1], max=-1e-4), torch.full_like(duv, 1e9)); n = torch.minimum(duv, zem)[..., None]
         p = torch.stack([ox + d[..., 0] * n[..., 0], d[..., 1] * n[..., 0], oz + d[..., 2] * n[..., 0]], -1) @ torch.tensor(don_(ky, 0), device=D, dtype=torch.float32)      # kameranın kendi ekseni
         c = ornek(s.kare(i), p)

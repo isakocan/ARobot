@@ -21,7 +21,8 @@ METIN = [
     ('yaris2', 'yaris', 'The player steers the robot,| while rivals, coins and boosts stay fixed to the real floor.', .4),
     ('yaris3', 'yaris', 'Look to the side, or behind, and the world is still there.', 2.5),
     ('sonuc1', 'sonuc', 'We tested the system on recordings of the real robot.', .3),
-    ('sonuc2', 'sonuc', 'The median position error was only 4.6 centimeters.', .25),
-    ('sonuc3', 'sonuc', 'And it takes just one camera, with no extra position sensor.', .35),
+    ('sonuc2', 'sonuc', 'The position error was typically just 4.6 centimeters.', .25),
+    ('sonuc3', 'sonuc', 'The direction error was 0.8 degrees.', .3),
+    ('sonuc4', 'sonuc', 'All with a single camera, and no extra position sensor.', .35),
     ('kapanis', 'kapanis', 'One camera, a few printed markers,| and an ordinary room becomes a place to play.', .4),
 ]

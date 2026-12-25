@@ -19,8 +19,8 @@ def oku(ara):
     print('oyunla fark cm', np.percentile(e, [50, 95]).round(1), 'dönme', don.round(1))
     I = {n: (*(M[n, [0, 2]] @ R + k), M[n, 1], M[n, 3] + np.radians(don)) for n in range(37) if np.isfinite(M[n, 0])}
     P, yaw = P @ R + k, yaw + don; y = ara + '/duzelt.npz'
-    if os.path.exists(y):            # uzak işaretlere de oturtulmuş yol (uzak.py, oturt.py)
-        z = np.load(y); P = P + np.column_stack([np.interp(t, z['t'], z['d'][:, j]) for j in (0, 1)]); yaw = yaw + np.interp(t, z['t'], z['d'][:, 2]); I.update({int(r[0]): tuple(r[1:]) for r in z['I']})
+    if os.path.exists(y):            # uzak işaretlere de oturtulmuş yol (uzak.py, oturt.py). Düzeltme süzülmüş yola göre bulundu, sonra bir daha süzülmez
+        z = np.load(y); P = tek(t, P[:, 0], .10), tek(t, P[:, 1], .10), tek(t, yaw, .045); P, yaw = np.column_stack([np.interp(t, *P[j]) + np.interp(t, z['t'], z['d'][:, j]) for j in (0, 1)]), np.interp(t, *P[2]) + np.interp(t, z['t'], z['d'][:, 2]); I.update({int(r[0]): tuple(r[1:]) for r in z['I']})
     return t, P, yaw, I, pist, girdi
 def tek(t, x, sig, dt=1 / 60):
     "düzensiz örnekleri eşit aralığa alıp süzer"
@@ -28,9 +28,10 @@ def tek(t, x, sig, dt=1 / 60):
 if __name__ == '__main__':
     ara = sys.argv[1]; t, P, yaw, I, pist, girdi = oku(ara); s = (t > BAS - 5) & (t < SON + 40); t, P, yaw = t[s], P[s], yaw[s]
     # kare pozu: ölçüm gürültüsü alınır (0,1 sn), robotun gerçek hareketi kalır
-    T, x = tek(t, P[:, 0], .10); _, z = tek(t, P[:, 1], .10); _, y = tek(t, yaw, .045); kare = np.column_stack([t, np.interp(t, T, x), np.interp(t, T, z), np.interp(t, T, y)])
+    if os.path.exists(ara + '/duzelt.npz'): kare = np.column_stack([t, P, yaw])
+    else: T, x = tek(t, P[:, 0], .10); _, z = tek(t, P[:, 1], .10); _, y = tek(t, yaw, .045); kare = np.column_stack([t, np.interp(t, T, x), np.interp(t, T, z), np.interp(t, T, y)])
     # göz: daha yumuşak, pistin ilerisine bakar
-    _, gx = tek(t, P[:, 0], .22); _, gz = tek(t, P[:, 1], .22); _, gy = tek(t, yaw, .30)
+    T, gx = tek(t, P[:, 0], .22); _, gz = tek(t, P[:, 1], .22); _, gy = tek(t, yaw, .30)
     N = len(pist); boy = np.hypot(*(np.roll(pist, -1, 0) - pist).T); S = np.r_[0, np.cumsum(boy)]; j = np.argmin(np.hypot(gx[:, None] - pist[None, :, 0], gz[:, None] - pist[None, :, 1]), 1)
     il = S[j] + .95; q = np.column_stack([np.interp(il % S[-1], S, np.r_[pist[:, c], pist[:1, c]]) for c in (0, 1)]); h = np.degrees(np.arctan2(q[:, 0] - gx, q[:, 1] - gz)); f = (h - gy + 180) % 360 - 180
     bak = gaussian_filter1d(gy + np.clip(f, -35, 35), .32 * 60)

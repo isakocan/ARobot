@@ -48,9 +48,9 @@ for i, (g, b, m) in enumerate(A):
 yy = y + h + 41; xa, xb = M + w / 2, M + 4 * (w + bos) + w / 2; ok(xb, yy - 7, xb, yy, uc=False); ok(xb, yy, xa, yy, uc=False); ok(xa, yy, xa, yy - 7); k = kutu(297 - 71, yy - 6, 142, 12, ACIK); yaz(297 - 71, yy - 6, 142, 12, [('Driving commands go back to the robot', 24, YAZI_, KAL)], PP_ALIGN.CENTER, dikey=MSO_ANCHOR.MIDDLE)
 # sonuçlar + QR
 kutu(0, 736, 594, 105, KOYU); acik = RGBColor(170, 172, 180)
-for i, (a, b, c) in enumerate((('4.6 cm', 'median position error,', 'accurate enough for a real race'), ('1 camera', 'finds the robot,', 'no extra position sensor'), ('360°', 'the player can look', 'in any direction'))):
+for i, (a, b, c) in enumerate((('4.6 cm', 'position error (median),', 'accurate enough for a real race'), ('0.8°', 'direction error (median),', 'so the game stays on the floor'), ('1 camera', 'finds the robot,', 'no extra position sensor'))):
     yaz(M + (0, 146, 286)[i], 744, 150, 60, [(a, 84, BEYAZ, KAL), (b, 26, BEYAZ, NOR), (c, 26, acik, NOR)])
-for i, (g, b, gx) in enumerate((('unity', 'Unity', 0), ('opencv', 'OpenCV', 62), ('cplusplus', 'C++', 132), ('python', 'Python', 184), ('nvidia', 'NVIDIA Jetson', 249), ('arduino', 'Arduino', 340))): resim(f'simge/{g}.png', M + gx, 816, 14, 14, b); yaz(M + gx + 18, 816, 75, 14, [(b, 26, acik, NOR)], dikey=MSO_ANCHOR.MIDDLE)
+for i, (g, b, gx) in enumerate((('unity', 'Unity', 0), ('opencv', 'OpenCV', 54), ('aruco', 'ArUco', 116), ('odometri', 'Visual odometry', 172), ('midas', 'MiDaS depth', 265), ('nvidia', 'NVIDIA Jetson', 344))): resim(f'simge/{g}.png', M + gx, 816, 14, 14, b); yaz(M + gx + 18, 816, 75, 14, [(b, 26, acik, NOR)], dikey=MSO_ANCHOR.MIDDLE)
 q = 72; x, y = 594 - M - q, 748; kutu(x, y, q, q, BEYAZ)
 if LINK:
     import segno; b = io.BytesIO(); segno.make(LINK, error='m').save(b, kind='png', scale=20, border=2); b.seek(0); r = s.shapes.add_picture(b, Mm(x), Mm(y), Mm(q), Mm(q)); r.name = 'QR'

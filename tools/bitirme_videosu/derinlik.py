@@ -1,6 +1,7 @@
 """Uygulamanın kullandığı MiDaS v2.1 Small ile derinlik ve açık zemin (raporda anlatılan yöntem): zemin uzaklığı kamera yüksekliğinden bilinir, model ona ölçeklenir."""
 from arka import *
 import onnxruntime as ort
+from scipy.ndimage import median_filter
 MODEL = KOK + '/.claude/worktrees/github-son-halini-cek-81c527/unity/Assets/_Project/Models/midas_v21_small_256.onnx'
 _o = None
 def ters(bgr):
@@ -36,3 +37,16 @@ def ortu(lo, x, z, yaw, egim, fov, w=960, h=540, uzak=3.):
     F = w / 2 / np.tan(np.radians(fov / 2)); u, v = np.meshgrid((np.arange(w) + .5 - w / 2) / F, (np.arange(h) + .5 - h / 2) / F); e = np.radians(egim); asa = np.sin(e) + v * np.cos(e); il = np.cos(e) - v * np.sin(e); t = YUK / np.maximum(asa, 1e-4); a = np.radians(yaw)
     X = x + t * (np.cos(a) * u + np.sin(a) * il); Z = z + t * (np.cos(a) * il - np.sin(a) * u); L = cv2.GaussianBlur(lo, (0, 0), .8); l = cv2.remap(L, ((X - X0) / HUCRE - .5).astype(np.float32), ((Z - Z0) / HUCRE - .5).astype(np.float32), cv2.INTER_LINEAR); men = np.clip((uzak - t * il) / .5, 0, 1) * (asa > 0)
     en = np.clip((l - .15) / .3, 0, 1) * men; ac = np.clip((-l - .15) / .3, 0, 1) * men; kes = np.cumsum((en > .5)[::-1], 0)[::-1] > 3; ac[kes] = 0; return ac.astype(np.float32), en.astype(np.float32)
+def zemin_siniri(d, egim, fov, w, h, esik=.7):
+    """modelin tek karede ayırabildiği açık zemin: her sütunda alttan yukarı, derinlik zemin gibi düzgün uzaklaştıkça sürer, dik bir yüzeye (duvar, eşya) gelince biter.
+    Uygulamanın haritası bunu ayrıca 2,5 m ile sınırlar. Döndürür: sütun başına sınırın satırı (0-1, görüntü yüksekliğine oran)"""
+    n = 256; g = zemin_ters(egim, fov, w, h); _, (a, b) = olcekle(d, g); m = cv2.GaussianBlur((a * d + b).astype(np.float32), (0, 0), sigmaX=3., sigmaY=1.2); e = np.gradient(m, axis=0) / np.gradient(g[-20:, 0]).mean(); y0 = int(np.argmax(g[:, 0] > 1 / 12)); s = np.full(n, float(n - 1))
+    for j in range(n):
+        dur = 0
+        for i in range(int(n * .93), y0 - 1, -1):
+            dur = dur + 1 if e[i, j] < esik else 0
+            if dur >= 3 and e[max(0, i - 11):i + 3, j].mean() < .5: s[j] = i + 5; break
+            s[j] = i
+    s[:8], s[-8:] = s[8], s[-9]; s = median_filter(s, 21, mode='nearest').astype(np.float32); return cv2.GaussianBlur(s[None], (0, 0), 1.5)[0] / n
+def sinir_ortu(s, w=1920, h=1080):
+    y = np.interp((np.arange(w) + .5) / w, (np.arange(len(s)) + .5) / len(s), s) * h; return np.clip((np.arange(h)[:, None] - y[None]) / 6 + .5, 0, 1).astype(np.float32), y

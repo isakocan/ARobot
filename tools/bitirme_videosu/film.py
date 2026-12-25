@@ -186,31 +186,28 @@ def s_odo(sure, C):
         return im
     return f
 def s_derin(sure, C):
-    "derinlik modelinin işi: açık zemini bulmak ve oyunu yalnız oraya, gerçek zemine çizmek"
-    from derinlik import ters, ortu
-    t0 = 46.3; g = Birlestir(ARA, t0, t0 + sure + .2); z = np.load(ARA + '/zemin.npz'); zT, zL = z['T'], z['L'].astype(np.float32); st = {}; b2 = C['derin2'][0] - .1; b3 = 1e9; b4 = C['derin2'][0] + (C['derin2'][1] - C['derin2'][0]) * .5
-    def zemin_uzak(eg, fv):
-        F = W / 2 / np.tan(np.radians(fv / 2)); u, v = np.meshgrid((np.arange(W) + .5 - W / 2) / F, (np.arange(H) + .5 - H / 2) / F); e = np.radians(eg); q = YUK / np.maximum(np.sin(e) + v * np.cos(e), 1e-4); return (q * np.hypot(u, np.cos(e) - v * np.sin(e))).astype(np.float32)
+    "derinlik modelinin işi: açık zemini bulmak ve oyunu gerçek zemine çizmek. Zemin, modelin ayırabildiği yere (duvara, eşyaya) kadar gösterilir"
+    from derinlik import ters, zemin_siniri, sinir_ortu
+    t0 = 46.3; g = Birlestir(ARA, t0, t0 + sure + .2); st = {}; b2 = C['derin2'][0] - .1; b4 = C['derin2'][0] + (C['derin2'][1] - C['derin2'][0]) * .75
     def f(i, t):
-        tt = t0 + t; n = g.no(tt); r = g.p[n]; eg, fv = float(r['egim']), float(r['fov']); a = g.arka(n); w1 = int(W * yum((t - .9) / 1.1)); w2 = int(W * yum((t - b2) / 1.)); o = a.copy(); s3 = float(yum((t - b3) / .8)); s4 = float(yum((t - b4) / .7))
+        tt = t0 + t; n = g.no(tt); r = g.p[n]; eg, fv = float(r['egim']), float(r['fov']); a = g.arka(n); w1 = int(W * yum((t - .9) / 1.1)); w2 = int(W * yum((t - b2) / 1.)); o = a.copy(); s4 = float(yum((t - b4) / .7))
+        if (w1 > 0 and s4 < 1): ham_ = ters(a)
         if w1 > w2:
-            d = ters(a); d = d if 'd' not in st else .55 * st['d'] + .45 * d; st['d'] = d; k = (np.percentile(d, 1), np.percentile(d, 97)); q = st['q'] = k if 'q' not in st else tuple(.9 * u + .1 * v for u, v in zip(st['q'], k))
+            d = ham_ if 'd' not in st else .55 * st['d'] + .45 * ham_; st['d'] = d; k = (np.percentile(d, 1), np.percentile(d, 97)); q = st['q'] = k if 'q' not in st else tuple(.9 * u + .1 * v for u, v in zip(st['q'], k))
             c = np.clip((cv2.resize(d.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC) - q[0]) / (q[1] - q[0]), 0, 1) ** .6; o[:, w2:w1] = cv2.applyColorMap((c * 245).astype(np.uint8), cv2.COLORMAP_INFERNO)[:, w2:w1]
+        if w1 > 0 and s4 < 1:                            # sınır, bakış döndükçe birlikte kaydırılıp yumuşatılır
+            y = zemin_siniri(ham_, eg, fv, W, H); yon = float(r['bak'] + r['ek'])
+            if 's' in st: x = np.arange(len(y)); y = .78 * np.interp(x + ((yon - st['yon'] + 180) % 360 - 180) * len(y) / fv, x, st['s']) + .22 * y
+            st['s'], st['yon'] = y, yon
         if w2 > 0:
-            j = min(len(zT) - 2, max(0, np.searchsorted(zT, tt) - 1)); u = float(np.clip((tt - zT[j]) / (zT[j + 1] - zT[j]), 0, 1)); ac, _ = ortu(zL[j] * (1 - u) + zL[j + 1] * u, float(r['x']), float(r['z']), float(r['bak'] + r['ek']), eg, fv, uzak=3.4); A = cv2.resize(ac, (W, H), interpolation=cv2.INTER_LINEAR); U = st['U'] = zemin_uzak(eg, fv) if 'U' not in st or st.get('e') != (eg, fv) else st['U']; st['e'] = (eg, fv)
-            M = cv2.GaussianBlur(A * (1 - s3 * (U > 2.)), (0, 0), 3); gu = .45 * (1 - .7 * s4); v = a.astype(np.float32)
-            if s4 > 0: v = g.koy(a, (g.oku('ar', n), s4)).astype(np.float32); gu *= 1 - s4
-            v = v * (1 - gu * M[..., None]) + np.array([92, 190, 66]) * gu * M[..., None]; k = np.clip(1 - abs(M - .5) / .32, 0, 1)[..., None] * .9 * (1 - s4); v = v * (1 - k) + np.array([110, 240, 90]) * k; v = v.astype(np.uint8).copy()
-            if s3 > 0:                                   # 2 metre çizgisi, yalnız açık zeminde
-                y = np.argmax(U <= 2., 0); acik = cv2.GaussianBlur((A > .3).astype(np.float32), (0, 0), 20); xs = np.arange(0, W, 6); ok_ = [x for x in xs if acik[min(H - 1, y[x] + 45), x] > .4 and abs(x - W / 2) < W / 2 * s3]; ok_ = list(range(min(ok_), max(ok_) + 1, 6)) if ok_ else ok_
-                for x in ok_: cv2.line(v, (int(x), int(y[x])), (int(min(W - 1, x + 6)), int(y[min(W - 1, x + 6)])), VURGU[::-1], 6, cv2.LINE_AA)
-                if ok_: st['son'] = (float(np.median(ok_)), float(y[W // 2]))
-            o[:, :w2] = v[:, :w2]
+            v = a.astype(np.float32)
+            if s4 > 0: v = g.koy(a, (g.oku('ar', n), s4)).astype(np.float32)
+            if s4 < 1: M, y = sinir_ortu(st['s']); gu = .42 * (1 - s4); v = v * (1 - gu * M[..., None]) + np.array([92, 190, 66]) * gu * M[..., None]; k = np.clip(1 - abs(np.arange(H)[:, None] - y[None]) / 5 + .5, 0, 1)[..., None] * .9 * (1 - s4); v = v * (1 - k) + np.array([110, 240, 90]) * k
+            o[:, :w2] = v.astype(np.uint8)[:, :w2]
         for x in (w1, w2):
             if 0 < x < W: o[:, max(0, x - 2):x + 2] = VURGU[::-1]
         im = pil(o); etiket(im, 'Game on the open floor' if t > b4 + .3 else 'Open floor' if t > b2 + .5 else 'Estimated depth' if t > 1.4 else 'Camera')
         if 1.4 < t < b2 + .5: G = cv2.applyColorMap(np.linspace(245, 0, 260).astype(np.uint8)[None].repeat(18, 0), cv2.COLORMAP_INFERNO); kutu(im, (1440, 48, 1860, 114), k=10); im.paste(pil(G), (1532, 72)); d_ = ImageDraw.Draw(im); yaz(d_, (1464, 81), 'near', 30, BEYAZ, 'Medium', 'lm'); yaz(d_, (1840, 81), 'far', 30, BEYAZ, 'Medium', 'rm')
-        if s3 > .6 and 'son' in st: x, y = W / 2, st['son'][1]; kutu(im, (x - 62, y - 92, x + 62, y - 20), a=.84, k=10); yaz(ImageDraw.Draw(im), (x, y - 56), '2 m', 54, VURGU, 'SemiBold', 'mm')
         return im
     return f
 def s_yaris(sure, C):
@@ -221,11 +218,11 @@ def s_yaris(sure, C):
         return im
     return f
 def s_sonuc(sure, C):
-    t0 = 62.2; g = Birlestir(ARA, t0, t0 + sure + .1); S = (('sonuc2', '4.6 cm', 'position error (median)'), ('sonuc3', '1 camera', 'no extra position sensor'))
+    t0 = 62.2; g = Birlestir(ARA, t0, t0 + sure + .1); S = (('sonuc2', '4.6 cm', 'position error (median)'), ('sonuc3', '0.8°', 'direction error (median)'), ('sonuc4', '1 camera', 'no extra position sensor'))
     def f(i, t):
         im = tuval(); im.paste(pil(g.kare(g.no(t0 + t), hud=0)[260:880]), (0, 0)); d = ImageDraw.Draw(im)
         for j, (c, a, b) in enumerate(S):
-            u = float(yum((t - C[c][0]) / .4)); x = 110 + j * 860
+            u = float(yum((t - C[c][0]) / .4)); x = 110 + j * 610
             if u > 0: yaz(d, (x, 650), a, 150, tuple(int(ZEMIN[k] + (BEYAZ[k] - ZEMIN[k]) * u) for k in range(3))); yaz(d, (x + 4, 822), b, 44, tuple(int(ZEMIN[k] + (GRI[k] - ZEMIN[k]) * u) for k in range(3)), 'Medium')
         return im
     return f
