@@ -40,7 +40,7 @@ Yazı tipi: büyük yazı ve sayı `Kanit BlackItalic`, küçük yazı `Kanit Ex
 
 Kenney ve yaratık modelleri içe aktarılınca malzemeleri `HizliOyun/Toon` ile değiştirilir, dokuları korunur.
 
-**Gerçek eşyanın arkasında kalma:** her 5 cm'lik pist kesiti için saniyede 10 kez `DerinlikGorunurlukSistemi.CanliDerinlikAcikMi(orta, 0,14)` sorulur. Yalnız robota 4 m'den yakın ve kadrajdaki kesitler. Sonuç 0,25 sn'de yumuşatılıp o kesitin saydamlığı olur. Altın, engel, rakip ve hayalet, üstünde durduğu kesitin saydamlığını alır. Robota 60 cm'den yakın kesit hep görünür. 2,6 m'den sonra pist solmaya başlar, 4,0 m'de biter. Oyuncunun arabası hiç gizlenmez.
+**Gerçek eşyanın arkasında kalma:** her 5 cm'lik pist kesiti için saniyede 10 kez `DerinlikGorunurlukSistemi.CanliDerinlikAcikMi(orta, 0,14)` sorulur. Yalnız robota 4 m'den yakın ve kadrajdaki kesitler. Derinlik uzakta oynak olduğu için kesit ancak yeni cevap üst üste gelince değişir (1,5 m'ye kadar 0,2 sn, 4 m'de 0,8 sn) ve tek kesitlik delik kapanır, yoksa uzaktaki yol yanıp sönüyordu (25 Ara). Sonuç 0,25 sn'de yumuşatılıp o kesitin saydamlığı olur. Altın, engel, rakip ve hayalet, üstünde durduğu kesitin saydamlığını alır. Robota 60 cm'den yakın kesit hep görünür. 2,6 m'den sonra pist solmaya başlar, 4,0 m'de biter. Oyuncunun arabası hiç gizlenmez.
 
 **Temas gölgesi:** her yerde duran nesnenin altında yumuşak koyu leke (`ARaki/TemasGolgesi`). Gerçek gölge yok.
 

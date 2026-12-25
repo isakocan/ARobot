@@ -465,6 +465,7 @@ namespace HizliOyun
                 kareler.Add(Time.unscaledDeltaTime);
                 if (Application.isBatchMode && Time.frameCount % 4 == 0) YanKameralar();      // yoksa derinlik eski görüntüye bakar, yol yanlış yerde solar
                 if (!kuruldu && Time.unscaledTime - bas > 46f && _kaynak.Hiz > 0.25f) { kuruldu = true; DenemePisti(); }
+                if (Time.unscaledTime - son > 2f && kuruldu) Debug.Log($"[HizliOyun] gorunurluk yakin/uzak: soru {Gorunurluk.Soru[0]}/{Gorunurluk.Soru[1]}, ham degisim {Gorunurluk.HamDegisim[0]}/{Gorunurluk.HamDegisim[1]}, ekranda {Gorunurluk.EkranDegisim[0]}/{Gorunurluk.EkranDegisim[1]}");
                 if (Time.unscaledTime - son > 2f)
                 {
                     son = Time.unscaledTime; kareler.Sort();
