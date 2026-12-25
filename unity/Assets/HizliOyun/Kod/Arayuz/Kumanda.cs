@@ -174,7 +174,7 @@ namespace HizliOyun
                     }
                     else return;
                 }
-                if (id == _cubukParmak) { cubuk = true; g.Cubuk = Mathf.Clamp((yer.x - _cubukBas) / (90f * Tuval.scaleFactor), -1f, 1f); }
+                if (id == _cubukParmak) { cubuk = true; float cb = Mathf.Clamp((yer.x - _cubukBas) / (115f * Tuval.scaleFactor), -1f, 1f); g.Cubuk = cb * (0.55f + 0.45f * Mathf.Abs(cb)); }
                 else if (id == _gazParmak) { gaz = true; g.Gaz = true; g.Nitro |= _nitro != null && Icinde(_nitro, yer, 1.15f); }
                 else if (id == _atParmak) { at = true; atBas = true; }
                 else if (id == _nitroParmak) { nitroDokun = true; g.Nitro = true; }

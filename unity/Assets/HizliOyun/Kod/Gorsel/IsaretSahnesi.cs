@@ -28,7 +28,7 @@ namespace HizliOyun
             public Material VurguMat, SutunMat, IsinMat;
             public LineRenderer SarjIsin;
             public int SonSarjTur = -1;
-            public float Yas, Cosku, IsinSure;
+            public float Yas, Cosku, IsinSure, YakinVar = 1f;
             public Vector2 Yer;
             public float NormalAci;
             public bool CoskuVerdin;
@@ -191,7 +191,9 @@ namespace HizliOyun
                 y.Yas += dt;
                 float u = Mathf.Clamp01(y.Yas / 0.55f);
                 float olcek = u >= 1f ? 1f : 1f - Mathf.Pow(2f, -8f * u) * Mathf.Cos(u * Mathf.PI * 2.5f);
-                y.Kok.localScale = Vector3.one * Mathf.Max(0.001f, olcek);
+                float goz = Vector2.Distance(new Vector2(kameraYer.x, kameraYer.z), new Vector2(y.Kok.position.x, y.Kok.position.z));
+                y.YakinVar = Mathf.MoveTowards(y.YakinVar, goz < (y.YakinVar > 0.5f ? 0.55f : 0.70f) ? 0f : 1f, dt * 5f);      // kamera içine girerse ekranı kapatmasın
+                y.Kok.localScale = Vector3.one * Mathf.Max(0.001f, olcek * y.YakinVar);
 
                 // Yakından geçince tepki: Seyirci Köşkü konfeti + tezahürat, Şarj Kulesi elektrik arkı + Nitro!
                 float mesafe = Vector2.Distance(new Vector2(arabaYer.x, arabaYer.z), y.Yer);

@@ -31,7 +31,7 @@ namespace HizliOyun
         readonly List<IsaretYeri> _isaret = new List<IsaretYeri>();
         int _n;
         Vector2 _kareYer, _hiz; float _kareYaw, _donus, _burunAra, _burunKapali, _sonBakisYaw;
-        bool _tekerGeldi;
+        bool _tekerGeldi; float _sonPoz = -99f, _sonKare = -99f;
 
         /// <summary>Uygulama her karede doğrudan girdiden yazar.</summary>
         public bool GazBasili;
@@ -142,6 +142,7 @@ namespace HizliOyun
         {
             var kare = (KareSonuc)gelen; var sonuc = kare.konum;
             _dikis.Uygula(kare.dikis);
+            _sonKare = Time.unscaledTime;
             if (sonuc == null) return;
             float t = Time.unscaledTime;
             if (_aruco.SonucUygula(sonuc))
@@ -153,7 +154,7 @@ namespace HizliOyun
                 var e = _son[_n - 1]; float d = Mathf.Max(0.05f, t - e.t);
                 _hiz = _n > 1 ? Vector2.ClampMagnitude((yer - e.yer) / d, 0.6f) : Vector2.zero;
                 _donus = _n > 1 ? Mathf.Clamp((yaw - e.yaw) / d, -120f, 120f) : 0f;
-                _kareYer = yer; _kareYaw = yaw;
+                _kareYer = yer; _kareYaw = yaw; _sonPoz = t;
                 PozNo++;
             }
             else if (_n > 0)      // konumu okunamayan kare: ölçülen son hızla en çok 0,10 sn ilerletilir
@@ -200,6 +201,8 @@ namespace HizliOyun
         {
             _tekerGeldi = true;
             if (Kilitli || !GazBasili || !Hazir || !KonumVar) { solMs = sagMs = 0f; }
+            KorSurus.Uygula(Time.unscaledTime - _sonKare, ref solMs, ref sagMs);
+            KorSurus.Uygula(Time.unscaledTime - _sonPoz - 0.2f, ref solMs, ref sagMs);      // görüntü var, işaret okunamıyor: yavaşlayıp netleşmesini bekler
             Yolla(solMs, sagMs);
         }
 
@@ -207,6 +210,7 @@ namespace HizliOyun
         {
             _tekerGeldi = true;
             if (Kilitli || !GazBasili || !Hazir) { solMs = sagMs = 0f; }
+            KorSurus.Uygula(Time.unscaledTime - _sonKare, ref solMs, ref sagMs);
             Yolla(solMs, sagMs);
         }
 

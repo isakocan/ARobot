@@ -77,7 +77,6 @@ namespace HizliOyun
             EkipCiz();
         }
 
-        static string JiroAdi(Ayarlar.JiroModu m) => m == Ayarlar.JiroModu.VrPencere ? "Hareketli (VR)" : m == Ayarlar.JiroModu.YolaHizali ? "Yola Hizalı" : "Dokunmatik";
         static string KameraAdi(Ayarlar.KameraModu m) => m == Ayarlar.KameraModu.NetDogal ? "Doğal Net" : m == Ayarlar.KameraModu.CanliKontrast ? "Canlı" : "Ham";
         static string ZorlukAdi(Ayarlar.ZorlukModu z) => z == Ayarlar.ZorlukModu.Kolay ? "Kolay" : z == Ayarlar.ZorlukModu.Orta ? "Orta" : "Zor";
 
@@ -89,19 +88,19 @@ namespace HizliOyun
             {
                 l = new List<(string, bool, Action)>
                 {
-                    ("Bakış Kontrolü: " + JiroAdi(Ayarlar.Jiro), true, () =>
+                    ("Jiroskop: " + (Ayarlar.Jiro == Ayarlar.JiroModu.Kapali ? "Kapalı" : "Açık"), true, () =>
                     {
-                        var next = (Ayarlar.JiroModu)(((int)Ayarlar.Jiro + 1) % 3);
+                        var next = Ayarlar.Jiro == Ayarlar.JiroModu.Kapali ? Ayarlar.JiroModu.YolaHizali : Ayarlar.JiroModu.Kapali;
                         Ayarlar.JiroModuSec(next);
                         if (next != Ayarlar.JiroModu.Kapali) _bakis.SensorleriAc();
                         EkipCiz();
                     }),
-                    ("Bakış Hassasiyeti: " + Ayarlar.HassasiyetAdlari[Ayarlar.JiroHizIndex], true, () =>
+                    ("Jiroskop Hassasiyeti: " + Ayarlar.HassasiyetAdlari[Ayarlar.JiroHizIndex], true, () =>
                     {
                         Ayarlar.JiroHizSec((Ayarlar.JiroHizIndex + 1) % Ayarlar.HassasiyetDegerleri.Length);
                         EkipCiz();
                     }),
-                    ("Bakış Yönü: " + (Ayarlar.JiroTers ? "Ters" : "Normal"), true, () =>
+                    ("Jiroskop Yönü: " + (Ayarlar.JiroTers ? "Ters" : "Normal"), true, () =>
                     {
                         Ayarlar.JiroTersSec(!Ayarlar.JiroTers);
                         EkipCiz();

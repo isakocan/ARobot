@@ -229,7 +229,7 @@ namespace HizliOyun
             if (isler && g.Gaz && Durum == YarisDurumu.Yaris && Takla <= 0f) Direksiyon(dt);
             PozAl();
             ParcaGuncelle(dt);
-            _kayip = _kaynak.KonumVar ? 0f : _kayip + dt;
+            _kayip = _kaynak.KonumVar ? _kaynak.KonumYasi : _kayip + dt;      // işaret 1 sn görülmezse robot durmuştur, oyuncu yavaşça elle sürer
             RobotuSur(g, isler);
             if (!isler) return;
 
@@ -326,6 +326,7 @@ namespace HizliOyun
             if (_ilkPoz) { _ilkPoz = false; IlkYer(); }      // yarış kurulurken konum henüz bilinmiyor olabilir
             Oto.OnKapali = _kaynak.OnKapali;
             Oto.Guncelle(_kaynak.Konum, _kaynak.YawDerece, IstenenHiz(), Serit, _zaman - _sonPozZamani);
+            Oto.Tablo.Izle(_zaman, _kaynak.YawDerece, _surdu ? Oto.Donus : 0f);
             if (Oto.Yonu != _yonu) { _yonu = Oto.Yonu; Serit = -Serit; Oyuncu.D = -Oyuncu.D; }      // düz pistte geri dönünce sağ sol yer değişir
             _sonPozZamani = _zaman;
             Oyuncu.S = Oto.S + Ayarlar.ArabaIleri;
@@ -337,11 +338,12 @@ namespace HizliOyun
             Durum = YarisDurumu.GeriSayim;
         }
 
-        float _kayip;
+        float _kayip; bool _surdu;
         void RobotuSur(Girdi g, bool isler)
         {
             bool sur = isler && g.Gaz && Takla <= 0f && (Durum == YarisDurumu.Yaris || Durum == YarisDurumu.Donus || (Durum == YarisDurumu.Bitti && Oto.S < Toplam));
             if (_kaynak.Hazir && _kayip > ElleSurus.Bekle && g.Gaz && Takla <= 0f) { ElleSurus.Sur(_kaynak, g.Cubuk); return; }      // işaret kayıpsa elle çevirip bulsun
+            _surdu = sur;
             if (!sur) { _kaynak.Durdur(); return; }
             float sol = Oto.Sol, sag = Oto.Sag;
             if (_kaynak.OnKapali) { float o = Mathf.Max(0f, (sol + sag) * 0.5f); sol -= o; sag -= o; }    // yalnız dönebilir

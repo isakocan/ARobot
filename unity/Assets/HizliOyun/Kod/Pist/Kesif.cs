@@ -61,11 +61,11 @@ namespace HizliOyun
             KapiYer = _k.Konum + new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * Ayarlar.KapiUzak;
         }
 
-        float _kayip;
+        float _kayip, _zaman, _donus;
         public void Guncelle(float dt, Girdi g)
         {
             _k.Guncelle(dt);
-            DurumYasi += dt;
+            DurumYasi += dt; _zaman += dt;
             _onKapali = _k.OnKapali ? _onKapali + dt : 0f;
             Duraklama = !_k.Hazir ? "Robot bağlantısı zayıf" : !_k.KonumVar ? _k.IsaretIpucu : _onKapali > Ayarlar.OnKapaliSure ? "Önün kapalı, yana dön" : null;
             bool kopuk = !_k.Hazir || !_k.KonumVar;
@@ -76,17 +76,18 @@ namespace HizliOyun
                 else if (Durum == KesifDurumu.Kapi) Gec(KesifDurumu.GeriSayim);
                 else if (Durum == KesifDurumu.GeriSayim && (_sure -= dt) <= 0f) Gec(KesifDurumu.Surus);
             }
-            if (_k.KonumVar && _k.PozNo != _pozNo) { _pozNo = _k.PozNo; if (Durum == KesifDurumu.Surus) Isle(); }
+            if (_k.KonumVar && _k.PozNo != _pozNo) { _pozNo = _k.PozNo; _tablo.Izle(_zaman, _k.YawDerece, _donus); if (Durum == KesifDurumu.Surus) Isle(); }
             if (Durum == KesifDurumu.Surus) _durma = g.Gaz ? 0f : _durma + dt;
             if (KapiyaDon && _durma > 1f && Vector2.Distance(_k.Konum, Yol[0]) < Ayarlar.PistKapanma) Kapat();
 
-            _kayip = _k.KonumVar ? 0f : _kayip + dt;
+            _kayip = _k.KonumVar ? _k.KonumYasi : _kayip + dt;
             if (_k.Hazir && _kayip > ElleSurus.Bekle && g.Gaz) { ElleSurus.Sur(_k, g.Cubuk); return; }      // işareti bulana kadar elle çevir
             bool surer = Durum == KesifDurumu.Surus || (Durum == KesifDurumu.Kapi && !_secildi);
-            if (kopuk || !g.Gaz || !surer) { _k.Durdur(); return; }
-            float c = Mathf.Clamp(g.Cubuk, -1f, 1f), v = Mathf.Abs(c) > 0.8f ? Ayarlar.KesifDarHiz : Ayarlar.KesifHiz;
+            if (kopuk || !g.Gaz || !surer) { _donus = 0f; _k.Durdur(); return; }
+            float c = Mathf.Clamp(g.Cubuk, -1f, 1f), v = Mathf.Lerp(Ayarlar.KesifHiz, Ayarlar.KesifDarHiz, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.15f, 1f, Mathf.Abs(c))));
             if (_k.OnKapali) v = 0f;
-            float d = Mathf.Abs(c) < 0.05f ? 0f : _tablo.Fark(c * Ayarlar.KesifDonus), sol = v + d * 0.5f, sag = v - d * 0.5f, f = Mathf.Max(0f, Mathf.Max(sol, sag) - Ayarlar.TekerEnCok);
+            _donus = Mathf.Abs(c) < 0.05f ? 0f : c * Ayarlar.KesifDonus;
+            float d = _tablo.Fark(_donus), sol = v + d * 0.5f, sag = v - d * 0.5f, f = Mathf.Max(0f, Mathf.Max(sol, sag) - Ayarlar.TekerEnCok);
             _k.Teker(sol - f, sag - f);
         }
 

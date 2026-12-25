@@ -33,7 +33,7 @@ namespace HizliOyun
                 else { for (int i = 0; i <= a; i++) l.Add(ham[i]); for (int i = b + 1; i < ham.Length; i++) l.Add(ham[i]); }
                 ham = l.ToArray();
             }
-            var pist = new Pist(Ornekle(Gauss(Yumusat(Ornekle(ham)))));
+            var pist = new Pist(Ornekle(Gauss(CentikDoldur(Yumusat(Ornekle(ham))))));
             if (pist.Boy < Ayarlar.PistEnKisa) { hata = "Pist çok kısa"; return null; }
             if (pist.Boy > Ayarlar.PistEnUzun) { hata = "Pist çok uzun"; return null; }
             if (KollarYakin(pist)) { hata = "Yol çok dar, biraz daha açık geç"; return null; }
@@ -59,6 +59,29 @@ namespace HizliOyun
                     yeni[i] = q;
                 }
                 (p, yeni) = (yeni, p);
+            }
+            return p;
+        }
+
+        /// <summary>Pistin içine giren dar çentikler (keşifte yalpalama, konum sıçraması) açılır, dış virajlara dokunulmaz.</summary>
+        static Vector2[] CentikDoldur(Vector2[] ham)
+        {
+            int n = ham.Length; var p = (Vector2[])ham.Clone(); var w = new float[n]; float alan = 0f;
+            for (int i = 0; i < n; i++) alan += Carp(p[i], p[(i + 1) % n]);
+            for (int tur = 0; tur < 800; tur++)
+            {
+                bool var_ = false; System.Array.Clear(w, 0, n);
+                for (int i = 0; i < n; i++)
+                {
+                    Vector2 a = p[i] - p[(i + n - 4) % n], b = p[(i + 4) % n] - p[i];
+                    float c = Carp(a, b) * Mathf.Sign(alan), r = a.magnitude * b.magnitude * (p[(i + 4) % n] - p[(i + n - 4) % n]).magnitude / Mathf.Max(1e-6f, 2f * Mathf.Abs(c));
+                    if (c >= 0f || r > 0.60f || Vector2.Distance(p[i], ham[i]) > 0.5f) continue;
+                    var_ = true; for (int k = -5; k <= 5; k++) w[(i + k + n) % n] = 0.5f;
+                }
+                if (!var_) break;
+                var y = (Vector2[])p.Clone();
+                for (int i = 0; i < n; i++) if (w[i] > 0f) y[i] = Vector2.Lerp(p[i], (p[(i + n - 1) % n] + p[(i + 1) % n]) * 0.5f, w[i]);
+                p = y;
             }
             return p;
         }

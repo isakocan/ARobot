@@ -1,5 +1,5 @@
 // Çift balık gözü kareyi (1280x720) yansıtma ağına kaplar. ARaki/DualFisheye ile aynı mercek ölçüleri kullanılır, iki farkı var.
-// 1) Büyütme yumuşak (Mitchell, göz ölçeğinde), netlik sonra Arka.shader'da verilir: dik kenarlarda merdiven gibi tırtık kalmaz.
+// 1) Büyütme Catmull-Rom: tırtık yapmaz, bulanıklaştırmaz. Görüntüye başka efekt konmaz (kullanıcı, 25 Ara).
 // 2) Birleşme yeri: iki mercek birkaç santim ayrı durduğu için yakın cisimler ±7,5° karışımda iki kere görünüyordu.
 // MercekDikis.cs her karede birleşme çemberi boyunca iki görüntü arasındaki kaymayı ölçer, burada iki yana 10° içinde yayılarak kapatılır.
 Shader "HizliOyun/CiftMercek"
@@ -43,12 +43,12 @@ Shader "HizliOyun/CiftMercek"
             Ara vert(Giris i) { Ara o; o.yer = TransformObjectToHClip(i.yer.xyz); o.yon = i.yer.xyz; return o; }
 
             float3 Al(float2 uv) { return sqrt(max(0, SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv, 0).rgb)); }
-            // Mitchell bikubik (B = C = 1/3), 9 çift doğrusal örnekle
+            // Catmull-Rom bikubik: büyütürken bulanıklaştırmaz, 9 çift doğrusal örnekle
             float3 Bikubik(float2 uv)
             {
                 float2 size = _MainTex_TexelSize.zw, p = uv * size, t1 = floor(p - 0.5) + 0.5, f = p - t1;
-                float2 w0 = 0.0555556 + f * (-0.5 + f * (0.8333333 - 0.3888889 * f)), w1 = 0.8888889 + f * f * (-2.0 + 1.1666667 * f);
-                float2 w2 = 0.0555556 + f * (0.5 + f * (1.5 - 1.1666667 * f)), w3 = f * f * (-0.3333333 + 0.3888889 * f);
+                float2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
+                float2 w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f);
                 float2 w12 = w1 + w2, t0 = (t1 - 1.0) / size, t3 = (t1 + 2.0) / size, t12 = (t1 + w2 / w12) / size;
                 float3 c = (Al(t0) * w0.x + Al(float2(t12.x, t0.y)) * w12.x + Al(float2(t3.x, t0.y)) * w3.x) * w0.y;
                 c += (Al(float2(t0.x, t12.y)) * w0.x + Al(t12) * w12.x + Al(float2(t3.x, t12.y)) * w3.x) * w12.y;

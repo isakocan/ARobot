@@ -130,6 +130,7 @@ namespace HizliOyun
                 }
                 bool islerI = Duraklama == null && !Bitti;
                 if (!islerI || !gaz || !Basladi) _k.Durdur();
+                else if (_k.KonumYasi > ElleSurus.Bekle) ElleSurus.Sur(_k, cubuk);
                 else
                 {
                     float sol = Oto.Sol, sag = Oto.Sag;
@@ -159,6 +160,7 @@ namespace HizliOyun
                     _sonPoz = _zaman;
                 }
                 if (!isler || !gaz || !Basladi || !_k.KonumVar) _k.Durdur();
+                else if (_k.KonumYasi > ElleSurus.Bekle) ElleSurus.Sur(_k, cubuk);
                 else
                 {
                     float sol = Oto.Sol, sag = Oto.Sag;
@@ -179,7 +181,7 @@ namespace HizliOyun
                     float sol = v + d * 0.5f, sag = v - d * 0.5f;
                     float f = Mathf.Max(0f, Mathf.Max(sol, sag) - Ayarlar.TekerEnCok);
                     sol -= f; sag -= f;
-                    if (_k.KonumVar) _k.Teker(sol, sag);
+                    if (_k.KonumVar && _k.KonumYasi < 0.5f) _k.Teker(sol, sag);
                     else _k.ElleTeker(sol * 0.6f, sag * 0.6f);
                 }
             }

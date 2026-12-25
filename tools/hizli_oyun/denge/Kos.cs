@@ -4,6 +4,7 @@ static class Kos {
   static void Main(string[] a) {
     CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
     if (a.Contains("akis")) { Akis.Kos(); return; }
+    if (a.Contains("telefon")) { Telefon.Kos(); return; }
     if (a.Contains("durus")) { Durus.Kos(); return; }
     if (a.Contains("duz")) { Deneme.DuzSina("."); return; }
     if (a.Contains("kesif")) {
@@ -65,5 +66,37 @@ static class Durus {
       Console.WriteLine($"{oyun} {kosul,-16} once {once.x:0.00} {once.y:0.00}, ayni karede {s.x:0.00} {s.y:0.00}, geri sayimda durdu {geriDe} -> {(iyi ? "TAMAM" : "HATA")}");
     }
     Console.WriteLine(hata == 0 ? "butun durus kosullari tamam" : hata + " HATA");
+  }
+}
+
+/// 25 Ara telefon denemesi: kaydin gercek kesif yolundan pist (build/denge/yol.csv: "x z sn"), 42 cm yandan ve 49 derece yan bakarak baslayan yaris,
+/// robotun istenenden fazla donmesi ve goruntu takilmasi. Cizgiden sapma, yerinde donus sayisi ve donus hizi yazilir.
+class Takilan : ISurusKaynagi {
+  public SanalRobot R; public bool Takil; float _t, _son; int _no; Vector2 _yer; float _yaw; public bool Dur;
+  public bool Hazir => true; public string Durum => ""; public bool KonumVar => true; public float KonumYasi => 0f; public Vector2 Konum => _yer; public float YawDerece => _yaw; public float Hiz => R.Hiz;
+  public bool OnKapali => false; public int PozNo => _no; public List<IsaretYeri> Isaretler => R.Isaretler; public void KesifBasla() { }
+  public void Teker(float l, float r) { if (Dur) KorSurus.Uygula(_t - _son, ref l, ref r); R.Teker(l, r); } public void ElleTeker(float l, float r) => Teker(l, r); public string IsaretIpucu => ""; public void Durdur() => R.Teker(0f, 0f);
+  public void Guncelle(float dt) { _t += dt; int o = R.PozNo; R.Guncelle(dt); if (Takil && _t % 6f > 5f) return; if (o != R.PozNo || _no == 0) { _no++; _yer = R.Konum; _yaw = R.YawDerece; _son = _t; } }
+}
+static class Telefon {
+  public static void Kos() {
+    var pistler = new List<(string, Pist)>();
+    if (System.IO.File.Exists("yol.csv")) {
+      var yol = System.IO.File.ReadAllLines("yol.csv").Select(l => l.Split(' ')).Select(q => new Vector2(float.Parse(q[0]), float.Parse(q[1]))).ToList();
+      int bas = 0; Pist p = null; string h = "";
+      for (; bas < yol.Count - 20 && p == null; bas += 10) p = PistCikarici.Cikar(yol.GetRange(bas, yol.Count - bas), out h);      // kapinin yeri kayitta yok, kapanan ilk baslangic
+      Console.WriteLine(p == null ? "gercek yol: " + h : $"gercek yol: bas {bas}, boy {p.Boy:0.0} m, duz {p.Duz != null}, en dar {p.Yaricap.Min():0.00} m");
+      if (p != null) { pistler.Add(("gercek", p)); System.IO.File.WriteAllLines("yol_pist.csv", p.Orta.Select(q => $"{q.x} {q.y}")); }
+    }
+    foreach (var (ad, kose) in Deneme.Sekiller) { var p = PistCikarici.Cikar(Deneme.CizTuru(kose, false), out _); if (p != null && p.Duz == null) { pistler.Add((ad, p)); Console.WriteLine($"{ad}: boy {p.Boy:0.0} m, en dar {p.Yaricap.Min():0.00} m"); } }
+    foreach (var (ad, p) in pistler) foreach (SanalRobot.Tip tip in Enum.GetValues(typeof(SanalRobot.Tip))) foreach (bool takil in new[] { false, true }) {
+      var n = p.Normal[0]; var r = new SanalRobot(tip); r.Yerlestir(p.Orta[0] + n * 0.42f, p.YawS(0f) + 49f); var k = new Takilan { R = r, Takil = takil, Dur = true };
+      k.Guncelle(1f/60f); var oto = new OtoPilot(p, new DonusTablosu()); oto.Basla(k.Konum, k.YawDerece); int no = -1; float sonT = 0f, katil = -1f; var sap = new List<float>(); var don = new List<float>(); int yer = 0; bool y0 = false; float oy = r.YawDerece;
+      float t = 0f; for (; t < 120f && oto.S < p.Boy * 2f; t += 1f/60f) {
+        k.Guncelle(1f/60f); if (k.PozNo != no) { no = k.PozNo; oto.Tablo.Izle(t, k.YawDerece, oto.Donus); oto.Guncelle(k.Konum, k.YawDerece, Ayarlar.HizNormal, 0f, t - sonT); sonT = t; if (oto.YerindeDonuyor && !y0) yer++; y0 = oto.YerindeDonuyor; don.Add(Mathf.Abs(oto.Donus)); }
+        k.Teker(oto.Sol, oto.Sag); float e = Vector2.Distance(r.GercekKonum, p.Orta[p.EnYakin(r.GercekKonum)]); if (katil < 0f && e < 0.12f) katil = t; if (katil >= 0f && t > katil + 1f) sap.Add(e);
+      }
+      sap.Sort(); Console.WriteLine(sap.Count == 0 ? $"{ad,-11} {tip,-4} KATILAMADI" : $"{ad,-11} {tip,-4} {(takil ? "takilan" : "duzgun "),-7} katilma {katil:0.0} sn | sapma ort {sap.Average()*100:0} p95 {sap[(int)(sap.Count*.95f)]*100:0} en cok {sap[^1]*100:0} cm | yerinde donus {yer} | 2 tur {t:0} sn | kazanc {oto.Tablo.Kazanc:0.00}");
+    }
   }
 }

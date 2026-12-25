@@ -103,6 +103,24 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 5. **360° serbest bakış ve VR tarzı jiroskop (BakisKontrol.cs):** dokunma, sağ çubuk, jiroskop (Kapalı / VR Pencere / Yola Hizalı), hassasiyet ve yön ayarı. Aşağı bakış kapalı, dinamik ufuk korumasıyla gerçek robot gövdesi hiçbir yönde kadraja girmez.
 6. **Doğal ve net kamera hattı (Arka.shader):** soluk/karanlık görünüm kaldırıldı, yerine YCbCr bilateral chroma + hafif H.264 blok temizleme, halosuz AMD CAS ve loş odada gölge açma (Net Doğal / Canlı Kontrast / Ham).
 
+## 25 Ara gecesi: telefondaki ilk gerçek robot denemesi kötü geçti, düzeltildi (robotla yeniden denenecek)
+
+Kullanıcı: "pisti çok kötü çizdi, çok sert dönüyor, görüntü çok kötü, jiroskop da kötü, arabamı göremiyordum, ilk hâli daha iyiydi". Kayıt: `veri_setleri/turlar/2026-12-25_telefon_minipist/` (git dışı). Aşağıdaki kurallar daha eski satırlarla çelişirse bunlar geçerlidir.
+
+| Neden (kayıtta ölçülen) | Çözüm |
+|---|---|
+| 20 Ara'da dönüş ve şerit hızlandırılmıştı, robot bu zeminde %30-50 fazla dönüyordu | Sayılar ilk hâle yakın (`YerindeDonus` 1,0, `DonusEnCok` 1,3, `SeritHiz` 0,24). `DonusTablosu.Izle` gerçek dönüşü kameradan ölçüp kazancı kendi ayarlar |
+| Görüntü 0,5-1,6 sn takılınca robot son komutla dönmeyi sürdürüyordu | `KorSurus`: dönüş 0,2 sn'den sonra söner, 0,5 sn'de robot durur. Görüntü var ama işaret okunmuyorsa 0,7 sn'de durur, 1 sn'den sonra oyuncu yavaşça elle sürer |
+| Pistin 42 cm yanından başlayınca dik dönüp geri dönüyordu | Uzaktayken daha ileriye bakar, yerinde dönüş hedefe yaklaşınca yavaşlar |
+| Keşifteki yalpalama piste aynen geçmişti (en dar viraj 18 cm) | `PistCikarici` daha çok yumuşatır, içe giren çentikleri açar. Aynı kayıtta en dar viraj 29 cm |
+| Görüntüde hale ve yağlı boya görünümü | Varsayılan kamera efektsiz (`KameraModu.Ham`), küre büyütmesi Catmull-Rom |
+| Jiroskop açık geliyordu, bakış yana kayıp kalıyordu | Varsayılan kapalı, Ayarlar'da "Jiroskop: Açık / Kapalı". Gaza basılıyken bakış kendiliğinden öne döner |
+| Kamera tribünün içine girince ekran kapanıyordu | İşaretin yapısı 55-70 cm'den yakında küçülüp kaybolur |
+| Derinlik modeli APK'ya girmemişti | `StreamingAssets/midas_v21_small_256.tflite` git dışıdır (66 MB), yeni bir klasörde derlemeden önce elle kopyalanır |
+| Telefonda çarpıştırıcı hatası | `HizliOyun/link.xml` |
+
+Görüntü takılmasının nedeni kesin değil. Telefonun Wi-Fi uykusu ihtimaline karşı düşük gecikme kilidi eklendi (`Uygulama.WifiUyanik`). Unity'siz sınama: `denge.sh telefon` (42 cm yandan başlangıç, takılan görüntü, `build/denge/yol.csv` varsa gerçek keşif yolu). Çizgiden sapma ortalama 2-3 cm, en çok 10 cm.
+
 ## 25 Ara 2026 istekleri (PC sürümünde denendi, 25 Ara akşamı telefona yüklendi, telefonda deneme sonucu bekleniyor)
 
 1. **Kamera videodaki kadar net:** `Arka.shader` "Doğal Net" modunda `arka.py`'nin iki kademeli netliği (sigma 1,6 ve 4 px, güç 1,0, `Ayarlar.ArkaNet`), iki halkada 16 örnekle. Güç videodakinden (0,55) yüksek, çünkü ham kare önce yumuşak büyütülüyor (`CiftMercek.shader`, Mitchell). Böylece kapı ve pencere kenarındaki merdiven tırtığı yarıya indi (0,44 → 0,31 ve 0,44 → 0,23 px). Yalnız parlaklıkta çalışır ve küçük farkları (sıkıştırma paraziti) dışarıda bırakır. Gerçek kayıtta robot dururken ölçülen: önceki hâline göre keskinlik 11,1 → 11,7, kareden kareye oynama 0,66 → 0,63. `Ham` aynen duruyor.

@@ -13,7 +13,7 @@ namespace HizliOyun
         public const float ArabaOlcek = 0.088f, YaratikBoyu = 0.22f;
 
         // Pist çıkarma (tools/hizli_oyun/pist_dene.py ile aynı)
-        public const float PistAdim = 0.05f, PistSapma = 0.10f, PistRmin = 0.45f, PistKapanma = 0.45f, PistEnKisa = 5f, PistEnUzun = 25f, PistSonGauss = 3f;
+        public const float PistAdim = 0.05f, PistSapma = 0.28f, PistRmin = 0.55f, PistKapanma = 0.45f, PistEnKisa = 5f, PistEnUzun = 25f, PistSonGauss = 3f;
         public const float PistKolArasi = 0.60f, PistKolYolu = 1.5f;   // yol boyunca 1,5 m'den uzak iki kol en az 60 cm ayrı olmalı
         public const int PistYumusatma = 600;
         public const float TurKatsayi = 1.15f;
@@ -28,8 +28,8 @@ namespace HizliOyun
         // 360 bakış, jiroskop ve zorluk ayarları (PlayerPrefs kalıcı)
         public static readonly float[] HassasiyetDegerleri = { 0.70f, 1.00f, 1.45f, 1.90f };
         public static readonly string[] HassasiyetAdlari = { "Düşük", "Orta", "Yüksek", "Çok Yüksek" };
-        public static KameraModu Kamera { get; private set; } = KameraModu.NetDogal;
-        public static JiroModu Jiro { get; private set; } = JiroModu.VrPencere;
+        public static KameraModu Kamera { get; private set; } = KameraModu.Ham;      // görüntüye efekt konmaz (kullanıcı, 25 Ara)
+        public static JiroModu Jiro { get; private set; } = JiroModu.Kapali;
         public static ZorlukModu Zorluk { get; private set; } = ZorlukModu.Orta;
         public static float TurboCarpan => Zorluk == ZorlukModu.Kolay ? 0.87f : Zorluk == ZorlukModu.Orta ? 0.96f : 1.07f;
         public static float FistikCarpan => Zorluk == ZorlukModu.Kolay ? 0.82f : Zorluk == ZorlukModu.Orta ? 0.91f : 1.00f;
@@ -46,8 +46,8 @@ namespace HizliOyun
         // Sürüş yardımı
         public const float HizNormal = 0.37f, HizNitro = 0.44f, AltinHiz = 0.045f, HizYavas = 0.22f, HizEnAz = 0.14f, TekerEnCok = 0.44f;
         public const float IleriTaban = 0.22f, IleriHiz = 0.35f, VirajBakis = 0.50f, VirajYaricap = 0.50f;
-        public const float YerindeAci = 55f, YerindeDonus = 1.25f, DonusEnCok = 1.65f, DonusEnAzHiz = 0.16f;
-        public const float SeritHiz = 0.38f, SeritEnCok = 0.18f, SeritOnde = 0.24f;   // çubuk robotun şeridini saniyede 38 cm kaydırır (keskin tepki)
+        public const float YerindeAci = 55f, YerindeBirak = 28f, YerindeDonus = 1.0f, DonusEnCok = 1.3f, DonusEnAzHiz = 0.16f;
+        public const float SeritHiz = 0.24f, SeritEnCok = 0.17f, SeritOnde = 0.15f;   // çubuk robotun şeridini saniyede 24 cm kaydırır (38 gerçek robotta çok sertti, 25 Ara)
         public const float DonusK = 3.5f, DonusE = 0.25f;   // yedi gerçek kayıttan ölçüldü
         public const float KayipYan = 0.50f, KayipSure = 1f;
 
@@ -60,7 +60,7 @@ namespace HizliOyun
         public const float GovdeDonusPay = 0.6f, GovdeDonusEnCok = 18f;
 
         // Keşif turu
-        public const float KapiUzak = 0.60f, KesifHiz = 0.44f, KesifDarHiz = 0.12f, KesifDonus = 1.0f;
+        public const float KapiUzak = 0.60f, KesifHiz = 0.44f, KesifDarHiz = 0.20f, KesifDonus = 0.9f;
         public const float KayitAralik = 1f / 15f;      // hayalet kaydı
 
         // Pist görünümü
@@ -130,8 +130,8 @@ namespace HizliOyun
         /// <summary>PlayerPrefs üzerinden kullanıcı tercihlerini okur (yalnız Unity çalışma zamanında çağrılır).</summary>
         public static void TercihleriYukle()
         {
-            Kamera = (KameraModu)Mathf.Clamp(PlayerPrefs.GetInt("hizli_kamera", 0), 0, 2);
-            Jiro = (JiroModu)Mathf.Clamp(PlayerPrefs.GetInt("hizli_jiro", (int)JiroModu.VrPencere), 0, 2);
+            Kamera = (KameraModu)Mathf.Clamp(PlayerPrefs.GetInt("hizli_kamera2", (int)KameraModu.Ham), 0, 2);
+            Jiro = PlayerPrefs.GetInt("hizli_jiroskop", 0) == 1 ? JiroModu.YolaHizali : JiroModu.Kapali;
             JiroHizIndex = Mathf.Clamp(PlayerPrefs.GetInt("hizli_jiro_hiz", 1), 0, HassasiyetDegerleri.Length - 1);
             DokunHizIndex = Mathf.Clamp(PlayerPrefs.GetInt("hizli_dokun_hiz", 1), 0, 2);
             JiroTers = PlayerPrefs.GetInt("hizli_jiro_ters", 0) == 1;
@@ -151,7 +151,7 @@ namespace HizliOyun
         public static void KameraModuSec(KameraModu m)
         {
             Kamera = m;
-            PlayerPrefs.SetInt("hizli_kamera", (int)m);
+            PlayerPrefs.SetInt("hizli_kamera2", (int)m);
             PlayerPrefs.Save();
             ArkaAyarla(false);
         }
@@ -162,7 +162,7 @@ namespace HizliOyun
         public static void JiroModuSec(JiroModu m)
         {
             Jiro = m;
-            PlayerPrefs.SetInt("hizli_jiro", (int)m);
+            PlayerPrefs.SetInt("hizli_jiroskop", m == JiroModu.Kapali ? 0 : 1);
             PlayerPrefs.Save();
         }
 

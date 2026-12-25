@@ -68,9 +68,27 @@ namespace HizliOyun
         static readonly int AkisAdi = Shader.PropertyToID("_HizliAkis");
         float _gorus = Ayarlar.KameraGorus, _gorusHiz, _bitisYas, _tozAra, _akis, _akisParlak, _bos, _redYas;
 
+        /// <summary>Telefon Wi-Fi'ı güç tasarrufuna alınca robotun görüntüsü takılıyor: düşük gecikme kilidi alınır.</summary>
+        static void WifiUyanik()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using var oyuncu = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var etkinlik = oyuncu.GetStatic<AndroidJavaObject>("currentActivity");
+                using var wifi = etkinlik.Call<AndroidJavaObject>("getApplicationContext").Call<AndroidJavaObject>("getSystemService", "wifi");
+                _wifiKilit = wifi.Call<AndroidJavaObject>("createWifiLock", 4, "HizliOyun");      // WIFI_MODE_FULL_LOW_LATENCY
+                _wifiKilit.Call("setReferenceCounted", false); _wifiKilit.Call("acquire");
+                Debug.Log("[HizliOyun] wifi kilidi " + _wifiKilit.Call<bool>("isHeld"));
+            }
+            catch (System.Exception e) { Debug.LogWarning("[HizliOyun] wifi kilidi alınamadı: " + e.Message); }
+#endif
+        }
+        static AndroidJavaObject _wifiKilit;
+
         void Start()
         {
-            Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            Screen.sleepTimeout = SleepTimeout.NeverSleep; WifiUyanik();
             Application.runInBackground = true;
             QualitySettings.vSyncCount = Application.isMobilePlatform ? 0 : 1;
             Application.targetFrameRate = 60;

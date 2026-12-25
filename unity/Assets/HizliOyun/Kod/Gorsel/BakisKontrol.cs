@@ -17,6 +17,7 @@ namespace HizliOyun
         Vector2 _eskiSagFare;
         bool _sagFareBasili;
         bool _sensorAcildi;
+        float _bakmaYas;
 
         /// <summary>Sürüş yönüne göre yatay ek bakış açısı (-180..+180 derece).</summary>
         public float EkYaw => _ekYaw;
@@ -173,11 +174,12 @@ namespace HizliOyun
 
             if (hareket) _merkezliyor = false;
 
-            // YolaHizali modunda sürüş sırasında oyuncu bakmıyorsa yavaşça öne süzülür
-            if (!elleSerbest && Ayarlar.Jiro == Ayarlar.JiroModu.YolaHizali && gazBasili && !hareket && Mathf.Abs(jiroYawHiz) < 8f)
+            // Sürerken oyuncu etrafa bakmayı bırakınca öne süzülür. Bakış yana kayıp kalırsa robot yana bakarak sürülüyordu (25 Ara telefon kaydı)
+            _bakmaYas = hareket && (Mathf.Abs(jiroYawHiz) >= 12f || jiroYawHiz == 0f) ? 0f : _bakmaYas + dt;
+            if (!elleSerbest && gazBasili && _bakmaYas > 0.35f)
             {
-                _hedefYaw = Mathf.LerpAngle(_hedefYaw, 0f, dt * 0.85f);
-                _hedefPitch = Mathf.Lerp(_hedefPitch, 0f, dt * 0.85f);
+                _hedefYaw = Mathf.LerpAngle(_hedefYaw, 0f, dt * 3f);
+                _hedefPitch = Mathf.Lerp(_hedefPitch, 0f, dt * 3f);
             }
 
             float yumusak = _merkezliyor ? 0.18f : 0.055f;

@@ -62,19 +62,27 @@ namespace HizliOyun
             _i = yeni;
             YerYaz(konum);
 
-            float ileri = Ayarlar.IleriTaban + Ayarlar.IleriHiz * hiz;
+            // Çizgiden uzaksa daha ileriye bakar: dik dönüp çizgiyi kesmek yerine yatık açıyla yumuşakça katılır
+            float ileri = Ayarlar.IleriTaban + Ayarlar.IleriHiz * hiz + Mathf.Clamp((Mathf.Abs(Yan - serit) - 0.08f) * 1.4f, 0f, 0.55f);
             int h = Pist.Sar(_i + (int)(ileri / Ayarlar.PistAdim));
             var hedef = Pist.Orta[h] + Pist.Normal[h] * serit - konum;
             float a = Mathf.DeltaAngle(yawDerece, Mathf.Atan2(hedef.x, hedef.y) * Mathf.Rad2Deg);
             float v = Pist.VirajHizi(Pist.EnDar(_i, Ayarlar.VirajBakis), hiz), w;
-            YerindeDonuyor = Mathf.Abs(a) > Ayarlar.YerindeAci;
-            if (YerindeDonuyor) { v = 0f; w = Mathf.Sign(a) * Ayarlar.YerindeDonus; }
+            YerindeDonuyor = Mathf.Abs(a) > (YerindeDonuyor ? Ayarlar.YerindeBirak : Ayarlar.YerindeAci);
+            if (YerindeDonuyor) { v = 0f; w = Yerinde(a); }
             else w = Mathf.Clamp(2f * Mathf.Max(v, Ayarlar.DonusEnAzHiz) * Mathf.Sin(a * Mathf.Deg2Rad) / ileri, -Ayarlar.DonusEnCok, Ayarlar.DonusEnCok);
             Ver(v, w);
         }
 
+        /// <summary>Yerinde dönüş hedefe yaklaştıkça yavaşlar, görüntü gecikmesi yüzünden aşıp geri dönmez.</summary>
+        static float Yerinde(float a) => Mathf.Sign(a) * Mathf.Clamp(Mathf.Abs(a) * Mathf.Deg2Rad * 1.3f, 0.55f, Ayarlar.YerindeDonus);
+
+        /// <summary>Son istenen dönüş, rad/sn (sağa artı).</summary>
+        public float Donus { get; private set; }
+
         void Ver(float v, float w)
         {
+            Donus = w;
             float d = Tablo.Fark(w), sol = v + d * 0.5f, sag = v - d * 0.5f, f = Mathf.Max(0f, Mathf.Max(sol, sag) - Ayarlar.TekerEnCok);
             Sol = sol - f; Sag = sag - f;
         }
@@ -125,8 +133,8 @@ namespace HizliOyun
             var t = p.Yon(x) * Yonu;
             var hedef = p.Yer(x) + new Vector2(t.y, -t.x) * serit - konum;
             float a = Mathf.DeltaAngle(yawDerece, Aci(hedef)), v = Pist.VirajHizi(p.EnDar(_x, Yonu, Ayarlar.VirajBakis), hiz), w;
-            YerindeDonuyor = Mathf.Abs(a) > Ayarlar.YerindeAci;
-            if (YerindeDonuyor) { v = 0f; w = Mathf.Sign(a) * Ayarlar.YerindeDonus; }
+            YerindeDonuyor = Mathf.Abs(a) > (YerindeDonuyor ? Ayarlar.YerindeBirak : Ayarlar.YerindeAci);
+            if (YerindeDonuyor) { v = 0f; w = Yerinde(a); }
             else w = Mathf.Clamp(2f * Mathf.Max(v, Ayarlar.DonusEnAzHiz) * Mathf.Sin(a * Mathf.Deg2Rad) / ileri, -Ayarlar.DonusEnCok, Ayarlar.DonusEnCok);
             Ver(v, w);
         }
