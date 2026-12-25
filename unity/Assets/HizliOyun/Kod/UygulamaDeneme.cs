@@ -20,6 +20,12 @@ namespace HizliOyun
         int _atis; float _atisBekle;
         static readonly Vector2 Uzakta = new Vector2(9f, 9f);
 
+        /// <summary>Kamera görüntüsü, derinliğin girdisi ve portreler penceresizde kendiliğinden çizilmez.</summary>
+        static void YanKameralar()
+        {
+            foreach (var k in FindObjectsByType<Camera>(FindObjectsSortMode.None)) if (k.enabled && k.targetTexture != null) k.Render();
+        }
+
         Camera _cekKam; RenderTexture _cekRt; Texture2D _cekOku;
 
         /// <summary>Ekran görüntüsü. Penceresiz (-batchmode) çalışırken ekran olmadığı için sahne ve arayüz bir dokuya çizilir: kullanıcı PC'deyken de denenebilir.</summary>
@@ -44,7 +50,7 @@ namespace HizliOyun
                 _cekOku.ReadPixels(new Rect(0, 0, _cekRt.width, _cekRt.height), 0, 0, false); RenderTexture.active = eski;
                 return _cekOku.GetPixels32();
             }
-            foreach (var k in FindObjectsByType<Camera>(FindObjectsSortMode.None)) if (k.enabled && k.targetTexture != null) k.Render();      // kamera görüntüsü ve portreler penceresizde kendiliğinden çizilmez
+            YanKameralar();
             var sahne = Ciz(kamera);
             var tuval = new List<Canvas>();
             foreach (var t in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
@@ -457,6 +463,7 @@ namespace HizliOyun
             while (Time.unscaledTime - bas < 600f)
             {
                 kareler.Add(Time.unscaledDeltaTime);
+                if (Application.isBatchMode && Time.frameCount % 4 == 0) YanKameralar();      // yoksa derinlik eski görüntüye bakar, yol yanlış yerde solar
                 if (!kuruldu && Time.unscaledTime - bas > 46f && _kaynak.Hiz > 0.25f) { kuruldu = true; DenemePisti(); }
                 if (Time.unscaledTime - son > 2f)
                 {

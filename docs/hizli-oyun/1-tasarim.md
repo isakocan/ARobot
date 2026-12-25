@@ -75,9 +75,9 @@ Ekip isterse keşif turunu jüri gelmeden kendisi atar. "Yeniden çiz" ekip men�
 | Kural | Değer |
 |---|---|
 | Aynı anda | En çok 3 yaratık, son 15 sn'de ("SON 15 SANİYE!") 5 |
-| Çıkış yeri | Robot çevresinde tam 360° (`0,90–1,70 m`), açık zeminde veya `1,75 m` içindeki bilinen ArUco Kristal Portallarından. 2 m'den ötesi hiç çizilmez |
+| Çıkış yeri | Robot çevresinde tam 360° (`0,95–2,25 m`), açık zeminde veya bilinen ArUco Kristal Portallarından |
 | Kişilikler | **Uysal** (Kaktüs, Mantar, Domuzcuk, Tavuk: 7 para, 1 top), **Çevik/Uçan** (Yengeç, Uzaylı, Yeşil Cin, Arı: 11 para, 1 top, erken atılırsa kaçar), **İri** (Uzun Uzaylı, Tekgöz, Kızıl Cin, Yeti: 18 para, 2 top) |
-| Voleybol topu (25 Ara, kullanıcı istedi) | Bakılan yaratık kendiliğinden hedef olur, çevresinde `1,1 sn`'de bir halka daralır. Yaratığa dokunmak ya da **`TOP AT`** (Gamepad `A` / Klavye `Boşluk`) topu atar. Top yay çizer, isabette oyuncuya geri seker, yerde zıplayıp yuvarlanır. İki atış arası `0,45 sn`, menzil `2 m`. Hedefsiz atılan top da yolundaki yaratığı yakalar |
+| Voleybol topu (25 Ara, kullanıcı istedi) | Bakılan yaratık kendiliğinden hedef olur, çevresinde `1,1 sn`'de bir halka daralır. Yaratığa dokunmak ya da **`TOP AT`** (Gamepad `A` / Klavye `Boşluk`) topu atar. Top yay çizer, isabette oyuncuya geri seker, yerde zıplayıp yuvarlanır. İki atış arası `0,45 sn`, menzil `4,2 m`. Hedefsiz atılan top da yolundaki yaratığı yakalar |
 | Seri / Mükemmel | Seri ×1 → ×1,6 (en çok 4). Halka altın rengindeyken atış ×1,2 ("MÜKEMMEL") |
 | Altın Ejder | Oyunun 32. saniyesinde robot çevresinde `1,45 m` yarıçapta 360° uçar (45 para, 2 top, erken atılırsa hızlanıp kaçar) |
 | Üst arayüz | 360° Safari Pusula Şeridi (`-180°..+180°`), süre, seri, para ve merkez Kristal Nişangâh |

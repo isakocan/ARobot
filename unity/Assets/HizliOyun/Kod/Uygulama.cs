@@ -65,7 +65,7 @@ namespace HizliOyun
         bool _sicra, _yakalaSecildi, _ilkAna = true;
         readonly Goz _goz = new Goz();
         readonly AkisOlcer _akisOlcer = new AkisOlcer();
-        static readonly int AkisAdi = Shader.PropertyToID("_HizliAkis"), UzakAdi = Shader.PropertyToID("_HizliUzak");
+        static readonly int AkisAdi = Shader.PropertyToID("_HizliAkis");
         float _gorus = Ayarlar.KameraGorus, _gorusHiz, _bitisYas, _tozAra, _akis, _akisParlak, _bos, _redYas;
 
         void Start()
@@ -84,7 +84,7 @@ namespace HizliOyun
             arkaPlan.sharedMaterial = new Material(varliklar.arka);
             _kayit = new Kayitlar(string.IsNullOrEmpty(klasor) ? Path.Combine(Application.persistentDataPath, "hizli") : Path.Combine(klasor, "kayit"));
             _donus = _kayit.Donus();
-            UzakSinir(true);
+            PistAgi.SolmaAyarla(Ayarlar.SolmaBas, Ayarlar.SolmaSon);
             _efekt = new Efekt(varliklar, kamera);
             _isaretSahnesi = IsaretSahnesi.Kur(varliklar);
             BasmaTepkisi.Ses = () => _efekt.Ver(Olay.Dugme);
@@ -95,14 +95,6 @@ namespace HizliOyun
             else if (!string.IsNullOrEmpty(klasor)) DenemeBaslat(klasor, mod, Ayar.Ortam("SHOT_TEK") ?? "");
             else if (_robot != null && Ayar.Ortam("OTOTUR") == "1") KayitlaDeneme();
             else AnaGoster();
-        }
-
-        /// <summary>2 m'den ötesini çizmeme sınırı. Pisti yukarıdan gösteren gösteri ekranında kapanır.</summary>
-        static void UzakSinir(bool acik)
-        {
-            PistNesneleri.UzakSon = acik ? Ayarlar.SolmaSon : 99f;
-            PistAgi.SolmaAyarla(acik ? Ayarlar.SolmaBas : 50f, acik ? Ayarlar.SolmaSon : 60f);
-            Shader.SetGlobalVector(UzakAdi, acik ? new Vector4(Ayarlar.SolmaBas, Ayarlar.SolmaSon, 1f) : Vector4.zero);
         }
 
         // ================================================================ kaynak: sanal ya da gerçek robot
@@ -570,7 +562,7 @@ namespace HizliOyun
                 Izler(dt);
                 if (_ekran == Ekran.Yaris && UnityEngine.Random.value < dt * 3.0f)
                 {
-                    var sp = kamera.transform.position + kamera.transform.forward * UnityEngine.Random.Range(0.8f, 1.7f) + kamera.transform.right * UnityEngine.Random.Range(-1.4f, 1.4f);
+                    var sp = kamera.transform.position + kamera.transform.forward * UnityEngine.Random.Range(0.9f, 2.4f) + kamera.transform.right * UnityEngine.Random.Range(-1.4f, 1.4f);
                     sp.y = UnityEngine.Random.Range(0.20f, 0.72f);
                     _efekt.Parca.Sac(Parcaciklar.Daire, 1, sp, Vector3.up * 0.08f, 0.05f, UnityEngine.Random.value < 0.5f ? Ayarlar.Altin : Ayarlar.Nitro, 0.018f, 1.2f, 0f);
                 }

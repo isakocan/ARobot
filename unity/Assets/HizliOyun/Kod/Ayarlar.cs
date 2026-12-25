@@ -61,7 +61,7 @@ namespace HizliOyun
         // Pist görünümü
         public const float PistYarim = 0.29f, TasEn = 0.045f, TasBoy = 0.022f, OkBoy = 0.125f, OkYaricap = 0.70f, OkAralik = 0.19f, KemerBoy = 0.36f;
         public const int TasAdim = 2;        // 10 cm'de bir renk değişir, sık şerit hızlı görünür
-        public const float SolmaBas = 1.6f, SolmaSon = 2.0f;   // derinlik 2 m'den sonra güvenilir değil: yol, süs, araba, yaratık ve etiket bundan ötede çizilmez
+        public const float SolmaBas = 2.6f, SolmaSon = 4.0f;
 
         // Hız hissi: yolda oyuncuya akan ışık ve kenar bayrakları
         public const float AkisHiz = 0.5f, AkisNitro = 1.6f, AkisParlak = 0.10f, AkisNitroParlak = 0.28f;
@@ -99,7 +99,7 @@ namespace HizliOyun
 
         // Yakala (Kristal Safari, 60 sn)
         public const float YakalaSure = 60f, CilginSure = 15f, YakalaSurusHiz = 0.28f;
-        public const float AtisAci = 38f, AtisMenzil = 2.0f, HalkaMukemmel = 0.42f, HalkaKacis = 0.78f;      // halka oranları: altındaysa mükemmel, üstündeyse çevikler kaçar
+        public const float AtisAci = 38f, AtisMenzil = 4.2f, HalkaMukemmel = 0.42f, HalkaKacis = 0.78f;      // halka oranları: altındaysa mükemmel, üstündeyse çevikler kaçar
         public const float SonarBekleme = 4.5f, SonarMenzil = 2.5f, AvOmur = 16f, EjderOmur = 14f;
         public const float HalkaSure = 1.1f, AtisAra = 0.45f, UcanYan = 0.70f, YuruyenYan = 0.24f, AvBakis = 25f;
 

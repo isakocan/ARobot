@@ -11,7 +11,6 @@ Shader "HizliOyun/Toon"
         _Cozulme ("Çözülme (1 yok olur)", Range(0, 1)) = 0
         _Kontur ("Kontur rengi", Color) = (0.102, 0.114, 0.169, 1)
         _KonturKalinlik ("Kontur kalınlığı (m)", Float) = 0.003
-        _Sinirsiz ("Uzaklık sınırı yok (sanal oda)", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -29,21 +28,18 @@ Shader "HizliOyun/Toon"
             half _Parlama;
             half _Cozulme;
             float _KonturKalinlik;
-            half _Sinirsiz;
         CBUFFER_END
 
         float4 _ARakiKamTon;
         float _HizliRitim;
-        float4 _HizliUzak;     // x başlangıç, y bitiş (m), y 0 ise kapalı: derinliğin güvenilir olduğu uzaklıktan ötesi çizilmez. z 1: oyunda noktalı eleme, 0: çekimde zemin rengine solma
+        float4 _HizliUzak;     // x başlangıç, y bitiş (m), 0 ise kapalı: derinliğin güvenilir olduğu uzaklıktan ötesi çizilmez
         float4 _HizliZemin;    // çekimde arkadaki düz renk
-        half3 UzakSol(half3 c, float3 d) { return _HizliUzak.y > 0 && _HizliUzak.z < 0.5 ? lerp(c, _HizliZemin.rgb, smoothstep(_HizliUzak.x, _HizliUzak.y, distance(d.xz, _WorldSpaceCameraPos.xz))) : c; }
+        half3 UzakSol(half3 c, float3 d) { return _HizliUzak.y > 0 ? lerp(c, _HizliZemin.rgb, smoothstep(_HizliUzak.x, _HizliUzak.y, distance(d.xz, _WorldSpaceCameraPos.xz))) : c; }
         // Saydamlık sıralaması gerekmesin diye çözülme noktalı elemeyle yapılır
-        void Ele(float2 piksel, float3 d)
+        void Ele(float2 piksel)
         {
             float g = frac(52.9829189 * frac(dot(floor(piksel), float2(0.06711056, 0.00583715))));
-            // y -50'nin altı menüdeki portre sahnesi, onun kendi kamerası var
-            float uzak = _HizliUzak.y > 0 && _HizliUzak.z > 0.5 && _Sinirsiz < 0.5 && d.y > -50 ? smoothstep(_HizliUzak.x, _HizliUzak.y, distance(d.xz, _WorldSpaceCameraPos.xz)) : 0;
-            clip(g - max(_Cozulme, uzak) * 1.001);
+            clip(g - _Cozulme * 1.001);
         }
         struct Giris { float4 yer : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
         struct Ara { float4 yer : SV_POSITION; float2 uv : TEXCOORD0; float3 normal : TEXCOORD1; float3 dunya : TEXCOORD2; };
@@ -70,7 +66,7 @@ Shader "HizliOyun/Toon"
             }
             half4 frag(Ara i) : SV_Target
             {
-                Ele(i.yer.xy, i.dunya);
+                Ele(i.yer.xy);
                 half3 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * _Renk.rgb;
                 half gri = dot(c, half3(0.299, 0.587, 0.114));
                 c = max(0, lerp(gri.xxx, c, _Doygunluk));
@@ -116,7 +112,7 @@ Shader "HizliOyun/Toon"
                 o.uv = i.uv;
                 return o;
             }
-            half4 fragK(Ara i) : SV_Target { Ele(i.yer.xy, i.dunya); return half4(UzakSol(_Kontur.rgb, i.dunya), 1); }
+            half4 fragK(Ara i) : SV_Target { Ele(i.yer.xy); return half4(UzakSol(_Kontur.rgb, i.dunya), 1); }
             ENDHLSL
         }
     }

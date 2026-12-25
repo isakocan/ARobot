@@ -64,7 +64,6 @@ namespace HizliOyun
             m.SetShaderPassEnabled("SRPDefaultUnlit", false);      // oda konturlanmaz, göz AR nesnelerinde kalsın
             m.SetFloat("_Doygunluk", 1f);
             m.SetFloat("_KenarGucu", 0f);
-            m.SetFloat("_Sinirsiz", 1f);      // oda gerçek dünyanın yerine geçer, 2 m sınırı yalnız AR nesneleri içindir
         }
 
         static void Isaret(Transform k, Varliklar v, int id, Vector3 yer, float yon)

@@ -163,7 +163,7 @@ En büyük bilinmeyen robotun kendisi. Bu yüzden ses ve yaratıklardan önce ya
 ## Aşama 5: Yakala (360° Kristal Safari) ve kozmetik (bitti, 20 Ara)
 
 - [x] Pistsiz 360° Kristal Safari: 3B kristal kement, kalkan kıran SONAR, 360° pusula şeridi, 4 kişilik (uysal, çevik, kalkanlı, 45. sn Altın Ejder), dengeli para ekonomisi (200-350/tur).
-- [x] 25 Ara istekleri, PC: iki kademeli netlik, 360° birleşme düzeltmesi, 2 m çizim sınırı, kement yerine voleybol topu (`0-once-oku.md`, "25 Ara 2026 istekleri"). Telefonda denenmedi.
+- [x] 25 Ara istekleri, PC: iki kademeli netlik, 360° birleşme düzeltmesi, kement yerine voleybol topu (`0-once-oku.md`, "25 Ara 2026 istekleri"). Telefonda denenmedi.
 - [x] Kasa, garaj, ödül sandığı, şapkalar, iz biçimleri, korna, taç.
 - [x] `Deneme` modu `yakala` ve `garaj`.
 

@@ -227,7 +227,7 @@ namespace HizliOyun
             foreach (var o in _pist.Orta) { p = Vector2.Min(p, o); q = Vector2.Max(q, o); }
             _gosteriOrta = new Vector3((p.x + q.x) * 0.5f, 0f, (p.y + q.y) * 0.5f);
             _gosteriUzak = Mathf.Max(1.6f, (q - p).magnitude * 0.72f);
-            UzakSinir(false);
+            PistAgi.SolmaAyarla(50f, 60f);
             if (_robot != null) arkaPlan.enabled = false;
             _ekranlar.Gosteri(_kayit.Skorlar(_pist.Id, YarisOyunu.TurHesapla(_pist), 3), _kayit.YakalaSkorlari(3), () => Gec(AnaGoster));
         }
@@ -237,7 +237,7 @@ namespace HizliOyun
             if (_gosteri.Count == 0) return;
             foreach (var (_, a) in _gosteri) if (a != null) Destroy(a.gameObject);
             _gosteri.Clear();
-            UzakSinir(true);
+            PistAgi.SolmaAyarla(Ayarlar.SolmaBas, Ayarlar.SolmaSon);
             arkaPlan.enabled = true;
         }
 

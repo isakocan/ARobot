@@ -74,7 +74,7 @@ namespace HizliOyun
         /// <summary>Derinlik kontrolü: verilen dünya (x, z) noktası açık mı?</summary>
         public Func<Vector2, bool> Acik;
         /// <summary>Bilinen ArUco Kristal Portallarından doğma yeri ister (yoksa false).</summary>
-        public delegate bool PortalSecici(Vector2 robot, out Vector2 yer);
+        public delegate bool PortalSecici(out Vector2 yer);
         public PortalSecici PortalIste;
 
         int _pozNo = -1, _tik = 4;
@@ -331,7 +331,7 @@ namespace HizliOyun
         {
             bool portal = false;
             Vector2 sec = _k.Konum;
-            if (PortalIste != null && _r.NextDouble() < 0.42 && PortalIste(_k.Konum, out var py))
+            if (PortalIste != null && _r.NextDouble() < 0.42 && PortalIste(out var py))
             {
                 sec = py;
                 portal = true;
@@ -344,7 +344,7 @@ namespace HizliOyun
                     // Pistli Safari: yaratıklar pistin önünde ve yanlarında çıkar
                     for (int dene = 0; dene < 12; dene++)
                     {
-                        float s = Oto.S + R(0.85f, 1.65f);
+                        float s = Oto.S + R(0.90f, 2.35f);
                         float d = R(-0.62f, 0.62f);
                         var cand = Pist.Yer(s, d);
                         bool bos = true;
@@ -359,7 +359,7 @@ namespace HizliOyun
                     for (int dene = 0; dene < 14; dene++)
                     {
                         float aci = R(0f, Mathf.PI * 2f);
-                        float r = R(0.90f, 1.70f);
+                        float r = R(0.95f, 2.25f);
                         var cand = _k.Konum + new Vector2(Mathf.Sin(aci), Mathf.Cos(aci)) * r;
                         if (OdaSiniri.HasValue)
                         {
@@ -432,14 +432,12 @@ namespace HizliOyun
                             var h = a.Yer + new Vector2(Mathf.Sin(ang), Mathf.Cos(ang)) * dist;
                             h = OdaIcinde(h);
                             float hu = Vector2.Distance(h, _k.Konum);
-                            if (hu > 0.7f && hu < Ayarlar.AtisMenzil - 0.15f) a.HedefYer = h;
+                            if (hu > 0.7f) a.HedefYer = h;
                         }
                         float adim = a.Tur.Kisilik == AvKisilik.Cevik ? 0.28f : 0.14f;
                         a.Yer = Vector2.MoveTowards(a.Yer, a.HedefYer, adim * dt);
                     }
-                    // Robot uzaklaştı: 2 m'den ötesi zaten çizilmiyor, sessizce gider, yerine yakında yenisi çıkar
-                    if (!bekle && a.Tur.Kisilik != AvKisilik.Ejder && Vector2.Distance(a.Yer, _k.Konum) > Ayarlar.SolmaSon + 0.3f) Gec(a, AvDurumu.Bitti);
-                    else if (!bekle && a.Yas > a.Omur)
+                    if (!bekle && a.Yas > a.Omur)
                     {
                         if (Seri > 0 && a.Tur.Kisilik == AvKisilik.Ejder) Seri = 0;
                         Gec(a, AvDurumu.Gidiyor);
