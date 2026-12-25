@@ -22,7 +22,9 @@ namespace HizliOyun
         public float KapiYaw { get; private set; }
         public readonly List<Vector2> Yol = new List<Vector2>();
         public float Boy { get; private set; }
-        public bool KapiyaDon => Durum == KesifDurumu.Surus && Boy >= Ayarlar.PistEnKisa;
+        public bool KapiyaDon => Durum == KesifDurumu.Surus && (Boy >= Ayarlar.PistEnKisa || GeriDonuyor);
+        /// <summary>Oyuncu gittiği yoldan geri geliyor: tek çizgi düz pist olacak.</summary>
+        public bool GeriDonuyor { get; private set; }
         public string Duraklama { get; private set; }
         public string Hata { get; private set; } = "";
         public Pist Pist { get; private set; }
@@ -46,7 +48,7 @@ namespace HizliOyun
         public void Bastan()
         {
             Yerles();
-            Yol.Clear(); Boy = 0f; _basladi = false; _secildi = false; _enYakin = float.MaxValue; _durma = 0f; Pist = null;
+            Yol.Clear(); Boy = 0f; GeriDonuyor = false; _basladi = false; _secildi = false; _enYakin = float.MaxValue; _durma = 0f; Pist = null;
             _sure = Ayarlar.GeriSayim;
             Gec(KesifDurumu.Kapi);
         }
@@ -102,7 +104,8 @@ namespace HizliOyun
             float m = Vector2.Distance(p, Yol[Yol.Count - 1]);
             if (m < Ayarlar.PistAdim) return;
             Yol.Add(p); Boy += m;
-            if (Boy < Ayarlar.PistEnKisa) return;
+            GeriDonuyor = DuzPist.GeriDonuyor(Yol);
+            if (Boy < Ayarlar.PistEnKisa && !GeriDonuyor) return;
             float u = Vector2.Distance(p, Yol[0]);
             if (u < Ayarlar.PistKapanma) _enYakin = Mathf.Min(_enYakin, u);
             if (_enYakin < Ayarlar.PistKapanma && u > _enYakin + 0.08f) Kapat();       // en yakın yeri geçti

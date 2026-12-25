@@ -146,7 +146,7 @@ namespace HizliOyun
 
             bool surus = _k.Durum == KesifDurumu.Surus;
             _hap.SetActive(_k.Durum <= KesifDurumu.Surus && _k.Duraklama == null);
-            Parca.Yaz(_yonerge, _k.SecimBekliyor ? "Robotu başlamak istediğin yere sür" : don ? "Altın kapıya dön, pist açılsın!" : surus && _k.Boy > 1f ? $"Fener izi bırak, {_k.Boy.ToString("0.0", Hud.Tr)} m" : "Odada bir tur at, kapıya dön");
+            Parca.Yaz(_yonerge, _k.SecimBekliyor ? "Robotu başlamak istediğin yere sür" : _k.GeriDonuyor ? "Düz pist! Aynı yoldan kapıya dön" : don ? "Altın kapıya dön, pist açılsın!" : surus && _k.Boy > 1f ? $"Fener izi bırak, {_k.Boy.ToString("0.0", Hud.Tr)} m" : "Odada bir tur at, kapıya dön");
             _ok.gameObject.SetActive(don);
             if (don)
             {

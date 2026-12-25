@@ -44,7 +44,7 @@ namespace HizliOyun
         {
             Pist = pist; _kaynak = kaynak;
             Oto = new OtoPilot(pist, tablo);
-            Oto.Basla(kaynak.Konum);
+            Oto.Basla(kaynak.Konum, kaynak.YawDerece);
             TurSayisi = TurHesapla(pist);
             Toplam = pist.Boy * TurSayisi;
             (Altinlar, Engeller, Seritler, HalkaKapilar) = Diz(pist);
@@ -62,10 +62,22 @@ namespace HizliOyun
         }
 
         bool _ilkPoz = true;
+        int _yonu = 1;
+        readonly float[] _parcaVar = { 1f, 0f, 0f, 0f };
+
+        /// <summary>Düz pistte gidiş ve dönüş aynı yerde: yalnız gidilen kolun üstündekiler görünür, 0..1. Halka pistte hep 1.</summary>
+        public float ParcaVar(float s) => Pist.Duz == null ? 1f : _parcaVar[Pist.Duz.Parca(s)];
+
+        void ParcaGuncelle(float dt)
+        {
+            if (Pist.Duz == null) return;
+            int p = Pist.Duz.Parca(Oyuncu.S);
+            for (int i = 0; i < 4; i++) _parcaVar[i] = Mathf.MoveTowards(_parcaVar[i], i == p || i == (p + 1) % 4 && (p == 1 || p == 3 || Pist.Duz.UcaYakin(Oyuncu.S)) ? 1f : 0f, dt * 4f);
+        }
 
         void IlkYer()
         {
-            Oto.Basla(_kaynak.Konum); Yerles(); _verimS = Oto.S;
+            Oto.Basla(_kaynak.Konum, _kaynak.YawDerece); Yerles(); _verimS = Oto.S; Serit = 0f; _yonu = Oto.Yonu;
             Durum = Oto.S > -0.15f && Oto.S < 0.6f ? YarisDurumu.GeriSayim : YarisDurumu.Donus;
         }
 
@@ -107,6 +119,7 @@ namespace HizliOyun
         static ((float, float)[], (float, float)[], (float, float)[], (float, float)[]) Diz(Pist p)
         {
             var r = new System.Random(unchecked((int)Convert.ToUInt32(p.Id, 16)));
+            if (p.Duz != null) return DizDuz(p, r);
             var altin = new List<(float, float)>(); var engel = new List<(float s, float d)>(); var serit = new List<(float, float)>(); var halka = new List<(float, float)>();
             int n = Mathf.Max(1, Mathf.FloorToInt(p.Boy / Ayarlar.AltinDiziAralik));
             var dizi = new (float bas, int yan)[n];
@@ -154,6 +167,34 @@ namespace HizliOyun
             return (altin.ToArray(), engel.ToArray(), serit.ToArray(), halka.ToArray());
         }
 
+        /// <summary>Düz pist: gidişte ve dönüşte ayrı altın, engel ve hız şeridi. Dönüş alanında altınlar arabanın çizdiği yayın üstündedir.</summary>
+        static ((float, float)[], (float, float)[], (float, float)[], (float, float)[]) DizDuz(Pist p, System.Random r)
+        {
+            var altin = new List<(float, float)>(); var engel = new List<(float, float)>(); var serit = new List<(float, float)>();
+            int yan = r.Next(2) == 0 ? -1 : 1;
+            foreach (bool gidis in new[] { true, false })
+            {
+                var (bas, son) = p.Duz.KolAralik(gidis);
+                bas += gidis ? 0.75f : 0.35f; son -= 0.35f;      // kapıdan ve dönüşten hemen sonra engel olmaz
+                float dizi = Ayarlar.AltinAralik * (Ayarlar.AltinDizi - 1);
+                int n = Mathf.Max(1, Mathf.FloorToInt((son - bas) / Ayarlar.AltinDiziAralik));
+                for (int i = 0; i < n; i++)
+                {
+                    // her bölümde önce altın, sonra öteki yanda engel, uzunsa sonunda hız şeridi
+                    float b = Mathf.Lerp(bas, son, i / (float)n), e = Mathf.Lerp(bas, son, (i + 1f) / n), yer = e - b;
+                    int adet = Mathf.Min(Ayarlar.AltinDizi, Mathf.FloorToInt(yer * 0.6f / Ayarlar.AltinAralik) + 1);
+                    for (int k = 0; k < adet; k++) altin.Add((b + k * Ayarlar.AltinAralik, yan * Ayarlar.SeritYan));
+                    float dolu = (adet - 1) * Ayarlar.AltinAralik;
+                    if (yer > 0.9f) engel.Add((b + Mathf.Max(dolu * 0.5f, 0.35f), (i % 2 == 0 ? 0 : -yan) * Ayarlar.SeritYan));
+                    if (yer - dolu > 0.75f) serit.Add((b + dolu + 0.5f, -yan * Ayarlar.SeritYan));
+                    yan = -yan;
+                }
+                float uc = son + 0.35f;
+                for (int k = 1; k <= 4; k++) altin.Add((uc + p.Duz.UcBoy * k / 5f, 0f));
+            }
+            return (altin.ToArray(), engel.ToArray(), serit.ToArray(), new (float, float)[0]);
+        }
+
         /// <summary>s'deki nesnenin, verilen yolun hemen önündeki kopyası kaçıncı turda.</summary>
         int KopyaTur(float s, float yol) => Mathf.CeilToInt((yol - s) / Pist.Boy);
 
@@ -187,6 +228,7 @@ namespace HizliOyun
             if (isler && Durum == YarisDurumu.Yaris) NitroVeKivilcim(dt, g);
             if (isler && g.Gaz && Durum == YarisDurumu.Yaris && Takla <= 0f) Direksiyon(dt);
             PozAl();
+            ParcaGuncelle(dt);
             _kayip = _kaynak.KonumVar ? 0f : _kayip + dt;
             RobotuSur(g, isler);
             if (!isler) return;
@@ -265,6 +307,7 @@ namespace HizliOyun
         /// <summary>Çubuk robotu gerçekten yana götürür. Bırakınca robot bulunduğu şeritte yolu izler, yoldan çıkamaz.</summary>
         void Direksiyon(float dt)
         {
+            if (Oto.UcDonusu) return;
             float s = Serit + Cubuk * Ayarlar.SeritHiz * dt;
             if (Mathf.Abs(Cubuk) > 0.05f) s = Mathf.Clamp(s, Oyuncu.D - Ayarlar.SeritOnde, Oyuncu.D + Ayarlar.SeritOnde);   // robot yetişemezse istek birikmesin
             Serit = Mathf.Clamp(s, -Ayarlar.SeritEnCok, Ayarlar.SeritEnCok);
@@ -281,14 +324,16 @@ namespace HizliOyun
             if (_kaynak.PozNo == _pozNo || !_kaynak.KonumVar) return;
             _pozNo = _kaynak.PozNo;
             if (_ilkPoz) { _ilkPoz = false; IlkYer(); }      // yarış kurulurken konum henüz bilinmiyor olabilir
+            Oto.OnKapali = _kaynak.OnKapali;
             Oto.Guncelle(_kaynak.Konum, _kaynak.YawDerece, IstenenHiz(), Serit, _zaman - _sonPozZamani);
+            if (Oto.Yonu != _yonu) { _yonu = Oto.Yonu; Serit = -Serit; Oyuncu.D = -Oyuncu.D; }      // düz pistte geri dönünce sağ sol yer değişir
             _sonPozZamani = _zaman;
             Oyuncu.S = Oto.S + Ayarlar.ArabaIleri;
             Oyuncu.D = Mathf.Lerp(Oyuncu.D, Oto.Yan, 0.5f);
             if (Durum != YarisDurumu.Donus) return;
             float r = Mathf.Repeat(Oto.S, Pist.Boy);      // başlangıç çizgisine gelince geri sayım başlar
             if (r > 0.35f && r < Pist.Boy - 0.05f) return;
-            Oto.Basla(_kaynak.Konum); Yerles(); _verimS = Oto.S;
+            Oto.Basla(_kaynak.Konum, _kaynak.YawDerece); Yerles(); _verimS = Oto.S;
             Durum = YarisDurumu.GeriSayim;
         }
 

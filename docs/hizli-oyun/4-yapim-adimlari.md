@@ -172,7 +172,7 @@ En büyük bilinmeyen robotun kendisi. Bu yüzden ses ve yaratıklardan önce ya
 - [x] Doğal ve net 3 aşamalı kamera hattı (`Arka.shader`: YCbCr chroma/deblock, CAS, gölge açma) ve `Net Doğal / Canlı Kontrast / Ham` ayarı.
 - [x] 360° serbest bakış (`BakisKontrol.cs`: jiroskop, dokunma, sağ çubuk, `Q/E`), aşağı bakış kilidi ve dinamik gövde gizleme ufuk koruması.
 - [x] Çıplak ArUco işaretlerini örten canlı 3B sahne (`IsaretSahnesi.cs`) ve fenerli keşif turu (`KesifGorsel.cs`).
-- [x] Yarış dengesi ve etkileşim: `HizNormal=0,37`, iki kademeli kıvılcım, rüzgâr tüneli, 3 hava enerji halkası (varil dönüşü), takla atarak fırlayan koniler, 360° festival balonları.
+- [x] Yarış dengesi ve etkileşim: `HizNormal=0,37`, iki kademeli kıvılcım, rüzgâr tüneli, takla atarak fırlayan koniler, 360° festival balonları.
 - [x] İki sekmeli ayar menüsü (`GÖRÜNÜM VE KONTROL`, `ROBOT VE PİST`).
 
 **İyi:** 90 saniyede deneme oyuncusu 15-30 yaratık yakalar, ekranda her an en az iki yaratık ya da ok var, yakalama 1 sn'yi geçmez ve yeni dokunuşu engellemez. Kasadaki sürücü yarışta görünür, hayalette de takılı eşyalar görünür. **Kötü:** 10'un altıysa halka süresini 1,1'den 1,4'e çıkar. Yaratık havada duruyorsa ayak altı kutuya göre hizala (`Idle` hareketinin ilk karesinde ölç).

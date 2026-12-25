@@ -21,6 +21,8 @@ namespace HizliOyun
                 if (yol >= Ayarlar.PistEnKisa && m <= Ayarlar.PistKapanma) { if (m < enYakin) { enYakin = m; bit = i; } }
                 else if (bit >= 0) break;
             }
+            var duz = DuzPist.Cikar(bit > 0 ? t.GetRange(0, bit + 1) : t);
+            if (duz != null && Vector2.Distance(t[bit > 0 ? bit : t.Count - 1], t[0]) < Ayarlar.PistKapanma + 0.15f) { hata = ""; return duz; }
             if (bit < 0) return null;
 
             var ham = Ornekle(t.GetRange(0, bit + 1).ToArray());
@@ -78,7 +80,7 @@ namespace HizliOyun
         }
 
         /// <summary>Kapalı eğriyi eşit aralıklı noktalara böler.</summary>
-        static Vector2[] Ornekle(Vector2[] p)
+        public static Vector2[] Ornekle(Vector2[] p)
         {
             int m = p.Length; var d = new float[m + 1];
             for (int i = 0; i < m; i++) d[i + 1] = d[i] + Vector2.Distance(p[i], p[(i + 1) % m]);

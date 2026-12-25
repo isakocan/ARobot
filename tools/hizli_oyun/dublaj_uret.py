@@ -36,7 +36,6 @@ REPLIKLER = {
     "pist_hazir": ("Pist hazır, arena kilitlendi.", 0.97, "zil"),
     "ruzgar_gibi": ("Rüzgâr gibi!", 0.97, "normal"),
     "super_drift": ("Süper drift!", 0.92, "normal"),
-    "halka": ("Hava halkası!", 0.97, "normal"),
     "lider": ("Liderliği aldın!", 0.92, "normal"),
     "gecis": ("Harika geçiş!", 0.97, "normal"),
     "son_tur": ("Son tur! Bas gaza!", 0.92, "zil"),

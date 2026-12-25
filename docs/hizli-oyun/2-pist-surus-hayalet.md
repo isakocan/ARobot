@@ -20,6 +20,17 @@ Eksenler oyunla aynı: yer düzlemi (x, z), metre. `yaw` derece, 0 = +z, artınc
 
 Pist nesnesi her 5 cm için orta nokta, teğet, normal, yarıçap (±20 cm'den) ve hız sınırı tutar. Pist genişliği 58 cm (orta çizgiden ±29 cm).
 
+### Düz pist (dar yer, 25 Ara)
+
+Koridor gibi halka çizilemeyen yerde düz git, dön, aynı yoldan gel. Kod `Pist/DuzPist.cs`.
+
+- **Algılama:** başlangıçtan en uzak nokta uçtur (en az 1,1 m). Dönüş yolunun gidiş yoluna uzaklığının ortancası 60 cm'den azsa pist düzdür. Bu yol eskiden "Yol çok dar" diye reddediliyordu. 5 m şartı burada aranmaz, ekranda "Düz pist! Aynı yoldan kapıya dön" yazar.
+- **Çizgi:** iki kolun ortası alınır. Sapma 20 cm'den azsa cetvel gibi düz, çoksa hafif kıvrımlı tek çizgi olur. Başlangıç ucu kapının 45 cm gerisidir (robot oradan başladığı için boş).
+- **Döngü:** `S` yine kapalı bir döngüdür, ama robotun değil ekrandaki arabanın yoludur: gidiş, uçta 36 cm yarıçaplı yarım daire, dönüş, yarım daire. Böylece altın, sıralama, tur ve hayalet değişmeden çalışır.
+- **Uçta dönüş:** robot uca 9 cm (artı hızın 0,2 katı) kala durur, GAZ basılıyken yerinde sağa 180° döner (~2,8 sn). Son 70 cm'de önü kapanırsa duvara dayanmadan orada döner. GAZ bırakılınca durur.
+- **Yer:** çizginin iki yanında 30 cm, uçlarda 52 cm yarıçaplı dönüş alanı kadar boşluk.
+- **Kayıt:** `PistKaydi.kol` doluysa düz pisttir, eski kayıtlarda boştur.
+
 ### Uygulama yeniden açılınca
 
 Konum motoru öğrendiği işaretleri kapatınca unutur, ID 0 çerçevesi aynı kalır. Bu yüzden açılışta:

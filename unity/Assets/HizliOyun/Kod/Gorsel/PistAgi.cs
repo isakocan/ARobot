@@ -71,10 +71,12 @@ namespace HizliOyun
             const float y = Ayarlar.PistYarim, t = Ayarlar.TasEn, h = Ayarlar.TasBoy;
             Color yol = Ayarlar.Yol; yol.a = 0.96f;
             Color golgeIc = new Color(0f, 0f, 0f, 0.30f), golgeDis = new Color(0f, 0f, 0f, 0f);
-            for (int i = 0; i < p.N; i++) Dilim(p, i, -y, y, 0.001f, 0.001f, yol, 1f);
-            for (int i = 0; i < p.N; i++) if (i % 10 < 4) Dilim(p, i, -0.008f, 0.008f, 0.003f, 0.003f, Ayarlar.OrtaCizgi);
+            if (p.Duz != null) DonusAlanlari(p, yol, golgeIc, golgeDis);
+            for (int i = 0; i < p.N; i++) if (Cizilir(p, i)) Dilim(p, i, -y, y, 0.001f, 0.001f, yol, 1f);
+            for (int i = 0; i < p.N; i++) if (Cizilir(p, i) && i % 10 < 4) Dilim(p, i, -0.008f, 0.008f, 0.003f, 0.003f, Ayarlar.OrtaCizgi);
             for (int i = 0; i < p.N; i++)
             {
+                if (!Cizilir(p, i)) continue;
                 Color c = i / Ayarlar.TasAdim % 2 == 0 ? Ayarlar.KenarTasi : Ayarlar.KenarTasi2, koyu = c * 0.72f;
                 koyu.a = 1f;
                 foreach (int yan in new[] { -1, 1 })
@@ -86,6 +88,46 @@ namespace HizliOyun
                 }
             }
             Bitir("Yol", v, null, 1f);
+        }
+
+        /// <summary>Düz pistte yalnız gidiş kolu çizilir, dönüş aynı yolun üstündedir. Uçlardaki daireler ayrı çizilir.</summary>
+        static bool Cizilir(Pist p, int i)
+        {
+            if (p.Duz == null) return true;
+            const float ic = 0.415f;      // yolun kenarı dairenin kenarıyla burada buluşur
+            return p.Duz.Parca((i + 0.5f) * p.Adim) == 0 && Vector2.Distance(p.Orta[i], p.Duz.A) > ic && Vector2.Distance(p.Orta[p.Sar(i + 1)], p.Duz.B) > ic;
+        }
+
+        /// <summary>Düz pistin iki ucundaki dönüş alanı: yuvarlak yol, kenar taşı ve dönüş yönünü gösteren oklar.</summary>
+        void DonusAlanlari(Pist p, Color yol, Color golgeIc, Color golgeDis)
+        {
+            const float r = Ayarlar.DuzAlan, t = Ayarlar.TasEn, h = Ayarlar.TasBoy, k = Ayarlar.ArabaIleri; const int dilim = 72;
+            float agiz = Mathf.Asin(Ayarlar.PistYarim / r) * Mathf.Rad2Deg;
+            for (int u = 0; u < 2; u++)
+            {
+                Vector2 o = u == 0 ? p.Duz.B : p.Duz.A, on = u == 0 ? p.Duz.Yon(p.Duz.Uzun) : -p.Duz.Yon(0f), sag = new Vector2(on.y, -on.x);
+                float s = u == 0 ? p.Duz.KolAralik(true).son + p.Duz.UcBoy * 0.5f : p.Duz.KolAralik(false).son + p.Duz.UcBoy * 0.5f;
+                Vector3 N(float derece, float uzak, float y) { float a = derece * Mathf.Deg2Rad; var q = o + (on * Mathf.Cos(a) + sag * Mathf.Sin(a)) * uzak; return new Vector3(q.x, y, q.y); }
+                for (int i = 0; i < dilim; i++)
+                {
+                    float a0 = i * 360f / dilim, a1 = (i + 1) * 360f / dilim, orta = (a0 + a1) * 0.5f;
+                    Dortgen(N(a0, 0f, 0.001f), N(a0, r, 0.001f), N(a1, 0f, 0.001f), N(a1, r, 0.001f), yol, s, s);
+                    if (Mathf.Abs(Mathf.DeltaAngle(orta, 180f)) < agiz) continue;      // yolun bağlandığı ağız açık kalır
+                    Color c = i / 2 % 2 == 0 ? Ayarlar.KenarTasi : Ayarlar.KenarTasi2, koyu = c * 0.72f; koyu.a = 1f;
+                    Dortgen(N(a0, r, 0.001f), N(a0, r, h), N(a1, r, 0.001f), N(a1, r, h), koyu, s, s);
+                    Dortgen(N(a0, r, h), N(a0, r + t, h), N(a1, r, h), N(a1, r + t, h), c, s, s);
+                    int n = _v.Count;
+                    Dortgen(N(a0, r + t, 0.0015f), N(a0, r + t + 0.055f, 0.0015f), N(a1, r + t, 0.0015f), N(a1, r + t + 0.055f, 0.0015f), golgeIc, s, s);
+                    _c[n + 1] = golgeDis; _c[n + 3] = golgeDis;
+                }
+                // arabanın izleyeceği yay: üç beyaz ok, saat yönünde
+                for (int j = 0; j < 3; j++)
+                {
+                    float bas = 14f + j * 56f, son = bas + 30f;
+                    for (int i = 0; i < 6; i++) Dortgen(N(Mathf.Lerp(bas, son, i / 6f), k - 0.012f, 0.003f), N(Mathf.Lerp(bas, son, i / 6f), k + 0.012f, 0.003f), N(Mathf.Lerp(bas, son, (i + 1) / 6f), k - 0.012f, 0.003f), N(Mathf.Lerp(bas, son, (i + 1) / 6f), k + 0.012f, 0.003f), Ayarlar.OrtaCizgi, s, s);
+                    Dortgen(N(son, k - 0.045f, 0.003f), N(son, k + 0.045f, 0.003f), N(son + 11f, k, 0.003f), N(son + 11f, k, 0.003f), Ayarlar.OrtaCizgi, s, s);
+                }
+            }
         }
 
         void DilimGecis(Pist p, int i, float ic, float dis, float yIc, float yDis, Color cIc, Color cDis)
@@ -140,6 +182,7 @@ namespace HizliOyun
             for (int i = 0; i < p.N; i++)
             {
                 float s = i * p.Adim;
+                if (p.Duz != null && (p.Duz.Parca(s) != 0 || Vector2.Distance(p.Orta[i], p.Duz.A) < 0.65f || Vector2.Distance(p.Orta[i], p.Duz.B) < 0.65f)) continue;
                 if (p.Yaricap[i] >= Ayarlar.OkYaricap || (son >= 0f && s - son < Ayarlar.OkAralik)) continue;
                 son = s;
                 int yon = p.Yon[i];
@@ -162,6 +205,7 @@ namespace HizliOyun
             {
                 float s = (k + 0.5f) * p.Boy / n;
                 int i = p.Sar(Mathf.RoundToInt(s / p.Adim));
+                if (p.Duz != null && (p.Duz.Parca(s) != 0 || Vector2.Distance(p.Orta[i], p.Duz.A) < 0.65f || Vector2.Distance(p.Orta[i], p.Duz.B) < 0.65f)) continue;
                 foreach (int yan in new[] { -1, 1 })
                 {
                     if (p.Yaricap[i] < Ayarlar.OkYaricap && yan == -p.Yon[i]) continue;      // orada viraj oku var
@@ -207,7 +251,13 @@ namespace HizliOyun
             for (int i = 0; i < adet; i++)
             {
                 float s = (i + 0.5f) * (p.Boy / adet);
-                if (s < 0.85f || s > p.Boy - 0.85f) continue;
+                if (p.Duz != null)
+                {
+                    float kol = p.Duz.KolAralik(true).son - 0.8f;      // kemerler yalnız gidiş kolunda, uçlara girmez
+                    adet = Mathf.Max(1, Mathf.FloorToInt(kol / 1.2f)); if (i >= adet) break;
+                    s = Mathf.Lerp(0.55f, kol, (i + 0.5f) / adet);
+                }
+                else if (s < 0.85f || s > p.Boy - 0.85f) continue;
                 var mat = new Material(v.parcacik) { renderQueue = 3003 };
                 mat.SetColor("_Renk", new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0.35f));
                 var yer = p.OrtaS(s);

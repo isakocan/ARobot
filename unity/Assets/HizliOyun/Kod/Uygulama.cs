@@ -108,7 +108,7 @@ namespace HizliOyun
             arkaPlan.gameObject.SetActive(robotlu); derinlik.gameObject.SetActive(robotlu); uyum.gameObject.SetActive(robotlu); link.gameObject.SetActive(robotlu);
             _kayit.Sanal = !robotlu;
             var kayitli = _kayit.PistOku();
-            var pist = kayitli != null ? new Pist(kayitli.noktalar.ToArray()) : null;
+            var pist = kayitli == null ? null : kayitli.kol != null && kayitli.kol.Count > 8 ? DuzPist.Kur(kayitli.kol) : new Pist(kayitli.noktalar.ToArray());
             if (robotlu)
             {
                 kamera.backgroundColor = Color.black;
@@ -375,7 +375,6 @@ namespace HizliOyun
                     _govde?.VurguEzil(0.26f);
                     _govde?.SurucuTepki("Jump", 0.75f);
                     _govde?.TepkiGoster("altin", 0.88f);
-                    _efekt.Anons("halka", false, 5.0f);
                     break;
                 case Olay.KuleSarj:
                     k.Mesaj("+NİTRO ŞARJ!", 0.75f, Ayarlar.Nitro, 0.55f);
@@ -616,7 +615,7 @@ namespace HizliOyun
             float hiz = nitro ? Ayarlar.AkisNitro : Ayarlar.AkisHiz * Mathf.Clamp01(oyuncuHizi / Ayarlar.HizNormal);
             _akis = Mathf.Repeat(_akis + hiz * dt, Mathf.PI * 2f / 4.2f * 100f);
             _akisParlak = Mathf.MoveTowards(_akisParlak, nitro ? Ayarlar.AkisNitroParlak : Ayarlar.AkisParlak, dt * 0.4f);
-            Shader.SetGlobalVector(AkisAdi, new Vector4(_akis, _akisParlak));
+            Shader.SetGlobalVector(AkisAdi, new Vector4(_oyun != null ? _oyun.Oto.Yonu * _akis : _akis, _akisParlak));
         }
 
         void ArabalariCiz(float dt)

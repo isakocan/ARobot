@@ -107,7 +107,7 @@ namespace HizliOyun
             if (pist != null)
             {
                 Oto = new OtoPilot(pist, t);
-                Oto.Basla(k.Konum); _basS = Oto.S;
+                Oto.Basla(k.Konum, k.YawDerece); _basS = Oto.S;
                 if (isinma) { Basladi = true; _geri = 0f; }
             }
         }
@@ -124,7 +124,7 @@ namespace HizliOyun
                 if (_k.PozNo != _pozNo && _k.KonumVar)
                 {
                     _pozNo = _k.PozNo;
-                    if (_ilk) { _ilk = false; Oto.Basla(_k.Konum); _basS = Oto.S; }
+                    if (_ilk) { _ilk = false; Oto.Basla(_k.Konum, _k.YawDerece); _basS = Oto.S; }
                     Oto.Guncelle(_k.Konum, _k.YawDerece, _k.KonumYasi > Ayarlar.ZayifPozYasi ? Ayarlar.ZayifPozHiz : Ayarlar.HizYavas, 0f, _zaman - _sonPoz);
                     _sonPoz = _zaman;
                 }
@@ -154,7 +154,7 @@ namespace HizliOyun
                 if (_k.PozNo != _pozNo && _k.KonumVar)
                 {
                     _pozNo = _k.PozNo;
-                    if (_ilk) { _ilk = false; Oto.Basla(_k.Konum); _basS = Oto.S; }
+                    if (_ilk) { _ilk = false; Oto.Basla(_k.Konum, _k.YawDerece); _basS = Oto.S; }
                     Oto.Guncelle(_k.Konum, _k.YawDerece, _k.KonumYasi > Ayarlar.ZayifPozYasi ? Ayarlar.ZayifPozHiz : surusHiz, Mathf.Clamp(cubuk * 0.16f, -Ayarlar.SeritEnCok, Ayarlar.SeritEnCok), _zaman - _sonPoz);
                     _sonPoz = _zaman;
                 }

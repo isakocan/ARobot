@@ -5,6 +5,7 @@ static class Kos {
     CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
     if (a.Contains("akis")) { Akis.Kos(); return; }
     if (a.Contains("durus")) { Durus.Kos(); return; }
+    if (a.Contains("duz")) { Deneme.DuzSina("."); return; }
     if (a.Contains("kesif")) {
       foreach (SanalRobot.Tip tip in Enum.GetValues(typeof(SanalRobot.Tip))) foreach (var (ad, kose) in Deneme.Sekiller) {
         var yol = Deneme.CizTuru(kose, false); var (yer, yaw) = KesifOyuncusu.Baslangic(yol); var ro = new SanalRobot(tip, 1f); ro.Yerlestir(yer, yaw);

@@ -16,6 +16,7 @@ namespace HizliOyun
             ("L odasi", K(0, 0, 0, 2.6f, 1.1f, 2.6f, 1.1f, 1.3f, 2.7f, 1.3f, 2.7f, 0)),
             ("dar koridor", K(0, 0, 0, 3.4f, 0.9f, 3.4f, 0.9f, 0)),
             ("fasulye", K(0, 0, -0.2f, 1.4f, 0.7f, 2.4f, 1.8f, 2.1f, 1.5f, 1.2f, 2.2f, 0.2f, 1.1f, -0.5f)),
+            ("duz", K(0, 0, 0, 2.3f, 0.2f, 2.3f, 0.2f, 0)),      // gidip aynı yerden dönüş
         };
 
         static Vector2[] K(params float[] s)
@@ -103,11 +104,59 @@ namespace HizliOyun
             Debug.Log("[HizliOyun] denge.csv yazildi");
         }
 
+        /// <summary>Düz pistin keşiften bitişe sınaması. Oda dar verilirse robot uçta duvara yaklaşır ve fren açılır.</summary>
+        public static void DuzSina(string klasor)
+        {
+            var tr = CultureInfo.InvariantCulture; const float dt = 1f / 60f;
+            var c = new StringBuilder("gidis_m,oda,robot,oyuncu,kesif,kesif_sn,kol_m,boy_m,tur,sure,sira,altin,altin_var,carpma,yoldan_en_cok_cm,uctan_tasma_cm,s_geri,s_sicrama_cm,donus_ort_sn,duraklama_sn\n");
+            foreach (float uzun in new[] { 1.6f, 2.3f, 3.6f })
+                foreach (float pay in new[] { 9f, 0.45f, 0.25f })
+                    foreach (SanalRobot.Tip tip in Enum.GetValues(typeof(SanalRobot.Tip)))
+                    {
+                        var yol = CizTuru(new[] { Vector2.zero, new Vector2(0f, uzun), new Vector2(0.15f, uzun), new Vector2(0.15f, 0f) }, false, 7 + (int)(uzun * 10));
+                        var (yer, yaw) = KesifOyuncusu.Baslangic(yol);
+                        var ro = new SanalRobot(tip); ro.Yerlestir(yer, yaw);
+                        if (pay < 5f) ro.Oda = new Rect(-0.5f, yer.y - 0.35f, 1.15f, uzun + pay - yer.y + 0.35f);
+                        var kesif = new Kesif(ro, new DonusTablosu()); var bot = new KesifOyuncusu(yol); float sure = 0f;
+                        for (; sure < 90f && kesif.Durum <= KesifDurumu.Surus; sure += dt)
+                        {
+                            if (kesif.SecimBekliyor && kesif.DurumYasi > 0.5f) kesif.BuradanBasla();
+                            kesif.Guncelle(dt, kesif.Durum == KesifDurumu.Surus ? bot.Karar(ro) : default);
+                        }
+                        var p = kesif.Pist;
+                        if (p == null || p.Duz == null) { if (Environment.GetEnvironmentVariable("YOL") != null) foreach (var q in kesif.Yol) Console.Write($"({q.x:0.00} {q.y:0.00}) "); c.AppendFormat(tr, "{0},{1},{2},-,{3} {4},{5:0},{6}\n", uzun, pay, tip, kesif.Durum, kesif.Hata, sure, p == null ? "PIST YOK" : "HALKA CIKTI"); continue; }
+                        foreach (DenemeOyuncusu.Tip kim in Enum.GetValues(typeof(DenemeOyuncusu.Tip)))
+                        {
+                            var y = new YarisOyunu(p, ro, new DonusTablosu()); var o = new DenemeOyuncusu(kim);
+                            float uzak = 0f, tasma = 0f, geri = 0f, sicrama = 0f, once = float.NaN, don = 0f, dur = 0f; int kac = 0; bool dondu = false;
+                            for (int k = 0; k < 240 * 60 && y.Durum != YarisDurumu.Bitti; k++)
+                            {
+                                y.Guncelle(dt, o.Karar(y, dt));
+                                if (y.Durum != YarisDurumu.Yaris) continue;
+                                var g = ro.GercekKonum; float x = p.Duz.EnYakin(g, 0f, 999f);
+                                float disari = Mathf.Max(Vector2.Dot(g - p.Duz.B, p.Duz.Yon(p.Duz.Uzun)), -Vector2.Dot(g - p.Duz.A, p.Duz.Yon(0f)));
+                                tasma = Mathf.Max(tasma, disari);
+                                uzak = Mathf.Max(uzak, Vector2.Distance(g, p.Duz.Yer(x)));
+                                if (!float.IsNaN(once)) { geri = Mathf.Max(geri, once - y.Oto.S); sicrama = Mathf.Max(sicrama, y.Oto.S - once); }
+                                once = y.Oto.S;
+                                if (y.Oto.UcDonusu) { don += dt; if (!dondu) kac++; }
+                                dondu = y.Oto.UcDonusu;
+                                if (y.Duraklama != null) dur += dt;
+                            }
+                            int var_ = y.Altinlar.Length * y.TurSayisi;
+                            c.AppendFormat(tr, "{0},{1},{2},{3},{4},{5:0},{6:0.00},{7:0.0},{8},{9:0.0},{10},{11},{12},{13},{14:0},{15:0},{16:0.000},{17:0},{18:0.0},{19:0.0}\n", uzun, pay, tip, kim, kesif.Durum, sure, p.Duz.Uzun, p.Boy, y.TurSayisi,
+                                y.Tamamladi ? y.Saat : -y.Saat, y.Sira, y.ToplananAltin, var_, y.CarpmaSayisi, uzak * 100f, tasma * 100f, geri, sicrama * 100f, don / Mathf.Max(1, kac), dur);
+                        }
+                    }
+            File.WriteAllText(Path.Combine(klasor, "duz.csv"), c.ToString(), new UTF8Encoding(false));
+            Console.Write(c.ToString());
+        }
+
         static (List<float> tur, List<float> sapma, float uzak) Sur(Pist p, SanalRobot.Tip tip)
         {
             const float dt = 1f / 60f;
             var ro = new SanalRobot(tip); ro.Yerlestir(p.Orta[0], p.YawS(0f));
-            var oto = new OtoPilot(p, new DonusTablosu()); oto.Basla(ro.Konum);
+            var oto = new OtoPilot(p, new DonusTablosu()); oto.Basla(ro.Konum, ro.YawDerece);
             var tur = new List<float>(); var sapma = new List<float>();
             int no = -1; float son = 0f, uzak = 0f;
             for (int k = 0; k * dt < 400f && tur.Count < 3; k++)

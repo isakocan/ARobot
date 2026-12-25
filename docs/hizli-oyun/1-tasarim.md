@@ -32,7 +32,7 @@ Ekip menüsü (sağ üst köşeye 1,5 sn basılı tut): pist çiz, ısınma turu
 
 1. BAŞLAT'a basılır, robotun 60 cm önünde damalı kapı yerden yükselir. Tek cümle: "Odada bir tur at, kapıya dön". 3-2-1.
 2. Oyuncu robotu kendisi sürer (çubuk dönüş, GAZ ileri, en çok 0,30 m/sn). Geçtiği yol arkasında mavi pist olarak belirir. İşaretler bu sırada okunur, her yeni işarette kısa ses ve "İşaret 2 bulundu".
-3. Yol 5 m'yi geçince kapıyı gösteren ok çıkar. Kapıya dönünce pist yerden kalkar, altınlar dizilir, "PİST HAZIR".
+3. Yol 5 m'yi geçince kapıyı gösteren ok çıkar. Kapıya dönünce pist yerden kalkar, altınlar dizilir, "PİST HAZIR". Dar yerde düz gidip aynı yoldan dönmek de olur, tek çizgi düz pist kurulur.
 4. Pist reddedilirse nedeni tek cümleyle söylenir, aynı kişi yeniden dener.
 5. Hemen ardından ad ekranı ve **aynı kişinin yarışı**. Hayalet bu yarıştan kaydedilir, keşif turu hayalet olmaz (elle ve yavaş sürülür, altın ve nitro yoktur, tek turdur).
 

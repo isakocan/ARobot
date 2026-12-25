@@ -266,14 +266,15 @@ namespace HizliOyun
             for (int k = 0; k < hedefAdet; k++)
             {
                 float s = (k + 0.5f) * (pist.Boy / hedefAdet);
-                if (s < 1.0f || s > pist.Boy - 1.0f) continue;
+                if (pist.Duz != null) { if (k > 1) break; s = Mathf.Lerp(0.75f, pist.Duz.KolAralik(true).son - 0.75f, k * 0.8f + 0.1f); }
+                else if (s < 1.0f || s > pist.Boy - 1.0f) continue;
                 int idx = pist.Sar(Mathf.RoundToInt(s / pist.Adim));
                 Vector2 yer = Vector2.zero;
                 int secYan = 0;
                 float enUzak = -1f;
-                foreach (int yan in new[] { -1, 1 })
+                foreach (int yan in pist.Duz != null ? new[] { k == 0 ? 1 : -1 } : new[] { -1, 1 })
                 {
-                    Vector2 aday = pist.Orta[idx] + pist.Normal[idx] * (yan * (Ayarlar.PistYarim + 0.28f));
+                    Vector2 aday = pist.Orta[idx] + pist.Normal[idx] * (yan * (Ayarlar.PistYarim + (pist.Duz != null ? 0.20f : 0.28f)));
                     float u = Vector2.Distance(aday, pist.Orta[pist.EnYakin(aday)]);
                     if (u > enUzak) { enUzak = u; yer = aday; secYan = yan; }
                 }
@@ -305,9 +306,10 @@ namespace HizliOyun
             for (int k = 0; k < adet; k++)
             {
                 float s = (k + 0.28f) * (pist.Boy / adet);
+                if (pist.Duz != null) { if (k > 1) break; s = Mathf.Lerp(0.75f, pist.Duz.KolAralik(true).son - 0.75f, 0.1f + 0.8f * k); }
                 int idx = pist.Sar(Mathf.RoundToInt(s / pist.Adim));
                 int yan = k % 2 == 0 ? 1 : -1;
-                Vector2 yer = pist.Orta[idx] + pist.Normal[idx] * (yan * (Ayarlar.PistYarim + 0.22f));
+                Vector2 yer = pist.Orta[idx] + pist.Normal[idx] * ((pist.Duz != null ? -yan : yan) * (Ayarlar.PistYarim + (pist.Duz != null ? 0.14f : 0.22f)));
                 if (Vector2.Distance(yer, pist.Orta[pist.EnYakin(yer)]) < Ayarlar.PistYarim + 0.12f) continue;
                 Vector2 icYon = -pist.Normal[idx] * yan;
                 float yaw = Mathf.Atan2(icYon.x, icYon.y) * Mathf.Rad2Deg;
@@ -482,7 +484,7 @@ namespace HizliOyun
 
         float YanVar(Vector3 yer) => Mathf.Max(0.001f, YerGorunur != null ? YerGorunur(yer) : 1f);
 
-        float Var(float s) => s > Acilis ? 0f : Mathf.Clamp01((Acilis - s) / 0.4f) * (Gorunur != null ? Gorunur(s) : 1f);
+        float Var(float s) => s > Acilis ? 0f : Mathf.Clamp01((Acilis - s) / 0.4f) * _y.ParcaVar(s) * (Gorunur != null ? Gorunur(s) : 1f);
 
         /// <summary>0'dan büyükse bu uzaklıktan (m) ötesi çizilmez. Şimdilik yalnız çekimde kullanılır.</summary>
         public static float UzakSon;

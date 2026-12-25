@@ -30,10 +30,12 @@ namespace HizliOyun
             float fark = S - y.Oyuncu.S, uzak = Mathf.Clamp01((Mathf.Abs(fark) - Ayarlar.DengeUzak) / Ayarlar.DengeGecis);
             float denge = y.Toplam - S < Ayarlar.DengeSonYol ? 1f : 1f - Mathf.Sign(fark) * uzak * Ayarlar.DengeCarpan;
             float carpan = Ad == "Turbo" ? Ayarlar.TurboCarpan : Ad == "Fıstık" ? Ayarlar.FistikCarpan : _kisilik;
-            Hiz = y.Pist.HizSiniri(S, Ayarlar.HizNormal) * y.Verim * carpan * denge * (1f + 0.05f * Mathf.Sin(y.Saat * 0.37f + _faz));
+            float sinir = y.Pist.Duz != null && y.Pist.Duz.Parca(S) % 2 == 1 ? Ayarlar.DuzUcRakip : y.Pist.HizSiniri(S, Ayarlar.HizNormal);
+            Hiz = sinir * y.Verim * carpan * denge * (1f + 0.05f * Mathf.Sin(y.Saat * 0.37f + _faz));
             S += Hiz * dt;
 
             _hedefD = 0.15f * Mathf.Sin(y.Saat * 0.45f + _faz * 2f);
+            if (y.Pist.Duz != null) _hedefD = 0.10f + _hedefD * 0.45f;      // düz pistte sağdan gider, karşıdan gelenle iç içe geçmez
             foreach (var e in y.Engeller)
             {
                 float ileri = Mathf.Repeat(e.s - S, y.Pist.Boy);

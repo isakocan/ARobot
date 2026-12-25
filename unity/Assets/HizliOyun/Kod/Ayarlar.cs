@@ -17,6 +17,9 @@ namespace HizliOyun
         public const float PistKolArasi = 0.60f, PistKolYolu = 1.5f;   // yol boyunca 1,5 m'den uzak iki kol en az 60 cm ayrı olmalı
         public const int PistYumusatma = 600;
         public const float TurKatsayi = 1.15f;
+        // Düz pist (gidip aynı çizgiden dönülen dar yer)
+        public const float DuzEnKisa = 1.1f, DuzKolArasi = 0.60f, DuzDonusYolu = 0.5f, DuzSapma = 0.20f, DuzKapi = 0.45f;   // en az 1,1 m gidiş, kapı A ucundan 45 cm ileride
+        public const float DuzUcHiz = 0.24f, DuzUcYavas = 0.40f, DuzUcErken = 0.09f, DuzUcFren = 0.70f, DuzDonusBitis = 25f, DuzUcYaricap = 0.45f, DuzAlan = 0.52f, DuzUcRakip = 0.40f;   // araba uçtaki yarım daireyi yaklaşık 2,8 saniyede döner
 
         public enum KameraModu { NetDogal = 0, CanliKontrast = 1, Ham = 2 }
         public enum JiroModu { Kapali = 0, VrPencere = 1, YolaHizali = 2 }

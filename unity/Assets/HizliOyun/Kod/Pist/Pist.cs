@@ -11,9 +11,14 @@ namespace HizliOyun
         public readonly int N;
         public readonly float Adim, Boy;
         public readonly string Id;
+        /// <summary>Tek kollu pistse kolu, halka pistte null.</summary>
+        public readonly DuzPist Duz;
 
-        public Pist(Vector2[] p)
+        public Pist(Vector2[] p) : this(p, null) { }
+
+        public Pist(Vector2[] p, DuzPist duz)
         {
+            Duz = duz;
             N = p.Length;
             Orta = p;
             Teget = new Vector2[N]; Normal = new Vector2[N]; Yon = new int[N];
@@ -27,6 +32,7 @@ namespace HizliOyun
             }
             Adim = Boy / N;
             Yaricap = YaricapBul(p, 4);
+            if (duz != null) for (int i = 0; i < N; i++) { bool uc = Vector2.Distance(p[i], duz.A) < Ayarlar.ArabaIleri + 0.02f || Vector2.Distance(p[i], duz.B) < Ayarlar.ArabaIleri + 0.02f; Yaricap[i] = uc ? Ayarlar.DuzUcYaricap : Mathf.Max(Yaricap[i], Ayarlar.DuzUcYaricap); if (uc) Yon[i] = 1; }
             Id = Ozet(p);
         }
 
