@@ -124,7 +124,8 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 
 FireRed ve Kızagan 4 GB ekran kartına sığmaz, ikisine de oyundaki 22 replik Kaggle'da (özel iş) okutuldu ve Whisper ile denetlendi (25 Ara):
 
-- **Kızagan (öneri): 22'de 22 doğru**, erkek sesi, perde replikten repliğe tutarlı. Dosyalar `build/ses_ornek/secilen/kizagan/` (git dışı), kullanıcı onaylarsa doğrudan oyuna konur.
+- **Kızagan (öneri): 22'de 22 doğru**, erkek sesi, perde replikten repliğe tutarlı. Dosyalar `build/ses_ornek/secilen/kizagan/` (git dışı), yerini aşağıdaki duygulu tur aldı.
+- **Kullanıcı (25 Ara): "Kızagan iyi de hiç heyecan yok seste, repliğe duruma göre duygu olacak mı?"** Ses Kızagan, duygu eksikti. Nedeni: ilk seçimde perdeye en yakın (yani en düz) okuyuş alınmış ve hepsi aynı yüksekliğe getirilmişti. İkinci turda her replik kendi duygu yönergesiyle çok kez okutuldu, zayıf kalanlar en coşkulu iki kayda "devam" ettirilerek yeniden üretildi (asıl farkı bu yaptı). Whisper hepsini doğru okudu, kelimesi değişen tek replik "İnanılmaz! Yeni pist rekoru!". Seçim perde ve bağırma ölçüsüyle yapıldı, orta perde ~150 Hz yerine ~200-240 Hz. Dosyalar `build/ses_ornek/secilen/kizagan_duygu/`, betikler `build/ses_ornek/uretim/` (git dışı). **Kullanıcı dinleyip onaylayınca oyuna konur, oyunda hâlâ eski Piper sesi var.**
 - FireRed: tarifle üretince 22'de 0, kendi sesinden kopyalayınca en iyi 22'de 19 doğru. Türkçeyi yabancı aksanla okuyor.
 
 Üretim betikleri `build/ses_ornek/uretim/`. Seçim kullanıcıda.
