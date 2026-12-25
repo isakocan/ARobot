@@ -107,7 +107,7 @@ namespace HizliOyun
             BasmaTepkisi.Ses = () => _efekt.Ver(Olay.Dugme);
             _karartma = Karartma.Kur();
             _ekranlar = Ekranlar.Kur(varliklar);
-            KaynakKur(!string.IsNullOrEmpty(Ayar.Ortam("ROBOT")) || (string.IsNullOrEmpty(klasor) && PlayerPrefs.GetInt("hizli_robot", 1) == 1));      // açılışta gerçek robot aranır, ekip menüsünden sanala geçilir
+            KaynakKur(!string.IsNullOrEmpty(Ayar.Ortam("ROBOT")) || string.IsNullOrEmpty(klasor));      // açılışta hep gerçek robot aranır, ekip menüsünden sanala geçilir
             if (mod == "cekim") CekimBaslat(klasor);
             else if (!string.IsNullOrEmpty(klasor)) DenemeBaslat(klasor, mod, Ayar.Ortam("SHOT_TEK") ?? "");
             else if (_robot != null && Ayar.Ortam("OTOTUR") == "1") KayitlaDeneme();
