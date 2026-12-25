@@ -87,7 +87,7 @@ def ok2(d, a, b, t, renk=BEYAZ):
     ok(d, a, b, (120, 122, 130)); s = 1 if b[0] > a[0] else -1; L = abs(b[0] - a[0]) - 30
     for k in range(3): x = a[0] + s * (((t * .55 + k / 3) % 1) * L); d.ellipse((x - 9, a[1] - 9, x + 9, a[1] + 9), fill=renk)
 def s_cozum(sure, C):
-    t0 = 44.9; b = C['cozum2'][0]; q = Birlestir(ARA, t0, t0 + sure + .1); g = q.A; mm = [isaret_resmi(n, 150) for n in (0, 1, 2)]; ma = Image.new('L', (400, 560), 0); ImageDraw.Draw(ma).rounded_rectangle((0, 0, 399, 559), 22, fill=255); mt = Image.new('L', (780, 439), 0); ImageDraw.Draw(mt).rounded_rectangle((0, 0, 779, 438), 20, fill=255); gr = Gor(t0, sure)
+    t0 = 75.2; b = C['cozum2'][0]; q = Birlestir(ARA, t0, t0 + sure + .1); g = q.A; mm = [isaret_resmi(n, 150) for n in (0, 1, 2)]; ma = Image.new('L', (400, 560), 0); ImageDraw.Draw(ma).rounded_rectangle((0, 0, 399, 559), 22, fill=255); mt = Image.new('L', (780, 439), 0); ImageDraw.Draw(mt).rounded_rectangle((0, 0, 779, 438), 20, fill=255); gr = Gor(t0, sure)
     def kus(t):
         i = gr.no(t); v, u = torch.meshgrid(torch.arange(560, device=D) + .5, torch.arange(400, device=D) + .5, indexing='ij'); o = .78 / 400; x, z = (u - 200) * o, -(v - 315) * o; c = ornek(gr.A.kare(i), torch.stack([x, torch.full_like(x, -YUK), z], -1)); return np_(c + .3 * (c - bulanik(c, 1.6)))
     KOY = tuple(ZEMIN)
