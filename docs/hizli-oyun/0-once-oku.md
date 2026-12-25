@@ -122,7 +122,12 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 | [Kızagan](https://huggingface.co/AlicanKiraz0/Kizagan-TTS-v1.0) | 3 | Apache-2.0 | "Coşkulu ve enerjik" stili, örnek gönderildi |
 | [Yazgı](https://huggingface.co/erkamk/yazgi-tts-1) | 5 | Apache-2.0 | PC'de çalışır, 8 ses, denenmedi (paket kurulumu izin istiyor) |
 
-FireRed ve Kızagan 4 GB ekran kartına sığmaz. Hugging Face deneme sayfasında günde birkaç replik çıkar, 22 repliğin tamamı için Kaggle ya da birkaç gün gerekir.
+FireRed ve Kızagan 4 GB ekran kartına sığmaz, ikisine de oyundaki 22 replik Kaggle'da (özel iş) okutuldu ve Whisper ile denetlendi (25 Ara):
+
+- **Kızagan (öneri): 22'de 22 doğru**, erkek sesi, perde replikten repliğe tutarlı. Dosyalar `build/ses_ornek/secilen/kizagan/` (git dışı), kullanıcı onaylarsa doğrudan oyuna konur.
+- FireRed: tarifle üretince 22'de 0, kendi sesinden kopyalayınca en iyi 22'de 19 doğru. Türkçeyi yabancı aksanla okuyor.
+
+Üretim betikleri `build/ses_ornek/uretim/`. Seçim kullanıcıda.
 
 ## Riskler ve cevapları
 
