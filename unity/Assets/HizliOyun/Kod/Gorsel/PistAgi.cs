@@ -9,6 +9,8 @@ namespace HizliOyun
         static readonly int Solma = Shader.PropertyToID("_HizliSolma"), Kalkis = Shader.PropertyToID("_HizliKalkis"), Gorunur = Shader.PropertyToID("_HizliGorunur"), RitimId = Shader.PropertyToID("_HizliRitim");
         Transform _kemer;
         float _boy, _kalkMetre = 999f;
+        /// <summary>Pist kesitinin görünürlüğü, 0..1. Boşsa hep 1.</summary>
+        public System.Func<float, float> KesitGorunur;
         readonly List<(Transform t, Material mat, float s)> _isikKemer = new List<(Transform, Material, float)>();
         readonly List<Vector3> _v = new List<Vector3>();
         readonly List<Color32> _c = new List<Color32>();
@@ -46,6 +48,7 @@ namespace HizliOyun
 
         void Update()
         {
+            _kemer.localScale = new Vector3(1f, Mathf.Clamp(_kalkMetre * 1.5f, 0.001f, 1f), 1f) * Mathf.Max(0.001f, KesitGorunur != null ? KesitGorunur(0f) : 1f);
             if (_isikKemer.Count == 0) return;
             float ritim = Shader.GetGlobalFloat(RitimId);
             float t = Time.time;
@@ -54,7 +57,7 @@ namespace HizliOyun
                 var k = _isikKemer[i];
                 float faz = Mathf.Repeat(k.s * 0.45f - t * (1.5f + ritim * 0.6f), 1f);
                 float dalga = Mathf.Pow(Mathf.Clamp01(Mathf.Sin(faz * Mathf.PI)), 2.5f);
-                float gor = Mathf.Clamp01((_kalkMetre - k.s) * 1.5f);
+                float gor = Mathf.Clamp01((_kalkMetre - k.s) * 1.5f) * (KesitGorunur != null ? KesitGorunur(k.s) : 1f);
                 Color c = Color.Lerp(i % 2 == 0 ? Ayarlar.KenarTasi : Ayarlar.Altin, Color.white, dalga * 0.35f);
                 c.a = Mathf.Lerp(0.68f, 0.96f, dalga) * gor;
                 k.mat.SetColor("_Renk", c);

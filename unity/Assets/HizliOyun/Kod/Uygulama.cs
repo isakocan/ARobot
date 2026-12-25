@@ -84,7 +84,6 @@ namespace HizliOyun
             arkaPlan.sharedMaterial = new Material(varliklar.arka);
             _kayit = new Kayitlar(string.IsNullOrEmpty(klasor) ? Path.Combine(Application.persistentDataPath, "hizli") : Path.Combine(klasor, "kayit"));
             _donus = _kayit.Donus();
-            PistAgi.SolmaAyarla(Ayarlar.SolmaBas, Ayarlar.SolmaSon);
             _efekt = new Efekt(varliklar, kamera);
             _isaretSahnesi = IsaretSahnesi.Kur(varliklar);
             BasmaTepkisi.Ses = () => _efekt.Ver(Olay.Dugme);
@@ -155,7 +154,7 @@ namespace HizliOyun
             PistSil();
             _pist = p;
             _pistAgi = PistAgi.Kur(p, varliklar);
-            if (_robot != null) _gorunur = new Gorunurluk(p);
+            if (_robot != null) { _gorunur = new Gorunurluk(p); _pistAgi.KesitGorunur = _gorunur.Deger; }
             _vitrin = new YarisOyunu(p, _kaynak, _donus);
             NesneKur(_vitrin);
             _kalk = kalkarak ? 0f : 99f;
@@ -165,7 +164,7 @@ namespace HizliOyun
         {
             if (_nesneler != null) Destroy(_nesneler.gameObject);
             _nesneler = PistNesneleri.Kur(y, varliklar);
-            if (_gorunur != null) _nesneler.Gorunur = _gorunur.Deger;
+            if (_gorunur != null) { _nesneler.Gorunur = _gorunur.Deger; _nesneler.YerGorunur = _gorunur.Deger; }
         }
 
         /// <summary>Yarış ya da yakalamadan kalan her şeyi kaldırır, pist kalır.</summary>
@@ -533,7 +532,7 @@ namespace HizliOyun
                 _pistAgi.Kalk(yol); _nesneler.Acilis = (_kalk - 0.3f) / 1.1f * (_pist.Boy + 4f);
                 if (_kalk > 2.5f) { _kalk = 99f; _nesneler.Acilis = 999f; }
             }
-            if (_gorunur != null) _gorunur.Guncelle(derinlik, kamera, dt);
+            if (_gorunur != null) _gorunur.Guncelle(derinlik, midas, kamera, dt);
             if (_nesneler != null) _nesneler.Guncelle(kamera.transform.position, dt, _efekt);
             if (_isaretSahnesi != null && _ekran != Ekran.Gosteri)
             {

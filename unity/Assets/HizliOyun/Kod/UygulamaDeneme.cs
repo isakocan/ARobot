@@ -52,6 +52,7 @@ namespace HizliOyun
             }
             YanKameralar();
             var sahne = Ciz(kamera);
+            if (Gorunurluk.Dokum != null) { File.WriteAllBytes(yol, _cekOku.EncodeToPNG()); return; }      // pist denetimi: menüsüz
             var tuval = new List<Canvas>();
             foreach (var t in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
                 if (t.isRootCanvas && t.renderMode == RenderMode.ScreenSpaceOverlay) { tuval.Add(t); t.renderMode = RenderMode.ScreenSpaceCamera; t.worldCamera = _cekKam; t.planeDistance = 5f; }
@@ -459,13 +460,16 @@ namespace HizliOyun
             }
             KesifBaslat(false);
             yield return new WaitForSecondsRealtime(0.5f);
-            var kareler = new List<float>(); float son = -9f; n = 0; bool kuruldu = false; string ek = "";
+            var kareler = new List<float>(); float son = -9f; n = 0; bool kuruldu = false; string ek = ""; float haritaSon = 0f;
+            string gercekPist = Ayar.Ortam("DENEME_PIST"); float pistSn = float.TryParse(Ayar.Ortam("DENEME_PIST_SN"), out float ps) ? ps : 46f;
+            if (string.IsNullOrEmpty(gercekPist)) gercekPist = null;
+            else Gorunurluk.Dokum = new System.IO.StreamWriter(gercekPist + ".dokum") { AutoFlush = true };
             while (Time.unscaledTime - bas < 600f)
             {
                 kareler.Add(Time.unscaledDeltaTime);
                 if (Application.isBatchMode && Time.frameCount % 4 == 0) YanKameralar();      // yoksa derinlik eski görüntüye bakar, yol yanlış yerde solar
-                if (!kuruldu && Time.unscaledTime - bas > 46f && _kaynak.Hiz > 0.25f) { kuruldu = true; DenemePisti(); }
-                if (Time.unscaledTime - son > 2f && kuruldu) Debug.Log($"[HizliOyun] gorunurluk yakin/uzak: soru {Gorunurluk.Soru[0]}/{Gorunurluk.Soru[1]}, ham degisim {Gorunurluk.HamDegisim[0]}/{Gorunurluk.HamDegisim[1]}, ekranda {Gorunurluk.EkranDegisim[0]}/{Gorunurluk.EkranDegisim[1]}");
+                if (!kuruldu && Time.unscaledTime - bas > pistSn && (gercekPist != null || _kaynak.Hiz > 0.25f)) { kuruldu = true; DenemePisti(gercekPist); }
+                if (Gorunurluk.Dokum != null && Time.unscaledTime - haritaSon > 5f) { haritaSon = Time.unscaledTime; HaritaYaz(); }
                 if (Time.unscaledTime - son > 2f)
                 {
                     son = Time.unscaledTime; kareler.Sort();
@@ -483,8 +487,28 @@ namespace HizliOyun
             }
         }
 
-        void DenemePisti()
+        /// <summary>Oda haritası (1 açık, 0 bilinmiyor, 2 duvar), pistin görünürlüğü dışarıda bununla denetlenir.</summary>
+        void HaritaYaz()
         {
+            var h = derinlik.Harita; var b = new byte[h.Nx * h.Nz];
+            for (int i = 0; i < h.Nz; i++) for (int j = 0; j < h.Nx; j++)
+                {
+                    float x = h.X0 + (j + 0.5f) * h.HucreBoyutu, z = h.Z0 + (i + 0.5f) * h.HucreBoyutu;
+                    b[i * h.Nx + j] = (byte)(h.HucreDurumu(x, z) == 1 ? 1 : h.KesinEngel(x, z) ? 2 : 0);
+                }
+            System.IO.File.WriteAllBytes(Ayar.Ortam("DENEME_PIST") + ".harita", b);
+        }
+
+        /// <param name="dosya">Turda gerçekten sürülen pist (satır başına x z), yoksa düz deneme pisti</param>
+        void DenemePisti(string dosya)
+        {
+            if (dosya != null)
+            {
+                var n = new List<Vector2>(); var c = System.Globalization.CultureInfo.InvariantCulture;
+                foreach (var s in System.IO.File.ReadAllLines(dosya)) { var q = s.Split(' '); n.Add(new Vector2(float.Parse(q[0], c), float.Parse(q[1], c))); }
+                PistKur(new Pist(n.ToArray()), true);
+                return;
+            }
             // robotun önünde 3 m düz, 1,2 m enli kapalı pist
             Vector2 o = _kaynak.Konum; float a = _kaynak.YawDerece * Mathf.Deg2Rad;
             Vector2 ileri = new Vector2(Mathf.Sin(a), Mathf.Cos(a)), sag = new Vector2(ileri.y, -ileri.x);

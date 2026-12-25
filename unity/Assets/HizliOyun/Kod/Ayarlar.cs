@@ -61,7 +61,7 @@ namespace HizliOyun
         // Pist görünümü
         public const float PistYarim = 0.29f, TasEn = 0.045f, TasBoy = 0.022f, OkBoy = 0.125f, OkYaricap = 0.70f, OkAralik = 0.19f, KemerBoy = 0.36f;
         public const int TasAdim = 2;        // 10 cm'de bir renk değişir, sık şerit hızlı görünür
-        public const float SolmaBas = 2.6f, SolmaSon = 4.0f;
+        public const float SolmaBas = 90f, SolmaSon = 100f;   // uzaklık yolu soldurmaz (kullanıcı, 25 Ara), gizlemeye Gorunurluk karar verir
 
         // Hız hissi: yolda oyuncuya akan ışık ve kenar bayrakları
         public const float AkisHiz = 0.5f, AkisNitro = 1.6f, AkisParlak = 0.10f, AkisNitroParlak = 0.28f;

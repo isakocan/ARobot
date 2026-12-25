@@ -25,6 +25,8 @@ namespace HizliOyun
         public float Acilis = 999f;
         /// <summary>Pist kesitinin görünürlüğü, 0..1. Boşsa hep 1.</summary>
         public System.Func<float, float> Gorunur;
+        /// <summary>Pistin yanındaki nesnenin görünürlüğü, 0..1. Boşsa hep 1.</summary>
+        public System.Func<Vector3, float> YerGorunur;
 
         public static PistNesneleri Kur(YarisOyunu y, Varliklar v)
         {
@@ -430,6 +432,7 @@ namespace HizliOyun
                 for (int i = 0; i < _fanPods.Length; i++)
                 {
                     ref var fp = ref _fanPods[i];
+                    fp.Kok.localScale = Vector3.one * YanVar(fp.Yer);
                     float mesafe = Vector2.Distance(new Vector2(kamera.x, kamera.z), new Vector2(fp.Yer.x, fp.Yer.z));
                     bool yakin = mesafe < 1.15f;
                     if (yakin && !fp.CoskuVerdin)
@@ -455,6 +458,7 @@ namespace HizliOyun
                 for (int i = 0; i < _carklar.Length; i++)
                 {
                     ref var ck = ref _carklar[i];
+                    ck.Rotor.parent.localScale = Vector3.one * YanVar(ck.Yer);
                     float m = Vector2.Distance(new Vector2(kamera.x, kamera.z), new Vector2(ck.Yer.x, ck.Yer.z));
                     float hedef = m < 1.25f ? 680f : 190f + 50f * Mathf.Sin(Time.time * 1.8f + ck.Faz);
                     ck.Hiz = Mathf.MoveTowards(ck.Hiz, hedef, dt * 650f);
@@ -469,23 +473,26 @@ namespace HizliOyun
                     float t = Time.time;
                     float ac = b.Ac + t * 0.16f;
                     b.Kok.position = new Vector3(b.Merkez.x + Mathf.Cos(ac) * b.Yaricap, b.Yukseklik + Mathf.Sin(t * 1.4f + b.Faz) * 0.085f, b.Merkez.z + Mathf.Sin(ac) * b.Yaricap);
+                    b.Kok.localScale = Vector3.one * YanVar(b.Kok.position);
                     b.Kok.rotation = Quaternion.Euler(Mathf.Sin(t * 1.3f + b.Faz) * 3f, -ac * Mathf.Rad2Deg, Mathf.Sin(t * 1.1f + b.Faz) * 5.5f);
                     if (b.Pilot != null) b.Pilot.Oynat(Mathf.FloorToInt(t / 2.2f + i) % 2 == 0 ? "Dance" : "Jump");
                 }
             }
         }
 
+        float YanVar(Vector3 yer) => Mathf.Max(0.001f, YerGorunur != null ? YerGorunur(yer) : 1f);
+
         float Var(float s) => s > Acilis ? 0f : Mathf.Clamp01((Acilis - s) / 0.4f) * (Gorunur != null ? Gorunur(s) : 1f);
 
         /// <summary>0'dan büyükse bu uzaklıktan (m) ötesi çizilmez. Şimdilik yalnız çekimde kullanılır.</summary>
         public static float UzakSon;
 
-        /// <summary>Yol solduğu uzaklıkta nesne de küçülüp kaybolur.</summary>
+        /// <summary>Uzaklık nesneyi gizlemez, yalnız çekim modunda sınır konabilir.</summary>
         public static float Uzak(Vector3 a, Vector3 b)
         {
             a.y = b.y;
             if (UzakSon > 0f) return Mathf.Clamp01((UzakSon + 0.15f - Vector3.Distance(a, b)) / 0.25f);
-            return Mathf.Clamp01((Ayarlar.SolmaSon - 0.2f - Vector3.Distance(a, b)) / 0.6f);
+            return 1f;
         }
     }
 }
