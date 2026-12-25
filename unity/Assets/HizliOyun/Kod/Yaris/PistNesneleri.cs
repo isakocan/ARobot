@@ -477,15 +477,14 @@ namespace HizliOyun
 
         float Var(float s) => s > Acilis ? 0f : Mathf.Clamp01((Acilis - s) / 0.4f) * (Gorunur != null ? Gorunur(s) : 1f);
 
-        /// <summary>0'dan büyükse bu uzaklıktan (m) ötesi çizilmez. Şimdilik yalnız çekimde kullanılır.</summary>
-        public static float UzakSon;
+        /// <summary>Bu uzaklıktan (m) ötesi çizilmez. Yalnız yukarıdan bakan gösteride büyütülür (Uygulama.UzakSinir).</summary>
+        public static float UzakSon = Ayarlar.SolmaSon;
 
-        /// <summary>Yol solduğu uzaklıkta nesne de küçülüp kaybolur.</summary>
+        /// <summary>Yol solduğu uzaklıkta nesne de küçülüp kaybolur. Son 40 cm'deki noktalı solma gölgelendiricide, küçülme onun içinde kalır.</summary>
         public static float Uzak(Vector3 a, Vector3 b)
         {
             a.y = b.y;
-            if (UzakSon > 0f) return Mathf.Clamp01((UzakSon + 0.15f - Vector3.Distance(a, b)) / 0.25f);
-            return Mathf.Clamp01((Ayarlar.SolmaSon - 0.2f - Vector3.Distance(a, b)) / 0.6f);
+            return Mathf.Clamp01((UzakSon + 0.15f - Vector3.Distance(a, b)) / 0.25f);
         }
     }
 }

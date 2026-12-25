@@ -295,6 +295,50 @@ def make_mascot_cheer(dur_s=0.38):
     return stereo / peak * 0.74
 
 
+def _top_govde(n, f0, f1, dusus, sonum):
+    """Şişirilmiş topun tok gövde sesi: hızla alçalan perde."""
+    t = np.arange(n) / SR
+    faz = 2 * np.pi * np.cumsum(f1 + (f0 - f1) * np.exp(-t * dusus)) / SR
+    return (np.sin(faz) + 0.35 * np.sin(2.0 * faz + 0.4) * np.exp(-t * sonum)) * np.exp(-t * sonum)
+
+
+def _mono_bitir(x, tepe):
+    x = np.tanh(x * 1.3)
+    x[:24] *= np.linspace(0, 1, 24)
+    x[-200:] *= np.linspace(1, 0, 200)
+    return np.stack([x, x], axis=1) / max(1e-6, float(np.max(np.abs(x)))) * tepe
+
+
+def make_ball_throw():
+    """Topun elden çıkışı: kısa hava sesi."""
+    n = int(0.24 * SR)
+    t = np.arange(n) / SR
+    rng = np.random.default_rng(11)
+    g = rng.standard_normal(n)
+    ince = sosfilt(butter(2, [900.0 / (SR * 0.5), 3800.0 / (SR * 0.5)], btype="bandpass", output="sos"), g)
+    kalin = sosfilt(butter(2, [250.0 / (SR * 0.5), 900.0 / (SR * 0.5)], btype="bandpass", output="sos"), g)
+    zarf = np.sin(np.clip(t / 0.24, 0, 1) ** 0.6 * np.pi) ** 2
+    return _mono_bitir(ince * zarf * np.clip(t / 0.10, 0, 1) + kalin * zarf * 0.9 + 0.5 * _top_govde(n, 210.0, 120.0, 40.0, 38.0), 0.62)
+
+
+def make_ball_hit():
+    """Voleybol smacı: deri şaklaması ve tok gövde."""
+    n = int(0.26 * SR)
+    t = np.arange(n) / SR
+    s = np.random.default_rng(12).standard_normal(n)
+    saklama = sosfilt(butter(2, [700.0 / (SR * 0.5), 5200.0 / (SR * 0.5)], btype="bandpass", output="sos"), s) * np.exp(-t * 95.0)
+    return _mono_bitir(1.1 * _top_govde(n, 340.0, 150.0, 55.0, 21.0) + 0.9 * saklama, 0.90)
+
+
+def make_ball_bounce():
+    """Topun yerde sekmesi: yumuşak, içi boş tok ses."""
+    n = int(0.22 * SR)
+    t = np.arange(n) / SR
+    s = np.random.default_rng(13).standard_normal(n)
+    zemin = sosfilt(butter(2, 1400.0 / (SR * 0.5), btype="lowpass", output="sos"), s) * np.exp(-t * 130.0)
+    return _mono_bitir(_top_govde(n, 230.0, 128.0, 48.0, 26.0) + 0.5 * zemin, 0.78)
+
+
 def main():
     os.makedirs(CIKTI, exist_ok=True)
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -325,6 +369,9 @@ def main():
         ("ejder_uyari", make_dragon_alert()),
         ("maskot_sevin", make_mascot_cheer()),
         ("korna", make_horn()),
+        ("top_at", make_ball_throw()),
+        ("top_vur", make_ball_hit()),
+        ("top_sek", make_ball_bounce()),
     ]
     for tag, arr in efektler:
         out_path = os.path.join(CIKTI, f"{tag}.ogg")

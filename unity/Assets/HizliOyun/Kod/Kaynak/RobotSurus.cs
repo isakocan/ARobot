@@ -24,6 +24,9 @@ namespace HizliOyun
         readonly ArucoKonumlayici _aruco;
         readonly Goz _goz;
         readonly Transform _yakalama;
+        readonly Renderer _kure;
+        readonly Material _eskiKure;
+        readonly MercekDikis _dikis;
         readonly (float t, Vector2 yer, float yaw)[] _son = new (float, Vector2, float)[4];
         readonly List<IsaretYeri> _isaret = new List<IsaretYeri>();
         int _n;
@@ -35,12 +38,18 @@ namespace HizliOyun
         /// <summary>Son istenen teker (denemede duruş koşulları bununla sınanır).</summary>
         public Vector2 SonTeker { get; private set; }
 
-        public RobotSurus(RealRobotLink link, RobotVideo video, Renderer kure, Camera kamera, Renderer arkaPlan, KameraUyumu uyum, MidasDerinlik midas, DerinlikGorunurlukSistemi derinlik, Goz goz)
+        public RobotSurus(Varliklar varliklar, RealRobotLink link, RobotVideo video, Renderer kure, Camera kamera, Renderer arkaPlan, KameraUyumu uyum, MidasDerinlik midas, DerinlikGorunurlukSistemi derinlik, Goz goz)
         {
             _link = link; _video = video; _derinlik = derinlik; _midas = midas; _goz = goz;
             _aruco = new ArucoKonumlayici("hizli_oda.json", kaliciKayit: false);
             _aruco.EgimKalibreEdildi += Egim;
-            _video.ArkaKareIsleyici = _aruco.ArkaKareIsle;
+            // İki merceğin birleşme yeri: kürenin malzemesi düzelten gölgelendiriciye geçer, takılış açılarını RobotCameraMount yazmaya devam eder
+            _kure = kure; _eskiKure = kure.sharedMaterial;
+            kure.sharedMaterial = new Material(varliklar.ciftMercek) { name = "CiftMercek" };
+            if (_eskiKure.HasProperty("_MainTex")) kure.sharedMaterial.SetTexture("_MainTex", _eskiKure.GetTexture("_MainTex"));
+            foreach (var m in UnityEngine.Object.FindObjectsByType<RobotCameraMount>(FindObjectsInactive.Include, FindObjectsSortMode.None)) m.Apply();
+            _dikis = new MercekDikis(kure.sharedMaterial.GetMatrix("_Lens2Rotation"));
+            _video.ArkaKareIsleyici = KareIsle;
             _video.KareSunuldu += KareGeldi;
             _canli = new GameObject("CanliOnKamera").AddComponent<CanliOnKamera>();
             _canli.Kur(video, kure, kamera, arkaPlan, uyum, midas);
@@ -57,6 +66,8 @@ namespace HizliOyun
         {
             Durdur();
             _video.ArkaKareIsleyici = null; _video.KareSunuldu -= KareGeldi;
+            _dikis.Sil();
+            if (_kure != null) { var m = _kure.sharedMaterial; _kure.sharedMaterial = _eskiKure; UnityEngine.Object.Destroy(m); }
             if (_midas != null) _midas.DerinlikHazir -= Derinlik;
             var kure = _canli.GetComponentInChildren<MeshFilter>(true);
             if (kure != null) kure.transform.SetParent(_link.transform, false);      // küre sahnenin nesnesi, canlı kamerayla silinmesin
@@ -122,9 +133,16 @@ namespace HizliOyun
 
         public void KesifBasla() { KokIste(-1); _aruco.TurHaritasiniSifirla(); _derinlik.HaritayiSifirla(); _n = 0; }
 
+        /// <summary>Çözücü iş parçacığı: aynı kareden hem konum hem merceklerin birleşme kayması ölçülür.</summary>
+        object KareIsle(byte[] y, int en, int boy, int stride) => new KareSonuc { konum = _aruco.ArkaKareIsle(y, en, boy, stride), dikis = _dikis.Olc(y, en, boy, stride) };
+        sealed class KareSonuc { public object konum; public float[] dikis; }
+
         /// <summary>Yeni video karesi ekrana konacak: o karenin çekildiği yer saklanır.</summary>
-        void KareGeldi(object sonuc)
+        void KareGeldi(object gelen)
         {
+            var kare = (KareSonuc)gelen; var sonuc = kare.konum;
+            _dikis.Uygula(kare.dikis);
+            if (sonuc == null) return;
             float t = Time.unscaledTime;
             if (_aruco.SonucUygula(sonuc))
             {

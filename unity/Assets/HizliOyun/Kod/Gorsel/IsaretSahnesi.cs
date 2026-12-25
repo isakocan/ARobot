@@ -149,14 +149,17 @@ namespace HizliOyun
         }
 
         /// <summary>Safari modunda bilinen portal yerlerinden birini döndürür (yoksa false).</summary>
-        public bool RastgelePortal(out Vector2 yer, out float aci)
+        public bool RastgelePortal(Vector2 robot, out Vector2 yer, out float aci)
         {
             yer = Vector2.zero; aci = 0f;
-            if (_yapilar.Count == 0) return false;
-            int sec = Random.Range(0, _yapilar.Count), i = 0;
+            bool Uygun(Vector2 q) { float u = Vector2.Distance(q, robot); return u > 0.7f && u < 1.75f; }      // görünen 2 m'nin içinde
+            int say = 0;
+            foreach (var kv in _yapilar) if (Uygun(kv.Value.Yer + new Vector2(Mathf.Sin(kv.Value.NormalAci), Mathf.Cos(kv.Value.NormalAci)) * 0.42f)) say++;
+            if (say == 0) return false;
+            int sec = Random.Range(0, say), i = 0;
             foreach (var kv in _yapilar)
             {
-                if (i++ == sec)
+                if (Uygun(kv.Value.Yer + new Vector2(Mathf.Sin(kv.Value.NormalAci), Mathf.Cos(kv.Value.NormalAci)) * 0.42f) && i++ == sec)
                 {
                     yer = kv.Value.Yer + new Vector2(Mathf.Sin(kv.Value.NormalAci), Mathf.Cos(kv.Value.NormalAci)) * 0.42f;
                     aci = kv.Value.NormalAci;

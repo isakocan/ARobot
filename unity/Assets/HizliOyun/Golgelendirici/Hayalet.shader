@@ -55,7 +55,7 @@ Shader "HizliOyun/Hayalet"
                 half kenar = smoothstep(0.35, 0.85, 1 - saturate(dot(n, b)));
                 half isik = 0.80 + 0.35 * saturate(dot(n, normalize(float3(-0.45, 0.8, -0.35))));
                 half3 c = lerp(_Renk.rgb * isik, half3(1, 1, 1), kenar * 0.8);
-                return half4(c, saturate(_Guc * (1 + kenar * 0.6)) * (_HizliUzak.y > 0 ? 1 - smoothstep(_HizliUzak.x, _HizliUzak.y, distance(i.dunya.xz, _WorldSpaceCameraPos.xz)) : 1));
+                return half4(c, saturate(_Guc * (1 + kenar * 0.6)) * (_HizliUzak.y > 0 && i.dunya.y > -50 ? 1 - smoothstep(_HizliUzak.x, _HizliUzak.y, distance(i.dunya.xz, _WorldSpaceCameraPos.xz)) : 1));
             }
             ENDHLSL
         }

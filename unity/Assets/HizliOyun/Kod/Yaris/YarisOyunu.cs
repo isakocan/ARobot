@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace HizliOyun
 {
-    public struct Girdi { public float Cubuk; public bool Gaz, Nitro, YakalaBasili, KornaBasti; public Vector2 BakisDelta; }
+    public struct Girdi { public float Cubuk; public bool Gaz, Nitro, AtBasti, KornaBasti; public Vector2 BakisDelta; }
 
     public enum YarisDurumu { Donus, GeriSayim, Yaris, Bitti }
 

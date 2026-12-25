@@ -22,6 +22,7 @@ Yer: en az 3 × 2,5 m boş alan, ID 0 ve en az iki işaret daha, hepsi sabitlenm
 | 8 | Yakala, 90 sn | Yaratıklar zeminde, duvarın içinde değil | Yan mesafeyi 24'ten 15 cm'ye indir |
 | 9 | Uygulamayı kapat aç, ısınma turu | "Pist hazır" | İşaret farkı 15 cm'yi geçiyorsa farkları yaz, eşiği büyütmeden önce nedenine bak |
 | 10 | Hiç oynamamış biri, anlatmadan | 20 sn içinde gaza basar, 3 dk'da bitirir, bir daha ister | Nerede duraksadıysa o ekranı sadeleştir |
+| 11 | Robot dururken sağa ve sola bak, yakına bir işaret koy | Birleşme yerinde tek işaret görünür, görüntü oynamaz | Telefonda `MercekDikis` 8 ms'yi geçiyorsa iki karede bir ölçülsün |
 
 Her turda `kosular/` klasörü ve uygulama günlüğü telefondan alınır. Ölçülen `k`, `e` ve tur süreleri 2. belgenin 7. bölümüne "gerçek robot" sütunu olarak yazılır.
 

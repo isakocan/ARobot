@@ -2,17 +2,17 @@ using UnityEngine;
 
 namespace HizliOyun
 {
-    /// <summary>Telefondan çıkan bütün sesler: kısa ve 3B mekânsal efektler, Türkçe spiker, kement uğultusu, motor, patinaj ve ritim zarflı müzik.</summary>
+    /// <summary>Telefondan çıkan bütün sesler: kısa ve 3B mekânsal efektler, Türkçe spiker, motor, patinaj ve ritim zarflı müzik.</summary>
     public sealed class Ses : MonoBehaviour
     {
         static readonly int RitimId = Shader.PropertyToID("_HizliRitim");
 
         Varliklar _v;
         AudioSource[] _kisa, _uzay;
-        AudioSource _motor, _patinaj, _muzik, _spiker, _kement;
+        AudioSource _motor, _patinaj, _muzik, _spiker;
         int _sira, _uzaySira;
         float _motorGuc, _motorPerde = 0.7f, _patinajGuc, _muzikHedef, _muzikPerde = 1f;
-        float _spikerSon = -99f, _kementGuc, _kementPerde = 1.45f, _ritim;
+        float _spikerSon = -99f, _ritim;
         readonly float[] _ornek = new float[128];
 
         public static Ses Kur(Varliklar v)
@@ -42,11 +42,9 @@ namespace HizliOyun
             s._patinaj = K(true);
             s._muzik = K(true);
             s._spiker = K(false);
-            s._kement = K(true);
             s._motor.clip = v.Ses("engine");
             s._patinaj.clip = v.Ses("skid");
-            s._kement.clip = v.Ses("engine");
-            s._motor.volume = s._patinaj.volume = s._muzik.volume = s._kement.volume = 0f;
+            s._motor.volume = s._patinaj.volume = s._muzik.volume = 0f;
             s._spiker.priority = 64;
             return s;
         }
@@ -89,13 +87,6 @@ namespace HizliOyun
             _spikerSon = Time.unscaledTime;
         }
 
-        /// <summary>Kristal kement yaratığa kilitliyken yükselen enerji uğultusu.</summary>
-        public void KementSes(bool aktif, float doluluk01)
-        {
-            _kementGuc = aktif ? Mathf.Lerp(0.08f, 0.16f, Mathf.Clamp01(doluluk01)) : 0f;
-            _kementPerde = Mathf.Lerp(1.45f, 2.35f, Mathf.Clamp01(doluluk01));
-        }
-
         /// <param name="hiz">0 dur, 1 tam hız</param>
         public void Motor(bool acik, float hiz, bool nitro, float patinaj)
         {
@@ -123,11 +114,9 @@ namespace HizliOyun
             float muzikHedef = _muzikHedef * (_spiker.isPlaying ? 0.52f : 1f);
             Ak(_motor, _motorGuc, 0.8f);
             Ak(_patinaj, _patinajGuc, 0.8f);
-            Ak(_kement, _kementGuc, 0.14f);
             Ak(_muzik, muzikHedef, _spiker.isPlaying ? 0.25f : 0.9f);
 
             _motor.pitch = Mathf.Lerp(_motor.pitch, _motorPerde, 1f - Mathf.Exp(-dt / 0.15f));
-            _kement.pitch = Mathf.Lerp(_kement.pitch, _kementPerde, 1f - Mathf.Exp(-dt / 0.10f));
             _muzik.pitch = Mathf.MoveTowards(_muzik.pitch, _muzikPerde, dt * 0.2f);
 
             // Müzik ritim zarfı (_HizliRitim): pist ışıkları ve AR kenar parıltısı müziğin nabzıyla nefes alır

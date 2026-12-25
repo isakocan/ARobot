@@ -96,22 +96,33 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 
 ## Yüksek eforda yeniden tasarlananlar (20 Ara 2026, tamamlandı)
 
-1. **Pistsiz yakalama (SAFARI):** yarıştan bağımsız, pist yokken bile ana ekrandan açılır. Kristal kement (çift sarmallı ışın, basılı tut / nişangâh), kalkan kıran SONAR dalgası, AR arena sınır halkası, kişiliğe özel zemin habitat halkaları, 360° pusula şeridi, 4 kişilik (uysal, çevik, kalkanlı, 45. sn Altın Ejder) ve dengeli para ekonomisi (220-380/tur).
+1. **Pistsiz yakalama (SAFARI):** yarıştan bağımsız, pist yokken bile ana ekrandan açılır. Voleybol topu fırlatma (25 Ara'da kristal kementin yerine geldi), AR arena sınır halkası, kişiliğe özel zemin habitat halkaları, 360° pusula şeridi, 4 kişilik (uysal, çevik, kalkanlı, 45. sn Altın Ejder) ve dengeli para ekonomisi (220-380/tur).
 2. **İşaretlerin üstü heykelsi 3B sahneyle kapandı (IsaretSahnesi.cs):** eğimli kaide, grafik kalkan pano, yarı saydam ışık sütunu, yarışta seyirci tribünü ve çift halkalı aero-pilonlar, keşifte radar feneri, Safaride dönen girdaplı kristal portal.
 3. **Keşif turunda mavi şerit kalktı:** her 0,50 m'de bir zemine yaylanarak konan 6 yüzlü holografik iz fenerleri, onları bağlayan akan kesikli AR kılavuz çizgisi ve 5 m sonra altın kapıda dönen hedef halkası.
 4. **Canlı ve etkileşimli dünya + Türkçe spiker:** iki kademeli drift kıvılcımı, rüzgâr tüneli (slipstream), 3 açık merkezli hava enerji halkası (varil dönüşü), fırlayan koniler, 360° balonlar, çift aero iz şeridi, Squash & Stretch, ritim zarflı ışıklar, 3B mekânsal ses ve önceden üretilmiş 22 Türkçe spiker repliği (`tools/hizli_oyun/dublaj_uret.py`).
 5. **360° serbest bakış ve VR tarzı jiroskop (BakisKontrol.cs):** dokunma, sağ çubuk, jiroskop (Kapalı / VR Pencere / Yola Hizalı), hassasiyet ve yön ayarı. Aşağı bakış kapalı, dinamik ufuk korumasıyla gerçek robot gövdesi hiçbir yönde kadraja girmez.
 6. **Doğal ve net kamera hattı (Arka.shader):** soluk/karanlık görünüm kaldırıldı, yerine YCbCr bilateral chroma + hafif H.264 blok temizleme, halosuz AMD CAS ve loş odada gölge açma (Net Doğal / Canlı Kontrast / Ham).
 
-## Sıradaki istekler (kullanıcı, 25 Ara 2026, yapılmadı)
+## 25 Ara 2026 istekleri (PC sürümünde yapıldı, telefonda denenmedi)
 
-Önce PC sürümünde (`MiniPist_PC_Ac.bat`), sonra telefonda.
+1. **Kamera videodaki kadar net:** `Arka.shader` "Doğal Net" modunda `arka.py`'nin iki kademeli netliği (sigma 1,6 ve 4 px, güç 1,0, `Ayarlar.ArkaNet`), iki halkada 16 örnekle. Güç videodakinden (0,55) yüksek, çünkü ham kare önce yumuşak büyütülüyor (`CiftMercek.shader`, Mitchell). Böylece kapı ve pencere kenarındaki merdiven tırtığı yarıya indi (0,44 → 0,31 ve 0,44 → 0,23 px). Yalnız parlaklıkta çalışır ve küçük farkları (sıkıştırma paraziti) dışarıda bırakır. Gerçek kayıtta robot dururken ölçülen: önceki hâline göre keskinlik 11,1 → 11,7, kareden kareye oynama 0,66 → 0,63. `Ham` aynen duruyor.
+2. **Kement yerine voleybol topu:** `Kod/Yakala/Top.cs` yay, sekme ve yuvarlanma, kural `YakalaOyunu.At` ve `Isabet`. Yaratığa dokun ya da TOP AT (Boşluk, F, kolda A). Halka küçülüp altın olunca atılan mükemmel sayılır (×1,2). Halka en büyükken atılırsa çevik yaratıklar ve ejder yana kaçar. İri yaratıklar ve ejder iki isabet ister. Ekran sarsılmaz.
+3. **Dublaj:** ses örnekleri üretildi, kullanıcı seçecek (aşağıda "Dublaj sesi seçimi").
+4. **2 m'den ötesi çizilmez:** yol, işaret süsleri, nesneler, rakipler ve etiketleri, yaratıklar 1,6-2,0 m arasında noktalı elemeyle kaybolur (`Ayarlar.SolmaBas/SolmaSon`, `Uygulama.UzakSinir`, gölgelendiricilerde `_HizliUzak`). Safari alanı da 1,56 m'ye çekildi, yaratıklar en çok 1,75 m'de çıkar. Yalnız pisti yukarıdan gösteren gösteri ekranında kapalıdır.
+5. **360° birleşme yeri:** aynı kusur oyunda vardı (yandaki işaret iki tane görünüyordu). `Kod/Gorsel/MercekDikis.cs` her karede iki mercek arasındaki kaymayı ölçer (PC'de ~4 ms, çözücü iş parçacığında), `CiftMercek.shader` kapatır. `arka.py` ile farkı ortanca 0,1°.
 
-1. **Kamera görüntüsü videodaki kadar net olsun.** Bitirme videosunda ham kareye iki kademeli hafif netleştirme uygulandı (`tools/bitirme_videosu/arka.py`, `Arka.cek`: sigma 1,6 ve 4 px, güç 0,55 × 0,5, 1920 genişlikte, ayrıca bikubik büyütme). Aynısı `Arka.shader` içinde "Doğal Net" moduna uyarlanacak, `Ham` seçeneği kalacak.
-2. **Yaratık yakalamada kement yerine top fırlatılsın** (voleybol topu gibi, eskisi daha iyiydi). Bugünkü hâli kristal kement: `Kod/Yakala/YakalaOyunu.cs`, `AvGorsel.cs`, `UygulamaYakala.cs`.
-3. **Dublaj sesi beğenilmiyor**, daha doğal bir ücretsiz modelle yeniden üretilsin (`tools/hizli_oyun/dublaj_uret.py`, `Varlik/Ses/dublaj/`). Videodaki model (Kokoro) Türkçe bilmiyor, Türkçe konuşan bir model seçilmeli. Önce 2-3 örnek ses dinletilip seçtirilecek.
-4. **2 metreden ötesi çizilmesin.** Derinlik 2 m'den sonra güvenilir değil, uzaktaki nesneler havada duruyor gibi görünüyor. Yol bugün 2,6-4,0 m arasında soluyor, işaret süslerinin sınırı yok. Çekim modunda 1,6-2,0 m sınırı hazır (`UygulamaCekim.cs` `UzakBas/UzakSon`, gölgelendiricilerde `_HizliUzak`, `PistNesneleri.UzakSon`). Oyunda açmak için `Toon.shader` düz zemin rengi yerine noktalı eleme (`Ele`) ile solmalı.
-5. **360° birleşme yeri:** iki mercek birkaç santim ayrı olduğu için yanlara bakınca yakın cisimler çift görünüyor. Videoda düzeltildi (`arka.py`, `dikis_bedel`), oyunda aynı kusur var mı bakılacak.
+### Dublaj sesi seçimi
+
+İlk örnekler (Ahenk, Supertonic erkek ve kadın, Freya) gönderildikten sonra kullanıcı "sesler çok kötü" dedi, elendiler. İkinci tur [Türkçe TTS Arena](https://huggingface.co/spaces/EmreAkgul/turkish-tts-arena) sıralamasının (dinleyici oyu, 25 Ara) başından seçildi. Seçim kullanıcıda, seçilene kadar oyunda eski Piper sesi durur.
+
+| Model | Sıra | Lisans | Not |
+|---|---|---|---|
+| [Higgs TTS 3](https://huggingface.co/bosonai/higgs-tts-3-4b) | 1 | araştırma ve ticari olmayan | duygu etiketi var, örnek alınamadı (günlük ücretsiz kota doldu) |
+| [FireRedTTS3](https://huggingface.co/FireRedTeam/FireRedTTS3) | 2 | Apache-2.0 | ses tarifle seçilir ("genç, heyecanlı erkek spor spikeri"), örnek gönderildi |
+| [Kızagan](https://huggingface.co/AlicanKiraz0/Kizagan-TTS-v1.0) | 3 | Apache-2.0 | "Coşkulu ve enerjik" stili, örnek gönderildi |
+| [Yazgı](https://huggingface.co/erkamk/yazgi-tts-1) | 5 | Apache-2.0 | PC'de çalışır, 8 ses, denenmedi (paket kurulumu izin istiyor) |
+
+FireRed ve Kızagan 4 GB ekran kartına sığmaz. Hugging Face deneme sayfasında günde birkaç replik çıkar, 22 repliğin tamamı için Kaggle ya da birkaç gün gerekir.
 
 ## Riskler ve cevapları
 
@@ -127,6 +138,8 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 
 ## Verilen küçük kararlar
 
+- `AROBOT_SHOT_DIR` denemeleri ve kayıtla deneme `-batchmode` ile **penceresiz** de çalışır, görüntüleri yine kaydeder (`UygulamaDeneme.Cek`). Kullanıcı PC'deyken bu yol kullanılır: `bash tools/hizli_oyun/gizli_dene.sh yakala` ya da `gizli_dene.sh kayit <tur klasörü>`.
+- Top halkası oranları (`HalkaMukemmel` 0,42, `HalkaKacis` 0,78) ve top hızı benim ilk ayarım, kullanıcı oynayınca değişebilir.
 - Robot nesnesi sahnede **kapalı** durur. `RealRobotLink` açılır açılmaz robotu kendisi arıyor, bu yüzden nesneyi yalnız ekip menüsü açar (6. aşama).
 - Modellerin kendi malzemesi içe aktarılmaz, `Varliklar.Kur` çalışırken hepsine `HizliOyun/Toon` verir.
 - Yaratık dokuları arabalardan belirgin koyu. 4. aşamada yaratıklarda `_Renk` 1,4 ile başlanıp bakılacak.

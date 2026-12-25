@@ -6,17 +6,16 @@ namespace HizliOyun
 {
     /// <summary>
     /// 360° Kristal Safari ekranı:
-    /// - Sol altta GAZ, sağ altta KEMENT + SONAR
-    /// - Ortada zarif Kristal Nişangâh
+    /// - Sol altta GAZ, sağ altta TOP AT
+    /// - Ortada nişan noktası, hedef kilitlenince yaratığın üstüne kayar
     /// - Üstte 360° Safari Pusula Şeridi (-180°..+180° çevredeki tüm yaratıkları canlı gösterir)
     /// </summary>
     public sealed class YakalaEkrani : MonoBehaviour
     {
         public Kumanda Kumanda { get; private set; }
         Text _seri, _sure, _para, _ip, _kilitEtiket;
-        RectTransform _pusula, _nisangah, _kementBarRt;
-        Image _nisangahDis, _kementBar;
-        GameObject _kementBarHap;
+        RectTransform _pusula, _nisangah;
+        Image _nisangahDis;
         readonly List<Image> _nokta = new List<Image>();
         readonly List<(Text t, float yas, Vector2 yer)> _ucan = new List<(Text, float, Vector2)>();
         float _paraGor, _zipla;
@@ -61,15 +60,7 @@ namespace HizliOyun
             keK.effectDistance = new Vector2(2f, -2f);
             e._kilitEtiket.enabled = false;
 
-            var barHap = Parca.Resim(k.Oyun, Parca.Hap, new Color(0, 0, 0, 0.62f), Parca.Orta, new Vector2(0, -96), new Vector2(180, 16));
-            e._kementBarRt = barHap.rectTransform;
-            e._kementBarHap = barHap.gameObject;
-            e._kementBar = Parca.Resim(barHap.transform, Parca.Hap, Ayarlar.Nitro, new Vector2(0, 0.5f), new Vector2(0, 0), new Vector2(174, 10));
-            e._kementBar.rectTransform.pivot = new Vector2(0f, 0.5f);
-            e._kementBar.rectTransform.anchoredPosition = new Vector2(3, 0);
-            e._kementBarHap.SetActive(false);
-
-            e._ip = Parca.Yazi(k.Oyun, v.kucukYazi, 24, "ETRAFI TARA, HEDEFTE KEMENTİ TUT", TextAnchor.MiddleCenter, ust, new Vector2(0, -196), new Vector2(640, 38), 3);
+            e._ip = Parca.Yazi(k.Oyun, v.kucukYazi, 24, "ETRAFA BAK, HALKA KÜÇÜLÜNCE TOPU AT", TextAnchor.MiddleCenter, ust, new Vector2(0, -196), new Vector2(640, 38), 3);
             return e;
         }
 
@@ -102,7 +93,7 @@ namespace HizliOyun
             if (y.Isinma) { Goster(g, y.Duraklama, $"Isınma turu, GAZ'ı basılı tut. %{Mathf.RoundToInt(y.TurOrani * 100f)}", dt); return; }
             Kumanda.Guncelle(g, y.Depo, y.Duraklama, y.Basladi, dt);
             Kumanda.BakisGoster(bakisEkYaw, bakisEkPitch);
-            Kumanda.SafariGoster(y.KementHedef != null, dt);
+            Kumanda.SafariGoster(dt);
 
             Parca.Yaz(_sure, Mathf.CeilToInt(y.Kalan).ToString());
             _sure.color = y.Cilgin ? Ayarlar.Altin : Color.white;
@@ -114,7 +105,6 @@ namespace HizliOyun
             _yakaladi |= y.Yakalananlar.Count > 0; _ip.enabled = !_yakaladi && y.Basladi && !Kumanda.MesajVar;
 
             // Manyetik otomatik kilit nişangâhı: yaratığın ekran konumuna kayıp etrafında döner
-            bool kementte = y.KementHedef != null;
             bool hedefVar = kilitli != null && kilitli.Av.Durum == AvDurumu.Var;
             Vector2 hedefYer = Vector2.zero;
             if (hedefVar)
@@ -125,25 +115,14 @@ namespace HizliOyun
                 else hedefVar = false;
             }
             _nisangah.anchoredPosition = Vector2.Lerp(_nisangah.anchoredPosition, hedefYer, 1f - Mathf.Exp(-dt * 16f));
-            _nisangahDis.color = kementte ? Ayarlar.Altin : hedefVar ? Ayarlar.Nitro : new Color(1, 1, 1, 0.26f);
-            _nisangahDis.transform.Rotate(0f, 0f, (kementte ? -210f : hedefVar ? -95f : 0f) * dt);
-            float nScale = kementte ? 0.96f + 0.10f * Mathf.Sin(Time.time * 24f) : hedefVar ? 1.18f : 0.88f;
-            _nisangah.localScale = Vector3.one * Mathf.Lerp(_nisangah.localScale.x, nScale, dt * 14f);
+            // hedefteyken çerçeve yerini yaratığın üstünde daralan halkaya bırakır
+            _nisangahDis.color = new Color(1, 1, 1, Mathf.MoveTowards(_nisangahDis.color.a, hedefVar ? 0f : 0.26f, dt * 3f));
             _kilitEtiket.enabled = hedefVar;
             if (hedefVar)
             {
-                string metin = kilitli.Av.Tur.TutmaSure > 1.6f ? kilitli.Av.Tur.Ad.ToUpper(Hud.Tr) + " · UZUN TUT" : kilitli.Av.Tur.Ad.ToUpper(Hud.Tr);
+                string metin = kilitli.Av.Can > 1 ? kilitli.Av.Tur.Ad.ToUpper(Hud.Tr) + " · 2 TOP" : kilitli.Av.Tur.Ad.ToUpper(Hud.Tr);
                 Parca.Yaz(_kilitEtiket, metin);
-                _kilitEtiket.color = kilitli.Av.Tur.Kisilik == AvKisilik.Ejder ? Ayarlar.Altin : kilitli.Av.Tur.TutmaSure > 1.6f ? Ayarlar.Nitro : Color.white;
-            }
-
-            if (_kementBarHap.activeSelf != kementte) _kementBarHap.SetActive(kementte);
-            if (kementte)
-            {
-                _kementBarRt.anchoredPosition = _nisangah.anchoredPosition + new Vector2(0f, -96f);
-                float d01 = Mathf.Clamp01(y.KementHedef.Yakalama01);
-                _kementBar.rectTransform.sizeDelta = new Vector2(174f * d01, 10f);
-                _kementBar.color = d01 > 0.65f ? Ayarlar.Altin : Ayarlar.Nitro;
+                _kilitEtiket.color = kilitli.Av.Tur.Kisilik == AvKisilik.Ejder ? Ayarlar.Altin : kilitli.Av.Can > 1 ? Ayarlar.Nitro : Color.white;
             }
 
             // 360° Safari Pusula Şeridi

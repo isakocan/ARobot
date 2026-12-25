@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using ARaki.AR;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace HizliOyun
 {
@@ -19,7 +20,45 @@ namespace HizliOyun
         int _atis; float _atisBekle;
         static readonly Vector2 Uzakta = new Vector2(9f, 9f);
 
-        void Cek(string ad) => ScreenCapture.CaptureScreenshot(Path.Combine(_klasor, ad + ".png"));
+        Camera _cekKam; RenderTexture _cekRt; Texture2D _cekOku;
+
+        /// <summary>Ekran görüntüsü. Penceresiz (-batchmode) çalışırken ekran olmadığı için sahne ve arayüz bir dokuya çizilir: kullanıcı PC'deyken de denenebilir.</summary>
+        void Cek(string ad)
+        {
+            string yol = Path.Combine(_klasor, ad + ".png");
+            if (!Application.isBatchMode) { ScreenCapture.CaptureScreenshot(yol); return; }
+            if (_cekRt == null)
+            {
+                var bicim = UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_SRGB;
+                _cekRt = new RenderTexture(Screen.width, Screen.height, 24, bicim) { antiAliasing = 4 }; _cekRt.Create();
+                _cekOku = new Texture2D(_cekRt.width, _cekRt.height, bicim, UnityEngine.Experimental.Rendering.TextureCreationFlags.None);
+                _cekKam = new GameObject("CekimArayuz").AddComponent<Camera>();
+                _cekKam.transform.position = new Vector3(0f, -500f, 0f); _cekKam.orthographic = true; _cekKam.nearClipPlane = 0.1f; _cekKam.farClipPlane = 50f; _cekKam.enabled = false;
+                _cekKam.clearFlags = CameraClearFlags.SolidColor;
+                _cekKam.gameObject.AddComponent<UniversalAdditionalCameraData>().renderPostProcessing = false;
+            }
+            Color32[] Ciz(Camera k)
+            {
+                var hedef = k.targetTexture; k.targetTexture = _cekRt; k.Render(); k.targetTexture = hedef;
+                var eski = RenderTexture.active; RenderTexture.active = _cekRt;
+                _cekOku.ReadPixels(new Rect(0, 0, _cekRt.width, _cekRt.height), 0, 0, false); RenderTexture.active = eski;
+                return _cekOku.GetPixels32();
+            }
+            foreach (var k in FindObjectsByType<Camera>(FindObjectsSortMode.None)) if (k.enabled && k.targetTexture != null) k.Render();      // kamera görüntüsü ve portreler penceresizde kendiliğinden çizilmez
+            var sahne = Ciz(kamera);
+            var tuval = new List<Canvas>();
+            foreach (var t in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                if (t.isRootCanvas && t.renderMode == RenderMode.ScreenSpaceOverlay) { tuval.Add(t); t.renderMode = RenderMode.ScreenSpaceCamera; t.worldCamera = _cekKam; t.planeDistance = 5f; }
+            _cekKam.targetTexture = _cekRt; Canvas.ForceUpdateCanvases();
+            _cekKam.backgroundColor = Color.black; var siyah = Ciz(_cekKam);
+            _cekKam.backgroundColor = Color.white; var beyaz = Ciz(_cekKam);
+            foreach (var t in tuval) t.renderMode = RenderMode.ScreenSpaceOverlay;
+            var dogru = new float[256]; for (int i = 0; i < 256; i++) dogru[i] = Mathf.GammaToLinearSpace(i / 255f);
+            byte Kat(byte s, byte b, byte alt) => b == s ? s : b - s == 255 ? alt : (byte)(Mathf.LinearToGammaSpace(Mathf.Clamp01(dogru[s] + (dogru[b] - dogru[s]) * dogru[alt])) * 255f + 0.5f);
+            for (int i = 0; i < sahne.Length; i++) sahne[i] = new Color32(Kat(siyah[i].r, beyaz[i].r, sahne[i].r), Kat(siyah[i].g, beyaz[i].g, sahne[i].g), Kat(siyah[i].b, beyaz[i].b, sahne[i].b), 255);
+            _cekOku.SetPixels32(sahne);
+            File.WriteAllBytes(yol, _cekOku.EncodeToPNG());
+        }
         int Sekil { get { foreach (char c in _tek) if (char.IsDigit(c)) return Mathf.Min(c - '0', Deneme.Sekiller.Length - 1); return 0; } }
 
         void DenemeBaslat(string klasor, string mod, string tek)
@@ -42,7 +81,7 @@ namespace HizliOyun
             if (_ekran == Ekran.Yakala)
             {
                 if (_yakala != null && _yakala.Isinma) return new Girdi { Gaz = true };
-                // Pistsiz 360° Safari botu: en yakın yaratığa 360° döner, kalkanlıysa SONAR atar, kementi tutar
+                // Pistsiz 360° Safari botu: en yakın yaratığa 360° döner, halka küçülünce top atar
                 AvGorsel hedef = null;
                 float enUzak = float.MaxValue;
                 foreach (var g in _av)
@@ -52,7 +91,7 @@ namespace HizliOyun
                     if (g.Av.Tur.Kisilik == AvKisilik.Ejder) u *= 0.4f;
                     if (u < enUzak) { enUzak = u; hedef = g; }
                 }
-                bool yakalaBasili = false;
+                bool at = false;
                 if (hedef != null)
                 {
                     var f = hedef.Merkez - kamera.transform.position;
@@ -62,9 +101,9 @@ namespace HizliOyun
                     float yeniPitch = Mathf.Clamp(-Mathf.Atan2(f.y, Mathf.Max(0.2f, new Vector2(f.x, f.z).magnitude)) * Mathf.Rad2Deg, -22f, 0f);
                     _bakis.Ayarla(yeniYaw, yeniPitch);
                     float aci = Vector3.Angle(kamera.transform.forward, f);
-                    yakalaBasili = aci < Ayarlar.KementAci + 4f && f.magnitude < Ayarlar.KementMenzil;
+                    at = _yakala != null && _yakala.AtisHazir && _toplar.Count < 2 && aci < 14f && f.magnitude < Ayarlar.AtisMenzil && hedef.Av.Halka < Ayarlar.HalkaMukemmel * 0.9f;
                 }
-                return new Girdi { Gaz = hedef == null || enUzak > 1.3f, YakalaBasili = yakalaBasili };
+                return new Girdi { Gaz = hedef == null || enUzak > 1.3f, AtBasti = at };
             }
             return default;
         }
@@ -255,7 +294,7 @@ namespace HizliOyun
             HazirPist(Sekil);
             _kisi = _kayit.Bul("Avcı");
             YakalaBaslat();
-            bool kement = false, muk = false, sonar = false, ejder = false, kalkan = false;
+            bool atis = false, muk = false, sonar = false, ejder = false, kalkan = false;
             _yakala.Oldu += (o, a, _) =>
             {
                 muk |= o == Olay.Mukemmel;
@@ -264,7 +303,7 @@ namespace HizliOyun
                 ejder |= o == Olay.YaratikCikti && a != null && a.Tur.Kisilik == AvKisilik.Ejder;
             };
             IEnumerator Bekleyip(Func<bool> f, float ek, string ad) { while (!f()) yield return null; yield return new WaitForSeconds(ek); Cek(ad); }
-            StartCoroutine(Bekleyip(() => { if (_yakala != null && _yakala.KementHedef != null) kement = true; return kement; }, 0.18f, "a0_kement"));
+            StartCoroutine(Bekleyip(() => { atis |= _toplar.Count > 0; return atis; }, 0.18f, "a0_top"));
             StartCoroutine(Bekleyip(() => muk, 0.12f, "a1_mukemmel"));
             StartCoroutine(Bekleyip(() => sonar || kalkan, 0.22f, "a2_sonar"));
             StartCoroutine(Bekleyip(() => ejder, 0.8f, "a3_ejder"));
@@ -274,7 +313,7 @@ namespace HizliOyun
                 if (i < an.Length && _yakala.Kalan < an[i]) Cek($"a{10 + i++}");
                 yield return null;
             }
-            Debug.Log($"[HizliOyun] yakala: {_yakala.Yakalananlar.Count} yaratik, {_yakala.Para} para, kement {kement}, sonar {sonar}, kalkan {kalkan}, ejder {ejder}");
+            Debug.Log($"[HizliOyun] yakala: {_yakala.Yakalananlar.Count} yaratik, {_yakala.Para} para, atis {atis}, sonar {sonar}, kalkan {kalkan}, ejder {ejder}");
             yield return Ekranda(Ekran.Sonuc);
             yield return new WaitForSecondsRealtime(2f); Cek("a20_sonuc");
             yield return new WaitForSecondsRealtime(0.4f);
@@ -414,7 +453,7 @@ namespace HizliOyun
             }
             KesifBaslat(false);
             yield return new WaitForSecondsRealtime(0.5f);
-            var kareler = new List<float>(); float son = -9f; n = 0; bool kuruldu = false;
+            var kareler = new List<float>(); float son = -9f; n = 0; bool kuruldu = false; string ek = "";
             while (Time.unscaledTime - bas < 600f)
             {
                 kareler.Add(Time.unscaledDeltaTime);
@@ -423,7 +462,14 @@ namespace HizliOyun
                 {
                     son = Time.unscaledTime; kareler.Sort();
                     Debug.Log($"[HizliOyun] kayit {Time.unscaledTime - bas:0} sn: {_robot.Durum}, konum {_kaynak.Konum.x:0.00} {_kaynak.Konum.y:0.00}, yaw {_kaynak.YawDerece:0}, yas {_kaynak.KonumYasi:0.00}, on {_kaynak.OnKapali}, poz {_kaynak.PozNo}, teker {_robot.SonTeker.x:0.00} {_robot.SonTeker.y:0.00}, kare p95 {kareler[(int)(kareler.Count * 0.95f)] * 1000f:0} ms, " + _akisOlcer.Yaz());
-                    kareler.Clear(); Cek($"r{n++:00}");
+                    kareler.Clear(); Cek($"r{n++:00}{ek}");
+                    if (Application.isBatchMode)      // sırayla: ön, sağ (merceklerin birleşme yeri), ön ham görüntü, sol
+                    {
+                        int s = n % 4;
+                        _bakis.Ayarla(s == 1 ? 90f : s == 3 ? -90f : 0f);
+                        Ayarlar.KameraDene(s == 2 ? Ayarlar.KameraModu.Ham : Ayarlar.KameraModu.NetDogal);
+                        ek = s == 1 ? "_sag" : s == 2 ? "_ham" : s == 3 ? "_sol" : "";
+                    }
                 }
                 yield return null;
             }

@@ -21,7 +21,6 @@ namespace HizliOyun
         /// <summary>Çekimde göstergeler İngilizcedir. Oyunda boştur.</summary>
         public static Dictionary<string, string> CekimDili;
         CekimSurus _cekim;
-        const float UzakBas = 1.6f, UzakSon = 2.0f;      // rapordaki sınır: derinlik 2 m'den sonra güvenilir değil, ötesi çizilmez
 
         void CekimBaslat(string yer)
         {
@@ -47,7 +46,7 @@ namespace HizliOyun
             _kisi = _kayit.Bul("Player"); _kisi.yaris = 1;
             _deneme = () => _cekim.Simdi.girdi;
             YarisBaslat();
-            PistNesneleri.UzakSon = UzakSon; PistAgi.SolmaAyarla(UzakBas, UzakSon); Shader.SetGlobalVector("_HizliUzak", new Vector4(UzakBas, UzakSon));
+            Shader.SetGlobalVector(UzakAdi, new Vector4(Ayarlar.SolmaBas, Ayarlar.SolmaSon));      // z 0: noktalı eleme yerine düz solma, saydam PNG'de iz bırakmaz
             _oyun.Oldu += (o, d) => _cekim.Olay(o + "," + d.ToString("0.##", c));
             new GameObject("Cekim").AddComponent<Cekimci>().Kur(_cekim, kamera, _hud.Kumanda.Tuval, yer);
             Debug.Log($"[Cekim] basladi: {_cekim.Say} kare, pist {_pist.Boy:0.0} m, {_oyun.TurSayisi} tur");

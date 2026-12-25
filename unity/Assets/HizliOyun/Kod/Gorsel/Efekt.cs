@@ -135,7 +135,7 @@ namespace HizliOyun
                     Ses.Cal3B("pepSound" + UnityEngine.Random.Range(1, 6), yer, 0.48f, 1f, 0.08f);
                     Ses.Cal3B("highUp", yer, 0.24f, 1.2f, 0.06f);
                     break;
-                case Olay.Atis: Ses.Cal("phaserUp3", 0.25f, 1.5f, 0.05f); Titre(12, 80); break;
+                case Olay.Atis: Ses.Cal("top_at", 0.55f, 1f, 0.06f); Titre(12, 80); break;
                 case Olay.Yakalandi:
                 case Olay.Mukemmel:
                     bool m = o == Olay.Mukemmel;

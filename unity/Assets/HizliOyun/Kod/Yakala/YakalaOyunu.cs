@@ -13,8 +13,14 @@ namespace HizliOyun
         public AvTuru Tur;
         public AvDurumu Durum;
         public Vector2 Yer, HedefYer;
-        public float Y, Yas, DurumYasi, Omur, Yakalama01, SersemSure, Faz;
-        public bool Kalkanli, KalkanBonus, Mukemmel, Kementte;
+        public float Y, Yas, DurumYasi, Omur, SersemSure, Faz;
+        public bool Kalkanli, Mukemmel;
+        /// <summary>Kaç isabet daha istiyor.</summary>
+        public int Can = 1;
+        /// <summary>Üstüne top geliyor (kalan bekleme), yana kaçıyor (kalan süre).</summary>
+        public float TopGeliyor, Kacis;
+        /// <summary>Daralan nişan halkası: 1 en büyük, 0 en küçük.</summary>
+        public float Halka => 1f - Mathf.Repeat(Faz / Ayarlar.HalkaSure, 1f);
         public float EjderAci;
         public Vector2 EjderMerkez;
     }
@@ -23,29 +29,29 @@ namespace HizliOyun
     {
         public string Model, Ad;
         public int Para, Agirlik;
-        public float TutmaSure;
+        public int Can;
         public bool Ucar;
         public AvKisilik Kisilik;
 
-        static AvTuru T(string m, string ad, int para, int agirlik, float tutma, AvKisilik k, bool ucar = false) =>
-            new AvTuru { Model = m, Ad = ad, Para = para, Agirlik = agirlik, TutmaSure = tutma, Kisilik = k, Ucar = ucar };
+        static AvTuru T(string m, string ad, int para, int agirlik, int can, AvKisilik k, bool ucar = false) =>
+            new AvTuru { Model = m, Ad = ad, Para = para, Agirlik = agirlik, Can = can, Kisilik = k, Ucar = ucar };
 
         public static readonly AvTuru[] Hepsi =
         {
-            T("Cactus", "Kaktüs", 7, 5, 0.95f, AvKisilik.Uysal),
-            T("Mushroom", "Mantar", 7, 4, 0.95f, AvKisilik.Uysal),
-            T("Pig", "Domuzcuk", 7, 4, 0.95f, AvKisilik.Uysal),
-            T("Chicken", "Tavuk", 7, 4, 0.95f, AvKisilik.Uysal),
-            T("Crab", "Yengeç", 11, 4, 1.25f, AvKisilik.Cevik),
-            T("Alien", "Uzaylı", 11, 4, 1.25f, AvKisilik.Cevik),
-            T("GreenDemon", "Yeşil Cin", 11, 3, 1.25f, AvKisilik.Cevik),
-            T("Bee", "Arı", 11, 4, 1.20f, AvKisilik.Cevik, true),
-            T("Alien_Tall", "Uzun Uzaylı", 18, 2, 2.05f, AvKisilik.Kalkanli),
-            T("Cyclops", "Tekgöz", 18, 2, 2.05f, AvKisilik.Kalkanli),
-            T("Demon", "Kızıl Cin", 18, 2, 2.05f, AvKisilik.Kalkanli),
-            T("Yeti", "Yeti", 18, 2, 2.05f, AvKisilik.Kalkanli),
+            T("Cactus", "Kaktüs", 7, 5, 1, AvKisilik.Uysal),
+            T("Mushroom", "Mantar", 7, 4, 1, AvKisilik.Uysal),
+            T("Pig", "Domuzcuk", 7, 4, 1, AvKisilik.Uysal),
+            T("Chicken", "Tavuk", 7, 4, 1, AvKisilik.Uysal),
+            T("Crab", "Yengeç", 11, 4, 1, AvKisilik.Cevik),
+            T("Alien", "Uzaylı", 11, 4, 1, AvKisilik.Cevik),
+            T("GreenDemon", "Yeşil Cin", 11, 3, 1, AvKisilik.Cevik),
+            T("Bee", "Arı", 11, 4, 1, AvKisilik.Cevik, true),
+            T("Alien_Tall", "Uzun Uzaylı", 18, 2, 2, AvKisilik.Kalkanli),
+            T("Cyclops", "Tekgöz", 18, 2, 2, AvKisilik.Kalkanli),
+            T("Demon", "Kızıl Cin", 18, 2, 2, AvKisilik.Kalkanli),
+            T("Yeti", "Yeti", 18, 2, 2, AvKisilik.Kalkanli),
         };
-        public static readonly AvTuru Ejder = T("YellowDragon", "Altın Ejder", 45, 0, 1.55f, AvKisilik.Ejder, true);
+        public static readonly AvTuru Ejder = T("YellowDragon", "Altın Ejder", 45, 0, 2, AvKisilik.Ejder, true);
     }
 
     /// <summary>
@@ -68,11 +74,11 @@ namespace HizliOyun
         /// <summary>Derinlik kontrolü: verilen dünya (x, z) noktası açık mı?</summary>
         public Func<Vector2, bool> Acik;
         /// <summary>Bilinen ArUco Kristal Portallarından doğma yeri ister (yoksa false).</summary>
-        public delegate bool PortalSecici(out Vector2 yer);
+        public delegate bool PortalSecici(Vector2 robot, out Vector2 yer);
         public PortalSecici PortalIste;
 
         int _pozNo = -1, _tik = 4;
-        float _geri = Ayarlar.GeriSayim, _ara, _onKapali, _zaman, _sonPoz, _basS, _sonarBekle, _kementBekle;
+        float _geri = Ayarlar.GeriSayim, _ara, _onKapali, _zaman, _sonPoz, _basS, _sonarBekle, _atisBekle;
         bool _ejder, _ilk = true;
 
         public float Kalan { get; private set; } = Ayarlar.YakalaSure;
@@ -89,8 +95,6 @@ namespace HizliOyun
         public string Duraklama { get; private set; }
         public float TurOrani => Pist != null ? Mathf.Clamp01((Oto.S - _basS) / Pist.Boy) : 0f;
         public float SonarDoluluk => 1f - Mathf.Clamp01(_sonarBekle / Ayarlar.SonarBekleme);
-        public Av KementHedef { get; private set; }
-        public float KementMerkez01 { get; private set; }
         /// <summary>Serbest oda sınırları (sanal robotta oda dışına doğmaması için).</summary>
         public Rect? OdaSiniri;
 
@@ -189,7 +193,7 @@ namespace HizliOyun
             }
 
             _sonarBekle = Mathf.Max(0f, _sonarBekle - dt);
-            _kementBekle = Mathf.Max(0f, _kementBekle - dt);
+            _atisBekle = Mathf.Max(0f, _atisBekle - dt);
             bool once = Cilgin;
             Kalan -= dt;
             if (!once && Cilgin) Oldu?.Invoke(Olay.SonTur, null, 0);
@@ -198,49 +202,66 @@ namespace HizliOyun
             Avlar.RemoveAll(a => a.Durum == AvDurumu.Bitti);
             if (Kalan <= 0f)
             {
-                Kalan = 0f; Bitti = true; KementHedef = null; _k.Durdur();
+                Kalan = 0f; Bitti = true; _k.Durdur();
                 Oldu?.Invoke(Olay.Bitis, null, Para);
             }
         }
 
-        /// <summary>Kement enerjisini her kare günceller: yaratığa dokunup basılı tutma veya nişangâh + KEMENT düğmesi.</summary>
-        public void KementGuncelle(Av secili, float aciDerece, bool basili, float dt)
+        /// <summary>Top atılabilir mi (iki atış arası kısa bekleme).</summary>
+        public bool AtisHazir => Basladi && !Bitti && _atisBekle <= 0f;
+        /// <summary>Atıştan sonra yeni topun dolması, 0..1.</summary>
+        public float AtisDoluluk => 1f - Mathf.Clamp01(_atisBekle / Ayarlar.AtisAra);
+
+        /// <summary>
+        /// Top elden çıktı. Halka küçükken atılan mükemmeldir. Halka en büyükken atılırsa çevik yaratıklar ve ejder yana kaçar (false: top boşa gider).
+        /// Hedefsiz atışta av null.
+        /// </summary>
+        public bool At(Av a, out bool mukemmel)
         {
-            if (!Basladi || Bitti || _kementBekle > 0f) { KementHedef = null; return; }
-            if (basili && secili != null && secili.Durum == AvDurumu.Var && aciDerece <= Ayarlar.KementTutmaAci)
+            mukemmel = false; _atisBekle = Ayarlar.AtisAra;
+            Oldu?.Invoke(Olay.Atis, null, 0);
+            if (a == null) return true;
+            float h = a.Halka;
+            if (h > Ayarlar.HalkaKacis && a.SersemSure <= 0f && (a.Tur.Kisilik == AvKisilik.Cevik || a.Tur.Kisilik == AvKisilik.Ejder)) { Kac(a); return false; }
+            mukemmel = h < Ayarlar.HalkaMukemmel;
+            a.TopGeliyor = 0.8f;      // top gelene kadar yerinde bekler
+            return true;
+        }
+
+        void Kac(Av a)
+        {
+            a.Kacis = 0.45f;
+            if (a.Tur.Kisilik == AvKisilik.Ejder) return;      // ejder çemberinde hızlanır
+            Vector2 d = a.Yer - _k.Konum; float yan = _r.NextDouble() < 0.5 ? -1f : 1f;
+            var h = a.Yer + new Vector2(-d.y, d.x).normalized * (0.36f * yan);
+            if (Acik != null && !Acik(h)) h = a.Yer - new Vector2(-d.y, d.x).normalized * (0.36f * yan);
+            a.HedefYer = OdaIcinde(h);
+        }
+
+        /// <summary>Top yaratığa değdi. İri olanlar ve ejder iki isabet ister.</summary>
+        public void Isabet(Av a, bool mukemmel)
+        {
+            if (Bitti || a.Durum != AvDurumu.Var) return;
+            a.TopGeliyor = 0f;
+            a.Mukemmel |= mukemmel;
+            if (--a.Can > 0)
             {
-                KementHedef = secili;
-                secili.Kementte = true;
-                KementMerkez01 = Mathf.Clamp01(1f - aciDerece / Ayarlar.KementTutmaAci);
-                float hiz = (1f + KementMerkez01 * 0.30f) / Mathf.Max(0.4f, secili.Tur.TutmaSure);
-                if (secili.SersemSure > 0f) hiz *= 1.35f;
-                if (secili.Kalkanli) hiz *= 0.70f;
-                secili.Yakalama01 += hiz * dt;
-                // Kalkanı aşırı yükleyip kır
-                if (secili.Kalkanli && secili.Yakalama01 >= 0.45f)
-                {
-                    secili.Kalkanli = false;
-                    secili.SersemSure = 1.6f;
-                    Oldu?.Invoke(Olay.KalkanKirildi, secili, 0);
-                }
-                if (secili.Yakalama01 >= 1f)
-                {
-                    secili.Yakalama01 = 1f;
-                    secili.Mukemmel = KementMerkez01 > 0.52f;
-                    float kat = (secili.Mukemmel ? 1.20f : 1f) * (secili.KalkanBonus ? 1.35f : 1f) * SeriKat;
-                    int p = Mathf.RoundToInt(secili.Tur.Para * kat);
-                    Para += p; Seri++; Depo = Mathf.Min(1f, Depo + 0.25f); Yakalananlar.Add(secili.Tur);
-                    KementHedef = null;
-                    _kementBekle = 0.45f;
-                    Gec(secili, AvDurumu.Yakalandi);
-                    Oldu?.Invoke(secili.Mukemmel ? Olay.Mukemmel : Olay.Yakalandi, secili, p);
-                }
+                a.SersemSure = 1.2f; a.Yas = Mathf.Min(a.Yas, a.Omur - 5f);      // ikinci atışa vakit kalsın
+                Oldu?.Invoke(Olay.Carpisma, a, a.Can);
+                return;
             }
-            else
-            {
-                KementHedef = null;
-                KementMerkez01 = 0f;
-            }
+            float kat = (a.Mukemmel ? 1.20f : 1f) * SeriKat;
+            int p = Mathf.RoundToInt(a.Tur.Para * kat);
+            Para += p; Seri++; Depo = Mathf.Min(1f, Depo + 0.25f); Yakalananlar.Add(a.Tur);
+            Gec(a, AvDurumu.Yakalandi);
+            Oldu?.Invoke(a.Mukemmel ? Olay.Mukemmel : Olay.Yakalandi, a, p);
+        }
+
+        Vector2 OdaIcinde(Vector2 h)
+        {
+            if (!OdaSiniri.HasValue) return h;
+            var o = OdaSiniri.Value;
+            return new Vector2(Mathf.Clamp(h.x, o.xMin + 0.3f, o.xMax - 0.3f), Mathf.Clamp(h.y, o.yMin + 0.3f, o.yMax - 0.3f));
         }
 
         /// <summary>Sonar / Işık dalgası: menzildeki kalkanları kırar, yaratıkları sersemletip 1,5x ödül açar.</summary>
@@ -259,7 +280,6 @@ namespace HizliOyun
                 if (a.Kalkanli)
                 {
                     a.Kalkanli = false;
-                    a.KalkanBonus = true;
                     kirilan++;
                     Oldu?.Invoke(Olay.KalkanKirildi, a, 1);
                 }
@@ -282,6 +302,7 @@ namespace HizliOyun
                     EjderAci = _k.YawDerece * Mathf.Deg2Rad,
                     Y = 0.48f,
                     Omur = Ayarlar.EjderOmur,
+                    Can = AvTuru.Ejder.Can,
                 };
                 ej.Yer = ej.HedefYer = ej.EjderMerkez + new Vector2(Mathf.Sin(ej.EjderAci), Mathf.Cos(ej.EjderAci)) * 1.45f;
                 Avlar.Add(ej);
@@ -310,7 +331,7 @@ namespace HizliOyun
         {
             bool portal = false;
             Vector2 sec = _k.Konum;
-            if (PortalIste != null && _r.NextDouble() < 0.42 && PortalIste(out var py))
+            if (PortalIste != null && _r.NextDouble() < 0.42 && PortalIste(_k.Konum, out var py))
             {
                 sec = py;
                 portal = true;
@@ -323,7 +344,7 @@ namespace HizliOyun
                     // Pistli Safari: yaratıklar pistin önünde ve yanlarında çıkar
                     for (int dene = 0; dene < 12; dene++)
                     {
-                        float s = Oto.S + R(0.90f, 2.35f);
+                        float s = Oto.S + R(0.85f, 1.65f);
                         float d = R(-0.62f, 0.62f);
                         var cand = Pist.Yer(s, d);
                         bool bos = true;
@@ -338,7 +359,7 @@ namespace HizliOyun
                     for (int dene = 0; dene < 14; dene++)
                     {
                         float aci = R(0f, Mathf.PI * 2f);
-                        float r = R(0.95f, 2.25f);
+                        float r = R(0.90f, 1.70f);
                         var cand = _k.Konum + new Vector2(Mathf.Sin(aci), Mathf.Cos(aci)) * r;
                         if (OdaSiniri.HasValue)
                         {
@@ -364,6 +385,7 @@ namespace HizliOyun
                 HedefYer = sec,
                 Y = t.Ucar ? R(0.28f, 0.55f) : 0f,
                 Omur = Ayarlar.AvOmur,
+                Can = t.Can,
                 Kalkanli = false,
                 Faz = (float)_r.NextDouble() * 6.28f,
             };
@@ -377,11 +399,8 @@ namespace HizliOyun
         {
             a.Yas += dt; a.DurumYasi += dt; a.Faz += dt;
             if (a.SersemSure > 0f) a.SersemSure = Mathf.Max(0f, a.SersemSure - dt);
-            bool kementte = a.Kementte;
-            a.Kementte = false;
-
-            if (!kementte && a.Durum == AvDurumu.Var && a.Yakalama01 > 0f)
-                a.Yakalama01 = Mathf.Max(0f, a.Yakalama01 - Ayarlar.KementAzalma * dt);
+            a.TopGeliyor = Mathf.Max(0f, a.TopGeliyor - dt); a.Kacis = Mathf.Max(0f, a.Kacis - dt);
+            bool bekle = a.TopGeliyor > 0f;
 
             switch (a.Durum)
             {
@@ -391,38 +410,36 @@ namespace HizliOyun
                 case AvDurumu.Var:
                     if (a.Tur.Kisilik == AvKisilik.Ejder)
                     {
-                        float hiz = kementte ? 0.32f : 0.62f;
+                        float hiz = a.Kacis > 0f ? 2.0f : bekle || a.SersemSure > 0f ? 0.30f : 0.62f;
                         a.EjderAci += hiz * dt;
                         a.EjderMerkez = Vector2.Lerp(a.EjderMerkez, _k.Konum, dt * 0.4f);
                         a.Yer = a.HedefYer = a.EjderMerkez + new Vector2(Mathf.Sin(a.EjderAci), Mathf.Cos(a.EjderAci)) * 1.45f;
                     }
-                    else if (a.SersemSure <= 0f)
+                    else if (a.Kacis > 0f) a.Yer = Vector2.MoveTowards(a.Yer, a.HedefYer, 1.3f * dt);
+                    else if (a.SersemSure <= 0f && !bekle)
                     {
                         float mes = Vector2.Distance(a.Yer, _k.Konum);
                         // Kalkanlı yaratığa 1,2 m yaklaşınca kalkanı kırılır ve sersemler
                         if (a.Kalkanli && mes < 1.20f)
                         {
                             a.Kalkanli = false;
-                            a.KalkanBonus = true;
                             a.SersemSure = 2.4f;
                             Oldu?.Invoke(Olay.KalkanKirildi, a, 1);
                         }
-                        if (a.Tur.Kisilik == AvKisilik.Cevik && Vector2.Distance(a.Yer, a.HedefYer) < 0.08f && _r.NextDouble() < dt * (kementte ? 1.4f : 0.6f))
+                        if (a.Tur.Kisilik == AvKisilik.Cevik && Vector2.Distance(a.Yer, a.HedefYer) < 0.08f && _r.NextDouble() < dt * 0.6f)
                         {
                             float ang = R(0f, 6.28f), dist = R(0.28f, 0.58f);
                             var h = a.Yer + new Vector2(Mathf.Sin(ang), Mathf.Cos(ang)) * dist;
-                            if (OdaSiniri.HasValue)
-                            {
-                                var o = OdaSiniri.Value;
-                                h.x = Mathf.Clamp(h.x, o.xMin + 0.3f, o.xMax - 0.3f);
-                                h.y = Mathf.Clamp(h.y, o.yMin + 0.3f, o.yMax - 0.3f);
-                            }
-                            if (Vector2.Distance(h, _k.Konum) > 0.7f) a.HedefYer = h;
+                            h = OdaIcinde(h);
+                            float hu = Vector2.Distance(h, _k.Konum);
+                            if (hu > 0.7f && hu < Ayarlar.AtisMenzil - 0.15f) a.HedefYer = h;
                         }
-                        float adim = a.Tur.Kisilik == AvKisilik.Cevik ? (kementte ? 0.38f : 0.28f) : 0.14f;
+                        float adim = a.Tur.Kisilik == AvKisilik.Cevik ? 0.28f : 0.14f;
                         a.Yer = Vector2.MoveTowards(a.Yer, a.HedefYer, adim * dt);
                     }
-                    if (!kementte && a.Yas > a.Omur)
+                    // Robot uzaklaştı: 2 m'den ötesi zaten çizilmiyor, sessizce gider, yerine yakında yenisi çıkar
+                    if (!bekle && a.Tur.Kisilik != AvKisilik.Ejder && Vector2.Distance(a.Yer, _k.Konum) > Ayarlar.SolmaSon + 0.3f) Gec(a, AvDurumu.Bitti);
+                    else if (!bekle && a.Yas > a.Omur)
                     {
                         if (Seri > 0 && a.Tur.Kisilik == AvKisilik.Ejder) Seri = 0;
                         Gec(a, AvDurumu.Gidiyor);
@@ -430,7 +447,7 @@ namespace HizliOyun
                     }
                     break;
                 case AvDurumu.Yakalandi:
-                    if (a.DurumYasi > 0.65f) Gec(a, AvDurumu.Bitti);
+                    if (a.DurumYasi > 0.40f) Gec(a, AvDurumu.Bitti);
                     break;
                 case AvDurumu.Gidiyor:
                     if (a.DurumYasi > 0.35f) Gec(a, AvDurumu.Bitti);

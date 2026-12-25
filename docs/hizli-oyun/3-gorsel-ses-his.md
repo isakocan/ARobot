@@ -62,7 +62,9 @@ Kamera ve arayüz sarsıntısı **yok**. Vuruş hissi küçük arabanın tek zı
 | Son tur | ekran kenarı bir kez parlar, "SON TUR" | `fanfar/jingles_HIT05`, müzik %8 hızlanır | 60 ms | |
 | Bitiş | 40 konfeti, "KAZANDIN" | `fanfar/jingles_PIZZA07`, birinciyse `jingles_STEEL10` | 200 ms | takılı korna, farlar 3 kez |
 | Yaratık çıktı | duman halkası, 6 toz | `dijital/pepSound1-5` rastgele | yok | |
-| Yakalandı | yaratık topa emilir, top 2 kez sallanır, 12 yıldız, "+40" | `dijital/powerUp7` | 60 ms | her 5 yakalamada `EF_YAKALANDI` |
+| Top atıldı | arabanın üstündeki top yay çizerek gider, beyaz (mükemmelde altın) iz | `dublaj/top_at` | 12 ms | yok |
+| Top yaratığa değdi | şaklama, yıldız, top geri seker, yerde zıplar (`dublaj/top_sek`) | `dublaj/top_vur` | 60 ms | yok |
+| Yakalandı | yaratık büyüyüp dönerek yıldızlara karışır, "+40" | `dijital/powerUp7` | 60 ms | her 5 yakalamada `EF_YAKALANDI` |
 | Mükemmel | yeşil halka, 20 yıldız, "MÜKEMMEL" | `dijital/powerUp11` | 90 ms | |
 | Kaçtı | toz, yaratık `No` hareketi | `dijital/phaserDown2` | 20 ms | |
 | Düğme | %94'e iner, geri yaylanır | `arayuz/click1` | 10 ms | |

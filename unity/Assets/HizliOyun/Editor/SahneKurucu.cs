@@ -145,7 +145,8 @@ namespace HizliOyun.EditorTools
             v.cizgi = Golge("HizliOyun/Cizgi");
             v.hayalet = Golge("HizliOyun/Hayalet");
             v.arka = Golge("HizliOyun/Arka");
-            v.temasGolgesi = Golge("ARaki/TemasGolgesi");
+            v.ciftMercek = Golge("HizliOyun/CiftMercek");
+            v.temasGolgesi = Golge("HizliOyun/Golge");
         }
 
         [MenuItem("HizliOyun/Derle: Windows")]

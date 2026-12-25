@@ -65,7 +65,7 @@ namespace HizliOyun
         bool _sicra, _yakalaSecildi, _ilkAna = true;
         readonly Goz _goz = new Goz();
         readonly AkisOlcer _akisOlcer = new AkisOlcer();
-        static readonly int AkisAdi = Shader.PropertyToID("_HizliAkis");
+        static readonly int AkisAdi = Shader.PropertyToID("_HizliAkis"), UzakAdi = Shader.PropertyToID("_HizliUzak");
         float _gorus = Ayarlar.KameraGorus, _gorusHiz, _bitisYas, _tozAra, _akis, _akisParlak, _bos, _redYas;
 
         void Start()
@@ -74,6 +74,7 @@ namespace HizliOyun
             Application.runInBackground = true;
             QualitySettings.vSyncCount = Application.isMobilePlatform ? 0 : 1;
             Application.targetFrameRate = 60;
+            if (Application.isBatchMode) AudioListener.volume = 0f;      // penceresiz denemede ses çıkmasın
             string klasor = Ayar.Ortam("SHOT_DIR"), mod = Ayar.Ortam("SHOT_MOD");
             if (!string.IsNullOrEmpty(klasor) && (mod == "olc" || mod == "denge")) { if (mod == "olc") Deneme.Olc(klasor); else Deneme.Denge(klasor); Application.Quit(); return; }
 
@@ -83,7 +84,7 @@ namespace HizliOyun
             arkaPlan.sharedMaterial = new Material(varliklar.arka);
             _kayit = new Kayitlar(string.IsNullOrEmpty(klasor) ? Path.Combine(Application.persistentDataPath, "hizli") : Path.Combine(klasor, "kayit"));
             _donus = _kayit.Donus();
-            PistAgi.SolmaAyarla(Ayarlar.SolmaBas, Ayarlar.SolmaSon);
+            UzakSinir(true);
             _efekt = new Efekt(varliklar, kamera);
             _isaretSahnesi = IsaretSahnesi.Kur(varliklar);
             BasmaTepkisi.Ses = () => _efekt.Ver(Olay.Dugme);
@@ -94,6 +95,14 @@ namespace HizliOyun
             else if (!string.IsNullOrEmpty(klasor)) DenemeBaslat(klasor, mod, Ayar.Ortam("SHOT_TEK") ?? "");
             else if (_robot != null && Ayar.Ortam("OTOTUR") == "1") KayitlaDeneme();
             else AnaGoster();
+        }
+
+        /// <summary>2 m'den ötesini çizmeme sınırı. Pisti yukarıdan gösteren gösteri ekranında kapanır.</summary>
+        static void UzakSinir(bool acik)
+        {
+            PistNesneleri.UzakSon = acik ? Ayarlar.SolmaSon : 99f;
+            PistAgi.SolmaAyarla(acik ? Ayarlar.SolmaBas : 50f, acik ? Ayarlar.SolmaSon : 60f);
+            Shader.SetGlobalVector(UzakAdi, acik ? new Vector4(Ayarlar.SolmaBas, Ayarlar.SolmaSon, 1f) : Vector4.zero);
         }
 
         // ================================================================ kaynak: sanal ya da gerçek robot
@@ -112,7 +121,7 @@ namespace HizliOyun
             if (robotlu)
             {
                 kamera.backgroundColor = Color.black;
-                _robot = new RobotSurus(link, video, kure, kamera, arkaPlan, uyum, midas, derinlik, _goz);
+                _robot = new RobotSurus(varliklar, link, video, kure, kamera, arkaPlan, uyum, midas, derinlik, _goz);
                 _kaynak = _robot; _efekt.Robot = _robot;
                 _robot.KokIste(kayitli != null ? kayitli.kok : -1);      // kayıtlı pist hangi işarete göre çizildiyse konum ondan başlar
                 TurKaydiAc();
@@ -177,7 +186,6 @@ namespace HizliOyun
             YakalaTemizle(); AyarTemizle(); GosteriTemizle();
             _govde = null; _araba = null; _kesifGorsel = null; _kesif = null; _oyun = null;
             _efekt.Ses.Motor(false, 0f, false, 0f);
-            _efekt.Ses.KementSes(false, 0f);
         }
 
         // ================================================================ ekranlar
@@ -450,7 +458,6 @@ namespace HizliOyun
             Ac(Ekran.Sonuc);
             _hud.Kumanda.OyunGoster(false);
             _efekt.Ses.Motor(false, 0f, false, 0f);
-            _efekt.Ses.KementSes(false, 0f);
             _efekt.Ses.Muzik(varliklar.muzikMenu, Ayarlar.MuzikSes);
             _ekranlar.Sonuc(1 + l.FindIndex(x => x.Item3), l, _oyun.Oyuncu.BitisSuresi, iyi, _oyun.ToplananAltin, _sonPara, _sonRekor, () => Gec(() => OdulGoster(YarisBaslat)));
         }
@@ -563,7 +570,7 @@ namespace HizliOyun
                 Izler(dt);
                 if (_ekran == Ekran.Yaris && UnityEngine.Random.value < dt * 3.0f)
                 {
-                    var sp = kamera.transform.position + kamera.transform.forward * UnityEngine.Random.Range(0.9f, 2.4f) + kamera.transform.right * UnityEngine.Random.Range(-1.4f, 1.4f);
+                    var sp = kamera.transform.position + kamera.transform.forward * UnityEngine.Random.Range(0.8f, 1.7f) + kamera.transform.right * UnityEngine.Random.Range(-1.4f, 1.4f);
                     sp.y = UnityEngine.Random.Range(0.20f, 0.72f);
                     _efekt.Parca.Sac(Parcaciklar.Daire, 1, sp, Vector3.up * 0.08f, 0.05f, UnityEngine.Random.value < 0.5f ? Ayarlar.Altin : Ayarlar.Nitro, 0.018f, 1.2f, 0f);
                 }

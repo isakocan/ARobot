@@ -61,7 +61,7 @@ namespace HizliOyun
         // Pist görünümü
         public const float PistYarim = 0.29f, TasEn = 0.045f, TasBoy = 0.022f, OkBoy = 0.125f, OkYaricap = 0.70f, OkAralik = 0.19f, KemerBoy = 0.36f;
         public const int TasAdim = 2;        // 10 cm'de bir renk değişir, sık şerit hızlı görünür
-        public const float SolmaBas = 2.6f, SolmaSon = 4.0f;
+        public const float SolmaBas = 1.6f, SolmaSon = 2.0f;   // derinlik 2 m'den sonra güvenilir değil: yol, süs, araba, yaratık ve etiket bundan ötede çizilmez
 
         // Hız hissi: yolda oyuncuya akan ışık ve kenar bayrakları
         public const float AkisHiz = 0.5f, AkisNitro = 1.6f, AkisParlak = 0.10f, AkisNitroParlak = 0.28f;
@@ -99,9 +99,9 @@ namespace HizliOyun
 
         // Yakala (Kristal Safari, 60 sn)
         public const float YakalaSure = 60f, CilginSure = 15f, YakalaSurusHiz = 0.28f;
-        public const float KementAci = 38f, KementTutmaAci = 54f, KementMenzil = 4.2f, KementAzalma = 0.25f;
+        public const float AtisAci = 38f, AtisMenzil = 2.0f, HalkaMukemmel = 0.42f, HalkaKacis = 0.78f;      // halka oranları: altındaysa mükemmel, üstündeyse çevikler kaçar
         public const float SonarBekleme = 4.5f, SonarMenzil = 2.5f, AvOmur = 16f, EjderOmur = 14f;
-        public const float HalkaSure = 1.1f, HalkaYaricap = 0.15f, AtisAra = 0.45f, UcanYan = 0.70f, YuruyenYan = 0.24f, AvBakis = 25f;
+        public const float HalkaSure = 1.1f, AtisAra = 0.45f, UcanYan = 0.70f, YuruyenYan = 0.24f, AvBakis = 25f;
 
         // Görünürlük ve ses
         public const float GorunurYakin = 0.6f, GorunurSure = 0.25f, MotorSes = 0.22f, MuzikSes = 0.35f, MuzikKisik = 0.15f;
@@ -114,6 +114,7 @@ namespace HizliOyun
         public static readonly Color Panel = new Color(0.043f, 0.071f, 0.141f, 0.96f), KoyuDugme = Renk(0x2A3654), KartMavi = Renk(0x2B50D8), KartYesil = Renk(0x1E9E5A);
         public const float EkranEn = 1600f, EkranBoy = 720f;
 
+        public const float ArkaNet = 1f;       // tools/bitirme_videosu/arka.py yöntemi, yumuşak büyütmeyi (CiftMercek) karşılayacak kadar güçlü
         static int _arkaId, _arka2Id, _tonId;
         static void ShaderIdHazirla() { if (_arkaId == 0) { _arkaId = Shader.PropertyToID("_HizliArka"); _arka2Id = Shader.PropertyToID("_HizliArka2"); _tonId = Shader.PropertyToID("_HizliTon"); } }
         public static bool Gece { get; private set; }
@@ -148,6 +149,9 @@ namespace HizliOyun
             PlayerPrefs.Save();
             ArkaAyarla(false);
         }
+
+        /// <summary>Yalnız denemede: seçimi kaydetmeden değiştirir.</summary>
+        public static void KameraDene(KameraModu m) { Kamera = m; ArkaAyarla(false); }
 
         public static void JiroModuSec(JiroModu m)
         {
@@ -211,11 +215,11 @@ namespace HizliOyun
             float par = Gece ? _parlak : (canli ? 1.05f : _parlak);
             if (yakala && !Gece) { doy = Mathf.Min(1.22f, doy * 1.03f); par = Mathf.Min(1.06f, par * 1.02f); }
             float vin = Gece ? 0.14f : (canli ? 0.10f : 0.07f);
-            float cas = canli ? 0.32f : 0.24f;
+            float cas = canli ? 0.32f : 0f, net = canli ? 0f : ArkaNet;      // Doğal Net: videodaki iki kademeli netlik, Canlı: CAS
             float kontrast = canli ? 0.16f : 0.06f;
             float golge = canli ? 1.0f : 0.85f;
             Shader.SetGlobalVector(_arkaId, new Vector4(doy, par, vin, cas));
-            Shader.SetGlobalVector(_arka2Id, new Vector4(1.0f, kontrast, golge, 0.0f));
+            Shader.SetGlobalVector(_arka2Id, new Vector4(1.0f, kontrast, golge, net));
             Shader.SetGlobalColor(_tonId, Gece ? new Color(0.90f, 0.95f, 1.08f) : Color.white);
         }
 

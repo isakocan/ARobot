@@ -5,26 +5,27 @@ namespace HizliOyun
     /// <summary>
     /// Robotun üstünden bakarken görünen küçük dünya eksenli araba.
     /// Kameraya değil sürüş yönüne bağlıdır: 360° bakışta araba duvarlara dönmez, pistte kendi yönünde kalır.
-    /// Özellikler: hacim koruyan Squash & Stretch, dünya içi AR zemin telemetri halkası, çift aero iz şeridi ve Safari kement vericisi.
+    /// Özellikler: hacim koruyan Squash & Stretch, dünya içi AR zemin telemetri halkası, çift aero iz şeridi ve Safari topu.
     /// </summary>
     public sealed class Govde : MonoBehaviour
     {
-        Transform _ic, _solTeker, _sagTeker, _isikDisk, _verici, _tepkiBalon;
+        Transform _ic, _solTeker, _sagTeker, _isikDisk, _top, _tepkiBalon;
         Transform[] _egzozDis, _egzozIc;
-        Material _isikMat, _vericiMat, _egzozDisMat, _egzozIcMat, _tepkiMat;
+        Material _isikMat, _egzozDisMat, _egzozIcMat, _tepkiMat;
         TrailRenderer[] _aeroIz;
         Material _aeroMat;
         float _yatma, _yatmaHiz, _burun, _burunHiz, _hiz, _zipla, _ziplaHiz, _don, _yon, _yonHiz;
         float _varil, _varilSure, _ezil, _ezilHiz, _temelOlcek = 0.045f, _tepkiSure, _surucuPop, _balonSure, _balonOmur = 1f;
         string _tepkiKlip;
         Vector3 _surucuBazYer;
+        const float TopCap = 0.62f;
         static Texture2D _haleDoku;
         static Texture2D[] _emoteDoku;
         static Mesh _egzozMesh, _dikKare;
 
         public YaratikModeli Surucu { get; private set; }
-        /// <summary>Safari modunda kristal kement ışınının çıktığı dünya noktası.</summary>
-        public Vector3 KementUc => _verici != null && _verici.gameObject.activeSelf ? _verici.position : transform.position + transform.forward * 0.09f + Vector3.up * 0.04f;
+        /// <summary>Safari modunda topun elden çıktığı dünya noktası.</summary>
+        public Vector3 TopUc => _top != null && _top.gameObject.activeSelf ? _top.position : transform.position + transform.forward * 0.09f + Vector3.up * 0.04f;
 
         public static Govde Kur(Varliklar v, Camera kam, Takili k, bool yakalaModu = false)
         {
@@ -115,15 +116,10 @@ namespace HizliOyun
             g._tepkiBalon.localPosition = new Vector3(0f, 3.1f, -0.45f);
             g._tepkiBalon.gameObject.SetActive(false);
 
-            // Safari modunda ön kaputta küçük kristal kement vericisi
+            // Safari modunda kaputun üstünde atılmayı bekleyen voleybol topu
             if (yakalaModu)
             {
-                g._vericiMat = Bicim.Toon(v, Ayarlar.Nitro);
-                var kristalMesh = Bicim.Dondur(new[] { new Vector2(0.01f, -0.35f), new Vector2(0.28f, 0f), new Vector2(0.01f, 0.35f) }, 6);
-                var ver = Bicim.Nesne("KementVerici", g._ic, kristalMesh, g._vericiMat);
-                ver.transform.localPosition = new Vector3(0f, 1.15f, 1.25f);
-                ver.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                g._verici = ver.transform;
+                g._top = Top.Gorsel(v, g._ic, new Vector3(0f, 1.15f, 1.25f), TopCap);
             }
 
             g.Yerlestir(Ayarlar.GovdeOlcek, Ayarlar.GovdeYer);
@@ -183,7 +179,7 @@ namespace HizliOyun
 
         /// <param name="yon">robotun burnu ile bakış arasındaki açı, derece</param>
         /// <param name="takla">kalan çarpma süresi</param>
-        public void Guncelle(float cubuk, float yon, float hiz, bool nitro, float takla, float dt, float kivilcim = 0f, float ruzgar = 0f, bool kementAktif = false)
+        public void Guncelle(float cubuk, float yon, float hiz, bool nitro, float takla, float dt, float kivilcim = 0f, float ruzgar = 0f, float topHazir = 1f)
         {
             if (dt <= 0f) return;
             float ivme = Mathf.Clamp((hiz - _hiz) / dt, -1f, 1f);
@@ -306,19 +302,21 @@ namespace HizliOyun
                 }
             }
 
-            if (_verici != null && _vericiMat != null)
+            if (_top != null)
             {
-                float nabiz = kementAktif ? 1.32f + 0.20f * Mathf.Sin(Time.time * 24f) : 1f + 0.07f * Mathf.Sin(Time.time * 4f);
-                _verici.localScale = Vector3.one * nabiz;
-                _vericiMat.SetFloat("_Parlama", kementAktif ? 0.58f : 0.16f);
+                // atıştan sonra yeni top taşarak dolar, beklerken hafif zıplar
+                float t = Mathf.Clamp01((topHazir - 0.35f) / 0.65f), tas = t * (1f + 0.35f * Mathf.Sin(t * Mathf.PI));
+                _top.localScale = Vector3.one * (TopCap * Mathf.Max(0.001f, tas));
+                _top.localPosition = new Vector3(0f, 1.15f + 0.08f * Mathf.Abs(Mathf.Sin(Time.time * 3.4f)), 1.25f);
+                _top.Rotate(0f, 40f * dt, 0f, Space.Self);
             }
 
             // Canlı sürücü hareketi: ritmik zıplama, belirgin tepki büyümesi, viraja yatma ve ifade döngüsü
             if (Surucu != null)
             {
                 _surucuPop = Mathf.MoveTowards(_surucuPop, 0f, dt * 2.2f);
-                float tempo = nitro || kementAktif ? 11f : hiz > 0.06f ? 7.2f : 4.2f;
-                float amp = nitro || kementAktif ? 0.145f : hiz > 0.06f ? 0.095f : 0.042f;
+                float tempo = nitro ? 11f : hiz > 0.06f ? 7.2f : 4.2f;
+                float amp = nitro ? 0.145f : hiz > 0.06f ? 0.095f : 0.042f;
                 float zip = Mathf.Abs(Mathf.Sin(Time.time * tempo)) * amp + _surucuPop * 0.32f;
                 Surucu.transform.localPosition = _surucuBazYer + Vector3.up * zip;
                 Surucu.transform.localScale = Vector3.one * (1f + _surucuPop * 0.55f);
@@ -331,7 +329,7 @@ namespace HizliOyun
                 else
                 {
                     int dilim = Mathf.FloorToInt(Time.time / 2.8f) % 3;
-                    string klip = nitro || kementAktif || _varilSure > 0f ? "Dance" : hiz > 0.18f ? (dilim == 0 ? "Dance" : dilim == 1 ? "Yes" : "Jump") : (dilim == 0 ? "Dance" : "Idle");
+                    string klip = nitro || _varilSure > 0f ? "Dance" : hiz > 0.18f ? (dilim == 0 ? "Dance" : dilim == 1 ? "Yes" : "Jump") : (dilim == 0 ? "Dance" : "Idle");
                     Surucu.Oynat(klip);
                 }
             }
