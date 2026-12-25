@@ -18,7 +18,10 @@ def oku(ara):
     k = A.mean(0) - B.mean(0) @ R; don = -np.degrees(np.arctan2(R[0, 1], R[0, 0])); e = np.hypot(*(B @ R + k - A).T) * 100
     print('oyunla fark cm', np.percentile(e, [50, 95]).round(1), 'dönme', don.round(1))
     I = {n: (*(M[n, [0, 2]] @ R + k), M[n, 1], M[n, 3] + np.radians(don)) for n in range(37) if np.isfinite(M[n, 0])}
-    return t, P @ R + k, yaw + don, I, pist, girdi
+    P, yaw = P @ R + k, yaw + don; y = ara + '/duzelt.npz'
+    if os.path.exists(y):            # uzak işaretlere de oturtulmuş yol (uzak.py, oturt.py)
+        z = np.load(y); P = P + np.column_stack([np.interp(t, z['t'], z['d'][:, j]) for j in (0, 1)]); yaw = yaw + np.interp(t, z['t'], z['d'][:, 2]); I.update({int(r[0]): tuple(r[1:]) for r in z['I']})
+    return t, P, yaw, I, pist, girdi
 def tek(t, x, sig, dt=1 / 60):
     "düzensiz örnekleri eşit aralığa alıp süzer"
     T = np.arange(t[0], t[-1], dt); return T, gaussian_filter1d(np.interp(T, t, x), sig / dt)

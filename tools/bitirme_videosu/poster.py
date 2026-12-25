@@ -30,16 +30,17 @@ kutu(0, 0, 594, 166, KOYU); resim('logo.png', M, 22, 32, 32, 'Yildiz Technical U
 yaz(M + 40, 25, 240, 30, [('Yıldız Technical University', 30, BEYAZ, KAL), ('Department of Computer Engineering', 25, RGBColor(170, 172, 180), NOR)])
 yaz(300, 25, 264, 34, [('Bilal Efe Uysal 22011031    İsa Koçan 22011056', 27, BEYAZ, KAL), ('Advisor: Asst. Prof. Dr. Furkan Çakmak', 25, RGBColor(170, 172, 180), NOR)], PP_ALIGN.RIGHT)
 yaz(M - 1, 66, IC + 10, 80, [('Augmented Reality-Supported', 112, BEYAZ, KAL), ('Mobile Robot Game', 112, TUR, KAL)], ara=.86)
+yaz(364, 111, 200, 36, [('Drive a real robot.', 40, BEYAZ, NOR), ('Race in a virtual world.', 40, BEYAZ, NOR)], PP_ALIGN.RIGHT)
 # büyük görsel
 resim('kahraman.jpg', 0, 160, 594, 290, 'The same moment: the real room on the left, the game on the right')
 # sorun, çözüm, etki
 Y = 470; GEN = (IC - 2 * 21) / 3
 for i, (b, m) in enumerate((('Problem', 'In most AR games, only the player moves in the real world. We wanted to drive a real robot. But the game must know where the robot is, and GPS does not work indoors.'),
-                            ('Solution', 'One 360° camera and a few printed markers. The app finds the robot from the video alone and draws the game on the real floor. No extra position sensor is needed.'),
+                            ('Solution', 'One 360° camera and a few printed markers. The app finds the robot from its video and draws the game around it.'),
                             ('Expected impact', 'An ordinary room becomes a place to play, with low-cost hardware. The same method could also guide other small robots indoors.'))):
     yaz(M + i * (GEN + 21), Y, GEN, 90, [(b, 48, YAZI_, KAL)]); yaz(M + i * (GEN + 21), Y + 21, GEN, 70, [(m, 27, YAZI_, NOR)], ara=1.02)
 # akış
-Y = 561; yaz(M, Y, 300, 20, [('How it works', 48, YAZI_, KAL)]); A = [('a_robot.jpg', '1  Robot', 'sends live 360° video'), ('a_isaret.jpg', '2  Markers', 'show where the robot is'), ('a_odo.jpg', '3  Visual odometry', 'follows every movement'), ('a_derin.jpg', '4  Depth', 'shows where to draw'), ('a_oyun.jpg', '5  Game', 'is drawn on the real floor')]
+Y = 561; yaz(M, Y, 300, 20, [('How it works', 48, YAZI_, KAL)]); A = [('a_robot.jpg', '1  Robot', 'sends live 360° video'), ('a_isaret.jpg', '2  Markers', 'show where the robot is'), ('a_odo.jpg', '3  Visual odometry', 'follows every movement'), ('a_derin.jpg', '4  Depth', 'finds the open floor'), ('a_oyun.jpg', '5  Game', 'is drawn on the real floor')]
 bos = 13; w = (IC - 4 * bos) / 5; h = w * .75; y = Y + 23
 for i, (g, b, m) in enumerate(A):
     x = M + i * (w + bos); resim(g, x, y, w, h, b[3:]); yaz(x, y + h + 4, w + 6, 26, [(b, 31, YAZI_, KAL), (m, 24, GRI, NOR)])
@@ -47,9 +48,9 @@ for i, (g, b, m) in enumerate(A):
 yy = y + h + 41; xa, xb = M + w / 2, M + 4 * (w + bos) + w / 2; ok(xb, yy - 7, xb, yy, uc=False); ok(xb, yy, xa, yy, uc=False); ok(xa, yy, xa, yy - 7); k = kutu(297 - 71, yy - 6, 142, 12, ACIK); yaz(297 - 71, yy - 6, 142, 12, [('Driving commands go back to the robot', 24, YAZI_, KAL)], PP_ALIGN.CENTER, dikey=MSO_ANCHOR.MIDDLE)
 # sonuçlar + QR
 kutu(0, 736, 594, 105, KOYU); acik = RGBColor(170, 172, 180)
-for i, (a, b, c) in enumerate((('4.6 cm', 'position error (median)', 'in a 13.5-minute drive'), ('160 ms', 'video delay', 'from robot to app'), ('273 / 273', 'correct hiding decisions', 'within 1.3 m of the robot'))):
-    yaz(M + (0, 140, 262)[i], 750, 150, 60, [(a, 84, BEYAZ, KAL), (b, 26, BEYAZ, NOR), (c, 26, acik, NOR)])
-yaz(M, 819, 430, 12, [('Unity    OpenCV    ArUco    Extended Kalman filter    MiDaS    Jetson Nano    Ricoh Theta S    Arduino', 22, acik, NOR)])
+for i, (a, b, c) in enumerate((('4.6 cm', 'median position error,', 'accurate enough for a real race'), ('1 camera', 'finds the robot,', 'no extra position sensor'), ('360°', 'the player can look', 'in any direction'))):
+    yaz(M + (0, 146, 286)[i], 744, 150, 60, [(a, 84, BEYAZ, KAL), (b, 26, BEYAZ, NOR), (c, 26, acik, NOR)])
+for i, (g, b, gx) in enumerate((('unity', 'Unity', 0), ('opencv', 'OpenCV', 62), ('cplusplus', 'C++', 132), ('python', 'Python', 184), ('nvidia', 'NVIDIA Jetson', 249), ('arduino', 'Arduino', 340))): resim(f'simge/{g}.png', M + gx, 816, 14, 14, b); yaz(M + gx + 18, 816, 75, 14, [(b, 26, acik, NOR)], dikey=MSO_ANCHOR.MIDDLE)
 q = 72; x, y = 594 - M - q, 748; kutu(x, y, q, q, BEYAZ)
 if LINK:
     import segno; b = io.BytesIO(); segno.make(LINK, error='m').save(b, kind='png', scale=20, border=2); b.seek(0); r = s.shapes.add_picture(b, Mm(x), Mm(y), Mm(q), Mm(q)); r.name = 'QR'

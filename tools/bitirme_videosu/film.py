@@ -10,7 +10,7 @@ import metin
 from cekimler import kayma, yumusak as yum
 SESK = sys.argv[2] if len(sys.argv) > 2 else '.'
 YAN = {'yaris3': 11.6}                                  # sahne içinde yeri elle verilen cümleler (yana bakış anı)
-SON = dict(acilis=1.9, sorun=.5, cozum=.6, cevre=1.9, isaret=.9, odo=.9, derin=.8, yaris=1., sonuc=1.0, kapanis=2.8); SABIT = dict(baslik=3.8, yaris=24.4)
+SON = dict(acilis=1.9, sorun=.5, cozum=.6, cevre=1.9, isaret=.9, odo=.9, derin=3.4, yaris=1., sonuc=1.6, kapanis=2.8); SABIT = dict(baslik=3.8, yaris=24.4)
 SIRA = ['acilis', 'baslik', 'sorun', 'cozum', 'cevre', 'isaret', 'odo', 'derin', 'yaris', 'sonuc', 'kapanis']
 def zaman():
     "her sahnenin süresi ve cümlelerin sahne içindeki [başlangıç, bitiş] anları, seslerin gerçek uzunluğundan"
@@ -157,7 +157,7 @@ def s_isaret(sure, C):
         return im
     return f
 def s_odo(sure, C):
-    b2, b3, b4 = [C[a][0] - .2 for a in ('odo2', 'odo3', 'odo4')]; g = Gor(95., 18.); z = np.load(ARA + '/konum.npz'); T = z['P'][:, 0] - KAYMA; Hh = z['H'][:, 0, :3]; SW, SH, KN, ADIM = 1800, 262, 660, 5; son = {}; pl = Plan((560, 130, 1300, 800)); g2 = Gor(52.6, 3.4); bul = isaret_bul(g2.A.R, pl.I, False)      # 54.13-54.54 arasında gerçekten hiç işaret görünmüyor
+    b2, b3, b4 = [C[a][0] - .2 for a in ('odo2', 'odo3', 'odo4')]; g = Gor(95., 18.); z = np.load(ARA + '/konum.npz'); T = z['P'][:, 0] - KAYMA; Hh = z['H'][:, 0, :3]; SW, SH, KN, ADIM = 1800, 262, 660, 5; son = {}; pl = Plan((560, 130, 1300, 800)); bul = isaret_bul(g.A.R, pl.I)
     def olc(tt, zemin):
         "5 kare (0,33 sn) aralıklı iki kare, saniyede üç kez yenilenir. Sayılar konum motorunun kendi ölçümü"
         j = g.no(tt); j -= j % ADIM; i = max(0, j - ADIM)
@@ -170,7 +170,7 @@ def s_odo(sure, C):
         son.update(s0=s0, s1=s1, cz=cz); return son
     def buyuk(d, a, b, y=846): yaz(d, (W / 2 - 14, y), a, 56, GRI, 'Medium', 'rm'); yaz(d, (W / 2 + 14, y), b, 92, BEYAZ, 'SemiBold', 'lm')
     def f(i, t):
-        tt = 100.6 + t if t < b2 else 95.6 + t - b2 if t < b3 else 103. + t - b3 if t < b4 else 52.95 + (t - b4) * .5      # her adım kendi en anlaşılır anından
+        tt = 100.6 + t if t < b2 else 95.6 + t - b2 if t < b3 else 103. + t - b3 if t < b4 else 108. + t - b4      # her adım kendi en anlaşılır anından
         im = tuval(); d = ImageDraw.Draw(im); etiket(im, 'Visual odometry')
         if t < b3:                                     # dönüş: iki şerit
             o = olc(tt, False); y0, y1 = 156, 156 + SH + 70; im.paste(pil(o['s0']), (60, y0)); im.paste(pil(o['s1']), (60, y1)); d = ImageDraw.Draw(im)
@@ -179,14 +179,16 @@ def s_odo(sure, C):
         elif t < b4:                                   # ilerleme: iki kuşbakışı
             o = olc(tt, True); X = (250, 1010); [im.paste(pil(a), (x, 130)) for a, x in zip(o['kb'], X)]; d = ImageDraw.Draw(im); L = o['dz'] * KN / 1.5 * 2; cx, cy = X[1] + KN / 2, 130 + KN * .24 + L / 2; d.line((cx, cy, cx, cy - L), fill=VURGU, width=14); d.polygon([(cx, cy - L - 36), (cx - 30, cy - L + 8), (cx + 30, cy - L + 8)], fill=VURGU); buyuk(d, 'Moved forward', f'{max(0, o["dz"]) * 100:.0f} cm', 872)
         else:                                          # hepsi birlikte: konum
-            G = bul[g2.no(tt)]; pl.ciz(d, tt, G); n = len(G); yaz(d, (70, 236), 'Markers in view', 52, GRI, 'Medium'); yaz(d, (70, 292), str(n), 190, VURGU if n == 0 else BEYAZ, 'SemiBold')
-            yaz(d, (70, 566), 'Position', 52, GRI, 'Medium'); yaz(d, (70, 634), 'tracked', 104, BEYAZ, 'SemiBold'); yaz(d, (70, 860), 'Half speed', 36, GRI, 'Medium')
+            pl.ciz(d, tt, bul[g.no(tt)])
+            for j, (m, r) in enumerate((('Markers', VURGU), ('+ Turning', BEYAZ), ('+ Moving', BEYAZ), ('= Position', VURGU))):
+                u = float(yum((t - b4 - .15 - j * .5) / .3)); yaz(d, (70, 260 + j * 130), m, 84, tuple(int(ZEMIN[c] + (r[c] - ZEMIN[c]) * u) for c in range(3)))
+            yaz(d, (74, 830), 'Extended Kalman filter', 38, GRI, 'Medium')
         return im
     return f
 def s_derin(sure, C):
-    "derinlik modelinin işi: açık zemini bulmak ve oyunu yalnız oraya, güvenilir olduğu 2 metreye kadar çizmek"
+    "derinlik modelinin işi: açık zemini bulmak ve oyunu yalnız oraya, gerçek zemine çizmek"
     from derinlik import ters, ortu
-    t0 = 46.3; g = Birlestir(ARA, t0, t0 + sure + .2); z = np.load(ARA + '/zemin.npz'); zT, zL = z['T'], z['L'].astype(np.float32); st = {}; b2, b3 = C['derin2'][0] - .1, C['derin3'][0]; b4 = b3 + (C["derin3"][1] - b3) * .47
+    t0 = 46.3; g = Birlestir(ARA, t0, t0 + sure + .2); z = np.load(ARA + '/zemin.npz'); zT, zL = z['T'], z['L'].astype(np.float32); st = {}; b2 = C['derin2'][0] - .1; b3 = 1e9; b4 = C['derin2'][0] + (C['derin2'][1] - C['derin2'][0]) * .5
     def zemin_uzak(eg, fv):
         F = W / 2 / np.tan(np.radians(fv / 2)); u, v = np.meshgrid((np.arange(W) + .5 - W / 2) / F, (np.arange(H) + .5 - H / 2) / F); e = np.radians(eg); q = YUK / np.maximum(np.sin(e) + v * np.cos(e), 1e-4); return (q * np.hypot(u, np.cos(e) - v * np.sin(e))).astype(np.float32)
     def f(i, t):
@@ -219,11 +221,11 @@ def s_yaris(sure, C):
         return im
     return f
 def s_sonuc(sure, C):
-    t0 = 62.2; g = Birlestir(ARA, t0, t0 + sure + .1); S = (('sonuc2', '4.6 cm', 'position error (median)'), ('sonuc3', '160 ms', 'video delay'), ('sonuc4', '273 / 273', 'correct hiding, up to 1.3 m'))
+    t0 = 62.2; g = Birlestir(ARA, t0, t0 + sure + .1); S = (('sonuc2', '4.6 cm', 'position error (median)'), ('sonuc3', '1 camera', 'no extra position sensor'))
     def f(i, t):
         im = tuval(); im.paste(pil(g.kare(g.no(t0 + t), hud=0)[260:880]), (0, 0)); d = ImageDraw.Draw(im)
         for j, (c, a, b) in enumerate(S):
-            u = float(yum((t - C[c][0]) / .4)); x = 110 + j * 610
+            u = float(yum((t - C[c][0]) / .4)); x = 110 + j * 860
             if u > 0: yaz(d, (x, 650), a, 150, tuple(int(ZEMIN[k] + (BEYAZ[k] - ZEMIN[k]) * u) for k in range(3))); yaz(d, (x + 4, 822), b, 44, tuple(int(ZEMIN[k] + (GRI[k] - ZEMIN[k]) * u) for k in range(3)), 'Medium')
         return im
     return f
