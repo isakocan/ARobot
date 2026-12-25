@@ -38,6 +38,8 @@ namespace HizliOyun
         public static int DokunHizIndex { get; private set; } = 1;
         public static bool JiroTers { get; private set; }
         public static bool SpikerAcik { get; private set; } = true;
+        /// <summary>Yazılar (Dil.cs) ve spiker İngilizce.</summary>
+        public static bool Ingilizce { get; private set; }
         public static float JiroCarpan => HassasiyetDegerleri[Mathf.Clamp(JiroHizIndex, 0, HassasiyetDegerleri.Length - 1)];
         public static float DokunCarpan => HassasiyetDegerleri[Mathf.Clamp(DokunHizIndex, 0, HassasiyetDegerleri.Length - 1)];
 
@@ -134,6 +136,7 @@ namespace HizliOyun
             DokunHizIndex = Mathf.Clamp(PlayerPrefs.GetInt("hizli_dokun_hiz", 1), 0, 2);
             JiroTers = PlayerPrefs.GetInt("hizli_jiro_ters", 0) == 1;
             SpikerAcik = PlayerPrefs.GetInt("hizli_spiker_v3", 1) == 1;
+            Ingilizce = PlayerPrefs.GetInt("hizli_ingilizce", 0) == 1;
             Zorluk = (ZorlukModu)Mathf.Clamp(PlayerPrefs.GetInt("hizli_zorluk", (int)ZorlukModu.Orta), 0, 2);
             ArkaAyarla(false);
         }
@@ -183,6 +186,16 @@ namespace HizliOyun
             PlayerPrefs.SetInt("hizli_jiro_ters", ters ? 1 : 0);
             PlayerPrefs.Save();
         }
+
+        public static void DilSec(bool ingilizce)
+        {
+            Ingilizce = ingilizce;
+            PlayerPrefs.SetInt("hizli_ingilizce", ingilizce ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>Yalnız denemede: seçimi kaydetmeden değiştirir.</summary>
+        public static void DilDene(bool ingilizce) => Ingilizce = ingilizce;
 
         public static void SpikerSec(bool acik)
         {

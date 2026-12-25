@@ -341,7 +341,8 @@ def make_ball_bounce():
 def main():
     os.makedirs(CIKTI, exist_ok=True)
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    sadece_efekt = "--sadece-efekt" in sys.argv
+    # Replikler artık ElevenLabs sesiyle (kullanıcı, 25 Ara 2026), Piper onların üstüne yazmasın. Eski ses istenirse --piper
+    sadece_efekt = "--piper" not in sys.argv
     piper_dir = args[0] if args else os.environ.get("PIPER_DIR", DEFAULT_PIPER_DIR)
     toplam = 0
     if not sadece_efekt:

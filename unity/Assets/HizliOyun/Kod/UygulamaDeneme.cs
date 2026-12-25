@@ -74,9 +74,11 @@ namespace HizliOyun
             string kayit = Path.Combine(klasor, "kayit");
             if (tek.Contains("gece")) { Ayarlar.TemaSec(true); } else Ayarlar.TemaSec(false);
             if (tek.Contains("hizli")) Time.timeScale = 3f;
+            Ayarlar.DilDene(tek.Contains("english"));
+            if (Ayarlar.Ingilizce) Dil.Eksik = new HashSet<string>();
             _bot = new DenemeOyuncusu(tek.Contains("gaz") ? DenemeOyuncusu.Tip.Gaz : tek.Contains("orta") ? DenemeOyuncusu.Tip.Orta : DenemeOyuncusu.Tip.Iyi);
             _deneme = BotKarar;
-            StartCoroutine(mod == "kesif" ? KesifDene() : mod == "hayalet" ? HayaletDene() : mod == "yakala" ? YakalaDene() : mod == "garaj" ? GarajDene() : mod == "kurulum" ? KurulumDene() : mod == "gamepad" ? GamepadDene() : YarisDene());
+            StartCoroutine(mod == "kesif" ? KesifDene() : mod == "hayalet" ? HayaletDene() : mod == "yakala" ? YakalaDene() : mod == "garaj" ? GarajDene() : mod == "kurulum" ? KurulumDene() : mod == "ayar" ? AyarDene() : mod == "gamepad" ? GamepadDene() : YarisDene());
         }
 
         Girdi BotKarar()
@@ -132,7 +134,7 @@ namespace HizliOyun
 
         IEnumerator Ekranda(Ekran e, float ust = 20f) { float t = 0f; while ((_ekran != e || _karartma.Suruyor) && (t += Time.unscaledDeltaTime) < ust) yield return null; if (_ekran != e) Debug.LogError($"[HizliOyun] beklenen ekran gelmedi: {e}, simdi {_ekran}"); yield return new WaitForSecondsRealtime(0.45f); }
 
-        void Cik() { Debug.Log("[HizliOyun] deneme bitti"); Application.Quit(); }
+        void Cik() { if (Dil.Eksik != null) Debug.Log("[HizliOyun] cevrilmeyen: " + string.Join(" | ", Dil.Eksik)); Debug.Log("[HizliOyun] deneme bitti"); Application.Quit(); }
 
         // ---------------------------------------------------------------- yarış
         IEnumerator YarisDene()
@@ -396,6 +398,20 @@ namespace HizliOyun
             yield return Bas(UnityEngine.InputSystem.LowLevel.GamepadButton.South); yield return new WaitForSecondsRealtime(0.6f);
             Debug.Log("[HizliOyun] gamepad: ikinci A sonrasi " + _ekran);
             yield return new WaitForSecondsRealtime(2f); Debug.Log($"[HizliOyun] gamepad: {_ekran}, oyuncu {_kisi?.ad}"); Cek("gp5_yaris");
+            Cik();
+        }
+
+        /// <summary>Ayarların iki sekmesi ve uydurma ağ listesiyle Wi-Fi ekranı: robot gerekmez, yazılar taşıyor mu diye bakılır.</summary>
+        IEnumerator AyarDene()
+        {
+            for (_ayarSekme = 0; _ayarSekme < 2; _ayarSekme++) { EkipGoster(); yield return new WaitForSecondsRealtime(0.6f); Cek("m" + _ayarSekme); yield return new WaitForSecondsRealtime(0.3f); }
+            _ayarSekme = 0;
+            ARaki.Net.PanelStatus.Network Ag(string ad, int sinyal, bool kayitli) => new ARaki.Net.PanelStatus.Network { ssid = ad, sinyal = sinyal, kayitli = kayitli, guvenlik = "WPA2" };
+            var st = new ARaki.Net.PanelStatus { mod = "istemci", ag = "Ev", frekans = 5180, aglar = new[] { Ag("Ev", 90, true), Ag("Telefon", 70, false) }, son_hata = "“Telefon” ağına bağlanılamadı. Şifreyi kontrol edip tekrar dene." };
+            _ekranlar.Wifi(() => st, () => "", () => false, null, null, null);
+            yield return new WaitForSecondsRealtime(0.6f); Cek("w0"); yield return new WaitForSecondsRealtime(0.3f);
+            _ekranlar.WifiSec(1, "deneme123"); yield return new WaitForSecondsRealtime(0.6f); Cek("w1");
+            yield return new WaitForSecondsRealtime(0.3f);
             Cik();
         }
 

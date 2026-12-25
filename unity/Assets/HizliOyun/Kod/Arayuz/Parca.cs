@@ -68,11 +68,12 @@ namespace HizliOyun
 
         public static void Yaz(Text t, string s) { s = Cevir(s); if (t.text != s) t.text = s; }
 
-        /// <summary>Yalnız video çekiminde İngilizceye çevirir.</summary>
+        /// <summary>Seçili dile çevirir. Video çekiminin kendi kısa sözlüğü vardır.</summary>
         public static string Cevir(string s)
         {
             var d = Uygulama.CekimDili;
-            if (d == null || string.IsNullOrEmpty(s)) return s;
+            if (d == null) return Dil.Cevir(s);
+            if (string.IsNullOrEmpty(s)) return s;
             if (d.TryGetValue(s, out var y)) return y;
             var h = s.ToCharArray();
             for (int i = 1; i < h.Length - 1; i++) if (h[i] == ',' && char.IsDigit(h[i - 1]) && char.IsDigit(h[i + 1])) h[i] = '.';      // 0:17,0 yerine 0:17.0

@@ -78,7 +78,7 @@ namespace HizliOyun
             // Sol tarafta kompakt KORNA butonu (hem yarışta hem safaride tek tık)
             _korna = Parca.Bos(Oyun, "Korna", SolAlt, Vector2.zero, Vector2.one * 88f);
             _korna.pivot = Orta;
-            _korna.anchoredPosition = new Vector2(88f, yakalaModu ? 268f : 232f);
+            _korna.anchoredPosition = new Vector2(88f, yakalaModu ? 298f : 232f);
             Parca.Resim(_korna, Parca.Daire, new Color(0, 0, 0, 0.34f), Orta, new Vector2(0, -6), Vector2.one * 88f);
             Parca.Resim(_korna, Parca.Daire, Ayarlar.Altin, Orta, Vector2.zero, Vector2.one * 88f);
             Parca.Resim(_korna, Parca.Halka, new Color(1, 1, 1, 0.45f), Orta, Vector2.zero, Vector2.one * 88f);

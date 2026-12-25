@@ -72,12 +72,12 @@ namespace HizliOyun
             a.PlayOneShot(k, guc);
         }
 
-        /// <summary>Önceden üretilmiş Türkçe spiker repliğini müzik kısma (ducking) ile çalar.</summary>
+        /// <summary>Spiker repliğini seçili dilde, müziği kısma (ducking) ile çalar.</summary>
         public void Anons(string ad, bool oncelikli = false, float bekleme = 3.2f)
         {
             if (!Ayarlar.SpikerAcik) return;
             if (!oncelikli && (_spiker.isPlaying || Time.unscaledTime - _spikerSon < bekleme)) return;
-            var k = _v.Ses(ad);
+            var k = _v.Ses(Ayarlar.Ingilizce ? "en_" + ad : ad);
             if (k == null) { Debug.LogWarning("[HizliOyun] anons yok: " + ad); return; }
             _spiker.Stop();
             _spiker.clip = k;

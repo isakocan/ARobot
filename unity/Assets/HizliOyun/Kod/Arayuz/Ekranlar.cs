@@ -63,7 +63,7 @@ namespace HizliOyun
         RectTransform Dugme(Transform ust, string s, Color renk, Vector2 yer, Vector2 boy, Action f) => Parca.Dugme(ust, _v.buyukYazi, s, renk, Orta, yer, boy, f);
 
         // ---------------------------------------------------------------- ana ekran
-        public void Ana(bool pistVar, List<(string ad, float sure)> skor, Func<string> durum, Action yaris, Action yakala, Action kesif, Action garaj, Func<bool> robotSorunlu = null, Action robotAyar = null)
+        public void Ana(bool pistVar, List<(string ad, float sure)> skor, Func<string> durum, Action yaris, Action yakala, Action kesif, Action garaj, Func<bool> robotSorunlu = null, Action robotAyar = null, Action<bool> dil = null)
         {
             var k = Yeni("AnaEkran", 0.38f);
             Yaz(k, true, 92, "MİNİ PİST", TextAnchor.MiddleLeft, SolUst, new Vector2(70, -26), new Vector2(700, 110), 6);
@@ -75,6 +75,7 @@ namespace HizliOyun
             // AYARLAR hem gerçek hem sanal robot modunda sağ üstte her zaman görünür
             if (robotAyar != null)
                 Parca.Dugme(k, _v.buyukYazi, "AYARLAR", Ayarlar.KoyuDugme, SagUst, new Vector2(garaj != null ? -385 : -130, -40), new Vector2(240, 76), robotAyar);
+            if (dil != null) DilDugmesi(k, new Vector2(robotAyar == null ? -216 : garaj != null ? -731 : -476, -78), dil);
             _portre = Portre.Kur(_v, 2, 420);
             _portre.Araba(0, new Takili());
             var y = _portre.Yaratik(1, "Alien"); y.Oynat("Dance");
@@ -96,6 +97,21 @@ namespace HizliOyun
                 Yaz(s.transform, false, 30, $"{i + 1}. {skor[i].ad}", TextAnchor.MiddleLeft, new Vector2(0, 0.5f), new Vector2(270 + i * 380, 0), new Vector2(240, 60)).color = i == 0 ? Ayarlar.Altin : Color.white;
                 Yaz(s.transform, true, 30, Hud.Sure(skor[i].sure), TextAnchor.MiddleRight, new Vector2(0, 0.5f), new Vector2(450 + i * 380, 0), new Vector2(160, 60));
             }
+        }
+
+        /// <summary>TR / EN: seçili olan parlak, ötekine dokununca bütün oyun o dile geçer.</summary>
+        /// <param name="yer">düğmenin ortası, sağ üst köşeden</param>
+        void DilDugmesi(Transform k, Vector2 yer, Action<bool> sec)
+        {
+            var boy = new Vector2(172, 76);
+            var s = Kutu(k, Ayarlar.KoyuDugme, SagUst, yer, boy, 38f);
+            for (int i = 0; i < 2; i++)
+            {
+                bool secili = (i == 1) == Ayarlar.Ingilizce;
+                var b = Kutu(s.transform, secili ? Ayarlar.KartMavi : Color.clear, Orta, new Vector2(i == 0 ? -41 : 41, 0), new Vector2(82, 64), 32f);
+                Yaz(b.transform, true, 32, i == 0 ? "TR" : "EN", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(82, 60), 3).color = secili ? Color.white : Soluk;
+            }
+            Basilir(s, () => sec(!Ayarlar.Ingilizce));
         }
 
         void Kart(Transform k, int portre, string ad, Color renk, float x, Action f, string alt = null)
@@ -169,7 +185,7 @@ namespace HizliOyun
 
         void KlavyeAc()
         {
-            if (TouchScreenKeyboard.isSupported) _tus = TouchScreenKeyboard.Open(_ad, TouchScreenKeyboardType.Default, false, false, false, false, "Adın", Ayarlar.AdHarf);
+            if (TouchScreenKeyboard.isSupported) _tus = TouchScreenKeyboard.Open(_ad, TouchScreenKeyboardType.Default, false, false, false, false, Parca.Cevir("Adın"), Ayarlar.AdHarf);
         }
 
         void Harf(char c)

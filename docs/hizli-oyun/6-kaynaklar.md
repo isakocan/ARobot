@@ -11,6 +11,7 @@
 | 62 dijital, 51 arayüz sesi, 85 kısa fanfar | Kenney: [dijital](https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc), [arayüz](https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks), [fanfar](https://opengameart.org/content/85-short-music-jingles) | CC0 | indirildi, dinlenmedi |
 | Müzik: yarış 139 sn, yakala 47 sn, menü 144 sn | [Winning the Race](https://opengameart.org/content/winning-the-race), [Happy Adventure](https://opengameart.org/content/happy-adventure-loop), [Midnight Cruiser](https://opengameart.org/content/midnight-cruiser) | CC0 | indirildi, dinlenmedi |
 | Kanit yazı tipi | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/kanit) | OFL | indirildi, Türkçe harfleri denetlendi |
+| Spiker sesi, Türkçe ve İngilizce 21'er replik | [ElevenLabs](https://elevenlabs.io) v4, "Adrian Vale" sesi, kullanıcı üretti | ücretsiz planda ticari kullanım yok, kaynak gösterilir | depoda |
 | Top sesleri (`top_at`, `top_vur`, `top_sek`) | `dublaj_uret.py` kendisi üretir | bizim | depoda |
 
 Müzik yedekleri (hepsi CC0): [Funky House](https://opengameart.org/content/funky-house), [The Rush](https://opengameart.org/content/the-rush), [Funked Up](https://opengameart.org/content/funked-up). Google Drive'daki asıl yaratık klasörü indirme sınırına takılıyor, OpenGameArt kopyası kullanıldı. "Pokémon" adı, top tasarımı ve sesleri kullanılmaz, yakalama topu kendi tasarımımız (turkuaz kristal, altın halkalar).

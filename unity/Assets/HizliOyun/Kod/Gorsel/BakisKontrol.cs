@@ -38,6 +38,9 @@ namespace HizliOyun
                     InputSystem.EnableDevice(GravitySensor.current);
             }
             catch { }
+            // Android'in varsayılan sensör hızı düşüktür, bakış basamak basamak dönmesin
+            try { if (UnityEngine.InputSystem.Gyroscope.current != null) UnityEngine.InputSystem.Gyroscope.current.samplingFrequency = 100f; } catch { }
+            try { if (GravitySensor.current != null) GravitySensor.current.samplingFrequency = 50f; } catch { }
         }
 
         /// <summary>Bakışı keskin sıçrama olmadan ileriye (0, 0) toplar.</summary>

@@ -195,7 +195,8 @@ namespace HizliOyun
             _efekt.Ses.Muzik(varliklar.muzikMenu, Ayarlar.MuzikSes);
             var skor = _pist != null ? _kayit.Skorlar(_pist.Id, YarisOyunu.TurHesapla(_pist), 3) : new List<(string, float)>();
             _ekranlar.Ana(_pist != null, skor, _robot != null ? () => _robot.Durum : (Func<string>)null, () => AdSec(false), () => AdSec(true), () => Gec(() => KesifBaslat(true)), _kisi != null ? () => Gec(() => GarajGoster(AnaGoster)) : null,
-                () => true, () => { _ekipNot = ""; Gec(EkipGoster); });      // AYARLAR hep görünür
+                () => true, () => { _ekipNot = ""; Gec(EkipGoster); },      // AYARLAR hep görünür
+                en => { Ayarlar.DilSec(en); AnaGoster(); });
         }
 
         void AdSec(bool yakala) => Gec(() =>

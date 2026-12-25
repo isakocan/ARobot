@@ -1,6 +1,6 @@
 #!/bin/bash
 # Hızlı oyunu pencere açmadan dener, görüntüleri klasöre yazar (kullanıcı PC'deyken de çalışır).
-#   bash tools/hizli_oyun/gizli_dene.sh yakala|yaris|kesif|garaj [ek]          sanal robotla, ek: hizli0 gibi AROBOT_SHOT_TEK
+#   bash tools/hizli_oyun/gizli_dene.sh yakala|yaris|kesif|garaj [ek]          sanal robotla, ek: hizli0 gibi AROBOT_SHOT_TEK, İngilizcesi hizli0english
 #   bash tools/hizli_oyun/gizli_dene.sh kayit <tur klasörü> [saniye] [baş kare]   kayıtlı gerçek turla, motor kilitli
 KOK="$(cd "$(dirname "$0")/../.." && pwd)"; MOD="$1"; OYUN="${OYUN:-$KOK/build/HizliOyun/HizliOyun.exe}"
 CIKTI="$(cygpath -m "$KOK")/build/deneme_cikti/gizli_$MOD"; mkdir -p "$CIKTI"
