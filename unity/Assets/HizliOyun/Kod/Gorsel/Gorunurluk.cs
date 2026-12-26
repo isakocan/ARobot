@@ -7,13 +7,13 @@ namespace HizliOyun
 {
     /// <summary>
     /// Pist tam ve sabit çizilir (kullanıcı, 26 Ara). Robotun geçtiği yol açık bilindiği için her kesit baştan görünür, yalnız önünde gerçekten duvar ya da
-    /// dolap olan gizlenir. Kanıt iki yerden gelir: tur boyunca biriken oda haritası (kadraj dışındaki kesitler için de sorulur, etrafa bakınca hazırdır)
-    /// ve son karedeki dik yüzeyler (yalnız 2 m'den ötede). Tek kare hiçbir şeyi silemez: kanıt üst üste ~1 sn sürmeli, 1,5 m içindeki pisti yalnız
-    /// haritadaki kesin duvar gizler. Eskiden 2,5 m içinde anlık derinlik karar veriyordu ve robotun önündeki pisti arada siliyordu.
+    /// dolap olan gizlenir. Kanıt yalnız tur boyunca biriken oda haritasından gelir (kadraj dışındaki kesitler için de sorulur, etrafa bakınca hazırdır),
+    /// anlık derinlik hiçbir şeyi gizleyemez: üç gerçek turda uzaktaki pisti 0,1-0,8 sn'lik yanıp sönmelerle siliyordu. Harita kanıtı da ~1 sn sürmeli.
+    /// Kurallar docs/2-ar-sabitlik.md 2.5b, denetim tools/hizli_oyun/pist_olc.py. Eskiden 2,5 m içinde anlık derinlik karar veriyordu ve robotun önündeki pisti arada siliyordu.
     /// </summary>
     public sealed class Gorunurluk
     {
-        const float DikBas = 2f, Yakin = 1.5f, Adim = 0.04f, Koridor = Ayarlar.PistYarim, GizleSure = 1f, GosterSure = 0.4f;
+        const float Yakin = 1.5f, Adim = 0.04f, Koridor = Ayarlar.PistYarim, GizleSure = 1f, GosterSure = 0.4f;
         const int EnKisa = 5;      // bundan kısa delik ya da ada olmaz (kesit, 5 cm)
         static readonly int Ad = Shader.PropertyToID("_HizliGorunur");
         readonly Pist _p;
@@ -32,6 +32,7 @@ namespace HizliOyun
         {
             _p = p; _hedef = new float[p.N]; _simdi = new float[p.N]; _kanit = new float[p.N]; _b = new byte[p.N]; _cevap = new byte[p.N]; _kapali = new bool[p.N]; _neden = new char[p.N];
             for (int i = 0; i < p.N; i++) _hedef[i] = _simdi[i] = 1f;
+            if (Dokum != null) { Dokum.Write("\n#pist"); foreach (var o in p.Orta) Dokum.Write(FormattableString.Invariant($" {o.x:0.000} {o.y:0.000}")); }
             _t = new Texture2D(p.N, 1, TextureFormat.R8, false, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
         }
 
@@ -39,7 +40,7 @@ namespace HizliOyun
         /// <summary>Pistin yanında duran nesne, en yakın kesitle birlikte görünür.</summary>
         public float Deger(Vector3 yer) => _simdi[_p.EnYakin(new Vector2(yer.x, yer.z))];
 
-        public void Guncelle(DerinlikGorunurlukSistemi d, MidasDerinlik midas, Camera kam, float dt)
+        public void Guncelle(DerinlikGorunurlukSistemi d, Camera kam, float dt)
         {
             if ((_ara -= dt) <= 0f)
             {
@@ -55,11 +56,9 @@ namespace HizliOyun
                     var e = kam.WorldToViewportPoint(q);
                     bool kadrajda = e.z > 0f && e.x >= 0f && e.x <= 1f && e.y >= 0f && e.y <= 1f;
                     bool duvar = Duvar(d, k, q, u);
-                    bool dik = !duvar && kadrajda && u > DikBas && OndeDikYuzey(d, midas, q);
-                    _neden[i] = duvar ? 'w' : dik ? 'k' : 'h';
-                    if (kadrajda) _cevap[i] = (byte)(duvar || dik ? 0 : 1);
-                    else if (!duvar) continue;       // görmediği yerde son bildiği kalır, yalnız harita değiştirebilir
-                    _kanit[i] = Mathf.Clamp01(_kanit[i] + (duvar || dik ? 0.1f / GizleSure : -0.1f / GosterSure));
+                    _neden[i] = duvar ? 'w' : 'h';
+                    if (kadrajda) _cevap[i] = (byte)(duvar ? 0 : 1);
+                    _kanit[i] = Mathf.Clamp01(_kanit[i] + (duvar ? 0.1f / GizleSure : -0.1f / GosterSure));
                     if (_kanit[i] >= 1f) _kapali[i] = true; else if (_kanit[i] <= 0f) _kapali[i] = false;
                 }
                 for (int i = 0; i < _p.N; i++) _hedef[i] = _kapali[i] ? 0f : 1f;
@@ -121,18 +120,6 @@ namespace HizliOyun
             }
             int a = Mathf.FloorToInt((z - h.Z0) / h.HucreBoyutu), b = Mathf.FloorToInt((x - h.X0) / h.HucreBoyutu);
             return a >= 0 && a < h.Nz && b >= 0 && b < h.Nx && _koridor[a * h.Nx + b];
-        }
-
-        /// <summary>Son karede o yönde zemin, kesitten önce dik bir yüzeyde (duvar, dolap, insan) bitiyor mu.</summary>
-        static bool OndeDikYuzey(DerinlikGorunurlukSistemi d, MidasDerinlik midas, Vector3 q)
-        {
-            var sinir = midas != null ? midas.SonSinir : null; var dik = d.Harita.Dik;
-            if (sinir == null || dik.Length != sinir.Length) return false;
-            Vector3 l = Quaternion.Inverse(midas.SonPoz.rotation) * (q - midas.SonPoz.position);
-            if (l.z < 0.35f) return false;
-            int w = sinir.Length, c = (int)(w * 0.5f * (1f + l.x / l.z / Mathf.Tan(47.5f * Mathf.Deg2Rad))), n = 0;
-            for (int j = c - 1; j <= c + 1; j++) if (j >= 2 && j < w - 2 && dik[j] && sinir[j] < l.z * 0.92f) n++;
-            return n >= 2;
         }
     }
 }

@@ -45,6 +45,15 @@ Parça 1'de kanıtlanan hattı (15 fps ArUco + boşlukta ucuz CPU odometri + mes
 - Robotu açmadan `oda_15fps` kaydını Unity'de S21+ telefonda canlı akış gibi oynatıp üstüne sanal 3B nesne + açık zemin örtmesi (2.6) + 3D fener oturtmak.
 - Telefonda 15 fps akıcı, kaymasız ve ısınmadan çalıştığı görüldüğünde Parça 2 kapanır (diğer oyun parçalarıyla toplu Unity testinde yapılacak).
 
+### 2.5b Çizim silinmesin, titremesin: iki oyunda da geçerli kurallar (26 Ara 2026)
+Aynı hata Stillhouse'ta (9 ve 16 Ara) ve Mini Pist'te (18, 25, 26 Ara) yeniden çıktı: anlık derinliğe güvenen kod çizimi siliyor. Yeni bir AR nesnesi yazarken önce buraya bakılır.
+1. **Çizim varsayılan olarak görünür.** Gizlemek için kanıt gerekir, göstermek için gerekmez.
+2. **Anlık derinlik çizim gizleyemez.** Dik yüzeylerde 0,4–8 kat yanılır, üst üste 1 sn yanıldığı da ölçüldü. Yalnız birçok karenin biriktiği oda haritasındaki kesin duvar gizler, o da ~1 sn sürmeli. Geri gelmek 0,4 sn.
+3. **Robotun geçtiği yer duvar sayılmaz**, harita orada duvar dese de.
+4. **Bütün parça birlikte görünür ya da gizlenir**, delik ve ada bırakılmaz, geçiş yumuşaktır.
+5. **Bakılmayan yön bilinmez:** derinlik yalnız bakılan yönü görür. Arkaya bir şey koymadan önce orası da taranır (`RobotSurus.Tara`, robot dururken).
+6. **Tek kayıtta denemek yetmez.** Bu koda dokununca en az üç ayrı gerçek turda `tools/hizli_oyun/pist_olc.py` çalıştırılır, KALDI yazmamalı.
+
 ### 2.6 Açık zemin örtme, temas gölgesi ve çarpışma freni (karar, 9–10 Ara 2026)
 - **Karar:** AR nesneleri zor yerlere (koltuk altı, sandalye bacakları, 2 m ötesi) sokulmaz. Piksel piksel kesme yapılmaz. Bir eşyanın arkasında kalınca nesne altındaki temas gölgesiyle birlikte **0,4 sn'de yumuşak duman çözülmesiyle** komple kaybolur, açığa çıkınca geri belirir.
 - **Neden:** `MiDaS-V2` S21+ GPU'da 22–24 ms ile serin ve stabil çalışır ama sağlam verdiği tek şey ~2 m'ye kadar zemin (0–2 m'de 0,94–1,02 kat). Dik yüzeylerde 0,4–8 kat yanılıyor. `Depth Anything V2 Small` ise S21+ GPU'sunda açılmıyor (CPU 158–222 ms) ve alçak 17 cm kamera açısında duvar mesafesinde yine sapma veriyor.

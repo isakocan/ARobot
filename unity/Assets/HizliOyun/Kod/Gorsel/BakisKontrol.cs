@@ -70,20 +70,24 @@ namespace HizliOyun
         /// Telefon ne kadar dönerse bakış o kadar döner, geri gelince bakış da ortaya gelir. Telefon durunca orta yavaşça yeni tutuşa uyar:
         /// GAZ basılıyken ön hep kendiliğinden geri gelir, dururken çok daha yavaş.
         /// </summary>
-        void JiroEkle(float hiz, bool gaz, float dt)
+        void JiroEkle(float hiz, bool gaz, float dt, bool serbest = false)
         {
             float h = Mathf.Sign(hiz) * Mathf.Max(0f, Mathf.Abs(hiz) - 1.2f);      // duran telefonun gürültüsü
             _jiroYaw += h * Ayarlar.JiroCarpan * (Ayarlar.JiroTers ? -1f : 1f) * dt;
+            if (serbest) { _jiroYaw = Mathf.DeltaAngle(0f, _jiroYaw); if (Mathf.Abs(hiz) > 15f) _bakmaYas = 0f; return; }      // safaride bütün çevre, ortaya dönüş aşağıda
             _jiroYaw = Mathf.Clamp(_jiroYaw, -Ayarlar.JiroEnCok, Ayarlar.JiroEnCok);
             if (Mathf.Abs(hiz) < 15f) _jiroYaw *= Mathf.Exp(-dt / (gaz ? Ayarlar.JiroOrta : Ayarlar.JiroOrta * 4f));
         }
 
         /// <summary>Denemede telefonun dönüş hızı (derece/sn) elle verilir.</summary>
-        public void JiroDene(float hiz, bool gaz, float dt) { _jiroDeniyor = true; JiroEkle(hiz, gaz, dt); }
+        public void JiroDene(float hiz, bool gaz, float dt, bool serbest = false) { _jiroDeniyor = true; JiroEkle(hiz, gaz, dt, serbest); }
         bool _jiroDeniyor;
 
         /// <summary>Her kare güncellenir. Hiçbir oyun olayı kamerayı sallamaz.</summary>
-        public void Guncelle(float dt, Vector2 dokunDeltaPx, bool gazBasili)
+        /// <param name="serbest">safari: robot durur, bütün çevreye bakılır, klavyede A/D ve kolda sol çubuk da çevirir</param>
+        /// <param name="tut">ekranda av var: bakış kendiliğinden öne dönmez</param>
+        /// <param name="cevir">safaride sol çubuk ya da A/D, -1..1</param>
+        public void Guncelle(float dt, Vector2 dokunDeltaPx, bool gazBasili, bool serbest = false, bool tut = false, float cevir = 0f)
         {
             if (dt <= 0f) return;
             if (!_sensorAcildi && Ayarlar.Jiro != Ayarlar.JiroModu.Kapali) SensorleriAc();
@@ -133,7 +137,7 @@ namespace HizliOyun
                         Vector3 g = -grav.gravity.ReadValue();
                         if (g.sqrMagnitude > 0.2f) uGrav = g.normalized;
                     }
-                    JiroEkle(-Vector3.Dot(gyro.angularVelocity.ReadValue(), uGrav) * Mathf.Rad2Deg, gazBasili, dt);
+                    JiroEkle(-Vector3.Dot(gyro.angularVelocity.ReadValue(), uGrav) * Mathf.Rad2Deg, gazBasili, dt, serbest);
                 }
             }
             else if (!_jiroDeniyor) _jiroYaw = Mathf.MoveTowards(_jiroYaw, 0f, 120f * dt);
@@ -166,11 +170,18 @@ namespace HizliOyun
                 if (kb.rKey.wasPressedThisFrame || kb.cKey.wasPressedThisFrame) Merkezle();
             }
 
+            if (serbest && Mathf.Abs(cevir) > 0.12f)
+            {
+                _hedefYaw = Mathf.DeltaAngle(0f, _hedefYaw + cevir * 135f * dt);
+                hareket = true;
+            }
+
             if (hareket) _merkezliyor = false;
 
-            // Etrafa bakmayı bırakınca kamera kendiliğinden öne döner (gazda ve safaride hemen, dururken 2,5 sn)
-            _bakmaYas = hareket ? 0f : _bakmaYas + dt;
-            if (_bakmaYas > (gazBasili ? 0.35f : 2.5f)) _hedefYaw = Mathf.LerpAngle(_hedefYaw, 0f, dt * 3f);
+            // Etrafa bakmayı bırakınca kamera kendiliğinden öne döner (gazda hemen, dururken 2,5 sn, safaride ekranda av kalmayınca)
+            _bakmaYas = hareket || tut ? 0f : _bakmaYas + dt;
+            if (serbest && _bakmaYas > 2.5f) _jiroYaw *= Mathf.Exp(-dt * 2f);
+            if (_bakmaYas > (gazBasili ? 0.35f : 2.5f)) _hedefYaw = Mathf.LerpAngle(_hedefYaw, 0f, dt * (serbest ? 2f : 3f));
 
             float yumusak = _merkezliyor ? 0.18f : 0.055f;
             _ekYaw = Mathf.SmoothDampAngle(_ekYaw, Mathf.DeltaAngle(0f, _hedefYaw + _jiroYaw), ref _yawHiz, yumusak, 720f, dt);
@@ -187,10 +198,11 @@ namespace HizliOyun
         /// dinamik ufuk korumalı kamera eğimi (pozitif = aşağı).
         /// Önde şasi kenarı -32.1°, yanlarda -27.9°, arkada batarya/kablo -21.5° aşağıdadır.
         /// </summary>
-        public float ToplamEgim(float dikeyFovDerece)
+        public float ToplamEgim(float dikeyFovDerece) => EgimIcin(_ekYaw, dikeyFovDerece);
+        public static float EgimIcin(float ekYaw, float dikeyFovDerece)
         {
             // yanda neredeyse öndeki kadar aşağı bakar (araba ve pist yerde görünsün), yalnız arkadaki batarya için kalkar
-            float aci = Mathf.Abs(_ekYaw), alt = Mathf.Lerp(28.5f, 25.5f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(20f, 70f, aci)));
+            float aci = Mathf.Abs(Mathf.DeltaAngle(0f, ekYaw)), alt = Mathf.Lerp(28.5f, 25.5f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(20f, 70f, aci)));
             alt = Mathf.Lerp(alt, 18.8f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(95f, 145f, aci)));
             return Mathf.Min(ARaki.Stillhouse.CanliOnKamera.Egim, alt - dikeyFovDerece * 0.5f);
         }

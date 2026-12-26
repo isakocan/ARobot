@@ -112,15 +112,25 @@ Sanal robotta ve o günkü kaydın yeniden oynatılmasında denendi, gerçek rob
 | "kameraya filtre mi var, kötü görünüyordu" | Filtre yok, merceğin kenarı ortasından karanlık | `CiftMercek.shader` kenar kararmasını merceğe göre açar |
 | "işaretler apaçık dururken göremiyor" | Konum eklentisi robot yerinden emin değilken yeni işaret öğrenmiyordu: işareti okuyor ama kullanmıyordu, öğrenmeyince de yerinden hiç emin olamıyordu | `araki_konum.cpp` (`serbest()`, yalnız bu oyun, Stillhouse değişmedi): o an da öğrenir, robot işarete tutunur, belirsizlik haritaya taşınır. Aynı kayıtta okunup kullanılmayan kare 358 → 47, kör süre 21,7 → 10,0 sn. Sınama: `tools/hizli_oyun/isaret_dene.py` |
 | "uzun süre göremiyorsa oynatmasın" | | `IsaretBekcisi`: 1,5 sn'den sonra yavaş, 4 sn'de oyun ve süre durur, pist gizlenir, oyuncu yavaşça elle sürer. Konum 0,6 sn düzgün gelince kaldığı yerden sürer (`gizli_dene.sh kor`) |
-| "önümdeki pist siliniyor", "çevirince çizimler bozuluyor" | Görünürlük tek karelik derinlik kararıyla açılıp kapanıyordu | `Gorunurluk`: pist varsayılan görünür, gizlemek 1 sn, göstermek 0,4 sn kanıt ister, delik ve ada bırakılmaz. Aynı kayıtta 2 m içinde gizlenen pay %6,1 → 0, dakikada değişen kesit 385 → 0 (duvarın arkasındaki yol yine gizlenir) |
+| "önümdeki pist siliniyor", "çevirince çizimler bozuluyor" | Görünürlük tek karelik derinlik kararıyla açılıp kapanıyordu | `Gorunurluk`: pist varsayılan görünür, gizlemek 1 sn, göstermek 0,4 sn kanıt ister, delik ve ada bırakılmaz. Ölçüm `tools/hizli_oyun/pist_olc.py`, sonuç aşağıda "Pist ölçümü" |
 | "sağa sola bakınca araba havada" | Araba kameraya 0,30 m'de asılıydı | Araba baktığın yönde yerin üstüne konur, boyu sabit, tekerinin altında gölge |
-| Safaride "kendi yapıyo, yönümü kaybediyom", sonra "sürmesek de olur, ekran karışıyordu, sağ sola gerek yok" | Robot pisti kendi izliyordu, ekran dönünce yaratıklar kayboluyordu | **Safaride robot durur, kamera öne kilitli** (jiroskop ayardan açıksa yalnız o). Çubuk, GAZ, nitro, pusula yok, sağda tek TOP AT. Bütün yaratıklar ve ejder önde ±31° içinde (`Ayarlar.AvYan`, `YakalaOyunu.YerBul`, `Onde`). Dokununca yaratık seçilir (klavyede A/D, kolda sol çubuk), seçim yakalanana kadar kalır. Yer bir kez bilinince işaret kapansa da sürer. Yer hiç bilinmiyorsa ya da önü kapalıysa süre durur, çubuk ve GAZ yalnız o an çıkar (`CevirGerek`) |
+| Safaride "kendi yapıyo, yönümü kaybediyom", "sürmesek de olur", "sağda solda arkamızda çıkabilsin, 360 kamera, çevirsin öyle avlasın", "nereye bakıyorsam ona doğru atsın" | Robot pisti kendi izliyordu | **Safaride robot durur, oyuncu 360° bakar** (parmak, jiroskop, kolda iki çubuk, klavyede A/D, Q/E). Yaratıklar her yanda çıkar, ekran dışındakini kenar oku gösterir (altın ok ejder). **TOP AT bakılan yöne atar**, bakışın ortasına 20° yakın yaratık hedef olur ve halkası çıkar, görünen yaratığa dokunmak ona atar. Araba da bakılan yöne döner. Ekranda av kalmayınca 2,5 sn sonra bakış öne gelir. Çubuk ve GAZ yalnız yer hiç bilinmiyorsa ya da çevrede açık yer yoksa çıkar (`CevirGerek`), o an süre durur. Derinlik modeli yalnız bakılan yönü gördüğü için robot dururken öbür yönler de sırayla ona verilir (`RobotSurus.Tara`, ilk 3-4 sn hızlı, sonra saniyede ~2), yaratık bilinmeyen yere konmaz |
 | "normalde %80, nitro %100" | Motor normalde ~%70 güçteydi | `HizNormal` 0,35, `HizNitro` 0,44 |
 | "pist çizilirken arucoların üstüne geleni beğenmedim" | | Keşifte de seyirci köşkü, bulununca seyirciler sevinir |
 | "uygun yerlerde titreşim" | Eski titreşim dokunma türündeydi, telefon ayarı onu kısıyordu | `Titresim.cs`: her olayın kendi ritmi, oyun türünde. Ayarlar, KONTROL: Titreşim |
 | "kayıt diye ayar koy" | | Ayarlar, SES VE GÖRÜNTÜ: Kayıt (görüntü ve komutlar). Varsayılan açık, telefonda dakikada ~30 MB. Telefonda da video, komut, olay ve saniyede bir ekran resmi (`TurYazici.cs`) |
 
 Kendiliğinden düzeltilen: rakip araba virajda bizim arabanın içine giriyordu, çizimi yana açılır (`Uygulama.YanAc`, yarıştaki yeri değişmez).
+
+**Pist ölçümü (26 Ara gece, üç gerçek tur, `pist_olc.py`, aynı koşuda eski anlık kural ve yeni kural):**
+
+| Kayıt | 2 m içinde silinen | Bütün pistte gizlenen | Dakikada yanıp sönen kesit |
+|---|---|---|---|
+| 15 Ara (duvarlı, kapılı) | %6,8 → 0 | %27,4 → %3,5 (duvar arkası) | 399 → 0 |
+| 19 Ara | %2,6 → 0 | %20,7 → 0 | 768 → 0 |
+| 26 Ara | %3,4 → 0 | %17,7 → 0 | 578 → 0 |
+
+**Bilinen sınır:** robot bir işaretin yerini ancak farklı yerlerden görünce öğrenir. Keşif turu atmadan safariye girilirse uzaktaki işaretlerin üstü kapanmayabilir.
 
 **Yeniden oynatma tuzağı:** `gizli_dene.sh kayit` odanın başlangıç noktasını her sürümde başka işaretten seçebilir, kayıttaki pist o zaman kaymış görünür. Pist önce yeni çerçeveye çevrilir (yollar üst üste oturtulur, 26 Ara'da kalan hata 1,3 cm).
 

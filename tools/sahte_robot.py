@@ -26,6 +26,7 @@ p.add_argument("--dalga", type=float, default=0, help="rastgele ek gecikme (ms)"
 p.add_argument("--dbm", type=int, default=-52, help="bildirilen Wi-Fi gücü")
 p.add_argument("--hiz", type=float, default=1.0, help="oynatma hızı çarpanı (1.0 = gerçek zaman)")
 p.add_argument("--duz", action="store_true", help="ağ takılmalarını atla, sabit 15 fps ver")
+p.add_argument("--ip", default="0.0.0.0", help="aynı anda iki kayıt oynatmak için 127.0.0.2 gibi (oyunda AROBOT_ROBOT aynı adres)")
 p.add_argument("--cik", action="store_true", help="kayıt bitince çık")
 a = p.parse_args()
 
@@ -110,7 +111,7 @@ class Istek(BaseHTTPRequestHandler):
 
 
 def udp():
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind(("0.0.0.0", 8081))
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind((a.ip, 8081))
     while True:
         try: paket, adres = s.recvfrom(2048); m = json.loads(paket)
         except (OSError, ValueError): continue
@@ -132,7 +133,7 @@ class Panel(BaseHTTPRequestHandler):
         self.send_response(200); self.send_header("Content-Length", str(len(g))); self.end_headers(); self.wfile.write(g)
 
 
-try: threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", 8090), Panel).serve_forever, daemon=True).start()
+try: threading.Thread(target=ThreadingHTTPServer((a.ip if a.ip != "0.0.0.0" else "127.0.0.1", 8090), Panel).serve_forever, daemon=True).start()
 except OSError as e: print("panel açılamadı (port 8090):", e, flush=True)
 threading.Thread(target=udp, daemon=True).start()
-ThreadingHTTPServer(("0.0.0.0", 8080), Istek).serve_forever()
+ThreadingHTTPServer((a.ip, 8080), Istek).serve_forever()

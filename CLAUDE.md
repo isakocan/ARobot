@@ -24,6 +24,7 @@
 - Robotu hareket ettiren her başlatma için o anki açık onay gerekir.
 - Çalışılan ayrı dalda (`feat/...`) anlamlı değişikliklerden sonra kullanıcı sormadan otomatik `git commit` ve `git push` yap (`main`'e doğrudan push etme).
 - **Derin Araştırma & Asset İstemleri (Gemini Deep Research / Görsel Üretim):** Yalnızca gerçekten büyük, kritik veya bilinmeyen konularda (basit/ufak işlerde değil — ufak soruları biriktirip toplu tek istemde) kopyala-yapıştır **Gemini Deep Research** istemi hazırla. **ÖNEMLİ:** Hem Deep Research hem görsel/asset üretimi için kullanıcıya ekstra `.md` dosyası ekletme (dosya eklemek bozuyor); her istemi **tek parça, kendi kendine yeterli (full self-contained)** olarak gerekli bağlamla birlikte doğrudan yaz.
+- **AR çizimi silinmez, titremez:** yeni AR nesnesi yazmadan ya da görünürlük koduna dokunmadan önce `docs/2-ar-sabitlik.md` 2.5b okunur, sonra en az üç gerçek turda `tools/hizli_oyun/pist_olc.py` çalıştırılır (aynı hata iki oyunda da tekrarladı, 26 Ara 2026).
 - UI/UX profesyonel, akıcı ve özgün olmalı; jenerik görünüm istenmiyor.
 - Kullanıcıya sormadan tasarım kuralı/karar koyma, öneriyi karar gibi yazma.
 - Güncel durum, ölçümler ve yapılacaklar: `docs/guncel-durum.md` ve parça belgeleri.

@@ -90,7 +90,15 @@ namespace HizliOyun
             if (_ekran == Ekran.Yakala)
             {
                 if (_yakala != null && _yakala.Isinma) return new Girdi { Gaz = true };
-                // robot ve kamera sabit: seçili yaratığın halkası küçülünce top atar
+                // oyuncu gibi: en yakın yaratığa döner (saniyede en çok 110 derece), hedefe girince halka küçülünce top atar
+                AvGorsel hedef = null; float enAz = 999f;
+                foreach (var g in _av)
+                {
+                    if (g == null || g.Av.Durum != AvDurumu.Var) continue;
+                    float u = Mathf.Abs(AvAcisi(g)) * (g.Av.Tur.Kisilik == AvKisilik.Ejder ? 0.4f : 1f);
+                    if (u < enAz) { enAz = u; hedef = g; }
+                }
+                if (hedef != null) _bakis.Ayarla(_bakis.EkYaw + Mathf.Clamp(AvAcisi(hedef), -110f * dt, 110f * dt));
                 return new Girdi { AtBasti = _yakala != null && _yakala.AtisHazir && _toplar.Count < 2 && _kilitliAv != null && _kilitliAv.Halka < Ayarlar.HalkaMukemmel * 0.9f };
             }
             return default;
@@ -282,10 +290,11 @@ namespace HizliOyun
             HazirPist(Sekil);
             _kisi = _kayit.Bul("Avcı");
             YakalaBaslat();
-            bool atis = false, muk = false, ejder = false; float enYan = 0f, kaydi = 0f; Vector2 y0 = _kaynak.Konum;
+            bool atis = false, muk = false, ejder = false; float kaydi = 0f; int on = 0, yan = 0, arka = 0; Vector2 y0 = _kaynak.Konum;
             _yakala.Oldu += (o, a, _) =>
             {
                 muk |= o == Olay.Mukemmel;
+                if (o == Olay.YaratikCikti && a != null) { float d = Mathf.Abs(Mathf.DeltaAngle(_goz.Yaw, Mathf.Atan2(a.Yer.x - _goz.Konum.x, a.Yer.y - _goz.Konum.y) * Mathf.Rad2Deg)); if (d < 45f) on++; else if (d < 135f) yan++; else arka++; }
                 ejder |= o == Olay.YaratikCikti && a != null && a.Tur.Kisilik == AvKisilik.Ejder;
             };
             IEnumerator Bekleyip(Func<bool> f, float ek, string ad) { while (!f()) yield return null; yield return new WaitForSeconds(ek); Cek(ad); }
@@ -297,10 +306,9 @@ namespace HizliOyun
             {
                 if (i < an.Length && _yakala.Kalan < an[i]) Cek($"a{10 + i++}");
                 kaydi = Mathf.Max(kaydi, Vector2.Distance(y0, _sanal.GercekKonum));
-                foreach (var g in _av) if (g != null && g.Av.Durum == AvDurumu.Var) { var vp = kamera.WorldToViewportPoint(g.Merkez); enYan = Mathf.Max(enYan, vp.z < 0f ? 9f : Mathf.Abs(vp.x - 0.5f) * 2f, Mathf.Abs(vp.y - 0.5f) * 2f); }
                 yield return null;
             }
-            Debug.Log($"[HizliOyun] yakala: {_yakala.Yakalananlar.Count} yaratik, {_yakala.Para} para, atis {atis}, ejder {ejder}, robot {kaydi * 100f:0} cm kaydi, ortadan en uzak yaratik ekranin %{enYan * 100f:0}");
+            Debug.Log($"[HizliOyun] yakala: {_yakala.Yakalananlar.Count} yaratik, {_yakala.Para} para, atis {atis}, ejder {ejder}, robot {kaydi * 100f:0} cm kaydi, cikis yeri on {on}, yan {yan}, arka {arka}");
             yield return Ekranda(Ekran.Sonuc);
             yield return new WaitForSecondsRealtime(2f); Cek("a20_sonuc");
             yield return new WaitForSecondsRealtime(0.4f);
@@ -369,13 +377,12 @@ namespace HizliOyun
             Gec(YakalaBaslat); yield return new WaitForSeconds(2.5f); bool gerek = _yakala.CevirGerek; Cek("kor_safari_yersiz"); yield return null;
             _sanal.IsaretYok = false; yield return new WaitForSeconds(0.5f);
             Debug.Log($"[HizliOyun] kor safari yersiz: cevirme istendi {gerek}, isaret gelince {(_yakala.CevirGerek ? "HALA ISTIYOR" : "bitti")}");
-            // duvara dönük başlarsa yaratık çıkacak yer yok: oyun bekler, robot çevrilince sürer
-            var oda = _sanal.Oda.Value; _sanal.Yerlestir(new Vector2(oda.xMax - 0.55f, oda.center.y), 90f);
-            Gec(YakalaBaslat); yield return Ekranda(Ekran.Yakala); while (!_yakala.CevirGerek) yield return null;
-            Cek("kor_safari_duvar"); yield return null; float s0 = Saat(), t0 = Time.time; _deneme = () => new Girdi { Gaz = _yakala != null && _yakala.CevirGerek, Cubuk = 1f };
-            while (_yakala.CevirGerek && Time.time - t0 < 25f) yield return null;
-            Debug.Log($"[HizliOyun] kor safari duvar: {Time.time - t0:0} sn cevrildi, yon {_kaynak.YawDerece:0}, sure {(Mathf.Abs(Saat() - s0) < 0.1f ? "durdu" : "YURUDU")}, hala kapali {_yakala.CevirGerek}");
-            yield return new WaitForSeconds(2f); Cek("kor_safari_acik"); yield return null;
+            // çevrede hiç açık yer yoksa oyun bekler, çubuk ve GAZ çıkar, açılınca sürer
+            Gec(YakalaBaslat); yield return Ekranda(Ekran.Yakala); _yakala.Acik = _ => false;
+            float t0 = Time.time; while (!_yakala.CevirGerek && Time.time - t0 < 15f) yield return null;
+            Cek("kor_safari_kapali"); yield return null; float s0 = Saat(); yield return new WaitForSeconds(1f); bool durdu = Mathf.Abs(Saat() - s0) < 0.01f;
+            _yakala.Acik = null; yield return new WaitForSeconds(2f);
+            Debug.Log($"[HizliOyun] kor safari kapali: sure {(durdu ? "durdu" : "YURUDU")}, acilinca {(_yakala.CevirGerek ? "HALA BEKLIYOR" : "surdu")}, yaratik {_av.Count}");
             _deneme = BotKarar; KesifHazirla(0); Gec(() => KesifBaslat(true)); yield return Ekranda(Ekran.Kesif);
             while (_kesif.Durum != KesifDurumu.Surus || _kesif.Boy < 1f) yield return null;
             yield return Kor("kesif");
@@ -414,7 +421,16 @@ namespace HizliOyun
             Gec(YakalaBaslat); yield return Ekranda(Ekran.Yakala);
             while (!_yakala.Basladi) yield return null;
             yield return new WaitForSeconds(1.5f);
-            Cek("c_safari"); yield return Cikar(_yakalaEkran.Kumanda, "safari", Ekran.Ana);
+            // elle bakış: 170 derece dön, ekranda av yokken bırak, kendiliğinden öne gelmeli. Hedefsiz top bakılan yöne gitmeli
+            _deneme = () => default; _yakala.Acik = _ => false; _yakala.Avlar.Clear(); foreach (var g in _av) Destroy(g.gameObject); _av.Clear(); foreach (var t in _toplar) Destroy(t.gameObject); _toplar.Clear(); _yakala.OdaSiniri = null;
+            _bakis.Ayarla(170f); yield return null; yield return null; _deneme = () => new Girdi { AtBasti = _toplar.Count == 0 };
+            yield return null; yield return null; _deneme = () => default; yield return new WaitForSeconds(0.25f);
+            float topAci = _toplar.Count > 0 ? Mathf.Abs(Mathf.DeltaAngle(kamera.transform.eulerAngles.y, Mathf.Atan2(_toplar[0].transform.position.x - kamera.transform.position.x, _toplar[0].transform.position.z - kamera.transform.position.z) * Mathf.Rad2Deg)) : -1f;
+            float e1 = _bakis.EkYaw; Cek("c_safari_arka"); yield return new WaitForSeconds(1f); float e2 = _bakis.EkYaw; yield return new WaitForSeconds(6f);
+            Debug.Log($"[HizliOyun] safari bakis: arkaya {e1:0}, 1 sn sonra {e2:0}, 7 sn sonra {_bakis.EkYaw:0}, top bakilan yonden {topAci:0} derece sapti");
+            for (int i = 0; i < 120; i++) { _bakis.JiroDene(90f, false, 1f / 60f, true); _bakis.Guncelle(1f / 60f, Vector2.zero, false, true); }
+            Debug.Log($"[HizliOyun] safari jiroskop: telefon 180 derece dondu, bakis {_bakis.EkYaw:0}");
+            _yakala.Acik = null; _deneme = BotKarar; yield return new WaitForSeconds(1.5f); Cek("c_safari"); yield return Cikar(_yakalaEkran.Kumanda, "safari", Ekran.Ana);
 
             KesifHazirla(0); Gec(() => KesifBaslat(true)); yield return Ekranda(Ekran.Kesif);
             while (_kesif.Durum != KesifDurumu.Surus || _kesif.Boy < 1f) yield return null;
@@ -539,17 +555,33 @@ namespace HizliOyun
                 _ekranlar.WifiSec(1, "deneme123"); yield return new WaitForSecondsRealtime(1f); Cek("w1");
                 yield break;
             }
+            if (Ayar.Ortam("DENEME_SAFARI") == "1") { yield return SafariKayitta(); yield break; }
             KesifBaslat(false);
             yield return new WaitForSecondsRealtime(0.5f);
             var kareler = new List<float>(); float son = -9f; n = 0; bool kuruldu = false; string ek = ""; float haritaSon = 0f;
             string gercekPist = Ayar.Ortam("DENEME_PIST"); float pistSn = float.TryParse(Ayar.Ortam("DENEME_PIST_SN"), out float ps) ? ps : 46f;
             if (string.IsNullOrEmpty(gercekPist)) gercekPist = null;
             else Gorunurluk.Dokum = new System.IO.StreamWriter(gercekPist + ".dokum") { AutoFlush = true };
+            bool kendiYolu = gercekPist != null && !File.Exists(gercekPist); var gidilen = new List<Vector2>(); float yolAra = 0f;
             while (Time.unscaledTime - bas < 600f)
             {
                 kareler.Add(Time.unscaledDeltaTime);
+                // pist dosyası yoksa: robotun bu kayıtta gerçekten dolaştığı ilk kapalı yol pist olur
+                if (kendiYolu && !kuruldu && (gidilen.Count == 0 || Vector2.Distance(gidilen[gidilen.Count - 1], _kaynak.Konum) > 0.03f)) gidilen.Add(_kaynak.Konum);
+                if (kendiYolu && !kuruldu && (yolAra += Time.unscaledDeltaTime) > 1f)
+                {
+                    yolAra = 0f;
+                    for (int i = 0; i < gidilen.Count - 40 && !kuruldu; i += 5)
+                    {
+                        var p = PistCikarici.Cikar(gidilen.GetRange(i, gidilen.Count - i), out _);
+                        if (p == null) continue;
+                        kuruldu = true; PistKur(p, true);
+                        File.WriteAllLines(gercekPist, System.Array.ConvertAll(p.Orta, o => System.FormattableString.Invariant($"{o.x:0.0000} {o.y:0.0000}")));
+                        Debug.Log($"[HizliOyun] kayit: robotun kendi yolundan pist, {p.Boy:0.0} m, {Time.unscaledTime - bas:0}. sn");
+                    }
+                }
                 if (Application.isBatchMode && Time.frameCount % 4 == 0) YanKameralar();      // yoksa derinlik eski görüntüye bakar, yol yanlış yerde solar
-                if (!kuruldu && Time.unscaledTime - bas > pistSn && (gercekPist != null || _kaynak.Hiz > 0.25f)) { kuruldu = true; DenemePisti(gercekPist); }
+                if (!kendiYolu && !kuruldu && Time.unscaledTime - bas > pistSn && (gercekPist != null || _kaynak.Hiz > 0.25f)) { kuruldu = true; DenemePisti(gercekPist); }
                 if (Gorunurluk.Dokum != null && Time.unscaledTime - haritaSon > 5f) { haritaSon = Time.unscaledTime; HaritaYaz(); }
                 if (Time.unscaledTime - son > 2f)
                 {
@@ -566,6 +598,21 @@ namespace HizliOyun
                 }
                 yield return null;
             }
+        }
+
+        /// <summary>Gerçek görüntüde safari: bot her yöne dönüp avlar. Yaratık açık zeminde mi, dönünce çizimler yerinde mi buradan bakılır.</summary>
+        IEnumerator SafariKayitta()
+        {
+            _kisi = _kayit.Bul("Avcı"); _deneme = BotKarar; YakalaBaslat(); int n = 0; float son = 0f, bas = Time.unscaledTime; var gorulen = new HashSet<Av>(); int on = 0, yan = 0, arka = 0;
+            while (_yakala != null && !_yakala.Bitti && Time.unscaledTime - bas < 90f)
+            {
+                if (Application.isBatchMode && Time.frameCount % 4 == 0) YanKameralar();
+                foreach (var g in _av) if (g != null && gorulen.Add(g.Av)) { float d = Mathf.Abs(Mathf.DeltaAngle(_goz.Yaw, Mathf.Atan2(g.Av.Yer.x - _goz.Konum.x, g.Av.Yer.y - _goz.Konum.y) * Mathf.Rad2Deg)); if (d < 45f) on++; else if (d < 135f) yan++; else arka++; }
+                if ((son += Time.unscaledDeltaTime) > 2.2f) { son = 0f; Cek($"s{n++:00}_{Mathf.RoundToInt(_bakis.EkYaw)}"); }
+                yield return null;
+            }
+            Debug.Log($"[HizliOyun] kayitta safari: {_yakala?.Yakalananlar.Count} yaratik, cikis yeri on {on}, yan {yan}, arka {arka}, cevre karesi {_robot.CevreKare}, derinlik {midas.SaniyedeSonuc:0.0}/sn, son sure {midas.SonSureMs:0} ms, durdu {_yakala?.CevirGerek}, isaretler {string.Join(" ", _kaynak.Isaretler.ConvertAll(i => i.id + (i.taze ? "*" : "")))}");
+            yield return new WaitForSecondsRealtime(0.3f); Cik();
         }
 
         /// <summary>Oda haritası (1 açık, 0 bilinmiyor, 2 duvar), pistin görünürlüğü dışarıda bununla denetlenir.</summary>

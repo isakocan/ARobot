@@ -557,7 +557,7 @@ namespace HizliOyun
                 _pistAgi.Kalk(yol); _nesneler.Acilis = (_kalk - 0.3f) / 1.1f * (_pist.Boy + 4f);
                 if (_kalk > 2.5f) { _kalk = 99f; _nesneler.Acilis = 999f; }
             }
-            if (_gorunur != null) _gorunur.Guncelle(derinlik, midas, kamera, dt);
+            if (_gorunur != null) _gorunur.Guncelle(derinlik, kamera, dt);
             if (_nesneler != null) _nesneler.Guncelle(kamera.transform.position, dt, _efekt);
             if (_isaretSahnesi != null && _ekran != Ekran.Gosteri)
             {
@@ -569,7 +569,7 @@ namespace HizliOyun
                 _isaretSahnesi.Guncelle(_kaynak.Isaretler, kamera.transform.position, arabaPos, turNo, _oyun != null && _oyun.Sira == 1, _efekt, kuleCb, dt);
             }
             if (_govde != null)
-                _govde.Konumlandir(kamera, _goz.Yaw);
+                _govde.Konumlandir(kamera, _ekran == Ekran.Yakala && _yakala != null && !_yakala.Isinma ? kamera.transform.eulerAngles.y : _goz.Yaw);      // safaride araba bakılan yöne döner, top hep önünden çıkar
 
             if (_kesifGorsel != null)
             {
@@ -626,8 +626,8 @@ namespace HizliOyun
             float dikeyFov = Camera.HorizontalToVerticalFieldOfView(_gorus, kamera.aspect);
             kamera.fieldOfView = dikeyFov;
 
-            bool serbestAv = _ekran == Ekran.Yakala && _yakala != null && !_yakala.Isinma;      // safaride kamera öne kilitli, parmak yalnız yaratık seçer
-            if (OyunEkrani && _ekran != Ekran.Ayar) _bakis.Guncelle(dt, serbestAv ? Vector2.zero : _girdi.BakisDelta, serbestAv || _girdi.Gaz);
+            bool serbestAv = _ekran == Ekran.Yakala && _yakala != null && !_yakala.Isinma;
+            if (OyunEkrani && _ekran != Ekran.Ayar) _bakis.Guncelle(dt, _girdi.BakisDelta, _girdi.Gaz, serbestAv, serbestAv && _avEkranda, serbestAv && !_yakala.CevirGerek ? _girdi.Cubuk : 0f);
             float toplamYaw = _goz.Yaw + _bakis.EkYaw;
             float toplamEgim = _bakis.ToplamEgim(dikeyFov);
 

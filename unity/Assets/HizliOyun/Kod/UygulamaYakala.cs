@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace HizliOyun
 {
-    /// <summary>Pistsiz safari (robot durur, yaratıklar önde) ve ekip ısınma turu.</summary>
+    /// <summary>Pistsiz safari (robot durur, yaratıklar her yanda, top bakılan yöne) ve ekip ısınma turu.</summary>
     public sealed partial class Uygulama
     {
         YakalaOyunu _yakala;
@@ -131,7 +131,7 @@ namespace HizliOyun
                     ag?.Vurgu(true, _efekt.FlasIzin());
                     _yakalaEkran.Ucan("BİR DAHA!", e, Color.white);
                     break;
-                case Olay.Kacti: _yakalaEkran.Ucan("KAÇTI", e, Color.white); break;
+                case Olay.Kacti: if (e.z > 0f && e.x > 0f && e.x < Screen.width) _yakalaEkran.Ucan("KAÇTI", e, Color.white); break;
                 case Olay.Bitis:
                     k.Mesaj("SÜRE DOLDU", 1.5f, Ayarlar.Altin, 0.8f);
                     _efekt.Anons("sure_doldu", true);
@@ -148,6 +148,10 @@ namespace HizliOyun
             return derinlik.Harita.HucreDurumu(q.x, q.y) == 1;
         }
 
+        bool _avEkranda;      // ekranda av varken bakış öne dönmez
+        /// <summary>Yaratığın bakışın ortasına göre yatay açısı.</summary>
+        float AvAcisi(AvGorsel g) { var f = g.Merkez - kamera.transform.position; return Mathf.DeltaAngle(kamera.transform.eulerAngles.y, Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg); }
+
         void YakalaGuncelle(float dt)
         {
             if (_yakala.Isinma)
@@ -160,10 +164,12 @@ namespace HizliOyun
                 return;
             }
 
+            _yakala.BakisYaw = kamera.transform.eulerAngles.y;
+            if (_robot != null) _robot.CevreTara = !_yakala.CevirGerek && !_yakala.Bitti;
             _yakala.Guncelle(dt, _girdi.Gaz, _girdi.Cubuk);
             _yakalaEkran.Kumanda.SurusGoster(_yakala.CevirGerek);
 
-            // 1) Dokunulan yaratık seçilir, halkası çıkar. Seçili olana dokunmak top atar (TOP AT ile aynı)
+            // 1) Top nereye bakılıyorsa oraya gider (kullanıcı, 26 Ara). Bakışın ortasına yakın yaratık hedef olur, halkası çıkar. Görünen yaratığa dokunmak ona atar
             Av secili = null;
             bool at = _girdi.AtBasti;
             foreach (var p in _yakalaEkran.Kumanda.Dokunus)
@@ -179,24 +185,19 @@ namespace HizliOyun
                     if (u < enU) { enU = u; secili = g.Av; }
                 }
             }
-            at |= secili != null && secili == _kilitliAv;
-            // 2) Klavye ve kolda sol sağ bir sonrakini seçer. Seçim yokken ortaya en yakın yaratık kendiliğinden seçilir, yakalanana ya da gidene kadar değişmez
-            int yan = _yakala.CevirGerek || Mathf.Abs(_girdi.Cubuk) < 0.5f ? 0 : _girdi.Cubuk > 0f ? 1 : -1;
-            if (yan != 0 && yan != _secimYan && secili == null) secili = YandakiAv(yan);
-            _secimYan = yan;
-            if (secili == null && _kilitliAv != null && _kilitliAv.Durum == AvDurumu.Var) secili = _kilitliAv;
-            if (secili == null)
+            at |= secili != null;
+            _avEkranda = _toplar.Count > 0;
+            Av orta = null; float enAci = 999f;
+            foreach (var g in _av)
             {
-                float enSkor = 60f;
-                foreach (var g in _av)
-                {
-                    if (g.Av.Durum != AvDurumu.Var) continue;
-                    var f = g.Merkez - kamera.transform.position;
-                    if (f.magnitude > Ayarlar.AtisMenzil) continue;
-                    float skor = Vector3.Angle(kamera.transform.forward, f);
-                    if (skor < enSkor) { enSkor = skor; secili = g.Av; }
-                }
+                if (g.Av.Durum != AvDurumu.Var) continue;
+                float aci = Mathf.Abs(AvAcisi(g));
+                _avEkranda |= aci < 42f;
+                if ((g.Merkez - kamera.transform.position).magnitude > Ayarlar.AtisMenzil || aci > (g.Av == _kilitliAv ? Ayarlar.NisanBirak : Ayarlar.NisanAci)) continue;
+                if (g.Av == _kilitliAv) aci -= 6f;      // iki yaratık yan yanayken hedef gidip gelmez
+                if (aci < enAci) { enAci = aci; orta = g.Av; }
             }
+            if (secili == null) secili = orta;
             if (secili != _kilitliAv && secili != null)
             { _efekt.Ses.Cal("switch14", 0.28f, 1.38f, 0.04f); Titresim.Cal(Titresim.Kilit); }
             _kilitliAv = secili;
@@ -206,20 +207,6 @@ namespace HizliOyun
 
             if (!_yakala.Bitti || (_yakalaSon += dt) < 1.8f || _karartma.Suruyor) return;
             YakalaSonucu();
-        }
-
-        int _secimYan;
-        Av YandakiAv(int yan)
-        {
-            float Aci(AvGorsel g) { var f = g.Merkez - kamera.transform.position; return Mathf.DeltaAngle(kamera.transform.eulerAngles.y, Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg); }
-            AvGorsel simdi = _av.Find(g => g.Av == _kilitliAv); float bas = simdi != null ? Aci(simdi) : 0f, en = 999f; Av sec = null;
-            foreach (var g in _av)
-            {
-                if (g.Av.Durum != AvDurumu.Var || g == simdi) continue;
-                float u = (Aci(g) - bas) * yan;
-                if (u > 0f && u < en) { en = u; sec = g.Av; }
-            }
-            return sec;
         }
 
         void TopAt(Av hedef)
@@ -276,8 +263,27 @@ namespace HizliOyun
             }
             _govde.Guncelle(_girdi.Cubuk, Mathf.DeltaAngle(_goz.Yaw, _goz.RobotYaw), _kaynak.Hiz, false, 0f, dt, 0f, 0f, _yakala.AtisDoluluk);
             _efekt.Ses.Motor((_yakala.Isinma || _yakala.CevirGerek) && !_oyunAyar, Mathf.Clamp01(_kaynak.Hiz / Ayarlar.HizNormal), false, 0f);
-            _yakalaEkran.Guncelle(_yakala, _girdi, kamera, _bakis.EkYaw, kilitliGorsel, dt);
+            if (_yakala.Isinma) _yakalaEkran.Kumanda.BakisGoster(_bakis.EkYaw);
+            else YanlariYaz();
+            _yakalaEkran.Guncelle(_yakala, _girdi, kamera, kilitliGorsel, dt);
         }
+
+        /// <summary>Ekranın dışında kalan yaratıklar için kenardaki oklar: her yanda en yakın olan.</summary>
+        void YanlariYaz()
+        {
+            float sol = 999f, sag = 999f; bool solE = false, sagE = false;
+            foreach (var g in _av)
+            {
+                if (g.Av.Durum > AvDurumu.Var || _yakala.Bitti) continue;
+                float a = AvAcisi(g), m = Mathf.Abs(a); bool ejder = g.Av.Tur.Kisilik == AvKisilik.Ejder;
+                if (m < 40f) continue;
+                if (m > 165f) a = _sonYan * m;      // tam arkadaki yaratık için ok yan değiştirip durmaz
+                if (a < 0f) { sol = Mathf.Min(sol, m); solE |= ejder; } else { sag = Mathf.Min(sag, m); sagE |= ejder; }
+            }
+            if (sol < 165f != sag < 165f) _sonYan = sol < sag ? -1f : 1f;
+            _yakalaEkran.Yanlar(sol < 999f, solE, sag < 999f, sagE);
+        }
+        float _sonYan = 1f;
 
         void YakalaSonucu()
         {

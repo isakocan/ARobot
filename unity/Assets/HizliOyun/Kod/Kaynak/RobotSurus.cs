@@ -35,6 +35,10 @@ namespace HizliOyun
 
         /// <summary>Uygulama her karede doğrudan girdiden yazar.</summary>
         public bool GazBasili;
+        /// <summary>Safari her karede yazar: robot dururken derinlik modeli bakılmayan yönleri de sırayla görür, yaratık arkadaki duvarın içine konmaz.</summary>
+        public bool CevreTara;
+        public int CevreKare { get; private set; }
+        Camera _tara; int _taraYon; float _taraAra;
         /// <summary>Son istenen teker (denemede duruş koşulları bununla sınanır).</summary>
         public Vector2 SonTeker { get; private set; }
 
@@ -67,6 +71,7 @@ namespace HizliOyun
             Durdur();
             _video.ArkaKareIsleyici = null; _video.KareSunuldu -= KareGeldi;
             _dikis.Sil();
+            if (_tara != null) UnityEngine.Object.Destroy(_tara.targetTexture);
             if (_kure != null) { var m = _kure.sharedMaterial; _kure.sharedMaterial = _eskiKure; UnityEngine.Object.Destroy(m); }
             if (_midas != null) _midas.DerinlikHazir -= Derinlik;
             var kure = _canli.GetComponentInChildren<MeshFilter>(true);
@@ -184,6 +189,8 @@ namespace HizliOyun
             _aruco.RobotDuruyor = m == null || (m.sol == 0 && m.sag == 0);
             if (_link.IsConnected) _aruco.Guncelle(_link.Status, dt);
 
+            if (CevreTara) Tara(dt); CevreTara = false;
+
             // bakış burundan ayrıldıysa burnun önü ayrıca yoklanır
             if ((_burunAra -= dt) > 0f) return;
             _burunAra = 0.1f;
@@ -195,6 +202,29 @@ namespace HizliOyun
                     if (!_derinlik.CanliDerinlikAcikMi(new Vector3(Konum.x + Mathf.Sin(a) * u, 0f, Konum.y + Mathf.Cos(a) * u), 0.14f)) kapali++;
             }
             _burunKapali = kapali >= 2 ? _burunKapali + 0.1f : 0f;
+        }
+
+        /// <summary>Bakılan yönün dışındaki yönlerden biri küçük bir kamerayla çizilip derinlik modeline verilir (ilk tur hızlı, sonra seyrek).</summary>
+        void Tara(float dt)
+        {
+            if ((_taraAra -= dt) > 0f || _midas == null || _midas.Mesgul || !KonumVar || !_canli.KareVar) return;
+            var ana = _yakalama.GetComponent<Camera>(); if (ana == null || ana.targetTexture == null) return;
+            if (_tara == null)
+            {
+                var go = new GameObject("CevreTara"); go.transform.SetParent(_canli.transform, false);
+                _tara = go.AddComponent<Camera>(); _tara.CopyFrom(ana); _tara.enabled = false;
+                _tara.targetTexture = new RenderTexture(ana.targetTexture.width / 2, ana.targetTexture.height / 2, 16, RenderTextureFormat.ARGB32) { name = "CevreTara" };
+                _tara.aspect = ana.aspect; _tara.fieldOfView = ana.fieldOfView;
+            }
+            float bakis = Mathf.DeltaAngle(_kareYaw, _sonBakisYaw), yon = 0f;
+            for (int i = 0; i < 6; i++) { yon = 60f * _taraYon; _taraYon = (_taraYon + 1) % 6; if (Mathf.Abs(Mathf.DeltaAngle(yon, bakis)) > 35f) break; }
+            float egim = BakisKontrol.EgimIcin(yon, _tara.fieldOfView);
+            _tara.transform.localPosition = _yakalama.localPosition; _tara.transform.localRotation = Quaternion.Euler(egim, yon, 0f);
+            _tara.Render();
+            if (!_midas.Isle(_tara.targetTexture, new Pose(new Vector3(_goz.Konum.x, ARaki.Stillhouse.CanliOnKamera.KameraYukseklik, _goz.Konum.y), Quaternion.Euler(egim, _kareYaw + yon, 0f)))) return;
+            CevreKare++;
+            bool telefon = Application.isMobilePlatform;      // telefonda toplam model işi yarıştakini (saniyede ~5) geçmez, yalnız ilk 3-4 saniye hızlıdır
+            _taraAra = CevreKare < 18 ? (telefon ? 0.16f : 0.08f) : (telefon ? 0.5f : 0.4f);
         }
 
         public void Teker(float solMs, float sagMs)

@@ -40,7 +40,7 @@ Yazı tipi: büyük yazı ve sayı `Kanit BlackItalic`, küçük yazı `Kanit Ex
 
 Kenney ve yaratık modelleri içe aktarılınca malzemeleri `HizliOyun/Toon` ile değiştirilir, dokuları korunur.
 
-**Gerçek eşyanın arkasında kalma:** her 5 cm'lik pist kesiti için saniyede 10 kez `Gorunurluk.Acik` sorulur, uzaklık tek başına gizlemez (25 Ara). Sıra: son karede önünde dik yüzey varsa ya da oda haritası (`AcikZeminHaritasi`) arada duvar biliyorsa gizli. 2,5 m'den uzakta arası açık zemin biliniyorsa her uzaklıkta görünür. Kalanında 4 m'ye kadar anlık derinliğe (`CanliDerinlikAcikMi(orta, 0,14)`) bakılır, ötesi bilinene kadar çizilmez. Pistin üstü duvar sayılmaz, çünkü robot oradan geçti. Ekrandaki kesit ancak yeni cevap üst üste gelince değişir (1,5 m'ye kadar 0,2 sn, 4 m'de 0,8 sn), kadraja yeni giren ilk cevabı hemen alır ve tek kesitlik delik kapanır. Sonuç 0,25 sn'de yumuşatılıp o kesitin saydamlığı olur. Altın, engel, rakip ve hayalet üstünde durduğu kesitle, kemer, seyirci, rüzgâr gülü ve balon en yakın kesitle birlikte görünür. Robota 60 cm'den yakın kesit hep görünür. Oyuncunun arabası hiç gizlenmez.
+**Gerçek eşyanın arkasında kalma (26 Ara, `Gorunurluk.cs`, kurallar `docs/2-ar-sabitlik.md` 2.5b):** pist baştan görünür, uzaklık gizlemez. Her 5 cm'lik kesit saniyede 10 kez sorulur, yalnız oda haritasında arada kesin duvar varsa kanıt birikir, anlık derinlik gizleyemez. ~1 sn üst üste kanıtla gizlenir, 0,4 sn'de geri gelir. 25 cm'den kısa delik ve ada bırakılmaz. Pistin üstü duvar sayılmaz, çünkü robot oradan geçti. Altın, engel, rakip ve hayalet üstünde durduğu kesitle, kemer, seyirci, rüzgâr gülü ve balon en yakın kesitle birlikte görünür. Robota 60 cm'den yakın kesit hep görünür. Oyuncunun arabası hiç gizlenmez.
 
 **Temas gölgesi:** her yerde duran nesnenin altında yumuşak koyu leke (`ARaki/TemasGolgesi`). Gerçek gölge yok.
 
@@ -104,7 +104,7 @@ Görüş açısı: ana kamera yatay 88°, nitroda 0,5 sn'de 92°. Arka plan düz
 - **Sağ üst:** altın ve küçük pist haritası (160 px, oyuncu kırmızı, rakip yeşil, hayalet mavi nokta).
 - **Sol alt:** yön çubuğu (330×120 hap). Dokunulan yerden başlar, 90 px tam sapma.
 - **Sağ alt:** GAZ (178 px), solunda NİTRO (124 px, çevresinde dolan halka). GAZ'dan kayıp NİTRO'ya geçen parmak ikisini birden basılı tutar.
-- **Yakala:** sağda yalnız TOP AT, solda KORNA (26 Ara akşam). Sol üstte seri, orta üstte süre, sağ üstte para. Çubuk ve GAZ yalnız robotun çevrilmesi gerekince TOP AT'ın yerine çıkar.
+- **Yakala:** sağda TOP AT, solda KORNA, ortada nişan noktası, sol ve sağ kenarda ekran dışındaki yaratığın oku (26 Ara gece). Sol üstte seri, orta üstte süre, sağ üstte para. Çubuk ve GAZ yalnız robotun sürülmesi gerekince TOP AT'ın yerine çıkar.
 - Çentik payı `Screen.safeArea`. Gamepad: sol çubuk yön, R2 gaz, A nitro ya da atış (en yakın yaratığa), B geri.
 - Yazılar yalnız değişince yenilenir. Her düğmenin basılma tepkisi vardır. Koyu hap `#000` %56, köşe yarıçapı 20, gölge 5 px. Gradyan ve cam efekti yok.
 

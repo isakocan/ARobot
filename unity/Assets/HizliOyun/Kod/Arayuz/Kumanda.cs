@@ -159,7 +159,6 @@ namespace HizliOyun
                         else
                         {
                             _bakisParmak[id] = (yer, yer, false);
-                            Dokunus.Add(yer);
                             BasiliDokunus.Add(yer);
                             return;
                         }
@@ -197,7 +196,7 @@ namespace HizliOyun
 
             _silinecek.Clear();
             foreach (var kv in _bakisParmak) if (!_simdi.Contains(kv.Key)) _silinecek.Add(kv.Key);
-            foreach (var id in _silinecek) _bakisParmak.Remove(id);
+            foreach (var id in _silinecek) { var st = _bakisParmak[id]; if (!st.surukledi) Dokunus.Add(st.son); _bakisParmak.Remove(id); }      // etrafa bakmak için sürükleyen parmak dokunuş sayılmaz
 
             _eski.Clear(); _eski.UnionWith(_simdi);
             return g;

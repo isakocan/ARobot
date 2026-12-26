@@ -7,7 +7,7 @@ namespace HizliOyun
     public enum AvDurumu { Cikiyor, Var, Yakalandi, Gidiyor, Bitti }
     public enum AvKisilik { Uysal, Cevik, Kalkanli, Ejder }
 
-    /// <summary>Pistsiz odada, robotun önünde yaşayan bir yaratık. Gerçek dünya konumu (x, z) ile tutulur.</summary>
+    /// <summary>Pistsiz odada, robotun çevresinde yaşayan bir yaratık. Gerçek dünya konumu (x, z) ile tutulur.</summary>
     public sealed class Av
     {
         public AvTuru Tur;
@@ -21,8 +21,8 @@ namespace HizliOyun
         public float TopGeliyor, Kacis;
         /// <summary>Daralan nişan halkası: 1 en büyük, 0 en küçük.</summary>
         public float Halka => 1f - Mathf.Repeat(Faz / Ayarlar.HalkaSure, 1f);
-        /// <summary>Ejderin önde gidip gelme evresi ve gövdesinin baktığı yön (derece).</summary>
-        public float EjderEvre, EjderYuz;
+        /// <summary>Ejderin gidip gelme evresi, gövdesinin baktığı yön (derece), uçtuğu yayın ortası (dünya, derece) ve uzaklığı.</summary>
+        public float EjderEvre, EjderYuz, EjderOrta, EjderUzak;
     }
 
     public sealed class AvTuru
@@ -55,8 +55,9 @@ namespace HizliOyun
     }
 
     /// <summary>
-    /// Safari: pistsiz, yarıştan bağımsız yakalama oyunu. Robot yerinde durur, kamera öne bakar, bütün yaratıklar ekranın içinde çıkar
-    /// (kullanıcı, 26 Ara: "sürmesek de olur, ekran karışıyordu, sağ sola gerek yok"). Robot yalnız yeri hiç bilinmiyorsa ya da önü kapalıysa elle çevrilir.
+    /// Safari: pistsiz, yarıştan bağımsız yakalama oyunu. Robot yerinde durur (kullanıcı, 26 Ara: "sürmesek de olur"), yaratıklar 360° her yanda
+    /// çıkar, oyuncu etrafına bakar ve top baktığı yöne gider ("sağda solda arkamızda çıkabilsin, çevirsin öyle avlasın").
+    /// Robot yalnız yeri hiç bilinmiyorsa ya da çevresinde hiç açık yer yoksa elle sürülür.
     /// Isınma turu (isinma=true) ekip için pistte tek tur atmaya devam eder.
     /// </summary>
     public sealed class YakalaOyunu
@@ -90,6 +91,8 @@ namespace HizliOyun
         public float TurOrani => Pist != null ? Mathf.Clamp01((Oto.S - _basS) / Pist.Boy) : 0f;
         /// <summary>Serbest oda sınırları (sanal robotta oda dışına doğmaması için).</summary>
         public Rect? OdaSiniri;
+        /// <summary>Oyuncunun baktığı yön (dünya, derece): her kare uygulama yazar.</summary>
+        public float BakisYaw;
 
         /// <summary>olay, yaratık (yoksa null), kazanılan para ya da sayı</summary>
         public event Action<Olay, Av, int> Oldu;
@@ -105,7 +108,7 @@ namespace HizliOyun
             }
         }
 
-        /// <summary>Safari başlayamıyor: robotun yeri hiç bilinmiyor ya da önü kapalı. Oyun durur, oyuncu robotu çubuk ve GAZ ile çevirir.</summary>
+        /// <summary>Safari başlayamıyor: robotun yeri hiç bilinmiyor ya da çevresinde açık yer yok. Oyun durur, oyuncu robotu çubuk ve GAZ ile çevirir.</summary>
         public bool CevirGerek => !Isinma && !Bitti && (!_yerBelli || _onDolu);
         /// <summary>İşaret görünmüyor: oyun ve süre durdu. Safaride robot durduğu için yer bir kez bilinince işaret kapansa da oyun sürer.</summary>
         public bool Kor => _k.Hazir && (Isinma ? _bekci.Durdu : CevirGerek);
@@ -117,7 +120,7 @@ namespace HizliOyun
             _onKapali = _k.OnKapali && (Oto == null || !Oto.YerindeDonuyor) ? _onKapali + dt : 0f;
             _yerBelli |= _k.KonumVar && _k.KonumYasi < Ayarlar.ZayifPozYasi;
             Duraklama = !_k.Hazir ? "Robot bağlantısı zayıf" : Isinma ? _bekci.Yazi(_k) ?? (_onKapali > Ayarlar.OnKapaliSure ? "Önün kapalı, yana dön" : null)
-                : Bitti ? null : !_yerBelli ? "Robotu bir işarete çevir" : _onDolu ? "Önün kapalı, robotu çevir" : null;
+                : Bitti ? null : !_yerBelli ? "Robotu bir işarete çevir" : _onDolu ? "Etrafın kapalı, robotu açıklığa sür" : null;
 
             if (Isinma)
             {
@@ -141,7 +144,7 @@ namespace HizliOyun
                 return;
             }
 
-            if (_onDolu && (_yerAra -= dt) <= 0f) { _yerAra = 0.3f; if (YerBul(out _)) { _onDolu = false; _bosSure = _ara = 0f; } }
+            if (_onDolu && (_yerAra -= dt) <= 0f) { _yerAra = 0.3f; if (YerBul(false, out _)) { _onDolu = false; _bosSure = _ara = 0f; } }
             if (_k.Hazir && CevirGerek && gaz) ElleSurus.Sur(_k, cubuk); else _k.Durdur();
             if (!_k.Hazir || Bitti || CevirGerek) return;
             if (!Basladi)
@@ -192,11 +195,11 @@ namespace HizliOyun
         void Kac(Av a)
         {
             a.Kacis = 0.45f;
-            if (a.Tur.Kisilik == AvKisilik.Ejder) return;      // ejder çemberinde hızlanır
+            if (a.Tur.Kisilik == AvKisilik.Ejder) return;      // ejder yayında hızlanır
             Vector2 d = a.Yer - _k.Konum; float yan = _r.NextDouble() < 0.5 ? -1f : 1f;
             var h = a.Yer + new Vector2(-d.y, d.x).normalized * (0.36f * yan);
-            if (Acik != null && !Acik(h)) h = a.Yer - new Vector2(-d.y, d.x).normalized * (0.36f * yan);
-            a.HedefYer = Onde(OdaIcinde(h));
+            if (!YerAcik(h)) h = a.Yer - new Vector2(-d.y, d.x).normalized * (0.36f * yan);
+            if (YerAcik(h)) a.HedefYer = h;
         }
 
         /// <summary>Top yaratığa değdi. İri olanlar ve ejder iki isabet ister.</summary>
@@ -227,21 +230,21 @@ namespace HizliOyun
 
         Vector2 Yon2(float aciDerece, float uzak) { float a = (_k.YawDerece + aciDerece) * Mathf.Deg2Rad; return _k.Konum + new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * uzak; }
         float AciOnden(Vector2 p) { var v = p - _k.Konum; return Mathf.DeltaAngle(_k.YawDerece, Mathf.Atan2(v.x, v.y) * Mathf.Rad2Deg); }
-        /// <summary>Yaratık gezerken ve kaçarken de ekranın içinde kalır.</summary>
-        Vector2 Onde(Vector2 h) => Yon2(Mathf.Clamp(AciOnden(h), -Ayarlar.AvYan, Ayarlar.AvYan), Mathf.Max(0.7f, Vector2.Distance(h, _k.Konum)));
+        /// <summary>Yaratık gezerken ve kaçarken de açık zeminde kalır, robota çok sokulmaz.</summary>
+        bool YerAcik(Vector2 h) => Vector2.Distance(h, _k.Konum) > 0.7f && (OdaIcinde(h) - h).sqrMagnitude < 1e-6f && (Acik == null || Acik(h));
 
-        /// <summary>Robotun önünde, ekranda başka yaratığın üstüne binmeyen açık bir yer.</summary>
-        bool YerBul(out Vector2 yer)
+        /// <summary>Çevrede, başka yaratığın üstüne binmeyen açık bir yer.</summary>
+        /// <param name="ekranda">önce oyuncunun baktığı yanda aranır</param>
+        bool YerBul(bool ekranda, out Vector2 yer)
         {
             yer = default;
-            for (int dene = 0; dene < 36; dene++)
+            for (int dene = 0; dene < 48; dene++)
             {
-                float aci = R(-Ayarlar.AvYan, Ayarlar.AvYan), ayrik = dene < 24 ? 13f : 8f;
-                yer = Yon2(aci, dene < 20 ? R(1f, 2.2f) : R(0.7f, 1.2f));
-                if (OdaSiniri.HasValue) { var o = OdaSiniri.Value; if (yer.x < o.xMin + 0.3f || yer.x > o.xMax - 0.3f || yer.y < o.yMin + 0.3f || yer.y > o.yMax - 0.3f) continue; }
+                float aci = ekranda && dene < 16 ? Mathf.DeltaAngle(_k.YawDerece, BakisYaw) + R(-Ayarlar.AvYan, Ayarlar.AvYan) : R(-180f, 180f);
+                yer = Yon2(aci, dene % 3 < 2 ? R(1f, 2.2f) : R(0.75f, 1.2f));
                 bool bos = true;
-                foreach (var a in Avlar) if (a.Tur.Kisilik != AvKisilik.Ejder) bos &= Mathf.Abs(Mathf.DeltaAngle(AciOnden(a.Yer), aci)) > ayrik;
-                if (bos && (Acik == null || Acik(yer))) return true;
+                foreach (var a in Avlar) if (a.Tur.Kisilik != AvKisilik.Ejder) bos &= Mathf.Abs(Mathf.DeltaAngle(AciOnden(a.Yer), aci)) > 14f;
+                if (bos && YerAcik(yer)) return true;
             }
             return false;
         }
@@ -251,13 +254,13 @@ namespace HizliOyun
         void Dogur(float dt)
         {
             _ara -= dt;
-            if (!_ejder && Kalan < Ayarlar.YakalaSure - 32f)
+            if (!_ejder && Kalan < Ayarlar.YakalaSure - 32f && EjderYeri(out float orta, out float uzak))
             {
                 _ejder = true;
                 var ej = new Av
                 {
                     Tur = AvTuru.Ejder,
-                    EjderEvre = -Mathf.PI * 0.5f,
+                    EjderEvre = -Mathf.PI * 0.5f, EjderOrta = orta, EjderUzak = uzak,
                     Y = 0.44f,
                     Omur = Ayarlar.EjderOmur,
                     Can = AvTuru.Ejder.Can,
@@ -279,15 +282,19 @@ namespace HizliOyun
             {
                 if ((z -= t.Agirlik) < 0)
                 {
-                    if (Ekle(t)) _bosSure = 0f; else _ara = 0.25f;
+                    // oyun baktığın yanda başlar. Ekran boşsa çoğu kez orada, yoksa her yanda çıkar
+                    bool gorunen = false;
+                    foreach (var a in Avlar) if (a.Durum <= AvDurumu.Var) gorunen |= Mathf.Abs(Mathf.DeltaAngle(BakisYaw, _k.YawDerece + AciOnden(a.Yer))) < 40f;
+                    bool ekranda = Yakalananlar.Count == 0 && Avlar.Count == 0 || !gorunen && _r.NextDouble() < 0.6;
+                    if (Ekle(t, ekranda)) _bosSure = 0f; else _ara = 0.25f;
                     return;
                 }
             }
         }
 
-        bool Ekle(AvTuru t)
+        bool Ekle(AvTuru t, bool ekranda)
         {
-            if (!YerBul(out var sec)) return false;
+            if (!YerBul(ekranda, out var sec)) return false;
             var av = new Av
             {
                 Tur = t,
@@ -304,11 +311,29 @@ namespace HizliOyun
             return true;
         }
 
-        /// <summary>Ejder önde bir yandan öbürüne uçar, dönüşlerde oyuncuya bakar.</summary>
+        const float EjderYay = 55f;
+        /// <summary>Ejderin uçacağı yay baştan sona açık olmalı, duvarın içinden geçmez. Önce bakılan yan denenir. Yer yoksa biraz sonra yeniden bakılır.</summary>
+        bool EjderYeri(out float orta, out float uzak)
+        {
+            orta = uzak = 0f;
+            if ((_ejderAra -= 1) > 0) return false;
+            _ejderAra = 20;
+            foreach (float u in new[] { 1.65f, 1.3f, 1f })
+                foreach (float d in new[] { 0f, 40f, -40f, 80f, -80f, 120f, -120f, 180f })
+                {
+                    bool acik = true;
+                    for (float a = -EjderYay; a <= EjderYay && acik; a += 11f) acik = YerAcik(Yon2(Mathf.DeltaAngle(_k.YawDerece, BakisYaw + d + a), u));
+                    if (acik) { orta = BakisYaw + d; uzak = u; return true; }
+                }
+            return false;
+        }
+        int _ejderAra;
+
+        /// <summary>Ejder geniş bir yayda bir yandan öbürüne uçar, oyuncu bakışıyla izler. Dönüşlerde oyuncuya bakar.</summary>
         void EjderUc(Av a)
         {
-            float aci = Mathf.Sin(a.EjderEvre) * (Ayarlar.AvYan - 6f);
-            a.Yer = a.HedefYer = Yon2(aci, 1.65f);
+            float aci = Mathf.DeltaAngle(_k.YawDerece, a.EjderOrta + Mathf.Sin(a.EjderEvre) * EjderYay);
+            a.Yer = a.HedefYer = Yon2(aci, a.EjderUzak);
             a.EjderYuz = _k.YawDerece + aci + 180f - 90f * Mathf.Cos(a.EjderEvre);
         }
 
@@ -329,7 +354,7 @@ namespace HizliOyun
                 case AvDurumu.Var:
                     if (a.Tur.Kisilik == AvKisilik.Ejder)
                     {
-                        a.EjderEvre += (a.Kacis > 0f ? 3.2f : bekle || a.SersemSure > 0f ? 0.4f : 0.9f) * dt;
+                        a.EjderEvre += (a.Kacis > 0f ? 1.8f : bekle || a.SersemSure > 0f ? 0.25f : 0.6f) * dt;
                         EjderUc(a);
                     }
                     else if (a.Kacis > 0f) a.Yer = Vector2.MoveTowards(a.Yer, a.HedefYer, 1.3f * dt);
@@ -347,9 +372,7 @@ namespace HizliOyun
                         {
                             float ang = R(0f, 6.28f), dist = R(0.28f, 0.58f);
                             var h = a.Yer + new Vector2(Mathf.Sin(ang), Mathf.Cos(ang)) * dist;
-                            h = Onde(OdaIcinde(h));
-                            float hu = Vector2.Distance(h, _k.Konum);
-                            if (hu > 0.7f) a.HedefYer = h;
+                            if (YerAcik(h)) a.HedefYer = h;
                         }
                         float adim = a.Tur.Kisilik == AvKisilik.Cevik ? 0.28f : 0.14f;
                         a.Yer = Vector2.MoveTowards(a.Yer, a.HedefYer, adim * dt);
