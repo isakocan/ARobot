@@ -102,7 +102,7 @@ Video İngilizce, seslendirmeli ve altyazılı, 2 dk 22 sn (sınır 2–3 dk). K
 
 25 Ara akşam: video onaylandı (taslak 5). Poster fotoğrafı 77,4. saniyeden: pist düz ve iki yana eşit, robot dönmüyor. Çizgi çapraz ve arabanın hemen solundan geçer, kaktüslü araba bütün görünür. Netlik için ardışık 9 gerçek kare hizalanıp ortalanır (`poster_gorsel.py` `yigin`), kalan yumuşaklık 360° kameranın çözünürlüğüdür. Teknoloji satırı başlıksız logolar, yalnız yazılım: Unity, C#, C++, Python, OpenCV (yöntemler "How it works" bölümünde). Teslim dosyaları ana proje klasöründe `teslim/` içinde, oda göründüğü için depoya girmez (`.git/info/exclude`). Masaüstünde yalnız YouTube için `Bitirme Videosu.mp4` durur.
 
-Açık: danışman onayı, videonun yükleneceği adres (posterdeki QR), posterin baskı boyutu, istenirse robotun dıştan çekimi.
+Video: https://youtu.be/iczUhHMYPIM (herkese açık, posterdeki QR buraya gider, kod son posterden okutularak doğrulandı). Açık: danışman onayı, posterin baskı boyutu, istenirse robotun dıştan çekimi.
 
 ## Dallar
 
