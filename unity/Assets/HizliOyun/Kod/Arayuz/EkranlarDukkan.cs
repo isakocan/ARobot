@@ -106,7 +106,7 @@ namespace HizliOyun
                     c.transform.localScale = Vector3.zero; kart.Add(c.rectTransform);
                 }
             }
-            else Yaz(sol.transform, false, 32, "Etrafa bak, halka küçülünce topu at.", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(900, 60)).color = Soluk;
+            else Yaz(sol.transform, false, 32, "Halka küçülünce topu at.", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(900, 60)).color = Soluk;
 
             var sag = Kutu(k, Ayarlar.Panel, Orta, new Vector2(550, 46), new Vector2(340, 520));
             Yaz(sag.transform, false, 26, "EN İYİLER", TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0, -34), new Vector2(300, 40)).color = Soluk;

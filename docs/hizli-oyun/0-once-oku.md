@@ -114,7 +114,7 @@ Sanal robotta ve o günkü kaydın yeniden oynatılmasında denendi, gerçek rob
 | "uzun süre göremiyorsa oynatmasın" | | `IsaretBekcisi`: 1,5 sn'den sonra yavaş, 4 sn'de oyun ve süre durur, pist gizlenir, oyuncu yavaşça elle sürer. Konum 0,6 sn düzgün gelince kaldığı yerden sürer (`gizli_dene.sh kor`) |
 | "önümdeki pist siliniyor", "çevirince çizimler bozuluyor" | Görünürlük tek karelik derinlik kararıyla açılıp kapanıyordu | `Gorunurluk`: pist varsayılan görünür, gizlemek 1 sn, göstermek 0,4 sn kanıt ister, delik ve ada bırakılmaz. Aynı kayıtta 2 m içinde gizlenen pay %6,1 → 0, dakikada değişen kesit 385 → 0 (duvarın arkasındaki yol yine gizlenir) |
 | "sağa sola bakınca araba havada" | Araba kameraya 0,30 m'de asılıydı | Araba baktığın yönde yerin üstüne konur, boyu sabit, tekerinin altında gölge |
-| Safaride "kendi yapıyo, yönümü kaybediyom" | Robot pisti kendi izliyordu | Safaride pist yok, çubuk yönü çevirir (`YonSurus`, keşifle aynı). Bakış bırakılınca öne döner. Yaratıkların %70'i önde çıkar |
+| Safaride "kendi yapıyo, yönümü kaybediyom", sonra "sürmesek de olur, ekran karışıyordu, sağ sola gerek yok" | Robot pisti kendi izliyordu, ekran dönünce yaratıklar kayboluyordu | **Safaride robot durur, kamera öne kilitli** (jiroskop ayardan açıksa yalnız o). Çubuk, GAZ, nitro, pusula yok, sağda tek TOP AT. Bütün yaratıklar ve ejder önde ±31° içinde (`Ayarlar.AvYan`, `YakalaOyunu.YerBul`, `Onde`). Dokununca yaratık seçilir (klavyede A/D, kolda sol çubuk), seçim yakalanana kadar kalır. Yer bir kez bilinince işaret kapansa da sürer. Yer hiç bilinmiyorsa ya da önü kapalıysa süre durur, çubuk ve GAZ yalnız o an çıkar (`CevirGerek`) |
 | "normalde %80, nitro %100" | Motor normalde ~%70 güçteydi | `HizNormal` 0,35, `HizNitro` 0,44 |
 | "pist çizilirken arucoların üstüne geleni beğenmedim" | | Keşifte de seyirci köşkü, bulununca seyirciler sevinir |
 | "uygun yerlerde titreşim" | Eski titreşim dokunma türündeydi, telefon ayarı onu kısıyordu | `Titresim.cs`: her olayın kendi ritmi, oyun türünde. Ayarlar, KONTROL: Titreşim |
@@ -132,9 +132,9 @@ Kullanıcı: "oynanış çok zordu, pist çizerken dönmek çok zor, nitro oklar
 |---|---|
 | Pist çizerken çubuk bırakılınca robot 20-44 derece daha dönüyordu, 52 saniyede 14 kez ters çevirmek gerekti | Çubuk **yönü** çevirir: ekran o an döner (360 görüntü), robot o yöne kendisi yetişir, bırakınca yönü tutar (`Kesif.DonusIste`, `Goz` `yon`). Konum yine yalnız kameradan. Sanal robotta fazla dönme ortalama 31 → -1 derece, ters çevirme 19 → 10, çizme süresi 52 → 35 sn (`denge.sh elle`) |
 | Kapıya denk getirmek zor, olmayınca bütün yol siliniyordu | Kapanma 45 → 65 cm, son 1,8 metrede çubuğu bırakan oyuncuyu robot kapıya götürür. Pist olmazsa yol silinmez, sürmeye devam edilir. Birbirine değen kollar kestirme yapılır |
-| Jiroskop yukarı aşağı kayıyordu, telefonu geri çevirince bakış ters yana kaçıyordu | Jiroskop yalnız sağa sola. Telefon geri gelince bakış da ortaya gelir (`JiroEkle`). Yarışta ve keşifte yukarı bakış hiç yok, safaride yalnız parmakla ve kendiliğinden iner |
+| Jiroskop yukarı aşağı kayıyordu, telefonu geri çevirince bakış ters yana kaçıyordu | Jiroskop yalnız sağa sola. Telefon geri gelince bakış da ortaya gelir (`JiroEkle`). Yarışta ve keşifte yukarı bakış hiç yok, safaride de (26 Ara akşam) yok |
 | Yana bakınca araba ve sürücü ekrandan çıkıyordu | Araba nereye bakılırsa bakılsın ekranın alt ortasında bütün görünür, burnu gidilen yönü gösterir (`Govde.Konumlandir`) |
-| Safaride yana bakıp gaza basınca robot durmadan dönüyordu | Robot dönerken bakış odada yerinde kalırdı. 26 Ara akşamı kaldırıldı, bakış bırakılınca öne döner |
+| Safaride yana bakıp gaza basınca robot durmadan dönüyordu | Robot dönerken bakış odada yerinde kalırdı. 26 Ara akşamı kaldırıldı, safaride robot artık durur |
 | Nitro okları geriyi gösteriyordu, viraj okları arkadan bakınca ters görünüyordu | Nitro oku ileri bakar ve ileri akar (`Pist.shader`), viraj okunun arkası çizilmez |
 | Oyundan çıkış yoktu | Bütün oyun ekranlarında sol üstte **AYARLAR** (kullanıcı: "ayarlar tuşu koy direkt, istersem iptal edip menüye dönerim"). Oyun ve süre durur, robot kıpırdamaz. İçinde jiroskop, ses, müzik, kamera, DEVAM ET ve ANA MENÜ. Android geri tuşu, Esc ve kolda B de açıp kapatır. Robot bağlantısı koptuğunda da çalışır, telefona arama gelirse kendisi açılır |
 | Robotu uygulamadan kapatma yoktu | Ayarlar, ROBOT VE PİST: "Robotu kapat", iki basış. `POST /api/guc {"islem":"kapat"}` |
@@ -155,7 +155,7 @@ Ayarlar, ROBOT VE PİST, "Robota bağlan". Kod `UygulamaBaglanti.cs`, telefon ta
 
 Gerçek robotla **denenmedi**.
 
-Deneme: `gizli_dene.sh cikis` (oyun içi AYARLAR, jiroskop, yana bakış, safaride dönüş), `gizli_dene.sh ayar` (ayar ve bağlanma ekranları, ağda robot arama), `denge.sh elle` (insan gibi süren oyuncu).
+Deneme: `gizli_dene.sh cikis` (oyun içi AYARLAR, jiroskop, yana bakış), `gizli_dene.sh ayar` (ayar ve bağlanma ekranları, ağda robot arama), `denge.sh elle` (insan gibi süren oyuncu).
 
 ## 25 Ara gecesi: telefondaki ilk gerçek robot denemesi kötü geçti, düzeltildi (robotla yeniden denenecek)
 

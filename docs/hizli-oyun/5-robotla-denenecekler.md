@@ -6,7 +6,7 @@ Robot açılınca Claude bunları kısaca hatırlatır. Denenen satır silinir.
 
 1. **Düz hatta gidip gelmeli pist:** ileri git, aynı yoldan dönüp kapıya gel. Gerçek robotla hiç denenmedi.
 2. Bir işaretin önünü kapat ya da işaretsiz yere sür: oyun durmalı, işaret gelince kaldığı yerden sürmeli.
-3. Safari: çubukla sürüş, bakışı bırakınca kameranın öne dönmesi.
+3. Safari: robot duruyor, yaratıklar önde. Yaratıklar gerçek odada açık zeminde mi, dokunup seçmek rahat mı?
 4. Telefonda jiroskopla sağa sola bak: araba yerde kalmalı, pist silinmemeli.
 5. Telefonda titreşim: altın, çarpma, nitro, geri sayım.
 6. Normal hız ile nitro arasındaki fark.

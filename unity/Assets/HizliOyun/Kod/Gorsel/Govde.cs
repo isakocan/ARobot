@@ -140,12 +140,11 @@ namespace HizliOyun
         /// Oyuncu nereye bakarsa baksın araba ekranın alt ortasında bütün görünür ve tekerleri gerçek zemindedir: o ekran noktasından geçen ışının
         /// yere değdiği yere konur (eskiden kameraya 0,30 m'de asılıydı, yana bakınca havada duruyordu). Burnu sürüş yönünü gösterir.
         /// </summary>
-        /// <param name="ekPitch">safaride yukarı bakış: araba yerinde kalır, bakış yükselince ekranın altından çıkar</param>
-        public void Konumlandir(Camera kam, float surusYaw, float ekPitch)
+        public void Konumlandir(Camera kam, float surusYaw)
         {
-            var k = kam.transform; float egim = Mathf.DeltaAngle(0f, k.eulerAngles.x) - ekPitch;
+            var k = kam.transform; float egim = Mathf.DeltaAngle(0f, k.eulerAngles.x);
             float alt = Mathf.Tan(kam.fieldOfView * 0.5f * Mathf.Deg2Rad) * Mathf.Lerp(Ayarlar.GovdeAlt, Ayarlar.GovdeAltArka, Mathf.InverseLerp(1f, -4f, egim));
-            var isin = Quaternion.Euler(egim, k.eulerAngles.y, 0f) * new Vector3(0f, -alt, 1f);
+            var isin = k.rotation * new Vector3(0f, -alt, 1f);
             transform.position = k.position + isin * Mathf.Min(1.2f, k.position.y / Mathf.Max(0.05f, -isin.y));
             transform.rotation = Quaternion.Euler(0f, surusYaw, 0f);
         }

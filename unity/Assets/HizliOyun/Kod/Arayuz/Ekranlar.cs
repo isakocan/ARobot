@@ -82,12 +82,12 @@ namespace HizliOyun
             if (!pistVar)
             {
                 Kart(k, 0, "PİST KUR", Ayarlar.KartMavi, -365, kesif, "Odayı turla, pistin yerden yükselsin");
-                Kart(k, 1, "SAFARI", Ayarlar.KartYesil, 365, yakala, "Etrafı tara, yakaladığın sürücün olsun");
+                Kart(k, 1, "SAFARI", Ayarlar.KartYesil, 365, yakala, "Topla yakala, sürücün olsun");
                 if (garaj != null) Parca.Dugme(k, _v.buyukYazi, "GARAJ", Ayarlar.KoyuDugme, SagUst, new Vector2(-130, -40), new Vector2(230, 76), garaj);
                 return;
             }
             Kart(k, 0, "YARIŞ", Ayarlar.KartMavi, -365, yaris, "Rakipleri ve pist rekorunu geç");
-            Kart(k, 1, "SAFARI", Ayarlar.KartYesil, 365, yakala, "Etrafı tara, yakaladığın sürücün olsun");
+            Kart(k, 1, "SAFARI", Ayarlar.KartYesil, 365, yakala, "Topla yakala, sürücün olsun");
             if (garaj != null) Parca.Dugme(k, _v.buyukYazi, "GARAJ", Ayarlar.KoyuDugme, SagUst, new Vector2(-130, -40), new Vector2(230, 76), garaj);
 
             var s = Kutu(k, Ayarlar.Panel, OrtaAlt, new Vector2(0, 50), new Vector2(1420, 84));

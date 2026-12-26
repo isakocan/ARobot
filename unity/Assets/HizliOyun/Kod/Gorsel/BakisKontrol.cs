@@ -4,15 +4,15 @@ using UnityEngine.InputSystem;
 namespace HizliOyun
 {
     /// <summary>
-    /// 360° serbest kamera bakışı (jiroskop, dokunmatik sürükleme, sağ çubuk ve klavye). Yalnız sağa sola döner, yukarı bakış yalnız safaride parmakla.
+    /// 360° serbest kamera bakışı (jiroskop, dokunmatik sürükleme, sağ çubuk ve klavye). Yalnız sağa sola döner.
     /// Aşağı bakışı kesinlikle engeller ve yan/arka açılarda ufuk korumasını yükseltip
     /// gerçek robot gövdesinin kadraja girmesini tamamen önler.
     /// </summary>
     public sealed class BakisKontrol
     {
-        float _ekYaw, _ekPitch;
-        float _hedefYaw, _hedefPitch;
-        float _yawHiz, _pitchHiz;
+        float _ekYaw;
+        float _hedefYaw;
+        float _yawHiz;
         bool _merkezliyor;
         Vector2 _eskiSagFare;
         bool _sagFareBasili;
@@ -21,9 +21,7 @@ namespace HizliOyun
 
         /// <summary>Sürüş yönüne göre yatay ek bakış açısı (-180..+180 derece).</summary>
         public float EkYaw => _ekYaw;
-        /// <summary>Ufuktan yukarı ek eğim (-22..0 derece). Asla pozitif (aşağı) olmaz.</summary>
-        public float EkPitch => _ekPitch;
-        /// <summary>Oyuncu sürüş yönünden belirgin şekilde yana/arkaya/yukarıya mı bakıyor?</summary>
+        /// <summary>Oyuncu sürüş yönünden belirgin şekilde yana/arkaya mı bakıyor?</summary>
         public bool BakisSapmis => Mathf.Abs(_ekYaw) > 12f;
 
         /// <summary>Telefon jiroskop ve yerçekimi sensörlerini etkinleştirir.</summary>
@@ -49,46 +47,43 @@ namespace HizliOyun
         {
             _merkezliyor = true;
             _hedefYaw = _jiroYaw = 0f;
-            _hedefPitch = 0f;
         }
 
         /// <summary>Hemen sıfırlar (ekran geçişlerinde).</summary>
         public void Sifirla()
         {
-            _ekYaw = _ekPitch = _hedefYaw = _hedefPitch = _jiroYaw = 0f;
-            _yawHiz = _pitchHiz = 0f;
+            _ekYaw = _hedefYaw = _jiroYaw = 0f;
+            _yawHiz = 0f;
             _merkezliyor = false;
             _sagFareBasili = false;
         }
 
         /// <summary>Deneme veya Yakala botu için doğrudan bakış açısı verir.</summary>
-        public void Ayarla(float ekYaw, float ekPitch = 0f)
+        public void Ayarla(float ekYaw)
         {
             _merkezliyor = false; _jiroYaw = 0f;
             _hedefYaw = _ekYaw = Mathf.DeltaAngle(0f, ekYaw);
-            _hedefPitch = _ekPitch = Mathf.Clamp(ekPitch, -22f, 0f);
         }
 
         float _jiroYaw;
         /// <summary>
         /// Telefon ne kadar dönerse bakış o kadar döner, geri gelince bakış da ortaya gelir. Telefon durunca orta yavaşça yeni tutuşa uyar:
-        /// GAZ basılıyken ön hep kendiliğinden geri gelir, dururken (safaride bütün çevreye bakmak için) çok daha yavaş.
+        /// GAZ basılıyken ön hep kendiliğinden geri gelir, dururken çok daha yavaş.
         /// </summary>
-        void JiroEkle(float hiz, bool gaz, bool serbest, float dt)
+        void JiroEkle(float hiz, bool gaz, float dt)
         {
             float h = Mathf.Sign(hiz) * Mathf.Max(0f, Mathf.Abs(hiz) - 1.2f);      // duran telefonun gürültüsü
             _jiroYaw += h * Ayarlar.JiroCarpan * (Ayarlar.JiroTers ? -1f : 1f) * dt;
-            float enCok = serbest ? 180f : Ayarlar.JiroEnCok;
-            _jiroYaw = Mathf.Clamp(_jiroYaw, -enCok, enCok);
+            _jiroYaw = Mathf.Clamp(_jiroYaw, -Ayarlar.JiroEnCok, Ayarlar.JiroEnCok);
             if (Mathf.Abs(hiz) < 15f) _jiroYaw *= Mathf.Exp(-dt / (gaz ? Ayarlar.JiroOrta : Ayarlar.JiroOrta * 4f));
         }
 
         /// <summary>Denemede telefonun dönüş hızı (derece/sn) elle verilir.</summary>
-        public void JiroDene(float hiz, bool gaz, bool serbest, float dt) { _jiroDeniyor = true; JiroEkle(hiz, gaz, serbest, dt); }
+        public void JiroDene(float hiz, bool gaz, float dt) { _jiroDeniyor = true; JiroEkle(hiz, gaz, dt); }
         bool _jiroDeniyor;
 
         /// <summary>Her kare güncellenir. Hiçbir oyun olayı kamerayı sallamaz.</summary>
-        public void Guncelle(float dt, Vector2 dokunDeltaPx, bool gazBasili, bool elleSerbest)
+        public void Guncelle(float dt, Vector2 dokunDeltaPx, bool gazBasili)
         {
             if (dt <= 0f) return;
             if (!_sensorAcildi && Ayarlar.Jiro != Ayarlar.JiroModu.Kapali) SensorleriAc();
@@ -100,7 +95,6 @@ namespace HizliOyun
             if (dokunDeltaPx.sqrMagnitude > 0.01f)
             {
                 _hedefYaw = Mathf.DeltaAngle(0f, _hedefYaw + dokunDeltaPx.x / Mathf.Max(320f, Screen.width) * 185f * dokunCarpan);
-                if (elleSerbest) _hedefPitch = Mathf.Clamp(_hedefPitch - dokunDeltaPx.y / Mathf.Max(240f, Screen.height) * 95f * dokunCarpan, -22f, 0f);
                 hareket = true;
             }
 
@@ -117,7 +111,6 @@ namespace HizliOyun
                         if (d.sqrMagnitude > 0.01f)
                         {
                             _hedefYaw = Mathf.DeltaAngle(0f, _hedefYaw + d.x / Mathf.Max(320f, Screen.width) * 185f * dokunCarpan);
-                            if (elleSerbest) _hedefPitch = Mathf.Clamp(_hedefPitch - d.y / Mathf.Max(240f, Screen.height) * 95f * dokunCarpan, -22f, 0f);
                             hareket = true;
                         }
                     }
@@ -140,7 +133,7 @@ namespace HizliOyun
                         Vector3 g = -grav.gravity.ReadValue();
                         if (g.sqrMagnitude > 0.2f) uGrav = g.normalized;
                     }
-                    JiroEkle(-Vector3.Dot(gyro.angularVelocity.ReadValue(), uGrav) * Mathf.Rad2Deg, gazBasili, elleSerbest, dt);
+                    JiroEkle(-Vector3.Dot(gyro.angularVelocity.ReadValue(), uGrav) * Mathf.Rad2Deg, gazBasili, dt);
                 }
             }
             else if (!_jiroDeniyor) _jiroYaw = Mathf.MoveTowards(_jiroYaw, 0f, 120f * dt);
@@ -155,7 +148,6 @@ namespace HizliOyun
                 {
                     var olc = v / m * Mathf.Pow(Mathf.Clamp01((m - 0.12f) / 0.88f), 1.5f);
                     _hedefYaw = Mathf.DeltaAngle(0f, _hedefYaw + olc.x * 165f * dt);
-                    if (elleSerbest) _hedefPitch = Mathf.Clamp(_hedefPitch - olc.y * 85f * dt, -22f, 0f);
                     hareket = true;
                 }
                 if (pad.rightStickButton.wasPressedThisFrame) Merkezle();
@@ -176,25 +168,23 @@ namespace HizliOyun
 
             if (hareket) _merkezliyor = false;
 
-            // Etrafa bakmayı bırakınca kamera kendiliğinden öne döner (safaride biraz daha geç, top atmaya vakit kalsın. Dururken 2,5 sn). Yukarı bakış her zaman kendisi iner
+            // Etrafa bakmayı bırakınca kamera kendiliğinden öne döner (gazda ve safaride hemen, dururken 2,5 sn)
             _bakmaYas = hareket ? 0f : _bakmaYas + dt;
-            if (_bakmaYas > (!gazBasili ? 2.5f : elleSerbest ? 0.9f : 0.35f)) _hedefYaw = Mathf.LerpAngle(_hedefYaw, 0f, dt * 3f);
-            if (!elleSerbest || _bakmaYas > 1.2f) _hedefPitch = Mathf.Lerp(_hedefPitch, 0f, dt * 3f);
+            if (_bakmaYas > (gazBasili ? 0.35f : 2.5f)) _hedefYaw = Mathf.LerpAngle(_hedefYaw, 0f, dt * 3f);
 
             float yumusak = _merkezliyor ? 0.18f : 0.055f;
             _ekYaw = Mathf.SmoothDampAngle(_ekYaw, Mathf.DeltaAngle(0f, _hedefYaw + _jiroYaw), ref _yawHiz, yumusak, 720f, dt);
-            _ekPitch = Mathf.Clamp(Mathf.SmoothDamp(_ekPitch, _hedefPitch, ref _pitchHiz, yumusak, 360f, dt), -22f, 0f);
 
-            if (_merkezliyor && Mathf.Abs(_ekYaw) < 0.4f && Mathf.Abs(_ekPitch) < 0.3f)
+            if (_merkezliyor && Mathf.Abs(_ekYaw) < 0.4f)
             {
-                _ekYaw = _ekPitch = 0f;
+                _ekYaw = 0f;
                 _merkezliyor = false;
             }
         }
 
         /// <summary>
         /// Gerçek robot gövdesinin hiçbir açıda veya ekran oranında kadraja girmemesi için
-        /// dinamik ufuk korumalı toplam kamera eğimi (pozitif = aşağı, negatif = yukarı).
+        /// dinamik ufuk korumalı kamera eğimi (pozitif = aşağı).
         /// Önde şasi kenarı -32.1°, yanlarda -27.9°, arkada batarya/kablo -21.5° aşağıdadır.
         /// </summary>
         public float ToplamEgim(float dikeyFovDerece)
@@ -202,7 +192,7 @@ namespace HizliOyun
             // yanda neredeyse öndeki kadar aşağı bakar (araba ve pist yerde görünsün), yalnız arkadaki batarya için kalkar
             float aci = Mathf.Abs(_ekYaw), alt = Mathf.Lerp(28.5f, 25.5f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(20f, 70f, aci)));
             alt = Mathf.Lerp(alt, 18.8f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(95f, 145f, aci)));
-            return Mathf.Min(ARaki.Stillhouse.CanliOnKamera.Egim, alt - dikeyFovDerece * 0.5f) + _ekPitch;
+            return Mathf.Min(ARaki.Stillhouse.CanliOnKamera.Egim, alt - dikeyFovDerece * 0.5f);
         }
     }
 }

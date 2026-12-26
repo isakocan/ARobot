@@ -569,7 +569,7 @@ namespace HizliOyun
                 _isaretSahnesi.Guncelle(_kaynak.Isaretler, kamera.transform.position, arabaPos, turNo, _oyun != null && _oyun.Sira == 1, _efekt, kuleCb, dt);
             }
             if (_govde != null)
-                _govde.Konumlandir(kamera, _goz.Yaw, _bakis.EkPitch);
+                _govde.Konumlandir(kamera, _goz.Yaw);
 
             if (_kesifGorsel != null)
             {
@@ -618,15 +618,16 @@ namespace HizliOyun
         void Bak(float dt)
         {
             OtoPilot oto = _oyun != null ? _oyun.Oto : YakalaOto;
-            _goz.Guncelle(dt, oto != null ? _pist : null, oto?.S ?? 0f, oto?.Yan ?? 0f, 0f, _kesif != null && _kesif.YonVar ? _kesif.Yon : _yakala != null && _yakala.YonVar ? _yakala.Yon : (float?)null);
-            bool nitro = (_oyun != null && _oyun.NitroAcik) || (_yakala != null && _yakala.NitroAcik);
+            _goz.Guncelle(dt, oto != null ? _pist : null, oto?.S ?? 0f, oto?.Yan ?? 0f, 0f, _kesif != null && _kesif.YonVar ? _kesif.Yon : (float?)null);
+            bool nitro = _oyun != null && _oyun.NitroAcik;
             Titresim.Surdur(nitro && !_oyunAyar && OyunEkrani && _girdi.Gaz);
             float oyuncuHizi = _oyunAyar ? 0f : _oyun != null ? _oyun.OyuncuHizi : OyunEkrani ? _kaynak.Hiz : 0f;
             _gorus = Mathf.SmoothDamp(_gorus, nitro ? Ayarlar.NitroGorus : Ayarlar.KameraGorus, ref _gorusHiz, Ayarlar.GorusSure, float.MaxValue, dt);
             float dikeyFov = Camera.HorizontalToVerticalFieldOfView(_gorus, kamera.aspect);
             kamera.fieldOfView = dikeyFov;
 
-            if (OyunEkrani && _ekran != Ekran.Ayar) _bakis.Guncelle(dt, _girdi.BakisDelta, _girdi.Gaz, _ekran == Ekran.Yakala);
+            bool serbestAv = _ekran == Ekran.Yakala && _yakala != null && !_yakala.Isinma;      // safaride kamera öne kilitli, parmak yalnız yaratık seçer
+            if (OyunEkrani && _ekran != Ekran.Ayar) _bakis.Guncelle(dt, serbestAv ? Vector2.zero : _girdi.BakisDelta, serbestAv || _girdi.Gaz);
             float toplamYaw = _goz.Yaw + _bakis.EkYaw;
             float toplamEgim = _bakis.ToplamEgim(dikeyFov);
 

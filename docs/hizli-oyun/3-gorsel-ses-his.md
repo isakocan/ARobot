@@ -104,7 +104,7 @@ Görüş açısı: ana kamera yatay 88°, nitroda 0,5 sn'de 92°. Arka plan düz
 - **Sağ üst:** altın ve küçük pist haritası (160 px, oyuncu kırmızı, rakip yeşil, hayalet mavi nokta).
 - **Sol alt:** yön çubuğu (330×120 hap). Dokunulan yerden başlar, 90 px tam sapma.
 - **Sağ alt:** GAZ (178 px), solunda NİTRO (124 px, çevresinde dolan halka). GAZ'dan kayıp NİTRO'ya geçen parmak ikisini birden basılı tutar.
-- **Yakala:** solda çubuk, sağda GAZ, yanında TOP AT, üstünde NİTRO (26 Ara akşam). Sol üstte seri, orta üstte süre, sağ üstte para.
+- **Yakala:** sağda yalnız TOP AT, solda KORNA (26 Ara akşam). Sol üstte seri, orta üstte süre, sağ üstte para. Çubuk ve GAZ yalnız robotun çevrilmesi gerekince TOP AT'ın yerine çıkar.
 - Çentik payı `Screen.safeArea`. Gamepad: sol çubuk yön, R2 gaz, A nitro ya da atış (en yakın yaratığa), B geri.
 - Yazılar yalnız değişince yenilenir. Her düğmenin basılma tepkisi vardır. Koyu hap `#000` %56, köşe yarıçapı 20, gölge 5 px. Gradyan ve cam efekti yok.
 

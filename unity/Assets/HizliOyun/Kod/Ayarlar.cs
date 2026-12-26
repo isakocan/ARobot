@@ -105,9 +105,9 @@ namespace HizliOyun
         public static readonly Color HapRengi = new Color(0f, 0f, 0f, 0.56f), RakipRengi = Renk(0x36C24B), Yildiz = Renk(0xFFF1D6), Kivilcim = Renk(0xFF9A2E);
 
         // Yakala (Kristal Safari, 60 sn)
-        public const float YakalaSure = 60f, CilginSure = 15f, AvOnde = 0.7f, AvOnAci = 65f;      // yaratıkların %70'i önde çıkar
-        public const float AtisAci = 38f, AtisMenzil = 4.2f, HalkaMukemmel = 0.42f, HalkaKacis = 0.78f;      // halka oranları: altındaysa mükemmel, üstündeyse çevikler kaçar
-        public const float SonarBekleme = 4.5f, SonarMenzil = 2.5f, AvOmur = 16f, EjderOmur = 14f;
+        public const float YakalaSure = 60f, CilginSure = 15f, AvYan = 31f;      // safaride robot ve kamera sabit, bütün yaratıklar bu açının içinde, yani ekranda çıkar
+        public const float AtisMenzil = 4.2f, HalkaMukemmel = 0.42f, HalkaKacis = 0.78f;      // halka oranları: altındaysa mükemmel, üstündeyse çevikler kaçar
+        public const float AvOmur = 16f, EjderOmur = 14f;
         public const float HalkaSure = 1.1f, AtisAra = 0.45f, UcanYan = 0.70f, YuruyenYan = 0.24f, AvBakis = 25f;
 
         // Görünürlük ve ses

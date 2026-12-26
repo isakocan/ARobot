@@ -16,12 +16,12 @@ namespace HizliOyun
         {
             // ana ekran, ad, sonuç
             { "MİNİ PİST", "MINI PIST" }, { "AYARLAR", "SETTINGS" }, { "PİST KUR", "NEW TRACK" }, { "Odayı turla, pistin yerden yükselsin", "Drive around, your track rises up" },
-            { "SAFARI", "SAFARI" }, { "TR", "TR" }, { "EN", "EN" }, { "Etrafı tara, yakaladığın sürücün olsun", "Look around, catch your new driver" }, { "GARAJ", "GARAGE" }, { "YARIŞ", "RACE" }, { "Rakipleri ve pist rekorunu geç", "Beat the rivals and the record" },
+            { "SAFARI", "SAFARI" }, { "TR", "TR" }, { "EN", "EN" }, { "Topla yakala, sürücün olsun", "Catch it, make it your driver" }, { "GARAJ", "GARAGE" }, { "YARIŞ", "RACE" }, { "Rakipleri ve pist rekorunu geç", "Beat the rivals and the record" },
             { "EN HIZLILAR", "FASTEST" }, { "Henüz kimse yarışmadı. İlk sen ol.", "No one has raced yet. Be the first." }, { "ADIN NE?", "YOUR NAME?" }, { "Sürücünü seç", "Choose your driver" },
             { "BAŞLA", "START" }, { "BAŞLAT", "START" }, { "GERİ", "BACK" }, { "Adın", "Your name" }, { "DEVAM", "CONTINUE" }, { "TEKRAR", "AGAIN" }, { "SIRADAKİ", "NEXT" }, { "KAPAT", "CLOSE" },
             { "Pist rekoru senin", "You hold the track record" }, { "Herkesi geçtin", "You beat everyone" }, { "Bir daha dene, yetişirsin", "Try again, you can catch up" },
             { "Süre", "Time" }, { "En iyi tur", "Best lap" }, { "yok", "none" }, { "Altın", "Coins" }, { "Para", "Money" }, { "kayıt", "ghost" }, { "Sen", "You" }, { "OYNAMAK İÇİN DOKUN", "TOUCH TO PLAY" },
-            { "BU SEFER OLMADI", "NOT THIS TIME" }, { "Etrafa bak, halka küçülünce topu at.", "Look around, throw when the ring shrinks." }, { "EN İYİLER", "BEST" }, { "ÖDÜLÜNÜ SEÇ", "CHOOSE YOUR PRIZE" }, { "SENİN OLDU", "IT'S YOURS" },
+            { "BU SEFER OLMADI", "NOT THIS TIME" }, { "Halka küçülünce topu at.", "Throw when the ring shrinks." }, { "EN İYİLER", "BEST" }, { "ÖDÜLÜNÜ SEÇ", "CHOOSE YOUR PRIZE" }, { "SENİN OLDU", "IT'S YOURS" },
             // garaj
             { "ARABA", "CAR" }, { "SÜRÜCÜ", "DRIVER" }, { "İZ", "TRAIL" }, { "ŞAPKA", "HAT" }, { "KORNA", "HORN" },
             { "Kırmızı", "Red" }, { "Yeşil", "Green" }, { "Mor", "Purple" }, { "Sarı", "Yellow" }, { "Motosiklet", "Motorcycle" },
@@ -36,7 +36,7 @@ namespace HizliOyun
             { "GAZ", "GO" }, { "NİTRO", "NITRO" }, { "TOP AT", "THROW" }, { "BASILI TUT", "HOLD" }, { "SAĞA SOLA KAYDIR", "SLIDE LEFT AND RIGHT" }, { "◄ İLERİ DÖN", "◄ LOOK AHEAD" }, { "İLERİ DÖN ►", "LOOK AHEAD ►" }, { "İLERİ DÖN ▼", "LOOK AHEAD ▼" },
             { "BAŞLA!", "GO!" }, { "HAZIR MISIN?", "READY?" }, { "ROKET KALKIŞ!", "ROCKET START!" }, { "SÜPER DRİFT!", "SUPER DRIFT!" }, { "SÜPER TURBO!", "SUPER TURBO!" }, { "KIVILCIM!", "SPARK!" }, { "+NİTRO ŞARJ!", "+NITRO!" },
             { "SON TUR", "FINAL LAP" }, { "KAZANDIN!", "YOU WIN!" }, { "BİTTİ!", "FINISH!" }, { "DEVAM ET", "RESUME" }, { "ANA MENÜ", "MAIN MENU" },
-            { "ETRAFA BAK, HALKA KÜÇÜLÜNCE TOPU AT", "LOOK AROUND, THROW WHEN THE RING SHRINKS" }, { "SON 15 SANİYE!", "15 SECONDS LEFT!" }, { "ALTIN EJDER SAHADA!", "GOLDEN DRAGON IS HERE!" }, { "KALKAN KIRILDI!", "SHIELD BROKEN!" }, { "AŞIRI YÜK!", "OVERLOAD!" },
+            { "HALKA KÜÇÜLÜNCE TOPU AT", "THROW WHEN THE RING SHRINKS" }, { "Robotu bir işarete çevir", "Turn the robot to a marker" }, { "SON 15 SANİYE!", "15 SECONDS LEFT!" }, { "ALTIN EJDER SAHADA!", "GOLDEN DRAGON IS HERE!" }, { "KALKAN KIRILDI!", "SHIELD BROKEN!" }, { "AŞIRI YÜK!", "OVERLOAD!" },
             { "BİR DAHA!", "ONE MORE!" }, { "KAÇTI", "ESCAPED" }, { "ERKEN ATTIN", "TOO EARLY" }, { "SÜRE DOLDU", "TIME'S UP" },
             // keşif
             { "BURADAN BAŞLA", "START HERE" }, { "BAŞTAN", "RESTART" }, { "Baştan", "Restart" }, { "PİST HAZIR", "TRACK READY" }, { "Robotu başlamak istediğin yere sür", "Drive to your starting spot" }, { "Düz pist! Aynı yoldan kapıya dön", "Straight track! Drive back to the gate" },

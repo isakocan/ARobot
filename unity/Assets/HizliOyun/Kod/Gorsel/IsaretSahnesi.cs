@@ -135,25 +135,6 @@ namespace HizliOyun
             _yapilar.Clear();
         }
 
-        /// <summary>Safari modunda bilinen portal yerlerinden birini döndürür (yoksa false).</summary>
-        public bool RastgelePortal(out Vector2 yer, out float aci)
-        {
-            yer = Vector2.zero; aci = 0f;
-            if (_yapilar.Count == 0) return false;
-            int sec = Random.Range(0, _yapilar.Count), i = 0;
-            foreach (var kv in _yapilar)
-            {
-                if (i++ == sec)
-                {
-                    yer = kv.Value.Yer + new Vector2(Mathf.Sin(kv.Value.NormalAci), Mathf.Cos(kv.Value.NormalAci)) * 0.42f;
-                    aci = kv.Value.NormalAci;
-                    kv.Value.Cosku = 1.4f;
-                    return true;
-                }
-            }
-            return false;
-        }
-
         public void Guncelle(List<IsaretYeri> isaretler, Vector3 kameraYer, Vector3 arabaYer, int tur, bool birinci, Efekt efekt, System.Action<int, Vector3> kuleSarj, float dt)
         {
             if (isaretler == null) return;

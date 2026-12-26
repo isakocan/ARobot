@@ -174,7 +174,7 @@ namespace HizliOyun
 
             foreach (var r in _model.GetComponentsInChildren<Renderer>()) r.sharedMaterial.SetFloat("_Parlama", _flas * 0.85f);
 
-            float yuz = Av.Durum == AvDurumu.Yakalandi ? Av.DurumYasi * 1500f : Av.Tur.Kisilik == AvKisilik.Ejder ? Av.EjderAci * Mathf.Rad2Deg + 90f : Mathf.Atan2(k.x - Av.Yer.x, k.z - Av.Yer.y) * Mathf.Rad2Deg;
+            float yuz = Av.Durum == AvDurumu.Yakalandi ? Av.DurumYasi * 1500f : Av.Tur.Kisilik == AvKisilik.Ejder ? Av.EjderYuz : Mathf.Atan2(k.x - Av.Yer.x, k.z - Av.Yer.y) * Mathf.Rad2Deg;
             float salinZ = Av.SersemSure > 0f ? Mathf.Sin(Time.time * 14f) * 11f : Mathf.Sin(Time.time * 3.8f + Av.Faz) * 4f;
             float ziplama = !Av.Tur.Ucar && Av.SersemSure <= 0f && Av.Durum == AvDurumu.Var ? Mathf.Abs(Mathf.Sin(Time.time * (Av.Tur.Kisilik == AvKisilik.Cevik ? 8.5f : 5.2f) + Av.Faz)) * (Av.Tur.Kisilik == AvKisilik.Cevik ? 0.032f : 0.018f) : 0f;
             _model.transform.localPosition = new Vector3(0f, y + ziplama, 0f);
