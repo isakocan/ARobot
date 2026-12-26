@@ -55,7 +55,8 @@ namespace HizliOyun
     }
 
     /// <summary>
-    /// Safari: GAZ basılıyken robot pistte gider, çubuk şerit değiştirir, nitro hızlandırır (kullanıcı, 26 Ara: "pist olsun, gaza basalım, gidelim").
+    /// Safari: robot pistte kendisi gider (%70 hız), oyuncu sağda top atar, solda nitro basar. Nitro yalnız yaratık yakaladıkça dolar, basınca robot tam hıza çıkar
+    /// (kullanıcı, 26 Ara gece: "otomatik sürülse biz sadece top atsak", "yakaladıkça nitro biriksin"). İşaret kaybolursa GAZ ve çubuk geri gelir, robot elle bir işarete çevrilir.
     /// Yaratıkların çoğu yol boyunca kenarda, kalanı her yanda çıkar. Oyuncu etrafına bakar, top baktığı yöne gider.
     /// Isınma turu (isinma=true) ekip için pistte tek tur atmaya devam eder.
     /// </summary>
@@ -75,7 +76,7 @@ namespace HizliOyun
         public Func<Vector2, bool> Acik;
 
         int _pozNo = -1, _tik = 4;
-        float _geri = Ayarlar.GeriSayim, _ara, _onKapali, _zaman, _sonPoz, _basS, _atisBekle, _bosSure, _ejderYon, _ejderBekle;
+        float _geri = Ayarlar.GeriSayim, _ara, _onKapali, _zaman, _sonPoz, _basS, _atisBekle, _bosSure, _ejderYon, _ejderBekle, _duraklaYas, _kalkisBekle;
         Vector2 _ejderOrta;
         bool _ejder, _ilk = true, _nitroBasili;
         int _yonu = 1;
@@ -91,7 +92,7 @@ namespace HizliOyun
         public string Duraklama { get; private set; }
         public float TurOrani => Mathf.Clamp01((Oto.S - _basS) / Pist.Boy);
         public readonly SeritTutus Yan = new SeritTutus();
-        public float Depo { get; private set; } = 0.65f;
+        public float Depo { get; private set; }
         public bool NitroAcik { get; private set; }
         /// <summary>Serbest oda sınırları (sanal robotta oda dışına doğmaması için).</summary>
         public Rect? OdaSiniri;
@@ -163,7 +164,9 @@ namespace HizliOyun
             if (!Isinma) { NitroGuncelle(isler && Basladi && gaz, nitro, dt); if (isler && Basladi && !Oto.UcDonusu) Yan.Kaydir(gaz ? cubuk : 0f, _k.Hiz, dt); }
             PozAl();
             if (isler) Yan.Guncelle(dt);
-            RobotuSur(isler && Basladi, gaz, cubuk);
+            // uzun bir duraklamadan sonra robot birden fırlamaz, kısa bir an bekler (safaride GAZ'a basan yok)
+            if (Duraklama != null) _duraklaYas += dt; else { if (_duraklaYas > 1.5f) _kalkisBekle = 0.8f; _duraklaYas = 0f; _kalkisBekle -= dt; }
+            RobotuSur(isler && Basladi && (Isinma || _kalkisBekle <= 0f), gaz, cubuk);
             if (Isinma) { if (isler && Oto.S - _basS >= Pist.Boy) Bitti = true; return; }
             _ejderOrta = Vector2.Lerp(_ejderOrta, _k.Konum, 1f - Mathf.Exp(-dt * 2.5f)); _ejderYon = Mathf.LerpAngle(_ejderYon, _k.YawDerece, 1f - Mathf.Exp(-dt * 1.2f));
             if (!isler) return;
@@ -236,7 +239,7 @@ namespace HizliOyun
             }
             float kat = (a.Mukemmel ? 1.20f : 1f) * SeriKat;
             int p = Mathf.RoundToInt(a.Tur.Para * kat);
-            Depo = Mathf.Min(1f, Depo + 0.25f);
+            Depo = Mathf.Min(1f, Depo + Ayarlar.YakalaNitro);
             Para += p; Seri++; Yakalananlar.Add(a.Tur);
             Gec(a, AvDurumu.Yakalandi);
             Oldu?.Invoke(a.Mukemmel ? Olay.Mukemmel : Olay.Yakalandi, a, p);
@@ -301,7 +304,7 @@ namespace HizliOyun
 
         void Dogur(float dt)
         {
-            _ara -= dt;
+            _ara -= dt * (NitroAcik ? Ayarlar.HizNitro / Ayarlar.HizNormal : 1f);      // nitroda yol hızlı akar, yaratıklar da o kadar sık çıkar
             if (!_ejder && Kalan < Ayarlar.YakalaSure - 32f && EjderYeri(out float orta, out float uzak))
             {
                 _ejder = true;

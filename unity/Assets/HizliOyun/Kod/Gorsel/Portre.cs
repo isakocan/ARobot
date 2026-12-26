@@ -12,6 +12,8 @@ namespace HizliOyun
         int _n;
         Varliklar _v;
         Transform[] _yer;
+        Texture2D _kalici;
+        readonly System.Collections.Generic.List<RawImage> _resimler = new System.Collections.Generic.List<RawImage>();
 
         public static Portre Kur(Varliklar v, int adet, int piksel = 320)
         {
@@ -69,14 +71,30 @@ namespace HizliOyun
         /// <summary>Tek başına şapka ya da kodla kurulan başka bir parça.</summary>
         public Transform Parca(int i) => Bos(i);
 
+        /// <summary>Duran resimler: bir kez çizilip kalıcı dokuya alınır, sonra kamera ve modeller kalkar. Telefonu yormaz, uygulama arka plana gidip gelince de silinmez (RenderTexture silinebilir).</summary>
+        public void BirKezCiz() => StartCoroutine(Dondur());
+        System.Collections.IEnumerator Dondur()
+        {
+            for (int i = 0; i < 3; i++) yield return null;      // duruş animasyonu otursun
+            var k = GetComponentInChildren<Camera>(); k.Render(); k.enabled = false;
+            var once = RenderTexture.active; RenderTexture.active = _rt;
+            _kalici = new Texture2D(_rt.width, _rt.height, TextureFormat.RGBA32, false);
+            _kalici.ReadPixels(new Rect(0, 0, _rt.width, _rt.height), 0, 0); _kalici.Apply(false);
+            RenderTexture.active = once;
+            foreach (var r in _resimler) if (r != null) r.texture = _kalici;
+            _rt.Release();
+            foreach (var t in _yer) if (t != null) Destroy(t.gameObject);
+        }
+
         public RawImage Resim(Transform ust, int i, Vector2 kose, Vector2 yer, float boy)
         {
             var r = HizliOyun.Parca.Bos(ust, "Portre", kose, yer, Vector2.one * boy).gameObject.AddComponent<RawImage>();
-            r.texture = _rt; r.raycastTarget = false;
+            r.texture = _kalici != null ? (Texture)_kalici : _rt; r.raycastTarget = false;
+            if (_kalici == null) _resimler.Add(r);
             r.uvRect = new Rect((float)i / _n, 0f, 1f / _n, 1f);
             return r;
         }
 
-        void OnDestroy() { if (_rt != null) _rt.Release(); }
+        void OnDestroy() { if (_rt != null) _rt.Release(); if (_kalici != null) Destroy(_kalici); }
     }
 }

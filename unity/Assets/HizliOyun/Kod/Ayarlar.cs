@@ -49,7 +49,7 @@ namespace HizliOyun
         public const float HizNormal = 0.31f, HizTakviye = 0.065f, HizNitro = 0.44f, AltinHiz = 0.02f, HizYavas = 0.22f, HizEnAz = 0.14f, TekerEnCok = 0.44f;   // gerçek robotun hızı: normal %70, hızlandırıcı +%15, nitro +%15, ikisi birden %100 (kullanıcı, 26 Ara). Safaride hızlandırıcı yok, nitro doğrudan %100
         public const float IleriTaban = 0.22f, IleriHiz = 0.35f, VirajBakis = 0.50f, VirajYaricap = 0.50f;
         public const float YerindeAci = 55f, YerindeBirak = 28f, YerindeDonus = 1.0f, DonusEnCok = 1.3f, DonusEnAzHiz = 0.16f;
-        public const float SeritHiz = 0.24f, CubukHiz = 0.42f, SeritEnCok = 0.17f, SeritOnde = 0.28f;   // çubuk robotun şeridini saniyede 24 cm kaydırır (38 gerçek robotta çok sertti, 25 Ara)
+        public const float SeritHiz = 0.24f, CubukHiz = 0.42f, SeritEnCok = 0.17f, SeritOnde = 0.28f;   // çubuk robotun şeridini saniyede 24 cm kaydırır (38 gerçek robotta çok sertti, 25 Ara). Robot ekrandaki arabanın şeridine ~1,5 sn sonra gelir (26 Ara gece kaydı). İleriye nişan aldırmak denendi: en çok 0,5 sn kazandırdı ama iyi oynayanın turunu 3-7 sn uzattı, konmadı
         public const float DonusK = 3.5f, DonusE = 0.25f;   // yedi gerçek kayıttan ölçüldü
         public const float KayipYan = 0.50f, KayipSure = 1f;
 
@@ -107,6 +107,7 @@ namespace HizliOyun
         public const float YakalaSure = 60f, CilginSure = 15f, NisanAci = 20f, NisanBirak = 26f;      // safaride: bakışın ortasına bu kadar yakın yaratık hedef olur, bundan uzaklaşınca bırakılır
         public const float AtisMenzil = 4.2f, HalkaMukemmel = 0.42f, HalkaKacis = 0.78f;      // halka oranları: altındaysa mükemmel, üstündeyse çevikler kaçar
         public const float AvOmur = 14f, AvYanYer = 0.42f, EjderOmur = 14f;
+        public const float YakalaNitro = 0.34f;      // yakalanan her yaratık nitroyu bu kadar doldurur, üç yaratıkta dolar
         public const float HalkaSure = 1.1f, AtisAra = 0.45f, UcanYan = 0.70f, YuruyenYan = 0.24f, AvBakis = 25f;
 
         // Görünürlük ve ses

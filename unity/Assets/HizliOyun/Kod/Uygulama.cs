@@ -498,6 +498,11 @@ namespace HizliOyun
             var kumanda = _hud != null ? _hud.Kumanda : _kesifGorsel != null ? _kesifGorsel.Kumanda : _ayarEkran != null ? _ayarEkran.Kumanda : YakalaKumandasi;
             OyunAyarGuncelle(kumanda); BaglantiGuncelle(dt);
             _girdi = !OyunEkrani || _oyunAyar || _karartma.Suruyor ? default : _deneme != null ? _deneme() : kumanda != null ? kumanda.Oku() : default;
+            if (_ekran == Ekran.Yakala && _yakala != null && !_yakala.Isinma)
+            {
+                YakalaKumandasi?.SafariElle(_yakala.Kor);
+                if (!_yakala.Kor && !_oyunAyar && !_karartma.Suruyor) { _girdi.Gaz = true; _girdi.Cubuk = 0f; }      // safaride robot kendisi gider (kullanıcı, 26 Ara gece). AYARLAR, bağlantı ve işaret kaybı onu durdurur
+            }
             if (_robot != null) _robot.GazBasili = _girdi.Gaz && Application.isFocused;
             if (_girdi.KornaBasti && OyunEkrani && !_karartma.Suruyor)
             {
@@ -571,7 +576,7 @@ namespace HizliOyun
 
             if (_kesifGorsel != null)
             {
-                _kesifGorsel.Guncelle(_girdi, dt);
+                _kesifGorsel.Guncelle(_girdi, _govde.transform, dt);
                 _kesifGorsel.Kumanda.BakisGoster(_bakis.EkYaw);
                 float hiz = _girdi.Gaz && _kesif.Durum == KesifDurumu.Surus ? Mathf.Clamp01(_kaynak.Hiz / Ayarlar.KesifHiz) : 0f;
                 _govde.Guncelle(_girdi.Cubuk, Mathf.DeltaAngle(_goz.Yaw, _goz.RobotYaw), _kaynak.Hiz, false, 0f, dt);

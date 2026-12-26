@@ -30,7 +30,7 @@ Hazır araçlar: `tools/hizli_oyun/denge/denge.sh` (Unity açmadan 5 saniyede 10
 | Bakışın robotun burnuna değil pistin yönüne bağlanması | öneri, ölçüldü, plan buna göre (2. belge, 8. bölüm) |
 | Hayalet varken de iki bilgisayar rakibi kalır | **karar** (kullanıcı, 17 Ara) |
 | Görsel yön "Oyuncak pist", ikinci tema "Gece pisti" | **karar** (kullanıcı, 17 Ara): varsayılan Oyuncak pist. Gece pisti ekip menüsünde ikinci tema, öneri |
-| **Safari pistte oynanır** (26 Ara gece). GAZ basılıyken robot pistte gider, yaratıklar yol boyunca çıkar. 18 Ara'daki "pistsiz yakalama" ve 26 Ara akşamki "robot durur" kararları geçersiz | **karar** (kullanıcı, 26 Ara: "pist olsun gaza basalım gidelim") |
+| **Safari pistte oynanır, robot kendisi gider** (26 Ara gece). Oyuncu sağda TOP AT, solda NİTRO kullanır, nitro yalnız yakaladıkça dolar. 18 Ara'daki "pistsiz yakalama" ve 26 Ara akşamki "robot durur" kararları geçersiz | **karar** (kullanıcı, 26 Ara: "robot normal pistte gitsin, basmasak da gitsin, yakaladıkça nitro biriksin") |
 | Uygulama adı | açık, gelene kadar Mini Pist |
 
 Eski "yarış modu sıkıcı, bırakıldı" notu (`docs/3-oyun.md`) Stillhouse içindir, bu uygulamayı bağlamaz.
@@ -48,7 +48,7 @@ Eski "yarış modu sıkıcı, bırakıldı" notu (`docs/3-oyun.md`) Stillhouse i
 
 - Robotu hareket ettiren her deneme için kullanıcının o anki açık onayı gerekir. 1-7. aşamalarda robot hiç hareket etmez.
 - Robotun yeri motor komutundan asla tahmin edilmez, yalnız işaret ve kamera. Robot Wi-Fi'da hep 2,4 GHz. Pil 15,0 V altına inmez.
-- **GAZ bırakılınca robot durur.** Hiçbir ekran, geri sayım, bitiş ya da menü robotu kendi başına yürütmez.
+- **GAZ bırakılınca robot durur.** Hiçbir ekran, geri sayım, bitiş ya da menü robotu kendi başına yürütmez. **Tek istisna safari oyunu** (kullanıcı istedi, 26 Ara gece): geri sayımdan sonra robot kendisi gider. AYARLAR açılınca, uygulama arkaya gidince, bağlantı ya da işaret kaybolunca ve oyun bitince durur.
 - Telefona yüklemeden önce haber ver.
 - Depo herkese açık. Oda görünen görüntü commit edilmez (`build/` ve `onizleme/kare/` git dışı), kullanıcıya `SendUserFile` ile gider. `veri_setleri/`, `scratch_realsense/`, şifreler commit edilmez.
 - `unity/Assets/_Project/` altındaki dosyalar **değiştirilmez**, yalnız kullanılır. Orada gerçek bir hata bulursan düzeltme, "Verilen küçük kararlar"a yaz ve kullanıcıya söyle.
@@ -98,7 +98,7 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 
 1. **SAFARI (eski hâli pistsizdi, 26 Ara gece piste alındı, güncel hâli aşağıda "26 Ara gece"):** voleybol topu fırlatma, kişiliğe özel zemin halkaları, ekran dışındaki yaratık için kenar oku, Altın Ejder.
 2. **İşaretlerin üstü heykelsi 3B sahneyle kapandı (IsaretSahnesi.cs):** eğimli kaide, grafik kalkan pano, yarı saydam ışık sütunu, yarışta seyirci tribünü ve çift halkalı aero-pilonlar, keşifte radar feneri, Safaride dönen girdaplı kristal portal.
-3. **Keşif turunda mavi şerit kalktı:** her 0,50 m'de bir zemine yaylanarak konan 6 yüzlü holografik iz fenerleri, onları bağlayan akan kesikli AR kılavuz çizgisi ve 5 m sonra altın kapıda dönen hedef halkası.
+3. **Keşif turunda yerde yol çizilir** (26 Ara gece, fenerler kalktı): arabanın altından çıkan mavi, kenarı beyaz yol şeridi, önünde direksiyona göre kıvrılan soluk devamı. 5 m sonra yol altına döner, altın kapıda hedef halkası döner.
 4. **Canlı ve etkileşimli dünya + Türkçe spiker:** iki kademeli drift kıvılcımı, rüzgâr tüneli (slipstream), fırlayan koniler, 360° balonlar, çift aero iz şeridi, Squash & Stretch, ritim zarflı ışıklar, 3B mekânsal ses ve önceden üretilmiş 21 spiker repliği.
 5. **360° serbest bakış ve VR tarzı jiroskop (BakisKontrol.cs):** dokunma, sağ çubuk, jiroskop (Kapalı / VR Pencere / Yola Hizalı), hassasiyet ve yön ayarı. Aşağı bakış kapalı, dinamik ufuk korumasıyla gerçek robot gövdesi hiçbir yönde kadraja girmez.
 6. **Doğal ve net kamera hattı (Arka.shader):** soluk/karanlık görünüm kaldırıldı, yerine YCbCr bilateral chroma + hafif H.264 blok temizleme, halosuz AMD CAS ve loş odada gölge açma (Net Doğal / Canlı Kontrast / Ham).
@@ -117,7 +117,11 @@ Aşağıdaki "26 Ara akşam" satırlarıyla çelişirse bunlar geçerlidir. Kay�
 | "normal %70, nitro +%15, hızlandırma +%15", "rakip yavaşlamasın, gerçek robot hızlansın" | Hızlandırıcı da nitro da aynı %100'ü veriyordu. Rakip temposu takviyeli sürüşten de ölçülüyordu | 0,31 / 0,375 / 0,44 m/s, takviyeler toplanır (`YarisOyunu.Guc`). Rakip temposu yalnız takviyesiz sürüşten ölçülür. `KuralSurumu` 4: eski hızla atılmış hayaletler gösterilmez, dosyaları durur |
 | "safari pistte olsun" | | `YakalaOyunu`: GAZ, çubuk, nitro yarıştaki gibi. Ayrıntı `1-tasarim.md` |
 | "düz pisti beğenemedim" | Uçta yol birden yuvarlağa yapışıyor, dönüş 3,2 sn sürüyordu | Yol genişleyerek yuvarlağa açılır, kenar taşı kesilmez, dönüş 2,3 sn (`DuzUcDonus`) |
-| "robot açık, bağlanamadı" (23:32) | Robotun günlüğü: sinyal iyiyken (−55) Wi-Fi kendiliğinden okulun başka noktasına geçti (`34:85:84:3a:a6:94`), nokta kabul etti ama veri akmadı, robot kapatılana kadar takılı kaldı. Bilgisayarı çalışıyordu | Robot paneli `AkisBekcisi`: ağ geçidi 3 yoklamada (~6 sn) cevap vermezse son çalışan noktaya döner. Sınama `tools/ag_bekcisi_dene.py`. **Robota kurulması sudo ister, kurulunca burası güncellenir** |
+| "robot açık, bağlanamadı" (23:32) | Robotun günlüğü: sinyal iyiyken (−55) Wi-Fi kendiliğinden okulun başka noktasına geçti (`34:85:84:3a:a6:94`), nokta kabul etti ama veri akmadı, robot kapatılana kadar takılı kaldı. Bilgisayarı çalışıyordu | Robot paneli `AkisBekcisi`: ağ geçidi 3 yoklamada (~6 sn) cevap vermezse son çalışan noktaya döner. Sınama `tools/ag_bekcisi_dene.py`. Robota kuruldu (26 Ara 23:49), gerçek kopmada henüz sınanmadı |
+| "safaride sürmenin olayı yok, otomatik sürülse, sağda top, solda nitro" | | `Uygulama.Update`: safaride GAZ kendiliğinden basılı. `Kumanda.SafariElle`: GAZ ve çubuk yalnız işaret kaybolunca çıkar. Her yakalama nitronun üçte birini doldurur |
+| "sağ sol oklar basılacak bir şey gibi" | Kenarda koyu daire içinde sabit duruyorlardı | `YakalaEkrani.Pusula`: üstte ince şerit, yaratık yüzleri yönlerine göre kayar, ortası ekranda görünen yer |
+| "fenerli şeyler kötü, yerde çizgi olsun" | Fener ve ince çizgi yolu göstermiyordu | `KesifGorsel.IzGuncelle` ve `OnuGuncelle` |
+| "sağ yapıyorum, animasyon hemen, robot biraz geç geçiyor" | Robot aynı şeride ~1,5 sn sonra geliyor (kayıtta ölçüldü) | **Değişmedi.** İleriye nişan aldırmak denendi: en çok 0,5 sn kazandırdı ama iyi oynayanın turunu 3-7 sn uzattı (`denge.sh`). Kullanıcı "daha kötü olacaksa değiştirme" dedi |
 | (kendiliğinden) robot kalkışta 14 cm fazla kaymıştı | Görüntü 0,5 sn gecikmişti, robot döndüğünü geç gördü | `RobotSurus.Teker`: görüntü gecikince robot yavaşlar |
 
 

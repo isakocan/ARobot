@@ -6,7 +6,7 @@ Robot açılınca Claude bunları kısaca hatırlatır. Denenen satır silinir.
 
 1. **Düz hatta gidip gelmeli pist:** 26 Ara denendi, beğenilmedi, uçları ve dönüşü yenilendi. Yeniden dene.
 2. Bir işaretin önünü kapat ya da işaretsiz yere sür: oyun durmalı, işaret gelince kaldığı yerden sürmeli.
-3. Safari artık pistte: GAZ'la gidip iki yandaki yaratıkları avla. GAZ'daki parmağı yukarı kaydırıp top atmak rahat mı?
+3. Safaride robot artık kendisi gidiyor: sağda TOP AT, solda NİTRO (yakaladıkça dolar), üstte yaratıkların yönünü gösteren pusula. Pist çizerken yerde yol çiziliyor.
 4. Şerit değiştir ve virajda çubuğa bas: araba bastığın yana hemen gitmeli, etrafa bakınca pistte kalmalı.
 5. Telefonda titreşim: altın, çarpma, nitro, geri sayım.
 6. Güç farkı: normal %70, hızlandırıcı +%15, nitro +%15, ikisi birden %100. Üçü ayrı hissediliyor mu?

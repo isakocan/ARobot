@@ -249,7 +249,7 @@ namespace HizliOyun
                 float bas = Time.time; bool orta = false, don = false;
                 while (_ekran == Ekran.Kesif && _kesif != null && _kesif.Durum <= KesifDurumu.Surus && Time.time - bas < 120f)
                 {
-                    if (!orta && _kesif.Boy > 3.4f) { orta = true; Cek($"k{i}_2_yol"); }
+                    if (!orta && _kesif.Boy > 3.4f) { orta = true; Cek($"k{i}_2_yol"); yield return null; _bakis.Ayarla(150f); yield return new WaitForSeconds(0.35f); Cek($"k{i}_2_iz"); yield return null; _bakis.Ayarla(0f); }
                     if (!don && _kesif.KapiyaDon) { don = true; yield return new WaitForSeconds(0.5f); Cek($"k{i}_3_don"); }
                     yield return null;
                 }

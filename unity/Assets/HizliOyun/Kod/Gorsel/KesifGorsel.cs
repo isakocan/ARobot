@@ -6,34 +6,25 @@ using UnityEngine.UI;
 namespace HizliOyun
 {
     /// <summary>
-    /// Keşif turunun AR görüntüsü: arkadan uzayan kaba şerit yerine
-    /// her 0,50 m'de zemine yaylanarak konan 6 yüzlü holografik iz fenerleri,
-    /// onları bağlayan parlayan kesikli AR kılavuz çizgisi ve 5 m sonra kemerde parlayan dönüş halkası.
+    /// Keşif turunun AR görüntüsü: robotun geçtiği yol zemine yatık, kesintisiz bir yol şeridi olarak çizilir (arabanın altından çıkar, içinde gidiş yönüne akan oklar),
+    /// 5 m sonra kemer altın olur ve şerit de altına döner. Eskiden yarım metrede bir fener ve ince çizgi vardı (kullanıcı, 26 Ara gece: "yerde çizgi olsun, fenerli şeyler kötü").
     /// </summary>
     public sealed class KesifGorsel : MonoBehaviour
     {
-        sealed class Fener
-        {
-            public Transform Kok, Kristal;
-            public Material Mat;
-            public float Yas, Mesafe;
-        }
-
         Kesif _k;
         Varliklar _v;
         Camera _kam;
         Transform _kapi, _hedefHalka;
-        Material _hedefMat, _hatMat;
-        LineRenderer _hat;
-        float _kapiYas, _alfa = 1f, _sonFenerYol;
-        int _sonYolAdet;
-        readonly List<Fener> _fenerler = new List<Fener>();
-        readonly List<Vector3> _hatNokta = new List<Vector3>();
+        Material _hedefMat, _izMat;
+        LineRenderer _iz;
+        float _kapiYas, _alfa = 1f, _altin, _akis, _tik;
+        int _izAdet;
+        Vector3[] _nokta = new Vector3[64];
         RectTransform _ok, _secDugme;
         Text _yonerge;
         GameObject _hap;
-        static Mesh _halkaMesh, _elmasMesh;
-        static Texture2D _hatDoku;
+        static Texture2D _izDoku;
+        const float IzEn = 0.17f, IzKare = 0.30f;      // şeridin eni ve bir okun boyu, metre
 
         public Kumanda Kumanda { get; private set; }
         /// <summary>Üst köşedeki BAŞTAN düğmesi.</summary>
@@ -43,24 +34,18 @@ namespace HizliOyun
         {
             var g = new GameObject("Kesif").AddComponent<KesifGorsel>();
             g._k = k; g._v = v; g._kam = kam;
-            if (_halkaMesh == null)
-                _halkaMesh = Bicim.Dondur(new[] { new Vector2(0.062f, 0.002f), new Vector2(0.084f, 0.002f), new Vector2(0.084f, 0.014f), new Vector2(0.062f, 0.014f) }, 24);
-            if (_elmasMesh == null)
-                _elmasMesh = Bicim.Dondur(new[] { new Vector2(0.001f, -0.036f), new Vector2(0.025f, 0f), new Vector2(0.001f, 0.036f) }, 6);
-            if (_hatDoku == null) _hatDoku = KesikliDoku();
-
-            g._hatMat = new Material(v.parcacik) { renderQueue = 2998 };
-            g._hatMat.SetTexture("_BaseMap", _hatDoku);
-            g._hatMat.SetColor("_Renk", new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0.85f));
-            var lrGo = new GameObject("KilavuzHatti");
-            lrGo.transform.SetParent(g.transform, false);
-            g._hat = lrGo.AddComponent<LineRenderer>();
-            g._hat.useWorldSpace = true;
-            g._hat.startWidth = 0.020f;
-            g._hat.endWidth = 0.020f;
-            g._hat.textureMode = LineTextureMode.Tile;
-            g._hat.material = g._hatMat;
-            g._hat.positionCount = 0;
+            if (_izDoku == null) _izDoku = IzDokusu();
+            g._izMat = new Material(v.parcacik) { renderQueue = 2998 };
+            g._izMat.SetTexture("_BaseMap", _izDoku);
+            g._izMat.SetTextureScale("_BaseMap", new Vector2(1f / IzKare, 1f));
+            var iz = new GameObject("YolIzi");
+            iz.transform.SetParent(g.transform, false);
+            iz.transform.rotation = Quaternion.Euler(90f, 0f, 0f);      // yere yatık, kameraya dönmez
+            g._iz = iz.AddComponent<LineRenderer>();
+            g._iz.useWorldSpace = true; g._iz.alignment = LineAlignment.TransformZ;
+            g._iz.startWidth = g._iz.endWidth = IzEn;
+            g._iz.textureMode = LineTextureMode.Tile; g._iz.numCornerVertices = 3;
+            g._iz.material = g._izMat; g._iz.positionCount = 0;
 
             g.Kumanda = Kumanda.Kur(v, false);
             var ust = new Vector2(0.5f, 1f);
@@ -76,34 +61,37 @@ namespace HizliOyun
             return g;
         }
 
-        static Texture2D KesikliDoku()
+        /// <summary>Bir karelik yol: iki kenarda beyaz çizgi, içi yol rengi (renk malzemeden gelir), ortada gidiş yönünü gösteren ok.</summary>
+        static Texture2D IzDokusu()
         {
-            var t = new Texture2D(64, 4, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
-            for (int x = 0; x < 64; x++)
-            {
-                bool dolu = x < 34;
-                Color c = dolu ? Color.Lerp(Ayarlar.Nitro, Color.white, x > 24 ? 0.5f : 0f) : Color.clear;
-                for (int y = 0; y < 4; y++) t.SetPixel(x, y, c);
-            }
+            const int en = 128, boy = 72;
+            var t = new Texture2D(en, boy, TextureFormat.RGBA32, true) { wrapModeU = TextureWrapMode.Repeat, wrapModeV = TextureWrapMode.Clamp, anisoLevel = 8 };
+            for (int x = 0; x < en; x++)
+                for (int y = 0; y < boy; y++)
+                {
+                    float d = Mathf.Abs(y - (boy - 1) * 0.5f) / (boy * 0.5f), ok = Mathf.Abs(x - (78f - d * 46f));
+                    float beyaz = Mathf.Max(Mathf.Clamp01((d - 0.80f) * 18f), d < 0.52f ? Mathf.Clamp01(8.5f - ok) * Mathf.Clamp01((0.52f - d) * 18f) : 0f);
+                    float a = Mathf.Clamp01((0.985f - d) * 30f);
+                    t.SetPixel(x, y, new Color(1f, 1f, 1f, a * Mathf.Lerp(0f, 1f, beyaz)));
+                }
             t.Apply();
             return t;
         }
 
         public void Sil() { Kumanda.Sil(); Destroy(gameObject); }
 
-        /// <summary>Yeni deneme: kapı ve iz fenerleri baştan.</summary>
+        /// <summary>Yeni deneme: kapı ve yol izi baştan.</summary>
         public void Sifirla()
         {
             if (_kapi != null) Destroy(_kapi.gameObject);
             _kapi = null; _hedefHalka = null; _hedefMat = null; _kapiYas = 0f; _alfa = 1f;
-            _sonYolAdet = 0; _sonFenerYol = 0f;
-            foreach (var f in _fenerler) if (f.Kok != null) Destroy(f.Kok.gameObject);
-            _fenerler.Clear();
-            _hatNokta.Clear();
-            if (_hat != null) _hat.positionCount = 0;
+            _izAdet = 0; _altin = 0f; _tik = 1f;
+            if (_iz != null) _iz.positionCount = 0;
+            if (_govde != null) _govde.positionCount = 0;
         }
 
-        public void Guncelle(Girdi g, float dt)
+        /// <param name="araba">oyuncunun arabasının yerdeki yeri: iz onun altından çıkar</param>
+        public void Guncelle(Girdi g, Transform araba, float dt)
         {
             if (_k.KapiVar && _kapi == null)
             {
@@ -141,11 +129,11 @@ namespace HizliOyun
                 }
             }
             if (_k.Durum == KesifDurumu.Hazir || _k.Durum == KesifDurumu.Red) _alfa = Mathf.MoveTowards(_alfa, 0f, dt / 0.35f);
-            FenerleriGuncelle(don, dt);
+            IzGuncelle(don, araba.position, dt); OnuGuncelle(g, araba, dt);
 
             bool surus = _k.Durum == KesifDurumu.Surus;
             _hap.SetActive(_k.Durum <= KesifDurumu.Surus && _k.Duraklama == null);
-            Parca.Yaz(_yonerge, _k.SecimBekliyor ? "Robotu başlamak istediğin yere sür" : _k.GeriDonuyor ? "Düz pist! Aynı yoldan kapıya dön" : don ? "Altın kapıya dön, pist açılsın!" : surus && _k.Boy > 1f ? $"Fener izi bırak, {_k.Boy.ToString("0.0", Hud.Tr)} m" : "Odada bir tur at, kapıya dön");
+            Parca.Yaz(_yonerge, _k.SecimBekliyor ? "Robotu başlamak istediğin yere sür" : _k.GeriDonuyor ? "Düz pist! Aynı yoldan kapıya dön" : don ? "Altın kapıya dön, pist açılsın!" : surus && _k.Boy > 1f ? $"Pisti çiziyorsun, {_k.Boy.ToString("0.0", Hud.Tr)} m" : "Odada bir tur at, kapıya dön");
             _ok.gameObject.SetActive(don);
             if (don)
             {
@@ -156,60 +144,74 @@ namespace HizliOyun
             Kumanda.Guncelle(g, 0f, _k.Duraklama, surus, dt);
         }
 
-        /// <summary>Her 0,50 m'de bir zemine 6 yüzlü holografik iz feneri yerleştirir ve kesikli çizgiyle bağlar.</summary>
-        void FenerleriGuncelle(bool don, float dt)
-        {
-            const float FenerAralik = 0.50f;
-            if (_k.Durum == KesifDurumu.Surus && _k.Yol.Count > _sonYolAdet + 4)
-            {
-                int i = _k.Yol.Count - 5;
-                _sonYolAdet = i;
-                if (_k.Boy - _sonFenerYol >= FenerAralik || _fenerler.Count == 0)
-                {
-                    _sonFenerYol = _k.Boy;
-                    var p = _k.Yol[i];
-                    var kok = new GameObject("IzFeneri").transform;
-                    kok.SetParent(transform, false);
-                    kok.position = new Vector3(p.x, 0f, p.y);
-                    var renk = _fenerler.Count % 2 == 0 ? Ayarlar.Nitro : Ayarlar.Altin;
-                    var mat = Bicim.Toon(_v, renk);
-                    mat.SetFloat("_KonturKalinlik", 0.0010f);
-                    Bicim.Nesne("Halka", kok, _halkaMesh, mat);
-                    Bicim.Golge(_v, kok, 0.16f, 0.16f);
-                    var kr = Bicim.Nesne("Elmas", kok, _elmasMesh, mat).transform;
-                    kr.localPosition = new Vector3(0f, 0.085f, 0f);
-                    Titresim.Cal(Titresim.Fener);
-                    _fenerler.Add(new Fener { Kok = kok, Kristal = kr, Mat = mat, Mesafe = _k.Boy });
+        LineRenderer _govde;      // şeridin renkli içi, beyaz çizgiler ve oklar üstünde
+        LineRenderer _onu, _onuGovde;
+        float _cubuk, _onuAlfa;
+        readonly Vector3[] _onuNokta = new Vector3[17];
 
-                    _hatNokta.Add(new Vector3(p.x, 0.015f, p.y));
-                    if (_hat != null && _hatNokta.Count >= 2)
-                    {
-                        _hat.positionCount = _hatNokta.Count;
-                        _hat.SetPositions(_hatNokta.ToArray());
-                    }
+        /// <summary>Arabanın önünde soluklaşan devam çizgisi: oyuncu direksiyonla yolun nereye kıvrılacağını görür (arkadaki iz öne bakarken kadraja girmez).</summary>
+        void OnuGuncelle(Girdi g, Transform araba, float dt)
+        {
+            if (_govde == null) return;
+            if (_onu == null)
+            {
+                _onu = Instantiate(_iz.gameObject, transform).GetComponent<LineRenderer>(); _onuGovde = Instantiate(_govde.gameObject, transform).GetComponent<LineRenderer>();
+                _onu.name = "YolOnu"; _onuGovde.name = "YolOnuGovde";
+                _onu.sharedMaterial = _izMat; _onuGovde.sharedMaterial = _govde.sharedMaterial;
+                var r = new Gradient(); r.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, new[] { new GradientAlphaKey(0.75f, 0f), new GradientAlphaKey(0.45f, 0.5f), new GradientAlphaKey(0f, 1f) });
+                _onu.colorGradient = _onuGovde.colorGradient = r;
+            }
+            _cubuk = Mathf.Lerp(_cubuk, g.Cubuk, 1f - Mathf.Exp(-dt / 0.12f));
+            _onuAlfa = Mathf.MoveTowards(_onuAlfa, _k.Durum == KesifDurumu.Surus && _k.Duraklama == null ? 1f : 0f, dt * 4f);
+            _onu.enabled = _onuGovde.enabled = _onuAlfa > 0.01f;
+            if (!_onu.enabled) return;
+            const float adim = 0.075f;
+            float yon = araba.eulerAngles.y; Vector3 q = araba.position; q.y = 0.004f;
+            for (int i = 0; i < _onuNokta.Length; i++)
+            {
+                _onuNokta[i] = q;
+                q += Quaternion.Euler(0f, yon, 0f) * Vector3.forward * (adim * _onuAlfa); yon += _cubuk * 75f * adim;
+            }
+            _onu.positionCount = _onuGovde.positionCount = _onuNokta.Length;
+            _onu.SetPositions(_onuNokta); _onuGovde.SetPositions(_onuNokta);
+        }
+
+        /// <summary>Geçilen yol (titremesin diye komşularıyla ortalanır) ve son noktadan arabaya kadarki parça.</summary>
+        void IzGuncelle(bool don, Vector3 araba, float dt)
+        {
+            if (_govde == null)
+            {
+                _govde = Instantiate(_iz.gameObject, transform).GetComponent<LineRenderer>(); _govde.name = "YolIziGovde";
+                _govde.material = new Material(_v.parcacik) { renderQueue = 2997 };
+                _govde.startWidth = _govde.endWidth = IzEn * 0.95f;
+            }
+            var yol = _k.Yol; int n = yol.Count;
+            if (n >= 2 && (_k.Durum == KesifDurumu.Surus || n != _izAdet))
+            {
+                if (_nokta.Length < n + 2) System.Array.Resize(ref _nokta, n * 2 + 2);
+                for (int i = n == _izAdet ? n : Mathf.Max(0, Mathf.Min(_izAdet, n) - 4); i < n; i++)      // yalnız sondaki noktalar yeniden hesaplanır
+                {
+                    int p = Mathf.Min(3, Mathf.Min(i, n - 1 - i)); Vector2 q = Vector2.zero;
+                    for (int j = -p; j <= p; j++) q += yol[i + j];
+                    q /= 2 * p + 1; _nokta[i] = new Vector3(q.x, 0.004f, q.y);
                 }
+                _izAdet = n;
+                int adet = n;
+                if (_k.Durum == KesifDurumu.Surus)
+                {
+                    // arabanın altındaki uç: son noktayla araba arasında yumuşak bağlanır
+                    Vector3 uc = new Vector3(araba.x, 0.004f, araba.z), son = _nokta[n - 1];
+                    if ((uc - son).sqrMagnitude > 0.0025f) _nokta[adet++] = uc;
+                }
+                _iz.positionCount = _govde.positionCount = adet;
+                _iz.SetPositions(_nokta); _govde.SetPositions(_nokta);
             }
-            if (_hatMat != null)
-            {
-                _hatMat.SetTextureOffset("_BaseMap", new Vector2(-Time.time * 1.4f, 0f));
-                Color hc = don ? Ayarlar.Altin : Ayarlar.Nitro;
-                hc.a = _alfa * 0.80f;
-                _hatMat.SetColor("_Renk", hc);
-            }
-            float dalgaPos = don ? Mathf.Repeat(Time.time * 3.5f, Mathf.Max(1f, _k.Boy)) : -10f;
-            for (int i = 0; i < _fenerler.Count; i++)
-            {
-                var f = _fenerler[i];
-                f.Yas += dt;
-                float u = Mathf.Clamp01(f.Yas / 0.4f);
-                float yay = u >= 1f ? 1f : 1f - Mathf.Pow(2f, -8f * u) * Mathf.Cos(u * Mathf.PI * 2.5f);
-                f.Kok.localScale = Vector3.one * Mathf.Max(0.001f, yay * _alfa);
-                f.Kristal.localPosition = new Vector3(0f, 0.085f + Mathf.Sin(Time.time * 4f + i * 0.7f) * 0.018f, 0f);
-                f.Kristal.Rotate(Vector3.up, 115f * dt, Space.World);
-                float dalga = don ? Mathf.Clamp01(1f - Mathf.Abs(f.Mesafe - dalgaPos) / 0.9f) : 0f;
-                f.Mat.SetFloat("_Parlama", 0.15f + dalga * 0.55f);
-                f.Mat.SetFloat("_Cozulme", 1f - _alfa);
-            }
+            if (_k.Durum == KesifDurumu.Surus && _k.Boy >= _tik) { _tik += 1f; Titresim.Cal(Titresim.Fener); }      // her metrede küçük bir tık
+            _altin = Mathf.MoveTowards(_altin, don ? 1f : 0f, dt * 2f);
+            _akis = Mathf.Repeat(_akis + dt * 0.9f, 1f);
+            _izMat.SetTextureOffset("_BaseMap", new Vector2(-_akis, 0f));
+            Color ic = Color.Lerp(Ayarlar.Yol, Ayarlar.Altin, _altin); ic.a = 0.92f * _alfa; _govde.material.SetColor("_Renk", ic);
+            _izMat.SetColor("_Renk", new Color(1f, 1f, 1f, 0.95f * _alfa));
         }
     }
 }

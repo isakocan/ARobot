@@ -31,7 +31,7 @@ Ekip menüsü (sağ üst köşeye 1,5 sn basılı tut): pist çiz, ısınma turu
 ### Keşif turu (pist yokken ilk oyuncu, 40-60 sn)
 
 1. BAŞLAT'a basılır, robotun 60 cm önünde damalı kapı yerden yükselir. Tek cümle: "Odada bir tur at, kapıya dön". 3-2-1.
-2. Oyuncu robotu kendisi sürer (çubuk dönüş, GAZ ileri, en çok 0,30 m/sn). Geçtiği yol arkasında mavi pist olarak belirir. İşaretler bu sırada okunur, her yeni işarette kısa ses ve "İşaret 2 bulundu".
+2. Oyuncu robotu kendisi sürer (çubuk dönüş, GAZ ileri, en çok 0,30 m/sn). Geçtiği yol yerde mavi yol olarak çizilir, arabanın önünde soluk devamı direksiyonla kıvrılır. İşaretler bu sırada okunur, her yeni işarette kısa ses ve "İşaret 2 bulundu".
 3. Yol 5 m'yi geçince kapıyı gösteren ok çıkar. Kapıya dönünce pist yerden kalkar, altınlar dizilir, "PİST HAZIR". Dar yerde düz gidip aynı yoldan dönmek de olur, tek çizgi düz pist kurulur.
 4. Pist reddedilirse nedeni tek cümleyle söylenir, aynı kişi yeniden dener.
 5. Hemen ardından ad ekranı ve **aynı kişinin yarışı**. Hayalet bu yarıştan kaydedilir, keşif turu hayalet olmaz (elle ve yavaş sürülür, altın ve nitro yoktur, tek turdur).
@@ -70,7 +70,7 @@ Ekip isterse keşif turunu jüri gelmeden kendisi atar. "Yeniden çiz" ekip men�
 
 ## Oyun 2: Safari (Yakala, pistte)
 
-60 saniye, yarışın pistinde. **GAZ basılıyken robot pistte gider, çubuk şerit değiştirir, NİTRO hızlandırır, oyuncu 360° etrafına bakar ve top bakılan yöne gider** (kullanıcı, 26 Ara gece). Altın, engel ve hayalet yoktur. Pist yoksa SAFARİ önce keşif turunu açar. İşaret uzun süre görünmezse yarıştaki gibi durur.
+60 saniye, yarışın pistinde. **Robot pistte %70 güçle kendisi gider. Oyuncu 360° etrafına bakar, sağda TOP AT ile top atar (top bakılan yöne gider), solda NİTRO ile robotu %100'e çıkarır** (kullanıcı, 26 Ara gece). Altın, engel ve hayalet yoktur. Pist yoksa SAFARİ önce keşif turunu açar. İşaret uzun süre görünmezse yarıştaki gibi durur, o sırada GAZ ve çubuk çıkar, robot elle bir işarete çevrilir. Uzun duraklamadan sonra robot 0,8 sn bekleyip kalkar.
 
 | Kural | Değer |
 |---|---|
@@ -80,8 +80,8 @@ Ekip isterse keşif turunu jüri gelmeden kendisi atar. "Yeniden çiz" ekip men�
 | Voleybol topu (25 Ara, kullanıcı istedi) | Bakışın ortasına yakın yaratık hedef olur, çevresinde `1,1 sn`'de bir halka daralır. Görünen yaratığa dokunmak ya da **`TOP AT`** (Gamepad `A` / Klavye `Boşluk`) topu atar. Top yay çizer, isabette oyuncuya geri seker, yerde zıplayıp yuvarlanır. İki atış arası `0,45 sn`, menzil `4,2 m`. Hedefsiz atılan top da yolundaki yaratığı yakalar |
 | Seri / Mükemmel | Seri ×1 → ×1,6 (en çok 4). Halka altın rengindeyken atış ×1,2 ("MÜKEMMEL") |
 | Altın Ejder | Oyunun 32. saniyesinde açık olan bir yanda `1–1,65 m` uzakta 110°'lik yayda uçar (45 para, 2 top, erken atılırsa hızlanıp kaçar) |
-| Nitro | Depo %65 başlar, her yakalama +%25. Basınca robot %100 |
-| Arayüz | Süre, seri, para, ortada nişan noktası, hedefin adı, ekran dışındaki yaratık için kenar oku. Sonunda en iyi dört, oyuncunun kendi satırı yeşil |
+| Nitro | Depo boş başlar, her yakalama +%34 (üç yakalama doldurur, ~3,3 sn sürer). Basınca robot %100, yaratıklar da o kadar sık çıkar |
+| Arayüz | Süre, seri, para, ortada nişan noktası, hedefin adı, üstte yaratık yüzlerinin yönlerine göre kaydığı pusula. Sonunda en iyi dört, oyuncunun kendi satırı yeşil |
 
 ## Para ve kozmetik
 

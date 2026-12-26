@@ -28,7 +28,7 @@ Shader "HizliOyun/Parcacik"
             {
                 Ara o;
                 o.yer = TransformObjectToHClip(i.yer.xyz);
-                o.renk = half4(SRGBToLinear(i.renk.rgb), i.renk.a); o.uv = i.uv;
+                o.renk = half4(SRGBToLinear(i.renk.rgb), i.renk.a); o.uv = TRANSFORM_TEX(i.uv, _BaseMap);
                 if (_HizliUzak.y > 0) o.renk.a *= 1 - smoothstep(_HizliUzak.x, _HizliUzak.y, distance(TransformObjectToWorld(i.yer.xyz).xz, _WorldSpaceCameraPos.xz));
                 return o;
             }
