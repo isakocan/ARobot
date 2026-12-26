@@ -103,6 +103,25 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 5. **360° serbest bakış ve VR tarzı jiroskop (BakisKontrol.cs):** dokunma, sağ çubuk, jiroskop (Kapalı / VR Pencere / Yola Hizalı), hassasiyet ve yön ayarı. Aşağı bakış kapalı, dinamik ufuk korumasıyla gerçek robot gövdesi hiçbir yönde kadraja girmez.
 6. **Doğal ve net kamera hattı (Arka.shader):** soluk/karanlık görünüm kaldırıldı, yerine YCbCr bilateral chroma + hafif H.264 blok temizleme, halosuz AMD CAS ve loş odada gölge açma (Net Doğal / Canlı Kontrast / Ham).
 
+## 26 Ara: oynanış kolaylaştırıldı (sanal robotta denendi, gerçek robotta ve telefonda denenecek)
+
+Kullanıcı: "oynanış çok zordu, pist çizerken dönmek çok zor, nitro okları ters, jiroskop yukarı aşağıdan etkilenmesin, arabamızı kaktüsü göremiyordum, oyundan ana menüye dönme yok, robotu kapatma yok, en rahat hâle getir". Eski satırlarla çelişirse bunlar geçerlidir.
+
+| Sorun (25 Ara kaydında ölçülen) | Çözüm |
+|---|---|
+| Pist çizerken çubuk bırakılınca robot 20-44 derece daha dönüyordu, 52 saniyede 14 kez ters çevirmek gerekti | Çubuk **yönü** çevirir: ekran o an döner (360 görüntü), robot o yöne kendisi yetişir, bırakınca yönü tutar (`Kesif.DonusIste`, `Goz` `yon`). Konum yine yalnız kameradan. Sanal robotta fazla dönme ortalama 31 → -1 derece, ters çevirme 19 → 10, çizme süresi 52 → 35 sn (`denge.sh elle`) |
+| Kapıya denk getirmek zor, olmayınca bütün yol siliniyordu | Kapanma 45 → 65 cm, son 1,8 metrede çubuğu bırakan oyuncuyu robot kapıya götürür. Pist olmazsa yol silinmez, sürmeye devam edilir. Birbirine değen kollar kestirme yapılır |
+| Jiroskop yukarı aşağı kayıyordu, telefonu geri çevirince bakış ters yana kaçıyordu | Jiroskop yalnız sağa sola. Telefon geri gelince bakış da ortaya gelir (`JiroEkle`). Yarışta ve keşifte yukarı bakış hiç yok, safaride yalnız parmakla ve kendiliğinden iner |
+| Yana bakınca araba ve sürücü ekrandan çıkıyordu | Araba nereye bakılırsa bakılsın ekranın alt ortasında bütün görünür, burnu gidilen yönü gösterir (`Govde.Konumlandir`) |
+| Safaride yana bakıp gaza basınca robot durmadan dönüyordu | Robot dönerken bakış odada yerinde kalır (`BakisKontrol.RobotDondu`) |
+| Nitro okları geriyi gösteriyordu, viraj okları arkadan bakınca ters görünüyordu | Nitro oku ileri bakar ve ileri akar (`Pist.shader`), viraj okunun arkası çizilmez |
+| Oyundan çıkış yoktu | Bütün oyun ekranlarında sol üstte ÇIK, iki basış ister. Android geri tuşu, Esc ve kolda B de aynı işi yapar. Robot bağlantısı koptuğunda da çalışır |
+| Robotu uygulamadan kapatma yoktu | Ayarlar, ROBOT VE PİST: "Robotu kapat", iki basış. `POST /api/guc {"islem":"kapat"}` |
+| Robot takılınca rakipler 5-19 sn öne geçiyordu | Geride kalan oyuncuyu beklerler (`Ayarlar.DengeBekle`), Zor'da az |
+| Tribün ve kule yakından ekranı kapatıyordu, KORNA çubuğun üstündeydi, normal turda "Düz pist!" yazısı çıkıyordu | Yapılar 1,4 metreden yakında küçülür. KORNA yukarı alındı. Düz pist ancak gerçekten ters yöne gidilince söylenir |
+
+Deneme: `gizli_dene.sh cikis` (ÇIK, jiroskop, yana bakış, safaride dönüş, ayar menüsü), `denge.sh elle` (insan gibi süren oyuncu).
+
 ## 25 Ara gecesi: telefondaki ilk gerçek robot denemesi kötü geçti, düzeltildi (robotla yeniden denenecek)
 
 Kullanıcı: "pisti çok kötü çizdi, çok sert dönüyor, görüntü çok kötü, jiroskop da kötü, arabamı göremiyordum, ilk hâli daha iyiydi". Kayıt: `veri_setleri/turlar/2026-12-25_telefon_minipist/` (git dışı). Aşağıdaki kurallar daha eski satırlarla çelişirse bunlar geçerlidir.

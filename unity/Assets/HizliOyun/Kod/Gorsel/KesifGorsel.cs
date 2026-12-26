@@ -36,8 +36,8 @@ namespace HizliOyun
         static Texture2D _hatDoku;
 
         public Kumanda Kumanda { get; private set; }
-        /// <summary>Üst köşedeki BAŞTAN ve ÇIK düğmeleri.</summary>
-        public Action BastanBas, CikBas;
+        /// <summary>Üst köşedeki BAŞTAN düğmesi.</summary>
+        public Action BastanBas;
 
         public static KesifGorsel Kur(Kesif k, Varliklar v, Camera kam)
         {
@@ -72,8 +72,7 @@ namespace HizliOyun
             g._secDugme = Parca.Dugme(g.Kumanda.Oyun, v.buyukYazi, "BURADAN BAŞLA", Ayarlar.AnaDugme, ust, new Vector2(0, -130), new Vector2(380, 84), k.BuradanBasla);
             g._secDugme.gameObject.SetActive(false);
             var solUst = new Vector2(0f, 1f);
-            Parca.Dugme(g.Kumanda.Oyun, v.buyukYazi, "BAŞTAN", Ayarlar.KoyuDugme, solUst, new Vector2(140, -60), new Vector2(210, 68), () => g.BastanBas?.Invoke());
-            Parca.Dugme(g.Kumanda.Oyun, v.buyukYazi, "ÇIK", Ayarlar.KoyuDugme, solUst, new Vector2(400, -60), new Vector2(130, 68), () => g.CikBas?.Invoke());
+            Parca.Dugme(g.Kumanda.Oyun, v.buyukYazi, "BAŞTAN", Ayarlar.KoyuDugme, solUst, new Vector2(256, -30), new Vector2(180, 60), () => g.BastanBas?.Invoke());
             return g;
         }
 

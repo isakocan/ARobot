@@ -23,7 +23,7 @@ namespace HizliOyun
         readonly List<Top> _toplar = new List<Top>();
         float _atisTampon;
 
-        OtoPilot YakalaOto => _yakala?.Oto;
+        OtoPilot YakalaOto => _yakala != null && _yakala.Isinma ? _yakala.Oto : null;      // serbest safaride bakış piste çekilmez, araba gidilen yönü gösterir
         Kumanda YakalaKumandasi => _yakalaEkran != null ? _yakalaEkran.Kumanda : null;
 
         void YakalaTemizle()
@@ -62,6 +62,7 @@ namespace HizliOyun
             _yakala.Oldu += AvOlayi;
             _yakalaEkran = YakalaEkrani.Kur(varliklar, false);
             _yakalaEkran.Kumanda.MerkezleBas = () => _bakis.Merkezle();
+            _yakalaEkran.Kumanda.CikisKur(-110f, OyundanCik);
             _govde = Govde.Kur(varliklar, kamera, _kisi.takili, true);
             _efekt.Korna = _kisi.takili.korna;
             _efekt.Ses.Muzik(varliklar.muzikYakala, Ayarlar.MuzikKisik);
@@ -167,6 +168,7 @@ namespace HizliOyun
             _yakalaEkran = YakalaEkrani.Kur(varliklar, true);
             _govde = Govde.Kur(varliklar, kamera, new Takili());
             _isinmaBitti = bitti; _yakalaSon = 0f;
+            _yakalaEkran.Kumanda.CikisKur(-30f, AyardanCik);
         }
 
         void AvOlayi(Olay o, Av a, int deger)

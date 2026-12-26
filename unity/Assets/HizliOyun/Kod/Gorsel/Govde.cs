@@ -122,7 +122,7 @@ namespace HizliOyun
                 g._top = Top.Gorsel(v, g._ic, new Vector3(0f, 1.15f, 1.25f), TopCap);
             }
 
-            g.Yerlestir(Ayarlar.GovdeOlcek, Ayarlar.GovdeYer);
+            g.Yerlestir(Ayarlar.GovdeOlcek, Vector3.zero);
             return g;
         }
 
@@ -134,13 +134,12 @@ namespace HizliOyun
             transform.localRotation = Quaternion.identity;
         }
 
-        /// <summary>Kameradan bağımsız, sürüş yönüne sabit dünya yerleşimi. İleri bakarken (EkYaw=0) ekranda aynı yerde durur.</summary>
-        public void Konumlandir(Vector2 gozKonum, float surusYaw, float kameraYukseklik)
+        /// <summary>Oyuncu nereye bakarsa baksın araba ekranın alt ortasında bütün görünür. Burnu sürüş yönünü gösterir: yana bakınca arabanın yanı görünür.</summary>
+        public void Konumlandir(Camera kam, float surusYaw, float altPay = Ayarlar.GovdeAlt)
         {
-            var kokDonus = Quaternion.Euler(0f, surusYaw, 0f);
-            transform.position = new Vector3(gozKonum.x, kameraYukseklik, gozKonum.y)
-                + kokDonus * Quaternion.Euler(ARaki.Stillhouse.CanliOnKamera.Egim, 0f, 0f) * Ayarlar.GovdeYer;
-            transform.rotation = kokDonus;
+            var k = kam.transform; float alt = Mathf.Tan(kam.fieldOfView * 0.5f * Mathf.Deg2Rad) * altPay;
+            transform.position = k.position + k.rotation * new Vector3(0f, -alt, 1f) * Ayarlar.GovdeUzak;
+            transform.rotation = Quaternion.Euler(0f, surusYaw, 0f);
         }
 
         public void Sars(float guc) => _ziplaHiz += guc;

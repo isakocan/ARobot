@@ -6,19 +6,20 @@ namespace HizliOyun
     /// <summary>Robotun gezdiği yoldan kapalı ve yumuşak pist çıkarır. pist_dene.py'deki pist_cikar'ın karşılığı.</summary>
     public static class PistCikarici
     {
-        public static Pist Cikar(IList<Vector2> poz, out string hata)
+        /// <param name="araBas">kapıya önceki yaklaşma olmadıysa kapanma bu noktadan sonra aranır</param>
+        public static Pist Cikar(IList<Vector2> poz, out string hata, int araBas = 0)
         {
             hata = "Başladığın yere dön";
             if (poz.Count < 8) return null;
-            var t = new List<Vector2> { poz[0] };
-            for (int i = 1; i < poz.Count; i++) if (Vector2.Distance(poz[i], t[t.Count - 1]) >= Ayarlar.PistAdim) t.Add(poz[i]);
+            var t = new List<Vector2> { poz[0] }; int bas = 0;
+            for (int i = 1; i < poz.Count; i++) { if (Vector2.Distance(poz[i], t[t.Count - 1]) >= Ayarlar.PistAdim) t.Add(poz[i]); if (i < araBas) bas = t.Count; }
 
             float yol = 0f, enYakin = float.MaxValue; int bit = -1;
             for (int i = 1; i < t.Count; i++)
             {
                 yol += Vector2.Distance(t[i], t[i - 1]);
                 float m = Vector2.Distance(t[i], t[0]);
-                if (yol >= Ayarlar.PistEnKisa && m <= Ayarlar.PistKapanma) { if (m < enYakin) { enYakin = m; bit = i; } }
+                if (i >= bas && yol >= Ayarlar.PistEnKisa && m <= Ayarlar.PistKapanma) { if (m < enYakin) { enYakin = m; bit = i; } }
                 else if (bit >= 0) break;
             }
             var duz = DuzPist.Cikar(bit > 0 ? t.GetRange(0, bit + 1) : t);
@@ -33,13 +34,24 @@ namespace HizliOyun
                 else { for (int i = 0; i <= a; i++) l.Add(ham[i]); for (int i = b + 1; i < ham.Length; i++) l.Add(ham[i]); }
                 ham = l.ToArray();
             }
-            var pist = new Pist(Ornekle(Gauss(CentikDoldur(Yumusat(Ornekle(ham))))));
-            if (pist.Boy < Ayarlar.PistEnKisa) { hata = "Pist çok kısa"; return null; }
+            var pist = Duzelt(ham);
+            // iki kolu birbirine değen yer kestirme yapılır, uzun parça pist olur (bütün yolu silmek yerine)
+            for (int k = 0; k < 4 && KollarYakin(pist, out int a, out int b); k++)
+            {
+                var o = pist.Orta; var l = new List<Vector2>();
+                if (b - a > o.Length / 2f) for (int i = a; i <= b; i++) l.Add(o[i]);
+                else { for (int i = 0; i <= a; i++) l.Add(o[i]); for (int i = b; i < o.Length; i++) l.Add(o[i]); }
+                if (l.Count * Ayarlar.PistAdim < Ayarlar.PistEnAz) break;
+                pist = Duzelt(l.ToArray());
+            }
+            if (KollarYakin(pist, out _, out _)) { hata = "Yol çok dar, biraz daha açık geç"; return null; }
+            if (pist.Boy < Ayarlar.PistEnAz) { hata = "Pist çok kısa"; return null; }
             if (pist.Boy > Ayarlar.PistEnUzun) { hata = "Pist çok uzun"; return null; }
-            if (KollarYakin(pist)) { hata = "Yol çok dar, biraz daha açık geç"; return null; }
             hata = "";
             return pist;
         }
+
+        static Pist Duzelt(Vector2[] ham) => new Pist(Ornekle(Gauss(CentikDoldur(Yumusat(Ornekle(ham))))));
 
         static Vector2[] Yumusat(Vector2[] ham)
         {
@@ -133,13 +145,14 @@ namespace HizliOyun
             return false;
         }
 
-        static bool KollarYakin(Pist p)
+        static bool KollarYakin(Pist p, out int a, out int b)
         {
+            float en = Ayarlar.PistKolArasi; a = b = -1;
             int ara = Mathf.RoundToInt(Ayarlar.PistKolYolu / p.Adim);
             for (int i = 0; i < p.N; i++)
                 for (int j = i + ara; j < p.N && i + p.N - j >= ara; j++)
-                    if (Vector2.Distance(p.Orta[i], p.Orta[j]) < Ayarlar.PistKolArasi) return true;
-            return false;
+                { float m = Vector2.Distance(p.Orta[i], p.Orta[j]); if (m < en) { en = m; a = i; b = j; } }
+            return a >= 0;
         }
     }
 }

@@ -160,7 +160,7 @@ namespace HizliOyun
             _ucgen.Add(n); _ucgen.Add(n + 2); _ucgen.Add(n + 1); _ucgen.Add(n + 1); _ucgen.Add(n + 2); _ucgen.Add(n + 3);
         }
 
-        void Bitir(string ad, Varliklar v, Texture2D doku, float dalga)
+        void Bitir(string ad, Varliklar v, Texture2D doku, float dalga, bool tekYuz = false)
         {
             var m = new Mesh { name = ad, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             m.SetVertices(_v); m.SetColors(_c); m.SetUVs(0, _uv); m.SetUVs(1, _yol); m.SetTriangles(_ucgen, 0);
@@ -172,6 +172,7 @@ namespace HizliOyun
             if (doku != null) mat.SetTexture("_BaseMap", doku);
             if (dalga <= 0f) mat.renderQueue = v.pist.renderQueue + 5;      // dik duranlar yoldan sonra çizilir
             mat.SetFloat("_Dalga", dalga);
+            if (tekYuz) mat.SetFloat("_Yuz", (float)UnityEngine.Rendering.CullMode.Back);
             g.GetComponent<MeshRenderer>().sharedMaterial = mat;
         }
 
@@ -189,10 +190,12 @@ namespace HizliOyun
                 var yer = p.Orta[i] - p.Normal[i] * (yon * (Ayarlar.PistYarim + 0.12f));     // virajın dışında
                 var bakis = (yer - p.OrtaS(s - 0.8f)).normalized;                            // yaklaşan sürücüye dönük
                 var sag = new Vector2(bakis.y, -bakis.x) * (b * yon);                        // sola dönüşte ok aynalanır
+                int ilk = _ucgen.Count;
                 Dortgen(new Vector3(yer.x - sag.x, 0.12f - b, yer.y - sag.y), new Vector3(yer.x + sag.x, 0.12f - b, yer.y + sag.y),
                     new Vector3(yer.x - sag.x, 0.12f + b, yer.y - sag.y), new Vector3(yer.x + sag.x, 0.12f + b, yer.y + sag.y), Color.white, s, s);
+                if (yon < 0) _ucgen.Reverse(ilk, 6);      // aynalanınca yüzü ters döner
             }
-            if (_v.Count > 0) Bitir("Oklar", v, OkDokusu(), 0f);
+            if (_v.Count > 0) Bitir("Oklar", v, OkDokusu(), 0f, true);      // arkadan bakınca ters yönü gösteriyordu
         }
 
         /// <summary>Yol kenarından sık geçen küçük bayraklar: hız hissini en çok bu verir.</summary>

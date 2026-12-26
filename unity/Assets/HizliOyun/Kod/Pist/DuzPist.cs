@@ -118,7 +118,15 @@ namespace HizliOyun
 
         // ================================================================ algılama
         /// <summary>Çizilen yol gidip aynı yerden dönüyor mu (iki kol tek pist genişliğinden yakın).</summary>
-        public static bool GeriDonuyor(IList<Vector2> t) => Uzak(t, out _);
+        public static bool GeriDonuyor(IList<Vector2> t)
+        {
+            int n = t.Count;
+            if (n < 12 || !Uzak(t, out int uc)) return false;
+            // Halka çizerken de en uzak nokta yeni geçilmişse yol kendine yakındır: gerçekten ters yöne mi gidiliyor
+            int y = 3; float e = float.MaxValue;
+            for (int k = 3; k <= uc - 3; k++) { float m = (t[k] - t[n - 1]).sqrMagnitude; if (m < e) { e = m; y = k; } }
+            return Vector2.Dot((t[n - 1] - t[n - 7]).normalized, (t[Mathf.Min(n - 1, y + 3)] - t[y - 3]).normalized) < -0.75f;
+        }
 
         static bool Uzak(IList<Vector2> t, out int uc)
         {

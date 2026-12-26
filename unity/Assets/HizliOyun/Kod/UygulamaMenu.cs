@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ARaki.Net;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -57,7 +58,7 @@ namespace HizliOyun
         }
 
         // ================================================================ ekip ve ayar menüsü (iki sekme)
-        float _kose; string _ekipNot = ""; bool _silSor, _pistSor; int _ayarSekme;
+        float _kose; string _ekipNot = ""; bool _silSor, _pistSor, _kapatSor; int _ayarSekme;
 
         /// <summary>Ana ekranda sağ üst köşeye ya da gamepad'de Select ile Start'a birlikte 1,5 sn basılı tutunca açılır.</summary>
         void KoseBak(float dt)
@@ -73,7 +74,7 @@ namespace HizliOyun
 
         void EkipGoster()
         {
-            DunyaTemizle(); Ac(Ekran.Ekip); _silSor = _pistSor = false;
+            DunyaTemizle(); Ac(Ekran.Ekip); _silSor = _pistSor = _kapatSor = false;
             EkipCiz();
         }
 
@@ -148,10 +149,27 @@ namespace HizliOyun
                         if (!_silSor) _silSor = true; else { _kayit.SkorlariSil(); _silSor = false; _ekipNot = "Skorlar silindi."; }
                         EkipCiz();
                     }),
+                    (_kapatSor ? "Emin misin? Kapatmak için yeniden bas" : "Robotu kapat", RobotBagli, () =>
+                    {
+                        if (!_kapatSor) _kapatSor = true; else { _kapatSor = false; RobotuKapat(); }
+                        EkipCiz();
+                    }),
                 };
             }
-            _ekranlar.Ekip(EkipDurum, _ayarSekme, s => { _ayarSekme = s; _silSor = _pistSor = false; EkipCiz(); }, l, () => Gec(AnaGoster));
+            _ekranlar.Ekip(EkipDurum, _ayarSekme, s => { _ayarSekme = s; _silSor = _pistSor = _kapatSor = false; EkipCiz(); }, l, () => Gec(AnaGoster));
         }
+
+        /// <summary>Jetson'u düzgün kapatır. Şalter bundan önce kapatılırsa kart bozulabilir.</summary>
+        void RobotuKapat()
+        {
+            if (!RobotBagli) { _ekipNot = "Robot bağlı değil."; return; }
+            _ekipNot = "Robota kapan deniyor";
+            StartCoroutine(_panel.Post(link.Host, "/api/guc", RobotPanelClient.Json("islem", "kapat"), (ok, hata) => _ekipNot = ok ? "Robot kapanıyor. 10 saniye sonra şalteri kapatabilirsin." : hata));
+        }
+
+        /// <summary>Oyunun ortasından ana ekrana. Robot durur, yarım kalan yarış kaydedilmez.</summary>
+        void OyundanCik() { if (!_karartma.Suruyor) { _kaynak.Durdur(); Gec(AnaGoster); } }
+        void AyardanCik() { if (!_karartma.Suruyor) { _kaynak.Durdur(); Gec(EkipGoster); } }
 
         string EkipDurum() => (_robot == null ? "Sanal robot. Gerçek robot aranmıyor." : _robot.Durum + ". Pil 15,0 V altındaysa değiştir.")
             + "\n" + (_ekipNot != "" ? _ekipNot : _pist == null ? "Pist yok." : $"Pist {_pist.Boy.ToString("0.0", Hud.Tr)} m, {YarisOyunu.TurHesapla(_pist)} tur.");
@@ -188,6 +206,7 @@ namespace HizliOyun
             if (_nesneler != null) { Destroy(_nesneler.gameObject); _nesneler = null; }
             _ayar = new DonusAyari(_kaynak);
             _ayarEkran = YakalaEkrani.Kur(varliklar, true);
+            _ayarEkran.Kumanda.CikisKur(-30f, AyardanCik);
         }
 
         void AyarGuncelle(float dt)

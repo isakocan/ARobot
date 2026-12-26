@@ -7,6 +7,7 @@ Shader "HizliOyun/Pist"
         _Dalga ("Akan ışık", Range(0, 1)) = 0
         _Serbest ("Pist kesitine bağlı değil", Range(0, 1)) = 0
         _Alfa ("Saydamlık", Range(0, 1)) = 1
+        [Enum(UnityEngine.Rendering.CullMode)] _Yuz ("Gizlenen yüz", Float) = 0
     }
     SubShader
     {
@@ -16,7 +17,7 @@ Shader "HizliOyun/Pist"
             Tags { "LightMode" = "UniversalForward" }
             Blend SrcAlpha OneMinusSrcAlpha
             ZWrite Off
-            Cull Off
+            Cull [_Yuz]
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
@@ -32,7 +33,7 @@ Shader "HizliOyun/Pist"
             float4 _HizliSolma;   // x başlangıç, y bitiş (m)
             float4 _HizliKalkis;  // x: pistin nereye kadar yerden kalktığı (m), y: pist boyu
             TEXTURE2D(_HizliGorunur); SAMPLER(sampler_HizliGorunur);   // her kesitin görünürlüğü
-            float4 _HizliAkis;    // x: oyuncuya doğru akan ışığın yolu (m), y: parlaklığı
+            float4 _HizliAkis;    // x: ileri akan okların yolu (m), y: parlaklığı, z: gidiş yönü (düz pistte dönüş −1)
             float _HizliRitim;    // müzik ritim zarfı 0..1
             struct Giris { float4 yer : POSITION; half4 renk : COLOR; float2 uv : TEXCOORD0; float2 yol : TEXCOORD1; };
             struct Ara { float4 yer : SV_POSITION; half4 renk : COLOR; float2 uv : TEXCOORD0; float2 yol : TEXCOORD1; float2 xz : TEXCOORD2; half gor : TEXCOORD3; };
@@ -80,7 +81,7 @@ Shader "HizliOyun/Pist"
                         // Sadece nitro hızlanmasında net, keskin ileri ok vurgusu
                         if (_HizliAkis.y > 0.14)
                         {
-                            half ok = step(0.82, sin((i.yol.x + _HizliAkis.x) * 11.0 - merkezUzak * 4.5));
+                            float ok = step(0.82, sin((i.yol.x * _HizliAkis.z - _HizliAkis.x) * 11.0 + merkezUzak * 4.5));      // uç ortada ve önde: ok gidilen yönü gösterir
                             half nitroGuc = saturate((_HizliAkis.y - 0.14) * 5.0);
                             c.rgb += half3(0.28, 0.88, 1.0) * ok * (1.0 - merkezUzak * 0.7) * nitroGuc * 0.35;
                         }

@@ -13,7 +13,7 @@ namespace HizliOyun
         public const float ArabaOlcek = 0.088f, YaratikBoyu = 0.22f;
 
         // Pist çıkarma (tools/hizli_oyun/pist_dene.py ile aynı)
-        public const float PistAdim = 0.05f, PistSapma = 0.28f, PistRmin = 0.55f, PistKapanma = 0.45f, PistEnKisa = 5f, PistEnUzun = 25f, PistSonGauss = 3f;
+        public const float PistAdim = 0.05f, PistSapma = 0.28f, PistRmin = 0.55f, PistKapanma = 0.65f, PistEnKisa = 5f, PistEnAz = 4.2f, PistEnUzun = 25f, PistSonGauss = 3f;
         public const float PistKolArasi = 0.60f, PistKolYolu = 1.5f;   // yol boyunca 1,5 m'den uzak iki kol en az 60 cm ayrı olmalı
         public const int PistYumusatma = 600;
         public const float TurKatsayi = 1.15f;
@@ -34,6 +34,7 @@ namespace HizliOyun
         public static float TurboCarpan => Zorluk == ZorlukModu.Kolay ? 0.87f : Zorluk == ZorlukModu.Orta ? 0.96f : 1.07f;
         public static float FistikCarpan => Zorluk == ZorlukModu.Kolay ? 0.82f : Zorluk == ZorlukModu.Orta ? 0.91f : 1.00f;
         public static float DengeCarpan => Zorluk == ZorlukModu.Kolay ? 0.16f : Zorluk == ZorlukModu.Orta ? 0.11f : 0.06f;
+        public static float DengeBekle => Zorluk == ZorlukModu.Kolay ? 0.30f : Zorluk == ZorlukModu.Orta ? 0.20f : 0.06f;
         public static int JiroHizIndex { get; private set; } = 1;
         public static int DokunHizIndex { get; private set; } = 1;
         public static bool JiroTers { get; private set; }
@@ -41,6 +42,7 @@ namespace HizliOyun
         /// <summary>Yazılar (Dil.cs) ve spiker İngilizce.</summary>
         public static bool Ingilizce { get; private set; }
         public static float JiroCarpan => HassasiyetDegerleri[Mathf.Clamp(JiroHizIndex, 0, HassasiyetDegerleri.Length - 1)];
+        public const float JiroEnCok = 80f, JiroOrta = 7f;      // sürerken bakış en çok bu kadar yana döner, orta bu sürede tutuşa uyar
         public static float DokunCarpan => HassasiyetDegerleri[Mathf.Clamp(DokunHizIndex, 0, HassasiyetDegerleri.Length - 1)];
 
         // Sürüş yardımı
@@ -54,13 +56,13 @@ namespace HizliOyun
         // Oyuncunun arabası ve kamera
         public const float ArabaIleri = 0.36f;   // küçük arabanın yerde göründüğü uzaklık, altın ve çizgi buna göre
         public const float GovdeOlcek = 0.045f;
-        public static readonly Vector3 GovdeYer = new Vector3(0f, -0.12f, 0.24f);
+        public const float GovdeUzak = 0.30f, GovdeAlt = 0.74f, GovdeAltSafari = 0.86f;      // araba hep ekranda: kameradan uzaklığı ve ekran ortasından alta payı (1 = alt kenar)
         public const float KameraGorus = 88f;
         public const float GozKonum = 0.12f, GozBakis = 0.30f, GozIleri = 0.60f, GozYan = 0.7f, GozAyrilma = 35f;   // Goz.cs, 35 büyütülmez: fren burnu da görmeli
         public const float GovdeDonusPay = 0.6f, GovdeDonusEnCok = 18f;
 
         // Keşif turu
-        public const float KapiUzak = 0.60f, KesifHiz = 0.44f, KesifDarHiz = 0.20f, KesifDonus = 0.9f;
+        public const float KapiUzak = 0.60f, KesifHiz = 0.36f, KesifDarHiz = 0.20f, KesifDonus = 0.9f, KesifDonusIvme = 5f, KesifCubuk = 50f, KesifYonEnCok = 45f, KesifYonGuc = 2f, KesifGecikme = 0.24f, KapiCekim = 1.8f;   // yavaş ve yön tutan sürüş (26 Ara)
         public const float KayitAralik = 1f / 15f;      // hayalet kaydı
 
         // Pist görünümü

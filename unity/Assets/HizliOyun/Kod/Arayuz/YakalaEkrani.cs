@@ -92,7 +92,7 @@ namespace HizliOyun
         {
             if (y.Isinma) { Goster(g, y.Duraklama, $"Isınma turu, GAZ'ı basılı tut. %{Mathf.RoundToInt(y.TurOrani * 100f)}", dt); return; }
             Kumanda.Guncelle(g, y.Depo, y.Duraklama, y.Basladi, dt);
-            Kumanda.BakisGoster(bakisEkYaw, bakisEkPitch);
+            Kumanda.BakisGoster(bakisEkYaw);
             Kumanda.SafariGoster(dt);
 
             Parca.Yaz(_sure, Mathf.CeilToInt(y.Kalan).ToString());

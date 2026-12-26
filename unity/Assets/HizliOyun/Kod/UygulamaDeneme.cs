@@ -78,14 +78,14 @@ namespace HizliOyun
             if (Ayarlar.Ingilizce) Dil.Eksik = new HashSet<string>();
             _bot = new DenemeOyuncusu(tek.Contains("gaz") ? DenemeOyuncusu.Tip.Gaz : tek.Contains("orta") ? DenemeOyuncusu.Tip.Orta : DenemeOyuncusu.Tip.Iyi);
             _deneme = BotKarar;
-            StartCoroutine(mod == "kesif" ? KesifDene() : mod == "hayalet" ? HayaletDene() : mod == "yakala" ? YakalaDene() : mod == "garaj" ? GarajDene() : mod == "kurulum" ? KurulumDene() : mod == "ayar" ? AyarDene() : mod == "gamepad" ? GamepadDene() : YarisDene());
+            StartCoroutine(mod == "kesif" ? KesifDene() : mod == "hayalet" ? HayaletDene() : mod == "yakala" ? YakalaDene() : mod == "garaj" ? GarajDene() : mod == "kurulum" ? KurulumDene() : mod == "ayar" ? AyarDene() : mod == "gamepad" ? GamepadDene() : mod == "cikis" ? CikisDene() : YarisDene());
         }
 
         Girdi BotKarar()
         {
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             if (_ekran == Ekran.Yaris && _oyun != null) return _bot.Karar(_oyun, dt);
-            if (_ekran == Ekran.Kesif && _kesif != null) return _kesif.Durum == KesifDurumu.Surus && _kesifBot != null ? _kesifBot.Karar(_kaynak) : default;
+            if (_ekran == Ekran.Kesif && _kesif != null) return _kesif.Durum == KesifDurumu.Surus && _kesifBot != null ? _kesifBot.Karar(_kaynak, _kesif) : default;
             if (_ekran == Ekran.Ayar) return new Girdi { Gaz = true };
             if (_ekran == Ekran.Yakala)
             {
@@ -366,6 +366,48 @@ namespace HizliOyun
         }
 
         // ---------------------------------------------------------------- ekip kurulumu
+        // ---------------------------------------------------------------- ÇIK düğmesi, yana bakış, jiroskop, safaride dönüş, robotu kapat düğmesi
+        bool _bakisDene;
+        IEnumerator CikisDene()
+        {
+            void CikBas(Kumanda k) => k.Tuval.transform.Find("Cik").GetComponentInChildren<BasmaTepkisi>().Bas();
+            IEnumerator Cikar(Kumanda k, string ad, Ekran nereye)
+            {
+                CikBas(k); yield return new WaitForSecondsRealtime(0.3f); Cek("c_" + ad + "_sor");
+                Debug.Log($"[HizliOyun] cikis {ad}: ilk basista ekran {_ekran}");
+                CikBas(k); yield return Ekranda(nereye);
+                Debug.Log($"[HizliOyun] cikis {ad}: ikinci basista {_ekran}, robot hizi {_kaynak.Hiz:0.00}");
+                yield return new WaitForSecondsRealtime(0.4f);
+            }
+            HazirPist(Sekil); _kisi = _kayit.Bul("Deneme");
+            YarisBaslat();
+            while (_oyun.Saat < 3f) yield return null;
+            float en = 0f; for (int i = 0; i < 30; i++) { _bakis.JiroDene(80f, false, 1f / 60f); _bakis.Guncelle(1f / 60f, Vector2.zero, true, false); en = Mathf.Max(en, _bakis.EkYaw); }
+            Cek("c_jiro_yana"); yield return null;
+            for (int i = 0; i < 30; i++) { _bakis.JiroDene(-80f, false, 1f / 60f); _bakis.Guncelle(1f / 60f, Vector2.zero, true, false); }
+            for (int i = 0; i < 20; i++) _bakis.Guncelle(1f / 60f, Vector2.zero, true, false);
+            Debug.Log($"[HizliOyun] jiroskop: telefon 40 derece dondu, bakis {en:0}, geri gelince {_bakis.EkYaw:0.0}, yukari {_bakis.EkPitch:0.0}");
+            foreach (int a in new[] { 60, 170, -90 }) { _bakis.Ayarla(a); yield return null; Cek("c_bakis_" + a); yield return new WaitForSecondsRealtime(0.1f); }
+            yield return Cikar(_hud.Kumanda, "yaris", Ekran.Ana);
+
+            var eski = _deneme; _deneme = () => new Girdi { Gaz = _ekran == Ekran.Yakala && _yakala != null && _yakala.Basladi }; _bakisDene = true;
+            Gec(YakalaBaslat); yield return Ekranda(Ekran.Yakala);
+            while (!_yakala.Basladi) yield return null;
+            _bakis.Ayarla(60f); float y0 = _goz.Yaw; yield return new WaitForSeconds(2f); float yari = _goz.Yaw; yield return new WaitForSeconds(3f);
+            Debug.Log($"[HizliOyun] safari: 60 derece yana bakildi, robot 2 sn sonra {Mathf.DeltaAngle(y0, yari):0}, 5 sn sonra {Mathf.DeltaAngle(y0, _goz.Yaw):0} derece dondu, bakis {_bakis.EkYaw:0}, odada baktigi yon {Mathf.DeltaAngle(y0, _goz.Yaw + _bakis.EkYaw):0}");
+            Cek("c_safari"); yield return Cikar(_yakalaEkran.Kumanda, "safari", Ekran.Ana);
+            _deneme = eski; _bakisDene = false;
+
+            KesifHazirla(0); Gec(() => KesifBaslat(true)); yield return Ekranda(Ekran.Kesif);
+            while (_kesif.Durum != KesifDurumu.Surus || _kesif.Boy < 1f) yield return null;
+            Cek("c_kesif"); yield return Cikar(_kesifGorsel.Kumanda, "kesif", Ekran.Ana);
+            HazirPist(Sekil); Gec(() => IsinmaBaslat(IsinmaBitti)); yield return Ekranda(Ekran.Yakala); yield return new WaitForSecondsRealtime(0.5f);
+            yield return Cikar(_yakalaEkran.Kumanda, "isinma", Ekran.Ekip);
+            _ayarSekme = 1; EkipCiz(); yield return new WaitForSecondsRealtime(0.4f); Cek("c_ekip");
+            yield return new WaitForSecondsRealtime(0.4f);
+            Cik();
+        }
+
         // ---------------------------------------------------------------- gamepad ile menüler (sanal kol)
         IEnumerator GamepadDene()
         {

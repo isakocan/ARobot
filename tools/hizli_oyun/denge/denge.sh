@@ -7,7 +7,8 @@
 #   bash tools/hizli_oyun/denge/denge.sh duz                          duz pist: kesiften bitise, dar oda dahil (duz.csv)
 #   bash tools/hizli_oyun/denge/denge.sh akis                         kameranin akiciligi
 #   bash tools/hizli_oyun/denge/denge.sh durus                        kosul bozulunca teker ayni karede duruyor mu
-B="$(cd "$(dirname "$0")" && pwd)"; KOK="$(cd "$B/../../.." && pwd)"; K="$KOK/unity/Assets/HizliOyun/Kod"; C="$KOK/build/denge"
+# DENGE_EK=2 gibi bir ek ayri klasorde calistirir, modlar ayni anda kosabilir.
+B="$(cd "$(dirname "$0")" && pwd)"; KOK="$(cd "$B/../../.." && pwd)"; K="$KOK/unity/Assets/HizliOyun/Kod"; C="$KOK/build/denge$DENGE_EK"
 ED="/c/Program Files/Unity/Hub/Editor/6000.3.26f1/Editor/Data"; NET="$ED/NetCoreRuntime"; M="$ED/Managed/UnityEngine"
 mkdir -p "$C"; rm -f "$C"/*.cs; cd "$C" || exit 1
 cp -n "$M/UnityEngine.CoreModule.dll" "$M/UnityEngine.SharedInternalsModule.dll" . 2>/dev/null

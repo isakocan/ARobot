@@ -6,12 +6,13 @@ static class Kos {
     if (a.Contains("akis")) { Akis.Kos(); return; }
     if (a.Contains("telefon")) { Telefon.Kos(); return; }
     if (a.Contains("durus")) { Durus.Kos(); return; }
+    if (a.Contains("elle")) { Elle.Kos(); return; }
     if (a.Contains("duz")) { Deneme.DuzSina("."); return; }
     if (a.Contains("kesif")) {
       foreach (SanalRobot.Tip tip in Enum.GetValues(typeof(SanalRobot.Tip))) foreach (var (ad, kose) in Deneme.Sekiller) {
         var yol = Deneme.CizTuru(kose, false); var (yer, yaw) = KesifOyuncusu.Baslangic(yol); var ro = new SanalRobot(tip, 1f); ro.Yerlestir(yer, yaw);
         var k = new Kesif(ro, new DonusTablosu()); var o = new KesifOyuncusu(yol); float t = 0f; const float dt = 1f/60f;
-        for (; t < 200f && k.Durum != KesifDurumu.Hazir && k.Durum != KesifDurumu.Red; t += dt) { k.BuradanBasla(); k.Guncelle(dt, k.Durum == KesifDurumu.Surus ? o.Karar(ro) : default); }
+        for (; t < 200f && k.Durum != KesifDurumu.Hazir && k.Durum != KesifDurumu.Red; t += dt) { k.BuradanBasla(); k.Guncelle(dt, k.Durum == KesifDurumu.Surus ? o.Karar(ro, k) : default); }
         string s = $"{tip,-5} {ad,-12} {k.Durum} {k.Hata} {t:0} sn, yol {k.Boy:0.0} m";
         if (k.Pist != null) {
           var y = new YarisOyunu(k.Pist, ro, new DonusTablosu()); s += $" | pist {k.Pist.Boy:0.0} m, baslangic {y.Durum}"; var b = new DenemeOyuncusu(DenemeOyuncusu.Tip.Gaz); for (int i = 0; i < 200*60 && y.Durum != YarisDurumu.Bitti; i++) y.Guncelle(dt, b.Karar(y, dt));
@@ -58,7 +59,7 @@ static class Durus {
     foreach (string oyun in new[] { "yaris", "kesif" }) foreach (string kosul in new[] { "gaz birakildi", "baglanti koptu", "isaret kayboldu", "on kapandi" }) {
       var k = new SahteKaynak { R = new SanalRobot(SanalRobot.Tip.Orta, 1f) }; var (yer, yaw) = KesifOyuncusu.Baslangic(yol); if (oyun == "yaris") k.R.Yerlestir(pist.Orta[0], pist.YawS(0f)); else k.R.Yerlestir(yer, yaw);
       var y = oyun == "yaris" ? new YarisOyunu(pist, k, new DonusTablosu()) : null; var f = oyun == "kesif" ? new Kesif(k, new DonusTablosu()) : null; var o = new KesifOyuncusu(yol);
-      void Adim(bool gaz) { if (y != null) y.Guncelle(1f/60f, new Girdi { Gaz = gaz }); else { var g = o.Karar(k); g.Gaz = gaz; f.BuradanBasla(); f.Guncelle(1f/60f, g); } }
+      void Adim(bool gaz) { if (y != null) y.Guncelle(1f/60f, new Girdi { Gaz = gaz }); else { var g = o.Karar(k, f); g.Gaz = gaz; f.BuradanBasla(); f.Guncelle(1f/60f, g); } }
       bool geriDe = true; for (int i = 0; i < 360; i++) { Adim(true); bool basladi = y != null ? y.Durum == YarisDurumu.Yaris : f.Durum == KesifDurumu.Surus || f.Durum == KesifDurumu.Kapi; if (!basladi && k.Istek != Vector2.zero) geriDe = false; }
       var once = k.Istek; bool gazVar = true;
       switch (kosul) { case "gaz birakildi": gazVar = false; break; case "baglanti koptu": k.Bag = false; break; case "isaret kayboldu": k.Isaret = false; break; default: k.Kapali = true; break; }
@@ -97,6 +98,36 @@ static class Telefon {
         k.Teker(oto.Sol, oto.Sag); float e = Vector2.Distance(r.GercekKonum, p.Orta[p.EnYakin(r.GercekKonum)]); if (katil < 0f && e < 0.12f) katil = t; if (katil >= 0f && t > katil + 1f) sap.Add(e);
       }
       sap.Sort(); Console.WriteLine(sap.Count == 0 ? $"{ad,-11} {tip,-4} KATILAMADI" : $"{ad,-11} {tip,-4} {(takil ? "takilan" : "duzgun "),-7} katilma {katil:0.0} sn | sapma ort {sap.Average()*100:0} p95 {sap[(int)(sap.Count*.95f)]*100:0} en cok {sap[^1]*100:0} cm | yerinde donus {yer} | 2 tur {t:0} sn | kazanc {oto.Tablo.Kazanc:0.00}");
+    }
+  }
+}
+
+/// Kesifte elle surmenin kolayligi: insan ekrani gec gorur (0,3 sn), cubugu ya birakir ya sonuna kadar iter. 25 Ara kaydinda birakinca 20-44 derece daha donmustu.
+static class Elle {
+  static Kesif Basla(ISurusKaynagi r) { var k = new Kesif(r, new DonusTablosu()); for (int i = 0; i < 400 && k.Durum != KesifDurumu.Surus; i++) { k.BuradanBasla(); k.Guncelle(1f/60f, default); } return k; }
+  public static void Kos() {
+    const float dt = 1f/60f;
+    foreach (SanalRobot.Tip tip in Enum.GetValues(typeof(SanalRobot.Tip))) {
+      var r = new SanalRobot(tip); r.Yerlestir(Vector2.zero, 0f); var k = Basla(r); var fazla = new List<float>(); var kay = new List<float>();
+      for (int tur = 0; tur < 8; tur++) {
+        float c = tur % 2 == 0 ? 1f : -1f; for (int i = 0; i < 48; i++) k.Guncelle(dt, new Girdi { Gaz = true, Cubuk = c });
+        float y0 = k.YonVar ? k.Yon : r.YawDerece; for (int i = 0; i < 54; i++) k.Guncelle(dt, new Girdi { Gaz = true }); fazla.Add(Mathf.DeltaAngle(y0, r.YawDerece) * c);
+        float y1 = r.YawDerece; for (int i = 0; i < 90; i++) k.Guncelle(dt, new Girdi { Gaz = true }); kay.Add(Mathf.Abs(Mathf.DeltaAngle(y1, r.YawDerece)));
+      }
+      Console.WriteLine($"{tip,-5} birakinca fazla donme ort {fazla.Average():0} en cok {fazla.Max():0} derece, sonra 1,5 sn'de kayma {kay.Average():0.0}");
+      foreach (var (ad, kose) in Deneme.Sekiller) {
+        var yol = Deneme.CizTuru(kose, false); var (yer, yaw) = KesifOyuncusu.Baslangic(yol); r = new SanalRobot(tip); r.Yerlestir(yer, yaw); k = Basla(r); var o = new KesifOyuncusu(yol);
+        var gec = new Queue<float>(); float cu = 0f, sonYon = 0f, t = 0f; int ters = 0, red = 0; var sap = new List<float>(); string son = "";
+        for (; t < 200f && k.Durum != KesifDurumu.Hazir; t += dt) {
+          if (k.Durum == KesifDurumu.Red) { red++; son = k.Hata; break; }
+          if (k.Hata != son) { son = k.Hata; if (son != "") red++; }
+          gec.Enqueue(o.Karar(r, k).Cubuk); float a = gec.Count > 18 ? gec.Dequeue() : 0f;
+          cu = Mathf.Abs(a) > (cu == 0f ? 0.45f : 0.15f) ? Mathf.Sign(a) : 0f;      // 16 dereceden cok kayinca iter, 5 derecede birakir
+          if (cu != 0f) { if (sonYon != 0f && cu != sonYon) ters++; sonYon = cu; }
+          k.Guncelle(dt, new Girdi { Gaz = true, Cubuk = cu }); sap.Add(yol.Min(q => Vector2.Distance(q, r.GercekKonum)));
+        }
+        sap.Sort(); Console.WriteLine($"      {ad,-12} {k.Durum,-6} {t:0} sn, ters cevirme {ters}, cizmek istedigi yoldan sapma ort {sap.Average()*100:0} p95 {sap[(int)(sap.Count*.95f)]*100:0} cm, olmadi {red} {son}, pist {(k.Pist?.Boy ?? 0f):0.0} m");
+      }
     }
   }
 }

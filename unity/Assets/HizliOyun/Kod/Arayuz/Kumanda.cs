@@ -78,7 +78,7 @@ namespace HizliOyun
             // Sol tarafta kompakt KORNA butonu (hem yarışta hem safaride tek tık)
             _korna = Parca.Bos(Oyun, "Korna", SolAlt, Vector2.zero, Vector2.one * 88f);
             _korna.pivot = Orta;
-            _korna.anchoredPosition = new Vector2(88f, yakalaModu ? 298f : 232f);
+            _korna.anchoredPosition = new Vector2(88f, 298f);      // çubuktan uzak: sürerken yanlışlıkla basılmasın
             Parca.Resim(_korna, Parca.Daire, new Color(0, 0, 0, 0.34f), Orta, new Vector2(0, -6), Vector2.one * 88f);
             Parca.Resim(_korna, Parca.Daire, Ayarlar.Altin, Orta, Vector2.zero, Vector2.one * 88f);
             Parca.Resim(_korna, Parca.Halka, new Color(1, 1, 1, 0.45f), Orta, Vector2.zero, Vector2.one * 88f);
@@ -149,11 +149,13 @@ namespace HizliOyun
                         // Üstteki hızlı yongaya basıldıysa sürüklemeye/ateşe alma
                         if (_ileriDugme.gameObject.activeInHierarchy && DikdortgenIcinde(_ileriDugme, yer))
                             return;
+                        if (_cik != null && _cik.gameObject.activeInHierarchy && DikdortgenIcinde(_cik, yer))
+                            return;
 
                         if (_nitro != null && _yakalaModu && _nitroParmak == -1 && Icinde(_nitro, yer, 1.15f)) _nitroParmak = id;
                         else if (_gazParmak == -1 && ((_nitro != null && !_yakalaModu && Icinde(_nitro, yer, 1.1f)) || Icinde(_gaz, yer, 1.25f))) _gazParmak = id;
                         else if (_at != null && _atParmak == -1 && Icinde(_at, yer, 1.2f)) _atParmak = id;
-                        else if (_korna != null && _kornaParmak == -1 && Icinde(_korna, yer, 1.2f)) _kornaParmak = id;
+                        else if (_korna != null && _kornaParmak == -1 && Icinde(_korna, yer, 1.05f)) _kornaParmak = id;
                         else if (_top != null && _cubukParmak == -1 && yer.x < Screen.width * 0.45f && yer.y < Screen.height * 0.56f) { _cubukParmak = id; _cubukBas = yer.x; }
                         else
                         {
@@ -210,22 +212,52 @@ namespace HizliOyun
         public void Mesaj(string yazi, float omur, Color renk, float boy = 1f) { _mesajBoy = boy; _mesaj.text = Parca.Cevir(yazi); _mesaj.color = renk; _mesajYas = 0f; _mesajOmur = omur; }
         public bool MesajVar => _mesaj != null && _mesaj.enabled;
 
-        public void OyunGoster(bool goster) => Oyun.gameObject.SetActive(goster);
+        public void OyunGoster(bool goster) { Oyun.gameObject.SetActive(goster); if (_cik != null) _cik.gameObject.SetActive(goster); }
+
+        RectTransform _cik; Text _cikYazi; Action _cikBas; float _cikSor;
+
+        /// <summary>Sol üstte ÇIK. Yarışın ortasında yanlışlıkla basılmasın diye ikinci kez basmak ister. Duraklama perdesinin üstünde durur, robot koptuğunda da çalışır.</summary>
+        public void CikisKur(float y, Action cik)
+        {
+            _cikBas = cik;
+            _cik = Parca.Bos(Kok, "Cik", new Vector2(0f, 1f), new Vector2(40f, y), new Vector2(200f, 60f));
+            _cik.SetParent(Tuval.transform, true); _cik.SetAsLastSibling();
+            var r = Parca.Resim(_cik, Parca.Hap, Ayarlar.HapRengi, Orta, Vector2.zero, new Vector2(200f, 60f));
+            r.raycastTarget = true; r.gameObject.AddComponent<BasmaTepkisi>().Basildi = CikBasildi;
+            _cikYazi = Parca.Yazi(r.transform, _v.buyukYazi, 25, "ÇIK", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(196f, 56f), 0);
+        }
+
+        /// <summary>ÇIK, Android geri tuşu, Esc ve gamepad B aynı işi yapar.</summary>
+        void CikBasildi()
+        {
+            if (_cikSor > 0f) { _cikSor = 0f; _cikBas?.Invoke(); }
+            else _cikSor = 3f;
+        }
+
+        void Update()
+        {
+            if (_cik == null || !_cik.gameObject.activeInHierarchy) return;
+            var k = Keyboard.current; var p = Gamepad.current;
+            if ((k != null && k.escapeKey.wasPressedThisFrame) || (p != null && p.buttonEast.wasPressedThisFrame)) CikBasildi();
+            _cikSor = Mathf.Max(0f, _cikSor - Time.unscaledDeltaTime);
+            Parca.Yaz(_cikYazi, _cikSor > 0f ? "EMİN MİSİN?" : "ÇIK");
+            ((Image)_cikYazi.transform.parent.GetComponent<Image>()).color = _cikSor > 0f ? Ayarlar.Renk(0xD8433B) : Ayarlar.HapRengi;
+        }
 
         /// <summary>Aynı kişi ikinci kez oynarsa ipucu çıkmaz.</summary>
         public bool Ogrendi { get => _gazOgrendi; set => _gazOgrendi = value; }
         public bool CubukIpucu { set { if (_ipCubuk != null) _ipCubuk.enabled = value; } }
 
         /// <summary>Yana/arkaya bakınca çıkan "İLERİ DÖN" yongasını günceller.</summary>
-        public void BakisGoster(float ekYaw, float ekPitch)
+        public void BakisGoster(float ekYaw)
         {
             if (_ileriDugme != null)
             {
-                bool goster = Mathf.Abs(ekYaw) > 12f || Mathf.Abs(ekPitch) > 5f;
+                bool goster = Mathf.Abs(ekYaw) > (_ileriDugme.gameObject.activeSelf ? 20f : 32f);
                 if (_ileriDugme.gameObject.activeSelf != goster) _ileriDugme.gameObject.SetActive(goster);
                 if (goster)
                 {
-                    string ok = ekYaw > 12f ? "◄ İLERİ DÖN" : ekYaw < -12f ? "İLERİ DÖN ►" : "İLERİ DÖN ▼";
+                    string ok = ekYaw > 0f ? "◄ İLERİ DÖN" : "İLERİ DÖN ►";
                     Parca.Yaz(_ileriYazi, ok);
                 }
             }

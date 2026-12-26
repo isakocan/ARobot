@@ -29,6 +29,8 @@ namespace HizliOyun
         {
             float fark = S - y.Oyuncu.S, uzak = Mathf.Clamp01((Mathf.Abs(fark) - Ayarlar.DengeUzak) / Ayarlar.DengeGecis);
             float denge = y.Toplam - S < Ayarlar.DengeSonYol ? 1f : 1f - Mathf.Sign(fark) * uzak * Ayarlar.DengeCarpan;
+            // robot takılıp geride kalan oyuncudan kopup gitmez, hep yetişilecek uzaklıkta bekler (25 Ara kaydında rakipler 5-19 sn öndeydi)
+            denge -= Mathf.Clamp((fark - Ayarlar.DengeUzak - Ayarlar.DengeGecis) * Ayarlar.DengeBekle, 0f, 0.5f);
             float carpan = Ad == "Turbo" ? Ayarlar.TurboCarpan : Ad == "Fıstık" ? Ayarlar.FistikCarpan : _kisilik;
             float sinir = y.Pist.Duz != null && y.Pist.Duz.Parca(S) % 2 == 1 ? Ayarlar.DuzUcRakip : y.Pist.HizSiniri(S, Ayarlar.HizNormal);
             Hiz = sinir * y.Verim * carpan * denge * (1f + 0.05f * Mathf.Sin(y.Saat * 0.37f + _faz));
