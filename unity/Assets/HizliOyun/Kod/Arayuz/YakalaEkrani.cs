@@ -6,7 +6,7 @@ namespace HizliOyun
 {
     /// <summary>
     /// 360° Kristal Safari ekranı:
-    /// - Sol altta GAZ, sağ altta TOP AT
+    /// - Solda çubuk, sağda GAZ, yanında TOP AT
     /// - Ortada nişan noktası, hedef kilitlenince yaratığın üstüne kayar
     /// - Üstte 360° Safari Pusula Şeridi (-180°..+180° çevredeki tüm yaratıkları canlı gösterir)
     /// </summary>
@@ -24,7 +24,7 @@ namespace HizliOyun
 
         public static YakalaEkrani Kur(Varliklar v, bool isinma)
         {
-            var k = Kumanda.Kur(v, false, false, true, !isinma);
+            var k = Kumanda.Kur(v, false, !isinma);
             var e = k.gameObject.AddComponent<YakalaEkrani>();
             e.Kumanda = k; e._v = v;
             Vector2 ust = new Vector2(0.5f, 1f);

@@ -62,7 +62,7 @@ namespace HizliOyun
             g._hat.material = g._hatMat;
             g._hat.positionCount = 0;
 
-            g.Kumanda = Kumanda.Kur(v, true, false, false);
+            g.Kumanda = Kumanda.Kur(v, false);
             var ust = new Vector2(0.5f, 1f);
             var h = Parca.Resim(g.Kumanda.Oyun, Parca.Hap, Ayarlar.HapRengi, ust, new Vector2(0, -30), new Vector2(520, 64));
             g._hap = h.gameObject;
@@ -178,6 +178,7 @@ namespace HizliOyun
                     Bicim.Golge(_v, kok, 0.16f, 0.16f);
                     var kr = Bicim.Nesne("Elmas", kok, _elmasMesh, mat).transform;
                     kr.localPosition = new Vector3(0f, 0.085f, 0f);
+                    Titresim.Cal(Titresim.Fener);
                     _fenerler.Add(new Fener { Kok = kok, Kristal = kr, Mat = mat, Mesafe = _k.Boy });
 
                     _hatNokta.Add(new Vector3(p.x, 0.015f, p.y));

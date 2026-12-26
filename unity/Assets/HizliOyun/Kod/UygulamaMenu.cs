@@ -109,6 +109,7 @@ namespace HizliOyun
                 }),
                 ("Jiroskop Hassasiyeti: " + Ayarlar.HassasiyetAdlari[Ayarlar.JiroHizIndex], true, () => { Ayarlar.JiroHizSec((Ayarlar.JiroHizIndex + 1) % Ayarlar.HassasiyetDegerleri.Length); EkipCiz(); }),
                 ("Jiroskop Yönü: " + (Ayarlar.JiroTers ? "Ters" : "Normal"), true, () => { Ayarlar.JiroTersSec(!Ayarlar.JiroTers); EkipCiz(); }),
+                ("Titreşim: " + (Ayarlar.TitresimAcik ? "Açık" : "Kapalı"), true, () => { Ayarlar.TitresimSec(!Ayarlar.TitresimAcik); Titresim.Cal(Titresim.Nitro); EkipCiz(); }),
                 ("Dokunma Hızı: " + Ayarlar.HassasiyetAdlari[Ayarlar.DokunHizIndex], true, () => { Ayarlar.DokunHizSec((Ayarlar.DokunHizIndex + 1) % 3); EkipCiz(); }),
             };
             if (!_oyunAyar) l.Add(("Zorluk: " + ZorlukAdi(Ayarlar.Zorluk), true, () => { Ayarlar.ZorlukSec((Ayarlar.ZorlukModu)(((int)Ayarlar.Zorluk + 1) % 3)); EkipCiz(); }));
@@ -124,6 +125,7 @@ namespace HizliOyun
                 ("Spiker Seslendirmesi: " + (Ayarlar.SpikerAcik ? "Açık" : "Kapalı"), true, () => { Ayarlar.SpikerSec(!Ayarlar.SpikerAcik); EkipCiz(); }),
                 ("Kamera Filtresi: " + KameraAdi(Ayarlar.Kamera), true, () => { Ayarlar.KameraModuSec((Ayarlar.KameraModu)(((int)Ayarlar.Kamera + 1) % 3)); EkipCiz(); }),
             };
+            l.Add(("Kayıt (görüntü ve komutlar): " + (Ayarlar.KayitAcik ? "Açık" : "Kapalı"), true, () => { Ayarlar.KayitSec(!Ayarlar.KayitAcik); if (Ayarlar.KayitAcik) TurKaydiAc(); else TurKaydiKapat(); EkipCiz(); }));
             if (!_oyunAyar) l.Add(("Pist Teması: " + (Ayarlar.Gece ? "Gece Neon" : "Gündüz"), true, () => Gec(TemaDegis)));
             return l;
         }

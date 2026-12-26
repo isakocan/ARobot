@@ -229,7 +229,6 @@ namespace HizliOyun
             if (isler && g.Gaz && Durum == YarisDurumu.Yaris && Takla <= 0f) Direksiyon(dt);
             PozAl();
             ParcaGuncelle(dt);
-            _kayip = _kaynak.KonumVar ? _kaynak.KonumYasi : _kayip + dt;      // işaret 1 sn görülmezse robot durmuştur, oyuncu yavaşça elle sürer
             RobotuSur(g, isler);
             if (!isler) return;
 
@@ -272,8 +271,9 @@ namespace HizliOyun
 
         void Duraklat(float dt)
         {
+            _bekci.Guncelle(_kaynak, dt);
             _onKapali = _kaynak.OnKapali && !Oto.YerindeDonuyor ? _onKapali + dt : 0f;
-            Duraklama = !_kaynak.Hazir ? "Robot bağlantısı zayıf" : !_kaynak.KonumVar ? _kaynak.IsaretIpucu : _onKapali > Ayarlar.OnKapaliSure ? "Önün kapalı" : null;
+            Duraklama = !_kaynak.Hazir ? "Robot bağlantısı zayıf" : _bekci.Yazi(_kaynak) ?? (_onKapali > Ayarlar.OnKapaliSure ? "Önün kapalı" : null);
         }
 
         void NitroVeKivilcim(float dt, Girdi g)
@@ -341,11 +341,13 @@ namespace HizliOyun
             Durum = YarisDurumu.GeriSayim;
         }
 
-        float _kayip; bool _surdu;
+        readonly IsaretBekcisi _bekci = new IsaretBekcisi(); bool _surdu;
+        /// <summary>İşaret uzun süredir görünmüyor: oyun durdu, robot elle bir işarete götürülür.</summary>
+        public bool Kor => _kaynak.Hazir && _bekci.Durdu;
         void RobotuSur(Girdi g, bool isler)
         {
             bool sur = isler && g.Gaz && Takla <= 0f && (Durum == YarisDurumu.Yaris || Durum == YarisDurumu.Donus || (Durum == YarisDurumu.Bitti && Oto.S < Toplam));
-            if (_kaynak.Hazir && _kayip > ElleSurus.Bekle && g.Gaz && Takla <= 0f) { ElleSurus.Sur(_kaynak, g.Cubuk); return; }      // işaret kayıpsa elle çevirip bulsun
+            if (_kaynak.Hazir && _bekci.Kor && g.Gaz) { ElleSurus.Sur(_kaynak, g.Cubuk); return; }      // işaret kayıpsa elle çevirip bulsun
             _surdu = sur;
             if (!sur) { _kaynak.Durdur(); return; }
             float sol = Oto.Sol, sag = Oto.Sag;

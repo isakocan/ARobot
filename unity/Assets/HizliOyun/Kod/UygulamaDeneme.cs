@@ -78,7 +78,7 @@ namespace HizliOyun
             if (Ayarlar.Ingilizce) Dil.Eksik = new HashSet<string>();
             _bot = new DenemeOyuncusu(tek.Contains("gaz") ? DenemeOyuncusu.Tip.Gaz : tek.Contains("orta") ? DenemeOyuncusu.Tip.Orta : DenemeOyuncusu.Tip.Iyi);
             _deneme = BotKarar;
-            StartCoroutine(mod == "kesif" ? KesifDene() : mod == "hayalet" ? HayaletDene() : mod == "yakala" ? YakalaDene() : mod == "garaj" ? GarajDene() : mod == "kurulum" ? KurulumDene() : mod == "ayar" ? AyarDene() : mod == "gamepad" ? GamepadDene() : mod == "cikis" ? CikisDene() : YarisDene());
+            StartCoroutine(mod == "kesif" ? KesifDene() : mod == "hayalet" ? HayaletDene() : mod == "yakala" ? YakalaDene() : mod == "garaj" ? GarajDene() : mod == "kurulum" ? KurulumDene() : mod == "ayar" ? AyarDene() : mod == "gamepad" ? GamepadDene() : mod == "cikis" ? CikisDene() : mod == "kor" ? KorDene() : YarisDene());
         }
 
         Girdi BotKarar()
@@ -100,19 +100,20 @@ namespace HizliOyun
                     if (g.Av.Tur.Kisilik == AvKisilik.Ejder) u *= 0.4f;
                     if (u < enUzak) { enUzak = u; hedef = g; }
                 }
-                bool at = false;
+                bool at = false; float cubuk = 0f;
                 if (hedef != null)
                 {
                     var f = hedef.Merkez - kamera.transform.position;
                     float hedefYaw = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg;
-                    float hedefEkYaw = Mathf.DeltaAngle(_goz.Yaw, hedefYaw);
-                    float yeniYaw = Mathf.MoveTowardsAngle(_bakis.EkYaw, hedefEkYaw, dt * 115f);
+                    // oyuncu gibi: gazdayken çubukla döner, atarken gazı bırakıp geri kalanı bakışla tamamlar
+                    float fark = Mathf.DeltaAngle(_goz.Yaw, hedefYaw), yeniYaw = Mathf.MoveTowardsAngle(_bakis.EkYaw, enUzak > 1.3f ? 0f : fark, dt * 115f);
+                    cubuk = Mathf.Clamp(fark / 30f, -1f, 1f);
                     float yeniPitch = Mathf.Clamp(-Mathf.Atan2(f.y, Mathf.Max(0.2f, new Vector2(f.x, f.z).magnitude)) * Mathf.Rad2Deg, -22f, 0f);
                     _bakis.Ayarla(yeniYaw, yeniPitch);
                     float aci = Vector3.Angle(kamera.transform.forward, f);
                     at = _yakala != null && _yakala.AtisHazir && _toplar.Count < 2 && aci < 14f && f.magnitude < Ayarlar.AtisMenzil && hedef.Av.Halka < Ayarlar.HalkaMukemmel * 0.9f;
                 }
-                return new Girdi { Gaz = hedef == null || enUzak > 1.3f, AtBasti = at };
+                return new Girdi { Gaz = hedef == null || enUzak > 1.3f, Cubuk = cubuk, AtBasti = at };
             }
             return default;
         }
@@ -367,7 +368,31 @@ namespace HizliOyun
 
         // ---------------------------------------------------------------- ekip kurulumu
         // ---------------------------------------------------------------- oyun içi AYARLAR, yana bakış, jiroskop, safaride dönüş, robotu kapat düğmesi
-        bool _bakisDene;
+        /// <summary>İşaretler kaybolunca: 1,5 sn sonra yavaşlar, 4 sn sonra oyun ve süre durur, GAZ ile elle sürülür, işaret gelince sürer.</summary>
+        IEnumerator KorDene()
+        {
+            float Saat() => _oyun != null ? _oyun.Saat : _yakala != null ? _yakala.Kalan : _kesif.Boy;
+            IEnumerator Kor(string ad)
+            {
+                float v0 = _kaynak.Hiz; _sanal.IsaretYok = true;
+                yield return new WaitForSeconds(3f); float v1 = _kaynak.Hiz;
+                yield return new WaitForSeconds(2f); float s1 = Saat(); Vector2 y1 = _sanal.GercekKonum; Cek("kor_" + ad);
+                yield return new WaitForSeconds(2f); float s2 = Saat(), yol = Vector2.Distance(y1, _sanal.GercekKonum); bool pist = _pistAgi != null && _pistAgi.gameObject.activeSelf;
+                _sanal.IsaretYok = false; yield return new WaitForSeconds(0.3f); Cek("kor_" + ad + "_bulundu"); yield return new WaitForSeconds(2f);
+                Debug.Log($"[HizliOyun] kor {ad}: hiz {v0:0.00}, 3 sn sonra {v1:0.00}, durunca sure {(Mathf.Abs(s2 - s1) < 0.001f ? "durdu" : "YURUDU")}, elle {yol * 100f:0} cm gitti, pist {(pist ? "GORUNUYOR" : "gizli")}, isaret gelince sure {(Mathf.Abs(Saat() - s2) > 0.01f ? "yurudu" : "DURUYOR")}, pist {(_pistAgi != null && _pistAgi.gameObject.activeSelf ? "var" : "yok")}");
+            }
+            HazirPist(Sekil); _kisi = _kayit.Bul("Deneme"); YarisBaslat();
+            while (_oyun.Saat < 3f) yield return null;
+            yield return Kor("yaris");
+            _deneme = () => new Girdi { Gaz = true, Cubuk = 0.3f };
+            Gec(YakalaBaslat); yield return Ekranda(Ekran.Yakala); while (!_yakala.Basladi) yield return null;
+            yield return new WaitForSeconds(1f); yield return Kor("safari");
+            _deneme = BotKarar; KesifHazirla(0); Gec(() => KesifBaslat(true)); yield return Ekranda(Ekran.Kesif);
+            while (_kesif.Durum != KesifDurumu.Surus || _kesif.Boy < 1f) yield return null;
+            yield return Kor("kesif");
+            yield return new WaitForSecondsRealtime(0.4f); Cik();
+        }
+
         IEnumerator CikisDene()
         {
             BasmaTepkisi Bul(string ad) => System.Array.Find(FindObjectsByType<BasmaTepkisi>(FindObjectsSortMode.None), x => x.isActiveAndEnabled && x.GetComponentInChildren<UnityEngine.UI.Text>()?.text == ad);
@@ -389,21 +414,21 @@ namespace HizliOyun
             HazirPist(Sekil); _kisi = _kayit.Bul("Deneme");
             YarisBaslat();
             while (_oyun.Saat < 3f) yield return null;
-            float en = 0f; for (int i = 0; i < 30; i++) { _bakis.JiroDene(80f, false, 1f / 60f); _bakis.Guncelle(1f / 60f, Vector2.zero, true, false); en = Mathf.Max(en, _bakis.EkYaw); }
+            float en = 0f; for (int i = 0; i < 30; i++) { _bakis.JiroDene(80f, true, false, 1f / 60f); _bakis.Guncelle(1f / 60f, Vector2.zero, true, false); en = Mathf.Max(en, _bakis.EkYaw); }
             Cek("c_jiro_yana"); yield return null;
-            for (int i = 0; i < 30; i++) { _bakis.JiroDene(-80f, false, 1f / 60f); _bakis.Guncelle(1f / 60f, Vector2.zero, true, false); }
+            for (int i = 0; i < 30; i++) { _bakis.JiroDene(-80f, true, false, 1f / 60f); _bakis.Guncelle(1f / 60f, Vector2.zero, true, false); }
             for (int i = 0; i < 20; i++) _bakis.Guncelle(1f / 60f, Vector2.zero, true, false);
             Debug.Log($"[HizliOyun] jiroskop: telefon 40 derece dondu, bakis {en:0}, geri gelince {_bakis.EkYaw:0.0}, yukari {_bakis.EkPitch:0.0}");
             foreach (int a in new[] { 60, 170, -90 }) { _bakis.Ayarla(a); yield return null; Cek("c_bakis_" + a); yield return new WaitForSecondsRealtime(0.1f); }
             yield return Cikar(_hud.Kumanda, "yaris", Ekran.Ana);
 
-            var eski = _deneme; _deneme = () => new Girdi { Gaz = _ekran == Ekran.Yakala && _yakala != null && _yakala.Basladi }; _bakisDene = true;
+            var eski = _deneme; _deneme = () => new Girdi { Gaz = _ekran == Ekran.Yakala && _yakala != null && _yakala.Basladi };
             Gec(YakalaBaslat); yield return Ekranda(Ekran.Yakala);
             while (!_yakala.Basladi) yield return null;
             _bakis.Ayarla(60f); float y0 = _goz.Yaw; yield return new WaitForSeconds(2f); float yari = _goz.Yaw; yield return new WaitForSeconds(3f);
-            Debug.Log($"[HizliOyun] safari: 60 derece yana bakildi, robot 2 sn sonra {Mathf.DeltaAngle(y0, yari):0}, 5 sn sonra {Mathf.DeltaAngle(y0, _goz.Yaw):0} derece dondu, bakis {_bakis.EkYaw:0}, odada baktigi yon {Mathf.DeltaAngle(y0, _goz.Yaw + _bakis.EkYaw):0}");
+            Debug.Log($"[HizliOyun] safari: 60 derece yana bakildi ve birakildi, robot 2 sn sonra {Mathf.DeltaAngle(y0, yari):0}, 5 sn sonra {Mathf.DeltaAngle(y0, _goz.Yaw):0} derece dondu, bakis {_bakis.EkYaw:0}, odada baktigi yon {Mathf.DeltaAngle(y0, _goz.Yaw + _bakis.EkYaw):0}");
             Cek("c_safari"); yield return Cikar(_yakalaEkran.Kumanda, "safari", Ekran.Ana);
-            _deneme = eski; _bakisDene = false;
+            _deneme = eski;
 
             KesifHazirla(0); Gec(() => KesifBaslat(true)); yield return Ekranda(Ekran.Kesif);
             while (_kesif.Durum != KesifDurumu.Surus || _kesif.Boy < 1f) yield return null;

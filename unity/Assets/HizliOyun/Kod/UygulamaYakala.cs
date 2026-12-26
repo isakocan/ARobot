@@ -12,12 +12,8 @@ namespace HizliOyun
         readonly List<AvGorsel> _av = new List<AvGorsel>();
         float _yakalaSon;
         Action _isinmaBitti;
-        /// <summary>Serbest Safari alanının yarıçapı: görünen 2 m'nin solma payı dışında kalan yeri.</summary>
-        const float ArenaR = 2.32f;
-        Transform _sonarHalka, _arenaHalka, _radarDisk;
-        Material _sonarMat, _arenaMat, _radarMat;
-        readonly List<(Transform kristal, Material sutunMat, Material kristalMat, float faz)> _arenaPilon = new List<(Transform, Material, Material, float)>();
-        static readonly int RitimShaderId = Shader.PropertyToID("_HizliRitim");
+        Transform _sonarHalka;
+        Material _sonarMat;
         float _sonarYas = 99f, _pariltiAra;
         Av _kilitliAv;
         readonly List<Top> _toplar = new List<Top>();
@@ -31,9 +27,7 @@ namespace HizliOyun
             if (_yakalaEkran != null) _yakalaEkran.Kumanda.Sil();
             foreach (var a in _av) if (a != null) Destroy(a.gameObject);
             if (_sonarHalka != null) Destroy(_sonarHalka.gameObject);
-            if (_arenaHalka != null) Destroy(_arenaHalka.gameObject);
-            if (_radarDisk != null) Destroy(_radarDisk.gameObject);
-            _av.Clear(); _arenaPilon.Clear(); _yakala = null; _yakalaEkran = null; _sonarHalka = null; _sonarMat = null; _arenaHalka = null; _arenaMat = null; _radarDisk = null; _radarMat = null; _sonarYas = 99f; _kilitliAv = null;
+            _av.Clear(); _yakala = null; _yakalaEkran = null; _sonarHalka = null; _sonarMat = null; _sonarYas = 99f; _kilitliAv = null;
             foreach (var t in _toplar) if (t != null) Destroy(t.gameObject);
             _toplar.Clear(); _atisTampon = 0f;
             if (_pistAgi != null) _pistAgi.gameObject.SetActive(true);
@@ -43,16 +37,14 @@ namespace HizliOyun
         void YakalaBaslat()
         {
             _ekranlar.Kapat(); DunyaTemizle();
-            // Pist varsa pistli Safari, yoksa serbest odada Safari
-            bool pistli = _pist != null;
-            if (_pistAgi != null) _pistAgi.gameObject.SetActive(pistli);
+            if (_pistAgi != null) _pistAgi.gameObject.SetActive(false);      // yakalamada pist yok, oda serbest
             if (_nesneler != null) _nesneler.gameObject.SetActive(false);
             Ac(Ekran.Yakala);
             Ayarlar.ArkaAyarla(true);
             _bakis.Sifirla();
             _bakis.SensorleriAc();
-            _yakala = new YakalaOyunu(_pist, _kaynak, _donus, false);
-            if (_robot != null) _yakala.Acik = q => derinlik.CanliDerinlikAcikMi(new Vector3(q.x, 0f, q.y), 0.14f);
+            _yakala = new YakalaOyunu(null, _kaynak, _donus);
+            if (_robot != null) _yakala.Acik = AvYeriAcik;
             else if (_sanal != null) _yakala.OdaSiniri = _sanal.Oda;
             if (_isaretSahnesi != null)
             {
@@ -67,93 +59,6 @@ namespace HizliOyun
             _efekt.Korna = _kisi.takili.korna;
             _efekt.Ses.Muzik(varliklar.muzikYakala, Ayarlar.MuzikKisik);
             _yakalaSon = 0f;
-
-            // Sadece pistsiz serbest modda 6 pilonlu çevre halkası ve zemin radarı
-            if (!pistli)
-            {
-                _arenaMat = new Material(varliklar.parcacik) { renderQueue = 2992 };
-                _arenaMat.SetTexture("_BaseMap", ArenaKesikliDoku());
-                _arenaMat.SetColor("_Renk", new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0.34f));
-                var aAg = Bicim.Dondur(new[] { new Vector2(ArenaR - 0.06f, 0.008f), new Vector2(ArenaR + 0.06f, 0.008f), new Vector2(ArenaR + 0.06f, 0.018f), new Vector2(ArenaR - 0.06f, 0.018f) }, 48);
-                _arenaHalka = Bicim.Nesne("ArenaSinirHalkasi", null, aAg, _arenaMat).transform;
-                _arenaHalka.position = new Vector3(_goz.Konum.x, 0f, _goz.Konum.y);
-
-                var pilonSutunMesh = Bicim.Dondur(new[] { new Vector2(0.042f, 0.0f), new Vector2(0.072f, 0.65f) }, 12);
-                var pilonKristalMesh = Bicim.Dondur(new[] { new Vector2(0.001f, -0.068f), new Vector2(0.036f, 0f), new Vector2(0.001f, 0.068f) }, 6);
-                var pilonDoku = PilonSutunDokusu();
-                for (int i = 0; i < 6; i++)
-                {
-                    float a = i * Mathf.PI * 2f / 6f;
-                    var kok = new GameObject("ArenaPilon_" + i).transform;
-                    kok.SetParent(_arenaHalka, false);
-                    kok.localPosition = new Vector3(Mathf.Cos(a) * ArenaR, 0f, Mathf.Sin(a) * ArenaR);
-                    var sMat = new Material(varliklar.parcacik) { renderQueue = 2994 };
-                    sMat.SetTexture("_BaseMap", pilonDoku);
-                    sMat.SetColor("_Renk", new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0.24f));
-                    Bicim.Nesne("Sutun", kok, pilonSutunMesh, sMat);
-                    var kMat = Bicim.Toon(varliklar, i % 2 == 0 ? Ayarlar.Nitro : Ayarlar.Altin);
-                    kMat.SetFloat("_KonturKalinlik", 0.0010f);
-                    var kristal = Bicim.Nesne("Kristal", kok, pilonKristalMesh, kMat).transform;
-                    kristal.localPosition = new Vector3(0f, 0.50f, 0f);
-                    _arenaPilon.Add((kristal, sMat, kMat, i * 1.05f));
-                }
-
-                _radarMat = new Material(varliklar.parcacik) { renderQueue = 2991 };
-                _radarMat.SetTexture("_BaseMap", RadarDokusu());
-                _radarMat.SetColor("_Renk", new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0.24f));
-                _radarDisk = Bicim.Nesne("SafariRadar", null, Bicim.Kare(), _radarMat).transform;
-                _radarDisk.position = new Vector3(_goz.Konum.x, 0.006f, _goz.Konum.y);
-                _radarDisk.localScale = new Vector3(ArenaR * 2f, 1f, ArenaR * 2f);
-            }
-        }
-
-        static Texture2D PilonSutunDokusu()
-        {
-            var t = new Texture2D(4, 32, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
-            for (int y = 0; y < 32; y++)
-            {
-                float v = y / 31f;
-                float a = Mathf.Sin(Mathf.Clamp01(v * 2.5f) * Mathf.PI * 0.5f) * Mathf.Pow(1f - v, 1.7f);
-                var c = new Color(1f, 1f, 1f, a);
-                for (int x = 0; x < 4; x++) t.SetPixel(x, y, c);
-            }
-            t.Apply();
-            return t;
-        }
-
-        static Texture2D RadarDokusu()
-        {
-            const int b = 128;
-            var t = new Texture2D(b, b, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
-            for (int y = 0; y < b; y++)
-            {
-                for (int x = 0; x < b; x++)
-                {
-                    Vector2 q = new Vector2((x - 63.5f) / 63.5f, (y - 63.5f) / 63.5f);
-                    float r = q.magnitude;
-                    if (r > 1f) { t.SetPixel(x, y, Color.clear); continue; }
-                    float ang = Mathf.Repeat(Mathf.Atan2(q.y, q.x), Mathf.PI * 2f);
-                    float dilim = Mathf.Clamp01(1f - ang / (Mathf.PI * 0.42f));
-                    float cizgi = Mathf.Clamp01(1f - Mathf.Abs(r - 0.55f) / 0.025f) * 0.25f;
-                    float a = (dilim * dilim * 0.72f + cizgi) * (1f - r * 0.25f) * Mathf.Clamp01((1f - r) * 8f);
-                    t.SetPixel(x, y, new Color(1f, 1f, 1f, a));
-                }
-            }
-            t.Apply();
-            return t;
-        }
-
-        static Texture2D ArenaKesikliDoku()
-        {
-            var t = new Texture2D(128, 4, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
-            for (int x = 0; x < 128; x++)
-            {
-                bool acik = (x % 16) < 10;
-                var c = new Color(1f, 1f, 1f, acik ? 1f : 0.12f);
-                for (int y = 0; y < 4; y++) t.SetPixel(x, y, c);
-            }
-            t.Apply();
-            return t;
         }
 
         /// <summary>Ekip için yavaş tek tur: robot pisti gezer, işaretler yeniden öğrenilir.</summary>
@@ -186,7 +91,7 @@ namespace HizliOyun
             {
                 case Olay.Tik:
                     k.Mesaj(deger.ToString(), 0.95f, Color.white, 1.5f);
-                    if (deger >= 1 && deger <= 3) _efekt.Anons(deger == 3 ? "uc" : deger == 2 ? "iki" : "bir", true);
+                    if (!_yakala.Basladi && deger >= 1 && deger <= 3) _efekt.Anons(deger == 3 ? "uc" : deger == 2 ? "iki" : "bir", true);
                     break;
                 case Olay.Basla:
                     k.Mesaj("BAŞLA!", 0.9f, Ayarlar.Altin);
@@ -250,11 +155,20 @@ namespace HizliOyun
             }
         }
 
+        /// <summary>Yaratık açık zemine çıkar: ekrandaysa derinliğe, değilse tur boyunca biriken oda haritasına bakılır.</summary>
+        bool AvYeriAcik(Vector2 q)
+        {
+            var y = new Vector3(q.x, 0f, q.y); var e = kamera.WorldToViewportPoint(y);
+            if (derinlik.Harita.HucreDurumu(q.x, q.y) == -1) return false;
+            if (e.z > 0f && e.x > 0f && e.x < 1f && e.y > 0f && e.y < 1f) return derinlik.CanliDerinlikAcikMi(y, 0.14f);
+            return derinlik.Harita.HucreDurumu(q.x, q.y) == 1;
+        }
+
         void YakalaGuncelle(float dt)
         {
             if (_yakala.Isinma)
             {
-                _yakala.Guncelle(dt, _girdi.Gaz, _goz.Yaw);
+                _yakala.Guncelle(dt, _girdi.Gaz, _girdi.Cubuk);
                 if (_yakala.Bitti && (_yakalaSon += dt) > 0.2f && !_karartma.Suruyor)
                 {
                     var f = _isinmaBitti; _isinmaBitti = null; if (f != null) Gec(f);
@@ -262,7 +176,7 @@ namespace HizliOyun
                 return;
             }
 
-            _yakala.Guncelle(dt, _girdi.Gaz, _goz.Yaw + _bakis.EkYaw, _girdi.Cubuk, _girdi.Nitro);
+            _yakala.Guncelle(dt, _girdi.Gaz, _girdi.Cubuk, _girdi.Nitro);
 
             // 1) Ekranda yaratığın üstüne dokunmak ona top atar
             Av secili = null;
@@ -297,7 +211,7 @@ namespace HizliOyun
                 }
             }
             if (secili != _kilitliAv && secili != null)
-                _efekt.Ses.Cal("switch14", 0.28f, 1.38f, 0.04f);
+            { _efekt.Ses.Cal("switch14", 0.28f, 1.38f, 0.04f); Titresim.Cal(Titresim.Kilit); }
             _kilitliAv = secili;
             // Biraz erken basılan atış unutulmaz, top dolunca çıkar
             _atisTampon = at ? 0.22f : Mathf.Max(0f, _atisTampon - dt);
@@ -372,34 +286,6 @@ namespace HizliOyun
                     var c = Ayarlar.Nitro; c.a = (1f - u) * 0.85f;
                     _sonarMat.SetColor("_Renk", c);
                 }
-            }
-            if (_arenaHalka != null && _arenaMat != null)
-            {
-                float ritim = Shader.GetGlobalFloat(RitimShaderId);
-                _arenaHalka.Rotate(Vector3.up, 7f * dt, Space.World);
-                Color bazRenk = _yakala.Cilgin ? Color.Lerp(Ayarlar.AnaDugme, Ayarlar.Altin, 0.45f) : Ayarlar.Nitro;
-                Color ac = bazRenk;
-                ac.a = 0.24f + 0.14f * Mathf.Sin(Time.time * (_yakala.Cilgin ? 6f : 2.2f)) + ritim * 0.08f;
-                _arenaMat.SetColor("_Renk", ac);
-                for (int i = 0; i < _arenaPilon.Count; i++)
-                {
-                    var p = _arenaPilon[i];
-                    float nabiz = 0.5f + 0.5f * Mathf.Sin(Time.time * (_yakala.Cilgin ? 5.2f : 2.6f) + p.faz);
-                    p.kristal.Rotate(Vector3.up, (_yakala.Cilgin ? 160f : 80f) * dt, Space.World);
-                    p.kristal.localPosition = new Vector3(0f, 0.50f + Mathf.Sin(Time.time * 2.4f + p.faz) * 0.038f, 0f);
-                    Color sc = bazRenk;
-                    sc.a = 0.15f + 0.14f * nabiz + ritim * 0.10f;
-                    p.sutunMat.SetColor("_Renk", sc);
-                    p.kristalMat.SetColor("_Renk", _yakala.Cilgin ? Color.Lerp(Ayarlar.AnaDugme, Ayarlar.Altin, nabiz) : (i % 2 == 0 ? Ayarlar.Nitro : Ayarlar.Altin));
-                    p.kristalMat.SetFloat("_Parlama", 0.14f + nabiz * 0.28f + ritim * 0.16f);
-                }
-            }
-            if (_radarDisk != null && _radarMat != null)
-            {
-                _radarDisk.Rotate(Vector3.up, (_yakala.Cilgin ? 46f : 28f) * dt, Space.World);
-                Color rc = _yakala.Cilgin ? Ayarlar.Altin : Ayarlar.Nitro;
-                rc.a = 0.18f + 0.08f * Mathf.Sin(Time.time * 3f);
-                _radarMat.SetColor("_Renk", rc);
             }
             _govde.Guncelle(_girdi.Cubuk, Mathf.DeltaAngle(_goz.Yaw, _goz.RobotYaw), _kaynak.Hiz, _yakala.NitroAcik, 0f, dt, 0f, 0f, _yakala.AtisDoluluk);
             _efekt.Ses.Motor(_yakala.Basladi && !_oyunAyar, Mathf.Clamp01(_kaynak.Hiz / Ayarlar.HizNormal), _yakala.NitroAcik, 0f);

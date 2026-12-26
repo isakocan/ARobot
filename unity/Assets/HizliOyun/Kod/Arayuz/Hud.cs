@@ -33,7 +33,7 @@ namespace HizliOyun
 
         public static Hud Kur(Varliklar v, Camera kam, YarisOyunu y)
         {
-            var k = Kumanda.Kur(v, true, true, false);
+            var k = Kumanda.Kur(v, true);
             var h = k.gameObject.AddComponent<Hud>();
             h._v = v; h._kam = kam; h._pist = y.Pist; h.Kumanda = k; h._oyun = k.Oyun;
             h.Yap(y);

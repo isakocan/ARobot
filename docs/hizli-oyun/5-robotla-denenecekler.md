@@ -1,5 +1,18 @@
 # Robotla denenecekler
 
+## Sıradaki açılışta (kullanıcı "unuttuklarımı bana hatırlat" dedi, 26 Ara)
+
+Robot açılınca Claude bunları kısaca hatırlatır. Denenen satır silinir.
+
+1. **Düz hatta gidip gelmeli pist:** ileri git, aynı yoldan dönüp kapıya gel. Gerçek robotla hiç denenmedi.
+2. Bir işaretin önünü kapat ya da işaretsiz yere sür: oyun durmalı, işaret gelince kaldığı yerden sürmeli.
+3. Safari: çubukla sürüş, bakışı bırakınca kameranın öne dönmesi.
+4. Telefonda jiroskopla sağa sola bak: araba yerde kalmalı, pist silinmemeli.
+5. Telefonda titreşim: altın, çarpma, nitro, geri sayım.
+6. Normal hız ile nitro arasındaki fark.
+7. Bağlantı: robotun kendi Wi-Fi ağı ve telefonun internet paylaşımı.
+8. Telefonda Kayıt açıkken bir tur, sonra kaydı PC'ye çek.
+
 **Kendin başlatma.** Kullanıcı robotun başında "hazırım" yazınca, her başlatma için ayrı onayla. Önce pil ölçülür (15,0 V altıysa başlanmaz), robot 2,4 GHz'de mi bakılır.
 
 **İlk denemeler PC'den yapılır** (klavye: W gaz, A ve D yön, Boşluk nitro), çünkü robotun videosu yalnız PC'de kaydedilir. `build/HizliOyun/HizliOyun.exe` açılır, robotu kendisi arar. Bulamazsa ana ekrandaki ROBOT AYARI düğmesiyle ekip menüsü açılır, Wi-Fi oradan ayarlanır. Kayıt kendiliğinden başlar, alttaki satırda "kayıt açık" yazar. Kayıt `C:/Users/PC/Desktop/ARobot/veri_setleri/turlar/TARIH_hizli/` içindedir.

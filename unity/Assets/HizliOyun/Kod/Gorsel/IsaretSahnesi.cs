@@ -10,7 +10,7 @@ namespace HizliOyun
     /// tam hacimli 360° 3B AR yapıları.
     /// Robot işareti ham videodan okuduğu için bu katman konumu hiç bozmaz.
     /// - Yaris: çift ID'lerde 360° stadyum seyirci köşkü, tek ID'lerde 8 yüzlü çift halkalı aero-pilon kulesi
-    /// - Kesif: 6 yüzlü holografik radar totemi
+    /// - Kesif: her işarette seyirci köşkü, işaret bulununca seyirciler sevinir
     /// - Yakala (Safari): çift yüzlü dönen girdap portallı 3B kristal anıt
     /// </summary>
     public sealed class IsaretSahnesi : MonoBehaviour
@@ -37,9 +37,9 @@ namespace HizliOyun
         Varliklar _v;
         readonly Dictionary<int, Yapi> _yapilar = new Dictionary<int, Yapi>();
         SahneModu _mod = SahneModu.Yaris;
-        static Texture2D _damaDoku, _girdapDoku, _panoYaris, _panoKesif, _panoYakala, _sutunDoku;
+        static Texture2D _damaDoku, _girdapDoku, _panoYaris, _panoYakala, _sutunDoku;
         static Mesh _kristalMesh, _kaideMesh, _isikSutunMesh, _halkaBuyuk, _halkaKucuk, _girdapDisk;
-        static Mesh _kule8Mesh, _totem6Mesh, _kemerRingMesh;
+        static Mesh _kule8Mesh, _kemerRingMesh;
 
         public static IsaretSahnesi Kur(Varliklar v)
         {
@@ -83,18 +83,6 @@ namespace HizliOyun
                     new Vector2(0.001f, 0.400f),
                 }, 8);
             }
-            if (_totem6Mesh == null)
-            {
-                _totem6Mesh = Bicim.Dondur(new[]
-                {
-                    new Vector2(0.220f, 0f),
-                    new Vector2(0.220f, 0.040f),
-                    new Vector2(0.198f, 0.060f),
-                    new Vector2(0.192f, 0.355f),
-                    new Vector2(0.210f, 0.385f),
-                    new Vector2(0.001f, 0.395f),
-                }, 6);
-            }
             if (_kemerRingMesh == null)
             {
                 _kemerRingMesh = Bicim.Dondur(new[]
@@ -131,7 +119,6 @@ namespace HizliOyun
             if (_girdapDoku == null) _girdapDoku = GirdapDokusu();
             if (_sutunDoku == null) _sutunDoku = SutunDokusu();
             if (_panoYaris == null) _panoYaris = PanoDokusu(0);
-            if (_panoKesif == null) _panoKesif = PanoDokusu(1);
             if (_panoYakala == null) _panoYakala = PanoDokusu(2);
         }
 
@@ -203,7 +190,7 @@ namespace HizliOyun
                 {
                     y.CoskuVerdin = true;
                     y.Cosku = 1f;
-                    if (_mod == SahneModu.Yaris && efekt != null)
+                    if (_mod != SahneModu.Yakala && efekt != null)
                     {
                         if (y.Seyirci != null)
                         {
@@ -254,7 +241,7 @@ namespace HizliOyun
                 {
                     float hizD = sarjHazir ? 130f : 65f;
                     y.Doner.Rotate(Vector3.up, (hizD + y.Cosku * 200f) * dt, Space.World);
-                    float yBaz = _mod == SahneModu.Kesif ? 0.47f : _mod == SahneModu.Yakala ? 0.46f : 0.49f;
+                    float yBaz = _mod == SahneModu.Yakala ? 0.46f : 0.49f;
                     y.Doner.localPosition = new Vector3(0f, yBaz + Mathf.Sin(Time.time * 3.8f + y.Id) * 0.022f, 0f);
                 }
                 if (y.Halka != null)
@@ -380,37 +367,7 @@ namespace HizliOyun
                 Bicim.Nesne("Elmas", don, _kristalMesh, altinMat);
                 y.Doner = don;
             }
-            else if (_mod == SahneModu.Kesif)
-            {
-                // 360° 6 yüzlü holografik radar totemi
-                var totemMat = Bicim.Toon(_v, Color.white);
-                totemMat.SetTexture("_BaseMap", _panoKesif);
-                totemMat.SetFloat("_KonturKalinlik", 0.0015f);
-                Bicim.Nesne("RadarTotem", kok, _totem6Mesh, totemMat);
-
-                var vurgu = Bicim.Toon(_v, Ayarlar.Altin);
-                vurgu.SetFloat("_KonturKalinlik", 0.0012f);
-                y.VurguMat = vurgu;
-                var cyanMat = Bicim.Toon(_v, Ayarlar.Nitro);
-                cyanMat.SetFloat("_KonturKalinlik", 0.0010f);
-
-                Bicim.Nesne("KemerAlt", kok, _kemerRingMesh, vurgu).transform.localPosition = new Vector3(0f, 0.12f, 0f);
-                Bicim.Nesne("KemerUst", kok, _kemerRingMesh, cyanMat).transform.localPosition = new Vector3(0f, 0.28f, 0f);
-
-                var h2 = new GameObject("KesifHalka").transform;
-                h2.SetParent(kok, false);
-                h2.localPosition = new Vector3(0f, 0.22f, 0f);
-                var hd = Bicim.Nesne("H", h2, _kemerRingMesh, cyanMat).transform;
-                hd.localScale = new Vector3(1.16f, 1.16f, 1.16f);
-                y.Halka2 = h2;
-
-                var don = new GameObject("KesifKristal").transform;
-                don.SetParent(kok, false);
-                don.localPosition = new Vector3(0f, 0.47f, 0f);
-                Bicim.Nesne("Elmas", don, _kristalMesh, cyanMat);
-                y.Doner = don;
-            }
-            else if (isr.id % 2 == 0)
+            else if (_mod == SahneModu.Kesif || isr.id % 2 == 0)      // keşifte bulunan her işarete seyirci gelir
             {
                 // 360° 3B Stadyum Seyirci Köşkü: ön + arka teras, 4 altın sütun, damalı çatı
                 var kaideMat = Bicim.Toon(_v, Ayarlar.Kontur);
@@ -509,6 +466,7 @@ namespace HizliOyun
                 y.SarjIsin.material = y.IsinMat;
                 y.SarjIsin.enabled = false;
             }
+            if (_mod == SahneModu.Kesif) y.Cosku = 1.4f;      // yeni bulunan işaret sevinçle karşılanır
             return y;
         }
 

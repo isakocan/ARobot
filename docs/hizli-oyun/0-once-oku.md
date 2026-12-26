@@ -103,6 +103,27 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 5. **360° serbest bakış ve VR tarzı jiroskop (BakisKontrol.cs):** dokunma, sağ çubuk, jiroskop (Kapalı / VR Pencere / Yola Hizalı), hassasiyet ve yön ayarı. Aşağı bakış kapalı, dinamik ufuk korumasıyla gerçek robot gövdesi hiçbir yönde kadraja girmez.
 6. **Doğal ve net kamera hattı (Arka.shader):** soluk/karanlık görünüm kaldırıldı, yerine YCbCr bilateral chroma + hafif H.264 blok temizleme, halosuz AMD CAS ve loş odada gölge açma (Net Doğal / Canlı Kontrast / Ham).
 
+## 26 Ara akşam: gerçek robotla PC ve telefon denemesinden sonra düzeltilenler
+
+Sanal robotta ve o günkü kaydın yeniden oynatılmasında denendi, gerçek robotla denenecek. Eski satırlarla çelişirse bunlar geçerlidir. Kayıt: `veri_setleri/turlar/2026-12-26_19-47-13_hizli` ve `2026-12-26_telefon_minipist` (git dışı).
+
+| Kullanıcının dediği | Neden | Çözüm |
+|---|---|---|
+| "kameraya filtre mi var, kötü görünüyordu" | Filtre yok, merceğin kenarı ortasından karanlık | `CiftMercek.shader` kenar kararmasını merceğe göre açar |
+| "işaretler apaçık dururken göremiyor" | Konum eklentisi robot yerinden emin değilken yeni işaret öğrenmiyordu: işareti okuyor ama kullanmıyordu, öğrenmeyince de yerinden hiç emin olamıyordu | `araki_konum.cpp` (`serbest()`, yalnız bu oyun, Stillhouse değişmedi): o an da öğrenir, robot işarete tutunur, belirsizlik haritaya taşınır. Aynı kayıtta okunup kullanılmayan kare 358 → 47, kör süre 21,7 → 10,0 sn. Sınama: `tools/hizli_oyun/isaret_dene.py` |
+| "uzun süre göremiyorsa oynatmasın" | | `IsaretBekcisi`: 1,5 sn'den sonra yavaş, 4 sn'de oyun ve süre durur, pist gizlenir, oyuncu yavaşça elle sürer. Konum 0,6 sn düzgün gelince kaldığı yerden sürer (`gizli_dene.sh kor`) |
+| "önümdeki pist siliniyor", "çevirince çizimler bozuluyor" | Görünürlük tek karelik derinlik kararıyla açılıp kapanıyordu | `Gorunurluk`: pist varsayılan görünür, gizlemek 1 sn, göstermek 0,4 sn kanıt ister, delik ve ada bırakılmaz. Aynı kayıtta 2 m içinde gizlenen pay %6,1 → 0, dakikada değişen kesit 385 → 0 (duvarın arkasındaki yol yine gizlenir) |
+| "sağa sola bakınca araba havada" | Araba kameraya 0,30 m'de asılıydı | Araba baktığın yönde yerin üstüne konur, boyu sabit, tekerinin altında gölge |
+| Safaride "kendi yapıyo, yönümü kaybediyom" | Robot pisti kendi izliyordu | Safaride pist yok, çubuk yönü çevirir (`YonSurus`, keşifle aynı). Bakış bırakılınca öne döner. Yaratıkların %70'i önde çıkar |
+| "normalde %80, nitro %100" | Motor normalde ~%70 güçteydi | `HizNormal` 0,35, `HizNitro` 0,44 |
+| "pist çizilirken arucoların üstüne geleni beğenmedim" | | Keşifte de seyirci köşkü, bulununca seyirciler sevinir |
+| "uygun yerlerde titreşim" | Eski titreşim dokunma türündeydi, telefon ayarı onu kısıyordu | `Titresim.cs`: her olayın kendi ritmi, oyun türünde. Ayarlar, KONTROL: Titreşim |
+| "kayıt diye ayar koy" | | Ayarlar, SES VE GÖRÜNTÜ: Kayıt (görüntü ve komutlar). Varsayılan açık, telefonda dakikada ~30 MB. Telefonda da video, komut, olay ve saniyede bir ekran resmi (`TurYazici.cs`) |
+
+Kendiliğinden düzeltilen: rakip araba virajda bizim arabanın içine giriyordu, çizimi yana açılır (`Uygulama.YanAc`, yarıştaki yeri değişmez).
+
+**Yeniden oynatma tuzağı:** `gizli_dene.sh kayit` odanın başlangıç noktasını her sürümde başka işaretten seçebilir, kayıttaki pist o zaman kaymış görünür. Pist önce yeni çerçeveye çevrilir (yollar üst üste oturtulur, 26 Ara'da kalan hata 1,3 cm).
+
 ## 26 Ara: oynanış kolaylaştırıldı (sanal robotta denendi, gerçek robotta ve telefonda denenecek)
 
 Kullanıcı: "oynanış çok zordu, pist çizerken dönmek çok zor, nitro okları ters, jiroskop yukarı aşağıdan etkilenmesin, arabamızı kaktüsü göremiyordum, oyundan ana menüye dönme yok, robotu kapatma yok, en rahat hâle getir". Eski satırlarla çelişirse bunlar geçerlidir.
@@ -113,7 +134,7 @@ Kullanıcı: "oynanış çok zordu, pist çizerken dönmek çok zor, nitro oklar
 | Kapıya denk getirmek zor, olmayınca bütün yol siliniyordu | Kapanma 45 → 65 cm, son 1,8 metrede çubuğu bırakan oyuncuyu robot kapıya götürür. Pist olmazsa yol silinmez, sürmeye devam edilir. Birbirine değen kollar kestirme yapılır |
 | Jiroskop yukarı aşağı kayıyordu, telefonu geri çevirince bakış ters yana kaçıyordu | Jiroskop yalnız sağa sola. Telefon geri gelince bakış da ortaya gelir (`JiroEkle`). Yarışta ve keşifte yukarı bakış hiç yok, safaride yalnız parmakla ve kendiliğinden iner |
 | Yana bakınca araba ve sürücü ekrandan çıkıyordu | Araba nereye bakılırsa bakılsın ekranın alt ortasında bütün görünür, burnu gidilen yönü gösterir (`Govde.Konumlandir`) |
-| Safaride yana bakıp gaza basınca robot durmadan dönüyordu | Robot dönerken bakış odada yerinde kalır (`BakisKontrol.RobotDondu`) |
+| Safaride yana bakıp gaza basınca robot durmadan dönüyordu | Robot dönerken bakış odada yerinde kalırdı. 26 Ara akşamı kaldırıldı, bakış bırakılınca öne döner |
 | Nitro okları geriyi gösteriyordu, viraj okları arkadan bakınca ters görünüyordu | Nitro oku ileri bakar ve ileri akar (`Pist.shader`), viraj okunun arkası çizilmez |
 | Oyundan çıkış yoktu | Bütün oyun ekranlarında sol üstte **AYARLAR** (kullanıcı: "ayarlar tuşu koy direkt, istersem iptal edip menüye dönerim"). Oyun ve süre durur, robot kıpırdamaz. İçinde jiroskop, ses, müzik, kamera, DEVAM ET ve ANA MENÜ. Android geri tuşu, Esc ve kolda B de açıp kapatır. Robot bağlantısı koptuğunda da çalışır, telefona arama gelirse kendisi açılır |
 | Robotu uygulamadan kapatma yoktu | Ayarlar, ROBOT VE PİST: "Robotu kapat", iki basış. `POST /api/guc {"islem":"kapat"}` |
@@ -132,7 +153,7 @@ Ayarlar, ROBOT VE PİST, "Robota bağlan". Kod `UygulamaBaglanti.cs`, telefon ta
 | Telefonun interneti | Telefonun Wi-Fi'ı kapalıyken. Paylaşımın adı ve şifresi robota bir kez öğretilir (`/api/kaydet`, `/api/baglan`), paylaşım ayarı kendiliğinden açılır. Paylaşım 2,4 GHz olmalı. Robotta eski `robot_paneli.py` varsa `/api/kaydet` yoktur, doğrudan geçer: o zaman ilk denemede paylaşımı 40 sn içinde açmak gerekir |
 | Ev Wi-Fi'ı | Eski "Robotun Wi-Fi'ı" ekranı |
 
-Gerçek robotla **denenmedi**, robot kapalıydı.
+Gerçek robotla **denenmedi**.
 
 Deneme: `gizli_dene.sh cikis` (oyun içi AYARLAR, jiroskop, yana bakış, safaride dönüş), `gizli_dene.sh ayar` (ayar ve bağlanma ekranları, ağda robot arama), `denge.sh elle` (insan gibi süren oyuncu).
 

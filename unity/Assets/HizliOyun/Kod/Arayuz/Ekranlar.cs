@@ -178,7 +178,7 @@ namespace HizliOyun
             _adTamam = () => { if (basildi) return; basildi = true; basla(_ad, surucu); };
             Dugme(k, "BAŞLA", Ayarlar.AnaDugme, new Vector2(490, -92), new Vector2(420, 150), _adTamam);
             Parca.Dugme(k, _v.buyukYazi, "GERİ", Ayarlar.KoyuDugme, SolAlt, new Vector2(60, 34), new Vector2(190, 70), geri);
-            Yaz(k, true, 40, oyun, TextAnchor.MiddleCenter, Orta, new Vector2(490, 22), new Vector2(420, 60), 4).color = Soluk;
+            Yaz(k, true, 40, oyun, TextAnchor.MiddleCenter, Orta, new Vector2(490, 40), new Vector2(420, 60), 4).color = Soluk;
             _adAcik = true; _adDegisti();
             if (Application.isMobilePlatform && _ad == "") KlavyeAc();
         }

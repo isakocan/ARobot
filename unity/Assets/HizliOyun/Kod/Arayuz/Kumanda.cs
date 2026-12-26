@@ -33,37 +33,35 @@ namespace HizliOyun
         /// <summary>Oyuncu "İLERİ DÖN" yongasına bastığında çağrılır.</summary>
         public Action MerkezleBas;
 
-        public static Kumanda Kur(Varliklar v, bool cubuk, bool nitro, bool gazSolda, bool yakalaModu = false)
+        public static Kumanda Kur(Varliklar v, bool nitro, bool yakalaModu = false)
         {
             var kok = Parca.Ekran("OyunEkrani", 1, out var tuval);
             var k = tuval.gameObject.AddComponent<Kumanda>();
             k.Tuval = tuval; k.Kok = kok; k._v = v; k._yakalaModu = yakalaModu;
-            k.Yap(cubuk, nitro, gazSolda, yakalaModu);
+            k.Yap(nitro, yakalaModu);
             return k;
         }
 
         public void Sil() { gameObject.SetActive(false); Destroy(gameObject); }
 
-        void Yap(bool cubukVar, bool nitroVar, bool gazSolda, bool yakalaModu)
+        void Yap(bool nitroVar, bool yakalaModu)
         {
             Font b = _v.buyukYazi, k = _v.kucukYazi;
             Oyun = Parca.Bos(Kok, "Oyun", Orta, Vector2.zero, Vector2.zero);
             Parca.Yay(Oyun);
-            if (cubukVar)
-            {
-                var cubuk = Parca.Resim(Oyun, Parca.Hap, new Color(0, 0, 0, 0.42f), SolAlt, new Vector2(44, 38), new Vector2(330, 120)).transform;
-                foreach (int y in new[] { -1, 1 })
-                    Parca.Yazi(cubuk, b, 44, y < 0 ? "<" : ">", TextAnchor.MiddleCenter, Orta, new Vector2(y * 128, 2), new Vector2(40, 60), 0).color = new Color(1, 1, 1, 0.45f);
-                _top = Parca.Resim(cubuk, Parca.Daire, Color.white, Orta, Vector2.zero, new Vector2(98, 98)).rectTransform;
-                _ipCubuk = Parca.Yazi(Oyun, k, 26, "SAĞA SOLA KAYDIR", TextAnchor.MiddleCenter, SolAlt, new Vector2(29, 166), new Vector2(360, 40), 3);
-                _ipCubuk.enabled = false;
-            }
-            _gaz = Yuvarlak(yakalaModu ? 156 : 178, gazSolda, 44, Ayarlar.AnaDugme);
+            // bütün oyunlarda aynı tutuş: sol başparmak çubukta, sağ başparmak GAZ'da
+            var cubuk = Parca.Resim(Oyun, Parca.Hap, new Color(0, 0, 0, 0.42f), SolAlt, new Vector2(44, 38), new Vector2(330, 120)).transform;
+            foreach (int y in new[] { -1, 1 })
+                Parca.Yazi(cubuk, b, 44, y < 0 ? "<" : ">", TextAnchor.MiddleCenter, Orta, new Vector2(y * 128, 2), new Vector2(40, 60), 0).color = new Color(1, 1, 1, 0.45f);
+            _top = Parca.Resim(cubuk, Parca.Daire, Color.white, Orta, Vector2.zero, new Vector2(98, 98)).rectTransform;
+            _ipCubuk = Parca.Yazi(Oyun, k, 26, "SAĞA SOLA KAYDIR", TextAnchor.MiddleCenter, SolAlt, new Vector2(29, 166), new Vector2(360, 40), 3);
+            _ipCubuk.enabled = false;
+            _gaz = Yuvarlak(yakalaModu ? 156 : 178, 44, Ayarlar.AnaDugme);
             Parca.Resim(_gaz, Parca.Halka, new Color(1, 1, 1, 0.33f), Orta, Vector2.zero, Vector2.one * (yakalaModu ? 156 : 178));
             Parca.Yazi(_gaz, b, yakalaModu ? 32 : 36, "GAZ", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(170, 60), 3);
             if (nitroVar || yakalaModu)
             {
-                _nitro = Yuvarlak(yakalaModu ? 116 : 124, false, yakalaModu ? 236 : 252, new Color(0, 0, 0, 0.5f));
+                _nitro = Yuvarlak(yakalaModu ? 116 : 124, yakalaModu ? 238 : 252, new Color(0, 0, 0, 0.5f), yakalaModu ? 208 : 38);
                 _doluluk = Parca.Resim(_nitro, Parca.Daire, Ayarlar.Nitro, Orta, Vector2.zero, Vector2.one * (yakalaModu ? 116 : 124));
                 _doluluk.type = Image.Type.Filled; _doluluk.fillMethod = Image.FillMethod.Radial360; _doluluk.fillOrigin = (int)Image.Origin360.Top; _doluluk.fillClockwise = true;
                 Parca.Resim(_nitro, Parca.Daire, Ayarlar.Renk(0x0B0F1C), Orta, Vector2.zero, Vector2.one * (yakalaModu ? 90 : 98));
@@ -71,8 +69,8 @@ namespace HizliOyun
             }
             if (yakalaModu)
             {
-                _at = Yuvarlak(172, false, 44, Ayarlar.Nitro);
-                Parca.Resim(_at, Parca.Halka, new Color(1, 1, 1, 0.45f), Orta, Vector2.zero, Vector2.one * 172);
+                _at = Yuvarlak(156, 218, Ayarlar.Nitro);
+                Parca.Resim(_at, Parca.Halka, new Color(1, 1, 1, 0.45f), Orta, Vector2.zero, Vector2.one * 156);
                 Parca.Yazi(_at, b, 28, "TOP AT", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(166, 54), 3);
             }
             // Sol tarafta kompakt KORNA butonu (hem yarışta hem safaride tek tık)
@@ -83,7 +81,7 @@ namespace HizliOyun
             Parca.Resim(_korna, Parca.Daire, Ayarlar.Altin, Orta, Vector2.zero, Vector2.one * 88f);
             Parca.Resim(_korna, Parca.Halka, new Color(1, 1, 1, 0.45f), Orta, Vector2.zero, Vector2.one * 88f);
             Parca.Yazi(_korna, b, 17, "KORNA", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(84, 34), 2).color = Ayarlar.Kontur;
-            _ipGaz = Parca.Yazi(Oyun, k, 24, "BASILI TUT", TextAnchor.MiddleCenter, gazSolda ? SolAlt : SagAlt, new Vector2(gazSolda ? 13 : -13, yakalaModu ? 206 : 226), new Vector2(240, 36), 3);
+            _ipGaz = Parca.Yazi(Oyun, k, 24, "BASILI TUT", TextAnchor.MiddleCenter, SagAlt, new Vector2(yakalaModu ? -2 : -13, yakalaModu ? 206 : 226), new Vector2(240, 36), 3);
 
             // Üst orta: yana/arkaya bakınca görünen "İLERİ DÖN" pusula hapı
             _ileriDugme = Parca.Bos(Oyun, "IleriBak", UstOrta, new Vector2(0, yakalaModu ? -144 : -130), new Vector2(210, 44));
@@ -104,10 +102,10 @@ namespace HizliOyun
             _perde.gameObject.SetActive(false);
         }
 
-        RectTransform Yuvarlak(float boy, bool sol, float kenar, Color renk)
+        RectTransform Yuvarlak(float boy, float kenar, Color renk, float alt = 38f)
         {
-            var k = Parca.Bos(Oyun, "Yuvarlak", sol ? SolAlt : SagAlt, Vector2.zero, Vector2.one * boy);
-            k.pivot = Orta; k.anchoredPosition = new Vector2(sol ? kenar : -kenar, 38f) + new Vector2(sol ? boy : -boy, boy) * 0.5f;
+            var k = Parca.Bos(Oyun, "Yuvarlak", SagAlt, Vector2.zero, Vector2.one * boy);
+            k.pivot = Orta; k.anchoredPosition = new Vector2(-kenar, alt) + new Vector2(-boy, boy) * 0.5f;
             Parca.Resim(k, Parca.Daire, new Color(0, 0, 0, 0.3f), Orta, new Vector2(0, -9), Vector2.one * boy);
             Parca.Resim(k, Parca.Daire, renk, Orta, Vector2.zero, Vector2.one * boy);
             return k;
@@ -122,7 +120,7 @@ namespace HizliOyun
             if (k != null)
             {
                 g.Gaz = k.wKey.isPressed || k.upArrowKey.isPressed;
-                g.Nitro = _yakalaModu ? (k.leftShiftKey.isPressed || k.eKey.isPressed) : (k.spaceKey.isPressed || k.leftShiftKey.isPressed);
+                g.Nitro = _yakalaModu ? k.leftShiftKey.isPressed : (k.spaceKey.isPressed || k.leftShiftKey.isPressed);
                 atBas = _yakalaModu && (k.spaceKey.isPressed || k.fKey.isPressed);
                 g.KornaBasti = k.hKey.wasPressedThisFrame;
                 g.Cubuk = (k.dKey.isPressed || k.rightArrowKey.isPressed ? 1f : 0f) - (k.aKey.isPressed || k.leftArrowKey.isPressed ? 1f : 0f);
@@ -156,7 +154,7 @@ namespace HizliOyun
                         else if (_gazParmak == -1 && ((_nitro != null && !_yakalaModu && Icinde(_nitro, yer, 1.1f)) || Icinde(_gaz, yer, 1.25f))) _gazParmak = id;
                         else if (_at != null && _atParmak == -1 && Icinde(_at, yer, 1.2f)) _atParmak = id;
                         else if (_korna != null && _kornaParmak == -1 && Icinde(_korna, yer, 1.05f)) _kornaParmak = id;
-                        else if (_top != null && _cubukParmak == -1 && yer.x < Screen.width * 0.45f && yer.y < Screen.height * 0.56f) { _cubukParmak = id; _cubukBas = yer.x; }
+                        else if (_cubukParmak == -1 && yer.x < Screen.width * (_yakalaModu ? 0.36f : 0.45f) && yer.y < Screen.height * (_yakalaModu ? 0.46f : 0.56f)) { _cubukParmak = id; _cubukBas = yer.x; }
                         else
                         {
                             _bakisParmak[id] = (yer, yer, false);
@@ -177,7 +175,7 @@ namespace HizliOyun
                     else return;
                 }
                 if (id == _cubukParmak) { cubuk = true; float cb = Mathf.Clamp((yer.x - _cubukBas) / (115f * Tuval.scaleFactor), -1f, 1f); g.Cubuk = cb * (0.55f + 0.45f * Mathf.Abs(cb)); }
-                else if (id == _gazParmak) { gaz = true; g.Gaz = true; g.Nitro |= _nitro != null && Icinde(_nitro, yer, 1.15f); }
+                else if (id == _gazParmak) { gaz = true; g.Gaz = true; g.Nitro |= _nitro != null && Icinde(_nitro, yer, 1.15f); atBas |= _at != null && Icinde(_at, yer, 1f); }      // GAZ'daki parmak kayarak nitroya ya da topa da basar
                 else if (id == _atParmak) { at = true; atBas = true; }
                 else if (id == _nitroParmak) { nitroDokun = true; g.Nitro = true; }
                 else if (id == _kornaParmak) { korna = true; }
@@ -284,7 +282,7 @@ namespace HizliOyun
                 _doluluk.color = depo >= Ayarlar.NitroEnAz ? Ayarlar.Nitro : Color.Lerp(Ayarlar.Nitro, Color.gray, 0.65f);
                 Bas(_nitro, g.Nitro, dt);
             }
-            if (_top != null) _top.anchoredPosition = new Vector2(Mathf.Lerp(_top.anchoredPosition.x, g.Cubuk * TopYol, 1f - Mathf.Exp(-dt / 0.03f)), 0f);
+            _top.anchoredPosition = new Vector2(Mathf.Lerp(_top.anchoredPosition.x, g.Cubuk * TopYol, 1f - Mathf.Exp(-dt / 0.03f)), 0f);
             if (_korna != null) Bas(_korna, _kornaOnceki, dt);
 
             _mesajYas += dt;
@@ -297,8 +295,13 @@ namespace HizliOyun
             }
             bool dur = duraklama != null;
             if (_perde.gameObject.activeSelf != dur) _perde.gameObject.SetActive(dur);
+            _perde.color = new Color(0f, 0f, 0f, _perdeAcik ? 0f : 0.4f);
             if (dur) Parca.Yaz(_duraklama, duraklama);
         }
+
+        bool _perdeAcik;
+        /// <summary>İşaret ararken görüntü karartılmaz: oyuncu robotu görerek çevirir.</summary>
+        public void PerdeAcik(bool acik) => _perdeAcik = acik;
 
         static void Bas(RectTransform r, bool basili, float dt) => r.localScale = Vector3.one * Mathf.Lerp(r.localScale.x, basili ? 0.93f : 1f, 1f - Mathf.Exp(-dt / 0.04f));
     }

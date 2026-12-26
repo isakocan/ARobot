@@ -50,6 +50,8 @@ Tek giriş noktası: `Efekt.Ver(olay, yer)`. Başka hiçbir yer ses, parçacık,
 
 Kamera ve arayüz sarsıntısı **yok**. Vuruş hissi küçük arabanın tek zıplaması (`Govde.Sars`), ses ve telefon titreşimiyle verilir.
 
+Telefon titreşimi 26 Ara'dan beri süre değil ritimdir, güncel ritimler ve önem sırası `Kod/Gorsel/Titresim.cs` içinde. Tablodaki süreler ilk taslaktır.
+
 | Olay | Görüntü | Ses | Telefon titreşimi | Robotun kendisi |
 |---|---|---|---|---|
 | Altın | 4 yıldız, sayı %25 zıplar, altın arayüze uçar | `dijital/powerUp2`, dizide her altında perde +%6 | 15 ms | |
@@ -102,7 +104,7 @@ Görüş açısı: ana kamera yatay 88°, nitroda 0,5 sn'de 92°. Arka plan düz
 - **Sağ üst:** altın ve küçük pist haritası (160 px, oyuncu kırmızı, rakip yeşil, hayalet mavi nokta).
 - **Sol alt:** yön çubuğu (330×120 hap). Dokunulan yerden başlar, 90 px tam sapma.
 - **Sağ alt:** GAZ (178 px), solunda NİTRO (124 px, çevresinde dolan halka). GAZ'dan kayıp NİTRO'ya geçen parmak ikisini birden basılı tutar.
-- **Yakala:** GAZ **sol** altta, sağ el yaratıklara dokunur. Sol üstte seri, orta üstte süre, sağ üstte para.
+- **Yakala:** solda çubuk, sağda GAZ, yanında TOP AT, üstünde NİTRO (26 Ara akşam). Sol üstte seri, orta üstte süre, sağ üstte para.
 - Çentik payı `Screen.safeArea`. Gamepad: sol çubuk yön, R2 gaz, A nitro ya da atış (en yakın yaratığa), B geri.
 - Yazılar yalnız değişince yenilenir. Her düğmenin basılma tepkisi vardır. Koyu hap `#000` %56, köşe yarıçapı 20, gölge 5 px. Gradyan ve cam efekti yok.
 

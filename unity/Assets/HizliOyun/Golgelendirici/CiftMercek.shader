@@ -1,5 +1,5 @@
 // Çift balık gözü kareyi (1280x720) yansıtma ağına kaplar. ARaki/DualFisheye ile aynı mercek ölçüleri kullanılır, iki farkı var.
-// 1) Büyütme Catmull-Rom: tırtık yapmaz, bulanıklaştırmaz. Görüntüye başka efekt konmaz (kullanıcı, 25 Ara).
+// 1) Büyütme Catmull-Rom: tırtık yapmaz, bulanıklaştırmaz. Görüntüye başka efekt konmaz (kullanıcı, 25 Ara), yalnız merceğin kendi kenar kararması geri alınır.
 // 2) Birleşme yeri: iki mercek birkaç santim ayrı durduğu için yakın cisimler ±7,5° karışımda iki kere görünüyordu.
 // MercekDikis.cs her karede birleşme çemberi boyunca iki görüntü arasındaki kaymayı ölçer, burada iki yana 10° içinde yayılarak kapatılır.
 Shader "HizliOyun/CiftMercek"
@@ -60,7 +60,9 @@ Shader "HizliOyun/CiftMercek"
                 float th = acos(clamp(c.z, -1.0, 1.0));
                 float2 yan = c.xy / max(length(c.xy), 1e-6);
                 float2 px = lens.xy + float2(yan.x, -yan.y) * (th * (1.0 + lens.w * (th * th - 1.0)) * lens.z);
-                return Bikubik(float2(px.x / _FrameSize.x, 1.0 - px.y / _FrameSize.y));
+                // merceğin kenara doğru kararması (iki kayıtta ölçüldü: 40°'de %6, 88°'de %17). Önü ve arkası birleşme yerleri kadar aydınlık olsun
+                float kararma = 1.0 - 0.085 * th - 0.006 * th * th * th * th;
+                return Bikubik(float2(px.x / _FrameSize.x, 1.0 - px.y / _FrameSize.y)) / max(kararma, 0.75);
             }
             float3 Halka(float fi, float2 ps) { float c = cos(fi); return float3(c * ps.x, c * ps.y, sin(fi)); }
 

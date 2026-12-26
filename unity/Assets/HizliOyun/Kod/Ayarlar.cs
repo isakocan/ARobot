@@ -42,11 +42,11 @@ namespace HizliOyun
         /// <summary>Yazılar (Dil.cs) ve spiker İngilizce.</summary>
         public static bool Ingilizce { get; private set; }
         public static float JiroCarpan => HassasiyetDegerleri[Mathf.Clamp(JiroHizIndex, 0, HassasiyetDegerleri.Length - 1)];
-        public const float JiroEnCok = 80f, JiroOrta = 7f;      // sürerken bakış en çok bu kadar yana döner, orta bu sürede tutuşa uyar
+        public const float JiroEnCok = 110f, JiroOrta = 4f;      // sürerken bakış en çok bu kadar yana döner, orta bu sürede tutuşa uyar
         public static float DokunCarpan => HassasiyetDegerleri[Mathf.Clamp(DokunHizIndex, 0, HassasiyetDegerleri.Length - 1)];
 
         // Sürüş yardımı
-        public const float HizNormal = 0.37f, HizNitro = 0.44f, AltinHiz = 0.045f, HizYavas = 0.22f, HizEnAz = 0.14f, TekerEnCok = 0.44f;
+        public const float HizNormal = 0.35f, HizNitro = 0.44f, AltinHiz = 0.03f, HizYavas = 0.22f, HizEnAz = 0.14f, TekerEnCok = 0.44f;
         public const float IleriTaban = 0.22f, IleriHiz = 0.35f, VirajBakis = 0.50f, VirajYaricap = 0.50f;
         public const float YerindeAci = 55f, YerindeBirak = 28f, YerindeDonus = 1.0f, DonusEnCok = 1.3f, DonusEnAzHiz = 0.16f;
         public const float SeritHiz = 0.24f, SeritEnCok = 0.17f, SeritOnde = 0.15f;   // çubuk robotun şeridini saniyede 24 cm kaydırır (38 gerçek robotta çok sertti, 25 Ara)
@@ -56,13 +56,13 @@ namespace HizliOyun
         // Oyuncunun arabası ve kamera
         public const float ArabaIleri = 0.36f;   // küçük arabanın yerde göründüğü uzaklık, altın ve çizgi buna göre
         public const float GovdeOlcek = 0.045f;
-        public const float GovdeUzak = 0.30f, GovdeAlt = 0.74f, GovdeAltSafari = 0.86f;      // araba hep ekranda: kameradan uzaklığı ve ekran ortasından alta payı (1 = alt kenar)
+        public const float GovdeBuyut = 1.6f, GovdeAlt = 0.74f, GovdeAltArka = 0.84f;      // araba hep ekranda ve hep yerde: dünyadaki boyu sabit, GovdeAlt ekran ortasından alta payı (1 = alt kenar)
         public const float KameraGorus = 88f;
         public const float GozKonum = 0.12f, GozBakis = 0.30f, GozIleri = 0.60f, GozYan = 0.7f, GozAyrilma = 35f;   // Goz.cs, 35 büyütülmez: fren burnu da görmeli
         public const float GovdeDonusPay = 0.6f, GovdeDonusEnCok = 18f;
 
         // Keşif turu
-        public const float KapiUzak = 0.60f, KesifHiz = 0.36f, KesifDarHiz = 0.20f, KesifDonus = 0.9f, KesifDonusIvme = 5f, KesifCubuk = 50f, KesifYonEnCok = 45f, KesifYonGuc = 2f, KesifGecikme = 0.24f, KapiCekim = 1.8f;   // yavaş ve yön tutan sürüş (26 Ara)
+        public const float KapiUzak = 0.60f, KesifHiz = 0.34f, KesifDarHiz = 0.20f, KesifDonus = 0.9f, KesifDonusIvme = 5f, KesifCubuk = 50f, KesifYonEnCok = 45f, KesifYonGuc = 2f, KesifGecikme = 0.24f, KapiCekim = 1.8f;   // yavaş ve yön tutan sürüş (26 Ara)
         public const float KayitAralik = 1f / 15f;      // hayalet kaydı
 
         // Pist görünümü
@@ -74,7 +74,7 @@ namespace HizliOyun
         public const float AkisHiz = 0.5f, AkisNitro = 1.6f, AkisParlak = 0.10f, AkisNitroParlak = 0.28f;
         public const float BayrakAralik = 0.60f, BayrakYan = 0.36f, BayrakBoy = 0.11f, BayrakKolArasi = 0.34f;
 
-        public const int KuralSurumu = 2;   // hız, altın, engel ya da nitro sayısı değişince artır: eski hayaletler gösterilmez
+        public const int KuralSurumu = 3;   // hız, altın, engel ya da nitro sayısı değişince artır: eski hayaletler gösterilmez
         // Yarış kuralları (docs/hizli-oyun/1-tasarim.md)
         public const float YarisHedef = 85f, YarisUst = 150f, GeriSayim = 3f, RoketPencere = 0.6f, RoketSure = 1f;
         public const int TurEnAz = 2, TurEnCok = 6;
@@ -90,9 +90,9 @@ namespace HizliOyun
         public const int HalkaKapiSayisi = 3, HalkaKapiAltin = 2;
         public const float HalkaKapiBoyuna = 0.12f, HalkaKapiYana = 0.13f, HalkaKapiNitro = 0.70f;
         public const float CarpisBoyuna = 0.17f, CarpisYana = 0.13f, CarpisItme = 0.05f, CarpisAra = 1f;
-        /// <summary>Bu kadar saniye hiç işaret görülmezse pist gizlenir ve uyarı çıkar, sürüş sürer.</summary>
-        public const float PistGizle = 8f;
-        public const float BitisHiz = 0.22f, ZayifPozYasi = 8f, ZayifPozHiz = 0.16f, OnKapaliSure = 1f;
+        /// <summary>İşaret ZayifPozYasi kadar görünmezse robot yavaşlar, KorDur kadar görünmezse oyun ve süre durur, pist gizlenir (kullanıcı, 26 Ara: "kötü oynatacağına oynatmasın").</summary>
+        public const float ZayifPozYasi = 1.5f, KorDur = 4f, KorDevam = 0.6f;
+        public const float BitisHiz = 0.22f, ZayifPozHiz = 0.16f, OnKapaliSure = 1f;
 
         // Rakipler
         public const float RakipIleri = 0.34f, RakipYan = 0.17f, VerimIlk = 0.87f, VerimEnAz = 0.5f, VerimEnCok = 1.05f, VerimSure = 5f;
@@ -105,7 +105,7 @@ namespace HizliOyun
         public static readonly Color HapRengi = new Color(0f, 0f, 0f, 0.56f), RakipRengi = Renk(0x36C24B), Yildiz = Renk(0xFFF1D6), Kivilcim = Renk(0xFF9A2E);
 
         // Yakala (Kristal Safari, 60 sn)
-        public const float YakalaSure = 60f, CilginSure = 15f, YakalaSurusHiz = 0.28f;
+        public const float YakalaSure = 60f, CilginSure = 15f, AvOnde = 0.7f, AvOnAci = 65f;      // yaratıkların %70'i önde çıkar
         public const float AtisAci = 38f, AtisMenzil = 4.2f, HalkaMukemmel = 0.42f, HalkaKacis = 0.78f;      // halka oranları: altındaysa mükemmel, üstündeyse çevikler kaçar
         public const float SonarBekleme = 4.5f, SonarMenzil = 2.5f, AvOmur = 16f, EjderOmur = 14f;
         public const float HalkaSure = 1.1f, AtisAra = 0.45f, UcanYan = 0.70f, YuruyenYan = 0.24f, AvBakis = 25f;
@@ -139,6 +139,7 @@ namespace HizliOyun
             JiroTers = PlayerPrefs.GetInt("hizli_jiro_ters", 0) == 1;
             SpikerAcik = PlayerPrefs.GetInt("hizli_spiker_v3", 1) == 1;
             SesDuzey = Mathf.Clamp(PlayerPrefs.GetInt("hizli_ses", 2), 0, 2); MuzikAcik = PlayerPrefs.GetInt("hizli_muzik", 1) == 1; SesUygula();
+            TitresimAcik = PlayerPrefs.GetInt("hizli_titresim", 1) == 1; KayitAcik = PlayerPrefs.GetInt("hizli_kayit", 1) == 1;
             Ingilizce = PlayerPrefs.GetInt("hizli_ingilizce", 0) == 1;
             Zorluk = (ZorlukModu)Mathf.Clamp(PlayerPrefs.GetInt("hizli_zorluk", (int)ZorlukModu.Orta), 0, 2);
             ArkaAyarla(false);
@@ -203,6 +204,12 @@ namespace HizliOyun
         /// <summary>0 kapalı, 1 kısık, 2 normal. Oyunun bütün sesleri.</summary>
         public static int SesDuzey { get; private set; } = 2;
         public static bool MuzikAcik { get; private set; } = true;
+        /// <summary>Telefon titreşimi.</summary>
+        public static bool TitresimAcik { get; private set; } = true;
+        /// <summary>Robotun görüntüsü, ekran ve komutlar kaydedilir. Kapalıyken hiçbir şey yazılmaz.</summary>
+        public static bool KayitAcik { get; private set; } = true;
+        public static void TitresimSec(bool acik) { TitresimAcik = acik; PlayerPrefs.SetInt("hizli_titresim", acik ? 1 : 0); PlayerPrefs.Save(); }
+        public static void KayitSec(bool acik) { KayitAcik = acik; PlayerPrefs.SetInt("hizli_kayit", acik ? 1 : 0); PlayerPrefs.Save(); }
         static void SesUygula() => AudioListener.volume = Application.isBatchMode ? 0f : SesDuzey == 0 ? 0f : SesDuzey == 1 ? 0.35f : 1f;
         public static void SesSec(int duzey) { SesDuzey = duzey; PlayerPrefs.SetInt("hizli_ses", duzey); PlayerPrefs.Save(); SesUygula(); }
         public static void MuzikSec(bool acik) { MuzikAcik = acik; PlayerPrefs.SetInt("hizli_muzik", acik ? 1 : 0); PlayerPrefs.Save(); }

@@ -31,7 +31,10 @@ namespace HizliOyun
         public bool Hazir => true;
         public string Durum => "Sanal robot";
         public bool KonumVar => true;
-        public float KonumYasi => 0f;
+        /// <summary>Denemede işaretler görünmez olur: yeni konum gelmez.</summary>
+        public bool IsaretYok { get => _isaretYok; set { _isaretYok = value; _korBas = _t; } }
+        bool _isaretYok; double _korBas;
+        public float KonumYasi => _isaretYok ? (float)(_t - _korBas) : 0f;
         public Vector2 Konum { get; private set; }
         public float YawDerece { get; private set; }
         public float Hiz => (_l + _rr) * 0.5f;
@@ -79,7 +82,7 @@ namespace HizliOyun
             if (Oda.HasValue) { var o = Oda.Value; _x = Mathf.Clamp(_x, o.xMin + 0.15f, o.xMax - 0.15f); _z = Mathf.Clamp(_z, o.yMin + 0.15f, o.yMax - 0.15f); }
             _t += Adim;
             _gecmis.Enqueue((_t, _x, _z, _yaw));
-            if (_t - _sonPoz >= PozAralik - 1e-4) PozVer();
+            if (!_isaretYok && _t - _sonPoz >= PozAralik - 1e-4) PozVer();
         }
 
         void PozVer()

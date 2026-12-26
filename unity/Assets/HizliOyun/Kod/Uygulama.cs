@@ -479,21 +479,19 @@ namespace HizliOyun
         }
 
         // ================================================================ her kare
-        float _korMesaj; bool _kor;
+        bool _kor;
 
-        /// <summary>Uzun süre işaret görülmezse konum kayıyor olabilir: pist gizlenir, oyuncu uyarılır, sürüş sürer.</summary>
-        void KorUyari(float dt, Kumanda k)
+        /// <summary>Oyun işaretsizlikten durunca yeri bilinmeyen pist gizlenir, görüntü açık kalır: oyuncu robotu elle bir işarete götürür.</summary>
+        void KorUyari(Kumanda k)
         {
-            bool kor = _robot != null && OyunEkrani && _kaynak.Hazir && _kaynak.KonumVar && _kaynak.KonumYasi > Ayarlar.PistGizle;
-            if (kor != _kor)
-            {
-                _kor = kor;
-                if (_pistAgi != null) _pistAgi.gameObject.SetActive(!kor);
-                if (_nesneler != null) _nesneler.gameObject.SetActive(!kor);
-                if (!kor && k != null) k.Mesaj("İşaret bulundu", 1f, Color.white, 0.4f);
-                _korMesaj = 0f;
-            }
-            if (kor && k != null && (_korMesaj -= dt) <= 0f) { _korMesaj = 3f; k.Mesaj("İşaretleri göremiyorum, birine yaklaş", 2.6f, Color.white, 0.4f); }
+            bool kor = _ekran == Ekran.Yaris ? _oyun != null && _oyun.Kor : _ekran == Ekran.Kesif ? _kesif != null && _kesif.Kor : _ekran == Ekran.Yakala && _yakala != null && _yakala.Kor;
+            k?.PerdeAcik(kor);
+            if (kor == _kor) return;
+            _kor = kor;
+            bool pist = !kor && !(_ekran == Ekran.Yakala && _yakala != null && !_yakala.Isinma);
+            if (_pistAgi != null) _pistAgi.gameObject.SetActive(pist);
+            if (_nesneler != null) _nesneler.gameObject.SetActive(pist);
+            Titresim.Cal(kor ? Titresim.Durdu : Titresim.Bulundu);
         }
 
         bool OyunEkrani => _ekran == Ekran.Kesif || _ekran == Ekran.Yaris || _ekran == Ekran.Yakala || _ekran == Ekran.Ayar;
@@ -513,7 +511,7 @@ namespace HizliOyun
                 _govde?.TepkiGoster("korna", 0.72f);
             }
             if (_oyunAyar) { _kaynak.Guncelle(dt); _kaynak.Durdur(); return; }      // ayarlar açık: oyun ve süre durur, robot kıpırdamaz
-            KorUyari(dt, kumanda);
+            KorUyari(kumanda);
 
             if (_ekran == Ekran.Kesif) KesifGuncelle(dt);
             else if (_oyun != null && (_ekran == Ekran.Yaris || _ekran == Ekran.Sonuc))
@@ -571,7 +569,7 @@ namespace HizliOyun
                 _isaretSahnesi.Guncelle(_kaynak.Isaretler, kamera.transform.position, arabaPos, turNo, _oyun != null && _oyun.Sira == 1, _efekt, kuleCb, dt);
             }
             if (_govde != null)
-                _govde.Konumlandir(kamera, _goz.Yaw, _ekran == Ekran.Yakala ? Ayarlar.GovdeAltSafari : Ayarlar.GovdeAlt);
+                _govde.Konumlandir(kamera, _goz.Yaw, _bakis.EkPitch);
 
             if (_kesifGorsel != null)
             {
@@ -620,10 +618,9 @@ namespace HizliOyun
         void Bak(float dt)
         {
             OtoPilot oto = _oyun != null ? _oyun.Oto : YakalaOto;
-            float onceki = _goz.Yaw;
-            _goz.Guncelle(dt, oto != null ? _pist : null, oto?.S ?? 0f, oto?.Yan ?? 0f, 0f, _kesif != null && _kesif.YonVar ? _kesif.Yon : (float?)null);
-            if (_ekran == Ekran.Yakala && (_deneme == null || _bakisDene) && !_yakala.Isinma) _bakis.RobotDondu(Mathf.DeltaAngle(onceki, _goz.Yaw));
+            _goz.Guncelle(dt, oto != null ? _pist : null, oto?.S ?? 0f, oto?.Yan ?? 0f, 0f, _kesif != null && _kesif.YonVar ? _kesif.Yon : _yakala != null && _yakala.YonVar ? _yakala.Yon : (float?)null);
             bool nitro = (_oyun != null && _oyun.NitroAcik) || (_yakala != null && _yakala.NitroAcik);
+            Titresim.Surdur(nitro && !_oyunAyar && OyunEkrani && _girdi.Gaz);
             float oyuncuHizi = _oyunAyar ? 0f : _oyun != null ? _oyun.OyuncuHizi : OyunEkrani ? _kaynak.Hiz : 0f;
             _gorus = Mathf.SmoothDamp(_gorus, nitro ? Ayarlar.NitroGorus : Ayarlar.KameraGorus, ref _gorusHiz, Ayarlar.GorusSure, float.MaxValue, dt);
             float dikeyFov = Camera.HorizontalToVerticalFieldOfView(_gorus, kamera.aspect);
@@ -648,13 +645,32 @@ namespace HizliOyun
             Shader.SetGlobalVector(AkisAdi, new Vector4(_akis, _akisParlak, _oyun != null ? _oyun.Oto.Yonu : 1f));
         }
 
+        float[] _yanAc = new float[0]; int[] _yanTaraf = new int[0];
+        /// <summary>Rakip, oyuncunun ekranda çizilen arabasının içinden değil yanından geçer. Yalnız çizimi kayar, yarıştaki yeri değişmez.</summary>
+        float YanAc(int i, float s, float d, float dt)
+        {
+            if (_yanAc.Length != _araba.Length) { _yanAc = new float[_araba.Length]; _yanTaraf = new int[_araba.Length]; }
+            var govde = _govde.transform.position; Vector2 orta = _pist.Yer(s, 0f), sag = (_pist.Yer(s, 0.1f) - orta) / 0.1f, fark = new Vector2(govde.x, govde.z) - orta;
+            float ben = Vector2.Dot(fark, sag), ileri = Mathf.Abs(fark.x * sag.y - fark.y * sag.x);
+            float yakin = Mathf.InverseLerp(0.42f, 0.24f, ileri), hedef = 0f;
+            if (yakin <= 0f || Mathf.Abs(ben) > 0.5f) _yanTaraf[i] = 0;
+            else
+            {
+                if (_yanTaraf[i] == 0) { _yanTaraf[i] = d >= ben ? 1 : -1; if (Mathf.Abs(ben + _yanTaraf[i] * 0.18f) > 0.24f) _yanTaraf[i] = ben > 0f ? -1 : 1; }
+                float yer = ben + _yanTaraf[i] * 0.18f;
+                if ((d - yer) * _yanTaraf[i] < 0f) hedef = (yer - d) * yakin;
+            }
+            _yanAc[i] = Mathf.MoveTowards(_yanAc[i], hedef, 0.7f * dt);
+            return d + _yanAc[i];
+        }
+
         void ArabalariCiz(float dt)
         {
             for (int i = 0; i < _araba.Length; i++)
             {
                 var r = _oyun.Herkes[i]; var h = r as Hayalet;
                 float s = r.S;
-                _araba[i].Guncelle(_pist.Yer(s, r.D), _pist.YawS(s), 0f, h != null ? h.Hiz : ((Rakip)r).Hiz, h != null && (h.Bit & 1) != 0, 0f, dt);
+                _araba[i].Guncelle(_pist.Yer(s, YanAc(i, s, r.D, dt)), _pist.YawS(s), 0f, h != null ? h.Hiz : ((Rakip)r).Hiz, h != null && (h.Bit & 1) != 0, 0f, dt);
                 var t = _araba[i].transform;
                 if (h != null && (h.Bit & 2) != 0) t.rotation *= Quaternion.Euler(0f, Mathf.Repeat(_oyun.Saat * 200f, 360f), 0f);
                 float boy = PistNesneleri.Uzak(t.position, kamera.transform.position) * (_gorunur != null ? _gorunur.Deger(s) : 1f);
@@ -679,10 +695,10 @@ namespace HizliOyun
             _tozAra -= dt;
             if (_tozAra > 0f || _oyun.OyuncuHizi < 0.08f || _oyunAyar || _ekran != Ekran.Yaris) return;
             _tozAra = _oyun.NitroAcik || _oyun.AltinHizi >= 1f ? 0.022f : 0.045f;
-            var t = kamera.transform;
+            var t = _govde.transform;
             foreach (int yan in new[] { -1, 1 })
             {
-                var teker = t.position + t.forward * 0.26f + t.right * (yan * 0.10f);
+                var teker = t.position - t.forward * 0.09f + t.right * (yan * 0.06f);
                 teker.y = 0.015f;
                 _efekt.Iz(teker, t.right * yan, _kisi.takili.iz, _oyun.NitroAcik, 1f);
                 if (_oyun.Kivilcim > 0.05f) _efekt.Parca.Sac(Parcaciklar.YildizBicim, 1, teker, Vector3.up * 0.35f - t.forward * 0.2f, 0.25f, _oyun.Kivilcim >= 1f ? Ayarlar.Renk(0xC65BFF) : Ayarlar.Kivilcim, 0.02f, 0.35f, 1.6f);

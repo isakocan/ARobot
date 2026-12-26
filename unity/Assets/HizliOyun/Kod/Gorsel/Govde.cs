@@ -43,7 +43,8 @@ namespace HizliOyun
                 if (t.name == "wheel-front-left") g._solTeker = t;
                 if (t.name == "wheel-front-right") g._sagTeker = t;
             }
-            foreach (var r in g.GetComponentsInChildren<Renderer>()) r.sharedMaterial.SetFloat("_KonturKalinlik", 0.0012f);
+            foreach (var r in g.GetComponentsInChildren<Renderer>()) r.sharedMaterial.SetFloat("_KonturKalinlik", 0.0018f);
+            Bicim.Golge(v, g.transform, 0.15f, 0.21f);      // teker altı gölgesi: araba yere basıyor
 
             // Alt AR telemetri ve parlama halkası + ileri yön oku
             if (_haleDoku == null) _haleDoku = HaleDokusu();
@@ -68,6 +69,7 @@ namespace HizliOyun
                 tr.material = g._aeroMat;
                 tr.time = 0.24f;
                 tr.minVertexDistance = 0.015f;
+                tr.widthMultiplier = Ayarlar.GovdeBuyut;
                 tr.startWidth = 0.006f;
                 tr.endWidth = 0.001f;
                 tr.emitting = false;
@@ -130,15 +132,21 @@ namespace HizliOyun
         {
             _temelOlcek = olcek;
             _ic.localScale = Vector3.one * olcek;
-            transform.localPosition = yer;
+            transform.localPosition = yer; transform.localScale = Vector3.one * Ayarlar.GovdeBuyut;
             transform.localRotation = Quaternion.identity;
         }
 
-        /// <summary>Oyuncu nereye bakarsa baksın araba ekranın alt ortasında bütün görünür. Burnu sürüş yönünü gösterir: yana bakınca arabanın yanı görünür.</summary>
-        public void Konumlandir(Camera kam, float surusYaw, float altPay = Ayarlar.GovdeAlt)
+        /// <summary>
+        /// Oyuncu nereye bakarsa baksın araba ekranın alt ortasında bütün görünür ve tekerleri gerçek zemindedir: o ekran noktasından geçen ışının
+        /// yere değdiği yere konur (eskiden kameraya 0,30 m'de asılıydı, yana bakınca havada duruyordu). Burnu sürüş yönünü gösterir.
+        /// </summary>
+        /// <param name="ekPitch">safaride yukarı bakış: araba yerinde kalır, bakış yükselince ekranın altından çıkar</param>
+        public void Konumlandir(Camera kam, float surusYaw, float ekPitch)
         {
-            var k = kam.transform; float alt = Mathf.Tan(kam.fieldOfView * 0.5f * Mathf.Deg2Rad) * altPay;
-            transform.position = k.position + k.rotation * new Vector3(0f, -alt, 1f) * Ayarlar.GovdeUzak;
+            var k = kam.transform; float egim = Mathf.DeltaAngle(0f, k.eulerAngles.x) - ekPitch;
+            float alt = Mathf.Tan(kam.fieldOfView * 0.5f * Mathf.Deg2Rad) * Mathf.Lerp(Ayarlar.GovdeAlt, Ayarlar.GovdeAltArka, Mathf.InverseLerp(1f, -4f, egim));
+            var isin = Quaternion.Euler(egim, k.eulerAngles.y, 0f) * new Vector3(0f, -alt, 1f);
+            transform.position = k.position + isin * Mathf.Min(1.2f, k.position.y / Mathf.Max(0.05f, -isin.y));
             transform.rotation = Quaternion.Euler(0f, surusYaw, 0f);
         }
 

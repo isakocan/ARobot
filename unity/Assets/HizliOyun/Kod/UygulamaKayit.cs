@@ -10,13 +10,13 @@ using UnityEngine;
 namespace HizliOyun
 {
     /// <summary>
-    /// Gerçek robota bağlıyken her şey kendiliğinden kaydedilir. PC'de robotun videosu, konum ve ekran da yazılır
-    /// (veri_setleri/turlar/TARIH_hizli), klasör tools/sahte_robot.py ile robot olmadan yeniden oynatılır. Telefonda yalnız günlük tutulur.
+    /// Ayarlar'da Kayıt açıksa gerçek robotla oynanan her şey yazılır: robotun videosu, ekran, konum ve komutlar (PC'de veri_setleri/turlar/TARIH_hizli,
+    /// telefonda uygulamanın dosyaları/turlar). Klasör tools/sahte_robot.py ile robot olmadan yeniden oynatılır. Kapalıyken hiçbir şey yazılmaz.
     /// </summary>
     public sealed partial class Uygulama
     {
         const float KayitEnCokDk = 60f;
-        TurKaydi _tur;
+        TurYazici _tur;
         float _turAra;
         int _turHata;
         Ekran _turEkran;
@@ -25,20 +25,18 @@ namespace HizliOyun
         void TurKaydiAc()
         {
             TurKaydiKapat();
+            string yer = Ayar.Ortam("KAYIT_YERI");
+            if (_robot == null || (!Ayarlar.KayitAcik && string.IsNullOrEmpty(yer))) return;
             try
             {
-                string yer = Ayar.Ortam("KAYIT_YERI");
-                if (!string.IsNullOrEmpty(yer)) yer = Path.Combine(yer, "tur");
-                else if (TurKaydi.GoruntuUygun) yer = Path.Combine(TurKaydi.KokKlasor(), DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture) + "_hizli");
-                else yer = null;
-                _tur = new TurKaydi(true, yer, 0.5f, 960);
+                _tur = new TurYazici(string.IsNullOrEmpty(yer) ? null : Path.Combine(yer, "tur"));
             }
             catch (Exception e) { Debug.LogWarning("[HizliOyun] tur kaydi acilamadi: " + e.Message); _tur = null; return; }
             _turHata = 0; _turPist = null; _turEkran = (Ekran)(-1);
             video.PaketGeldi = _tur.Paket;
             Application.logMessageReceivedThreaded += TurHata;
             _tur.Olay(Satir($"{{\"olay\":\"basla\",\"oyun\":\"hizli\",\"gun\":\"{DateTime.Now:yyyy-MM-dd}\",\"zaman\":\"{DateTime.Now:HH:mm:ss}\",\"cihaz\":\"{Duz(SystemInfo.deviceModel)}\"}}"));
-            if (_tur.Goruntulu) StartCoroutine(TurEkrani(_tur));
+            StartCoroutine(TurEkrani(_tur));
             Debug.Log("[HizliOyun] tur kaydi: " + _tur.Klasor);
         }
 
@@ -64,7 +62,7 @@ namespace HizliOyun
             k.Olay(Satir($"{{\"olay\":\"hata\",\"ms\":{k.Ms:0},\"tip\":\"{tip}\",\"mesaj\":\"{Duz(mesaj)}\",\"yer\":\"{Duz((iz ?? "").Split('\n')[0])}\"}}"));
         }
 
-        IEnumerator TurEkrani(TurKaydi k)
+        IEnumerator TurEkrani(TurYazici k)
         {
             var son = new WaitForEndOfFrame();
             while (_tur == k)
