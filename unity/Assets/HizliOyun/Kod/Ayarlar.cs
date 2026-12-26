@@ -19,7 +19,7 @@ namespace HizliOyun
         public const float TurKatsayi = 1.15f;
         // Düz pist (gidip aynı çizgiden dönülen dar yer)
         public const float DuzEnKisa = 1.1f, DuzKolArasi = 0.60f, DuzDonusYolu = 0.5f, DuzSapma = 0.20f, DuzKapi = 0.45f;   // en az 1,1 m gidiş, kapı A ucundan 45 cm ileride
-        public const float DuzUcHiz = 0.24f, DuzUcYavas = 0.40f, DuzUcErken = 0.09f, DuzUcFren = 0.70f, DuzDonusBitis = 25f, DuzUcYaricap = 0.45f, DuzAlan = 0.52f, DuzUcRakip = 0.40f;   // araba uçtaki yarım daireyi yaklaşık 2,8 saniyede döner
+        public const float DuzUcHiz = 0.24f, DuzUcYavas = 0.40f, DuzUcErken = 0.09f, DuzUcFren = 0.70f, DuzDonusBitis = 25f, DuzUcYaricap = 0.45f, DuzAlan = 0.58f, DuzAgiz = 0.5f, DuzUcDonus = 1.35f, DuzUcRakip = 0.54f;   // DuzAlan: dönüş yuvarlağının yarıçapı, araba (yarıçap ArabaIleri) kenar taşına değmeden döner. DuzAgiz: yol yuvarlağa bu yarıçapla genişler. Dönüş yaklaşık 2 saniye
 
         public enum KameraModu { NetDogal = 0, CanliKontrast = 1, Ham = 2 }
         public enum JiroModu { Kapali = 0, VrPencere = 1, YolaHizali = 2 }
@@ -46,17 +46,17 @@ namespace HizliOyun
         public static float DokunCarpan => HassasiyetDegerleri[Mathf.Clamp(DokunHizIndex, 0, HassasiyetDegerleri.Length - 1)];
 
         // Sürüş yardımı
-        public const float HizNormal = 0.35f, HizNitro = 0.44f, AltinHiz = 0.03f, HizYavas = 0.22f, HizEnAz = 0.14f, TekerEnCok = 0.44f;
+        public const float HizNormal = 0.31f, HizTakviye = 0.065f, HizNitro = 0.44f, AltinHiz = 0.02f, HizYavas = 0.22f, HizEnAz = 0.14f, TekerEnCok = 0.44f;   // gerçek robotun hızı: normal %70, hızlandırıcı +%15, nitro +%15, ikisi birden %100 (kullanıcı, 26 Ara). Safaride hızlandırıcı yok, nitro doğrudan %100
         public const float IleriTaban = 0.22f, IleriHiz = 0.35f, VirajBakis = 0.50f, VirajYaricap = 0.50f;
         public const float YerindeAci = 55f, YerindeBirak = 28f, YerindeDonus = 1.0f, DonusEnCok = 1.3f, DonusEnAzHiz = 0.16f;
-        public const float SeritHiz = 0.24f, SeritEnCok = 0.17f, SeritOnde = 0.15f;   // çubuk robotun şeridini saniyede 24 cm kaydırır (38 gerçek robotta çok sertti, 25 Ara)
+        public const float SeritHiz = 0.24f, CubukHiz = 0.42f, SeritEnCok = 0.17f, SeritOnde = 0.28f;   // çubuk robotun şeridini saniyede 24 cm kaydırır (38 gerçek robotta çok sertti, 25 Ara)
         public const float DonusK = 3.5f, DonusE = 0.25f;   // yedi gerçek kayıttan ölçüldü
         public const float KayipYan = 0.50f, KayipSure = 1f;
 
         // Oyuncunun arabası ve kamera
-        public const float ArabaIleri = 0.36f;   // küçük arabanın yerde göründüğü uzaklık, altın ve çizgi buna göre
+        public const float ArabaIleri = 0.44f;   // arabanın yerdeki uzaklığı: çizim, altın, çizgi ve düz pistin dönüşü hep buna göre (26 Ara: çizim 44, kural 36 cm sayıyordu)
         public const float GovdeOlcek = 0.045f;
-        public const float GovdeBuyut = 1.6f, GovdeAlt = 0.74f, GovdeAltArka = 0.84f;      // araba hep ekranda ve hep yerde: dünyadaki boyu sabit, GovdeAlt ekran ortasından alta payı (1 = alt kenar)
+        public const float GovdeBuyut = 1.6f, GovdeKirma = 24f, GovdeViraj = 0.18f, GovdeUcYan = 68f;      // araba pistin üstünde gerçek yerinde. GovdeViraj: burun yolun bu kadar ilerisine bakar, virajı alıyor görünür. GovdeKirma: şerit değiştirirken en çok bu kadar döner, GovdeUcYan: düz pistin ucunda yayı çizerken
         public const float KameraGorus = 88f;
         public const float GozKonum = 0.12f, GozBakis = 0.30f, GozIleri = 0.60f, GozYan = 0.7f, GozAyrilma = 35f;   // Goz.cs, 35 büyütülmez: fren burnu da görmeli
         public const float GovdeDonusPay = 0.6f, GovdeDonusEnCok = 18f;
@@ -74,22 +74,21 @@ namespace HizliOyun
         public const float AkisHiz = 0.5f, AkisNitro = 1.6f, AkisParlak = 0.10f, AkisNitroParlak = 0.28f;
         public const float BayrakAralik = 0.60f, BayrakYan = 0.36f, BayrakBoy = 0.11f, BayrakKolArasi = 0.34f;
 
-        public const int KuralSurumu = 3;   // hız, altın, engel ya da nitro sayısı değişince artır: eski hayaletler gösterilmez
+        public const int KuralSurumu = 4;   // hız, altın, engel ya da nitro sayısı değişince artır: eski hayaletler gösterilmez
         // Yarış kuralları (docs/hizli-oyun/1-tasarim.md)
-        public const float YarisHedef = 85f, YarisUst = 150f, GeriSayim = 3f, RoketPencere = 0.6f, RoketSure = 1f;
+        public const float YarisHedef = 85f, YarisUst = 150f, GeriSayim = 3f, RoketPencere = 0.6f, RoketSure = 1.4f;
         public const int TurEnAz = 2, TurEnCok = 6;
         public const float SeritYan = 0.15f;                         // sol, orta, sağ şerit
         public const int AltinDizi = 7;
         public const float AltinAralik = 0.16f, AltinDiziAralik = 2.4f, AltinYari = 0.09f, AltinYana = 0.08f, AltinYukseklik = 0.055f, AltinYaricap = 0.027f;
         public const float EngelAralik = 2.4f, EngelBoyuna = 0.09f, EngelYana = 0.09f, EngelBasBosluk = 0.9f, EngelSure = 1.8f, EngelBagisik = 1.5f;
         public const int EngelAltin = 3, AltinDolu = 5;   // 5 altında en hızlı, çarpınca sıfırlanır
-        public const float NitroAltin = 0.12f, NitroEnAz = 0.25f, NitroTuketim = 0.30f, SeritNitro = 0.9f, SeritBoy = 0.34f, SeritEn = 0.17f;
-        public const float KivilcimYaricap = 0.70f, KivilcimCubuk = 0.5f, KivilcimDolma = 0.65f, KivilcimSuperDolma = 1.25f, KivilcimNitro = 0.65f, KivilcimSuperNitro = 1.20f, KivilcimAra = 0.25f;
+        public const float NitroAltin = 0.12f, NitroEnAz = 0.25f, NitroTuketim = 0.30f, SeritNitro = 1.5f, SeritBoy = 0.34f, SeritEn = 0.17f;
+        public const float KivilcimYaricap = 0.70f, KivilcimCubuk = 0.5f, KivilcimDolma = 0.65f, KivilcimSuperDolma = 1.25f, KivilcimNitro = 1.0f, KivilcimSuperNitro = 1.6f, KivilcimAra = 0.25f;
         public const float KuleSarjNitro = 0.20f, KuleSarjMenzil = 1.45f;
         public const float RuzgarArkaEnAz = 0.22f, RuzgarArkaEnCok = 0.95f, RuzgarYana = 0.15f, RuzgarDolma = 1.0f, RuzgarNitro = 0.75f;
         public const int HalkaKapiSayisi = 3, HalkaKapiAltin = 2;
-        public const float HalkaKapiBoyuna = 0.12f, HalkaKapiYana = 0.13f, HalkaKapiNitro = 0.70f;
-        public const float CarpisBoyuna = 0.17f, CarpisYana = 0.13f, CarpisItme = 0.05f, CarpisAra = 1f;
+        public const float HalkaKapiBoyuna = 0.12f, HalkaKapiYana = 0.13f, HalkaKapiNitro = 1.2f;
         /// <summary>İşaret ZayifPozYasi kadar görünmezse robot yavaşlar, KorDur kadar görünmezse oyun ve süre durur, pist gizlenir (kullanıcı, 26 Ara: "kötü oynatacağına oynatmasın").</summary>
         public const float ZayifPozYasi = 1.5f, KorDur = 4f, KorDevam = 0.6f;
         public const float BitisHiz = 0.22f, ZayifPozHiz = 0.16f, OnKapaliSure = 1f;
@@ -105,9 +104,9 @@ namespace HizliOyun
         public static readonly Color HapRengi = new Color(0f, 0f, 0f, 0.56f), RakipRengi = Renk(0x36C24B), Yildiz = Renk(0xFFF1D6), Kivilcim = Renk(0xFF9A2E);
 
         // Yakala (Kristal Safari, 60 sn)
-        public const float YakalaSure = 60f, CilginSure = 15f, AvYan = 32f, NisanAci = 20f, NisanBirak = 26f;      // safaride: ekranda çıkan yaratığın yan açısı, bakışın ortasına bu kadar yakın yaratık hedef olur, bundan uzaklaşınca bırakılır
+        public const float YakalaSure = 60f, CilginSure = 15f, NisanAci = 20f, NisanBirak = 26f;      // safaride: bakışın ortasına bu kadar yakın yaratık hedef olur, bundan uzaklaşınca bırakılır
         public const float AtisMenzil = 4.2f, HalkaMukemmel = 0.42f, HalkaKacis = 0.78f;      // halka oranları: altındaysa mükemmel, üstündeyse çevikler kaçar
-        public const float AvOmur = 16f, EjderOmur = 14f;
+        public const float AvOmur = 14f, AvYanYer = 0.42f, EjderOmur = 14f;
         public const float HalkaSure = 1.1f, AtisAra = 0.45f, UcanYan = 0.70f, YuruyenYan = 0.24f, AvBakis = 25f;
 
         // Görünürlük ve ses

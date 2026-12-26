@@ -149,12 +149,15 @@ namespace HizliOyun
         public string Rekortmen(string pist, int tur) { var l = Kosular(pist); int i = EnIyi(l, tur); return i >= 0 ? l[i].k.ad : null; }
 
         // ---- yakala ----
-        public void YakalaEkle(string ad, int para, int adet)
+        /// <returns>listedeki sırası (0 en iyi), ilk 20 dışındaysa 20</returns>
+        public int YakalaEkle(string ad, int para, int adet)
         {
-            _yakala.liste.Add(new YakalaSkoru { ad = ad, para = para, adet = adet, tarih = Simdi });
+            var yeni = new YakalaSkoru { ad = ad, para = para, adet = adet, tarih = Simdi };
+            _yakala.liste.Add(yeni);
             _yakala.liste.Sort((a, b) => b.para.CompareTo(a.para));
             if (_yakala.liste.Count > 20) _yakala.liste.RemoveRange(20, _yakala.liste.Count - 20);
             Yaz("yakala.json", _yakala);
+            int sira = _yakala.liste.IndexOf(yeni); return sira < 0 ? 20 : sira;
         }
 
         public List<YakalaSkoru> YakalaSkorlari(int adet) => _yakala.liste.GetRange(0, Mathf.Min(adet, _yakala.liste.Count));

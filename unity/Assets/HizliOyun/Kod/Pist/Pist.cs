@@ -79,6 +79,24 @@ namespace HizliOyun
             return iyi;
         }
 
+        /// <summary>Noktanın yolun kenar taşına uzaklığı, metre. Eksi: yolun üstünde.</summary>
+        public float YolaUzak(Vector2 q)
+        {
+            const float yarim = Ayarlar.PistYarim + Ayarlar.TasEn;
+            if (Duz == null)
+            {
+                float e = float.MaxValue;
+                for (int i = 0; i < N; i++)
+                {
+                    var f = Orta[Sar(i + 1)] - Orta[i];
+                    e = Mathf.Min(e, (Orta[i] + f * Mathf.Clamp01(Vector2.Dot(q - Orta[i], f) / Mathf.Max(1e-8f, f.sqrMagnitude)) - q).sqrMagnitude);
+                }
+                return Mathf.Sqrt(e) - yarim;
+            }
+            float u = Vector2.Distance(q, Duz.Yer(Duz.EnYakin(q, 0f, 999f))) - yarim, uc = Mathf.Min(Vector2.Distance(q, Duz.A), Vector2.Distance(q, Duz.B)) - Ayarlar.DuzAlan - Ayarlar.TasEn;
+            return Mathf.Min(u, uc);
+        }
+
         public static float[] YaricapBul(Vector2[] p, int k)
         {
             int n = p.Length; var r = new float[n];

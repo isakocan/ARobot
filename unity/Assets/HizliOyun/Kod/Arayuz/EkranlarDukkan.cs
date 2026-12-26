@@ -77,7 +77,7 @@ namespace HizliOyun
         }
 
         // ---------------------------------------------------------------- yakalama sonucu
-        public void YakalaSonuc(List<AvTuru> l, int para, List<YakalaSkoru> skor, Action<int> ses, Action devam)
+        public void YakalaSonuc(List<AvTuru> l, int para, List<YakalaSkoru> skor, int sen, Action<int> ses, Action devam)
         {
             var k = Yeni("YakalaSonuc", 0.55f);
             var tur = new List<AvTuru>(); var adet = new Dictionary<AvTuru, int>();
@@ -110,10 +110,12 @@ namespace HizliOyun
 
             var sag = Kutu(k, Ayarlar.Panel, Orta, new Vector2(550, 46), new Vector2(340, 520));
             Yaz(sag.transform, false, 26, "EN İYİLER", TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0, -34), new Vector2(300, 40)).color = Soluk;
-            for (int i = 0; i < skor.Count; i++)
+            // ilk dört. Oyuncu daha gerideyse son satırda kendi sırası durur
+            for (int r = 0; r < Mathf.Min(4, skor.Count); r++)
             {
-                var s = Kutu(sag.transform, Satir, new Vector2(0.5f, 1), new Vector2(0, -96 - i * 96), new Vector2(296, 84), 22f);
-                Yaz(s.transform, false, 28, $"{i + 1}. {skor[i].ad}", TextAnchor.MiddleLeft, new Vector2(0, 0.5f), new Vector2(18, 0), new Vector2(180, 60)).color = i == 0 ? Ayarlar.Altin : Color.white;
+                int i = r == 3 && sen > 3 && sen < skor.Count ? sen : r;
+                var s = Kutu(sag.transform, i == sen ? Ayarlar.KartYesil : Satir, new Vector2(0.5f, 1), new Vector2(0, -92 - r * 100), new Vector2(296, 84), 22f);
+                Yaz(s.transform, false, 28, $"{i + 1}. {skor[i].ad}", TextAnchor.MiddleLeft, new Vector2(0, 0.5f), new Vector2(18, 0), new Vector2(180, 60)).color = i == 0 && i != sen ? Ayarlar.Altin : Color.white;
                 Yaz(s.transform, true, 32, skor[i].para.ToString(), TextAnchor.MiddleRight, new Vector2(1, 0.5f), new Vector2(-18, 0), new Vector2(120, 60));
             }
             Dugme(k, "DEVAM", Ayarlar.AnaDugme, new Vector2(0, -284), new Vector2(420, 108), devam);

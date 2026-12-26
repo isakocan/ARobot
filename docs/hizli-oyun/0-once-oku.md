@@ -30,7 +30,7 @@ Hazır araçlar: `tools/hizli_oyun/denge/denge.sh` (Unity açmadan 5 saniyede 10
 | Bakışın robotun burnuna değil pistin yönüne bağlanması | öneri, ölçüldü, plan buna göre (2. belge, 8. bölüm) |
 | Hayalet varken de iki bilgisayar rakibi kalır | **karar** (kullanıcı, 17 Ara) |
 | Görsel yön "Oyuncak pist", ikinci tema "Gece pisti" | **karar** (kullanıcı, 17 Ara): varsayılan Oyuncak pist. Gece pisti ekip menüsünde ikinci tema, öneri |
-| **Yakalama pistsiz, yarıştan ayrı bir konsept olacak.** Koddaki pistli hâli yalnız yer tutucu, üstüne iş yapılmaz. Kullanıcı eforu yükseltince baştan düşünülüp tasarlanacak | **karar** (kullanıcı, 18 Ara). Yeni tasarım açık |
+| **Safari pistte oynanır** (26 Ara gece). GAZ basılıyken robot pistte gider, yaratıklar yol boyunca çıkar. 18 Ara'daki "pistsiz yakalama" ve 26 Ara akşamki "robot durur" kararları geçersiz | **karar** (kullanıcı, 26 Ara: "pist olsun gaza basalım gidelim") |
 | Uygulama adı | açık, gelene kadar Mini Pist |
 
 Eski "yarış modu sıkıcı, bırakıldı" notu (`docs/3-oyun.md`) Stillhouse içindir, bu uygulamayı bağlamaz.
@@ -96,16 +96,33 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 
 ## Yüksek eforda yeniden tasarlananlar (20 Ara 2026, tamamlandı)
 
-1. **Pistsiz yakalama (SAFARI):** yarıştan bağımsız, pist yokken bile ana ekrandan açılır. Voleybol topu fırlatma (25 Ara'da kristal kementin yerine geldi), AR arena sınır halkası, kişiliğe özel zemin habitat halkaları, 360° pusula şeridi, 4 kişilik (uysal, çevik, kalkanlı, 45. sn Altın Ejder) ve dengeli para ekonomisi (220-380/tur).
+1. **SAFARI (eski hâli pistsizdi, 26 Ara gece piste alındı, güncel hâli aşağıda "26 Ara gece"):** voleybol topu fırlatma, kişiliğe özel zemin halkaları, ekran dışındaki yaratık için kenar oku, Altın Ejder.
 2. **İşaretlerin üstü heykelsi 3B sahneyle kapandı (IsaretSahnesi.cs):** eğimli kaide, grafik kalkan pano, yarı saydam ışık sütunu, yarışta seyirci tribünü ve çift halkalı aero-pilonlar, keşifte radar feneri, Safaride dönen girdaplı kristal portal.
 3. **Keşif turunda mavi şerit kalktı:** her 0,50 m'de bir zemine yaylanarak konan 6 yüzlü holografik iz fenerleri, onları bağlayan akan kesikli AR kılavuz çizgisi ve 5 m sonra altın kapıda dönen hedef halkası.
 4. **Canlı ve etkileşimli dünya + Türkçe spiker:** iki kademeli drift kıvılcımı, rüzgâr tüneli (slipstream), fırlayan koniler, 360° balonlar, çift aero iz şeridi, Squash & Stretch, ritim zarflı ışıklar, 3B mekânsal ses ve önceden üretilmiş 21 spiker repliği.
 5. **360° serbest bakış ve VR tarzı jiroskop (BakisKontrol.cs):** dokunma, sağ çubuk, jiroskop (Kapalı / VR Pencere / Yola Hizalı), hassasiyet ve yön ayarı. Aşağı bakış kapalı, dinamik ufuk korumasıyla gerçek robot gövdesi hiçbir yönde kadraja girmez.
 6. **Doğal ve net kamera hattı (Arka.shader):** soluk/karanlık görünüm kaldırıldı, yerine YCbCr bilateral chroma + hafif H.264 blok temizleme, halosuz AMD CAS ve loş odada gölge açma (Net Doğal / Canlı Kontrast / Ham).
 
+## 26 Ara gece: arkadaşlar telefonda oynadıktan sonra
+
+Aşağıdaki "26 Ara akşam" satırlarıyla çelişirse bunlar geçerlidir. Kayıt: `veri_setleri/turlar/2026-12-26_22-33-13_hizli` (git dışı). Sanal robotta ve üç gerçek kayıtta denendi (safari `AROBOT_DENEME_SAFARI=1`, pist dosyası vererek). Gerçek robotla denenecek.
+
+| Kullanıcının dediği | Kayıttaki neden | Çözüm |
+|---|---|---|
+| "sağa sola bakınca araba pistten çıkıyor", "pistin soluna gidiyo ama ileri gidiyor" | Araba ekrana asılıydı: çubukta olduğu yerde dönüyor, robot bir saniye sonra kayıyordu | `Govde.Konumlandir`: araba pistin üstünde gerçek yerinde durur. `SeritTutus`: çubuğa basınca hemen yana kayar (0,42 m/s), robot aynı şeride kendi hızıyla (0,24 m/s) gelir |
+| "sola döndürecek ama sağa gibi oluyor" | Burun robotla kamera arasındaki farka göre dönüyordu, sol virajların %55, sağ virajların %21 karesinde ters yana bakmış | Burun yolun 18 cm ilerisine bakar, yana kayarken ancak gerçekten kaydığı yana döner. Ön tekerler ve yatış virajla da çalışır. Ölçü: `gizli_dene.sh yaris` çıktısında "burun:" satırı |
+| "sağ sol hissiyatını daha iyi vermek lazım" | Şeridin sonunda basınca hiçbir şey olmuyordu | Kenarda dış tekerden kıvılcım ve kısa titreşim (`KenarHissi`) |
+| "rakipleri ittirmeyelim, içimize girsin, GTA'daki gibi" | İtme ve yana açma arabaları yoldan çıkarıyordu | Çarpışma ve `YanAc` kalktı. Üst üste gelen araba yarı saydam olur (`Araba.Icinden`), herkes kendi çizgisinde gider |
+| "seyirci tribünü piste girmiş" | Yapı işaretin tam üstüne kuruluyordu | `IsaretSahnesi.Sigdir`: yoldan kayar, küçülür, sığmazsa terası kalkar |
+| "normal %70, nitro +%15, hızlandırma +%15", "rakip yavaşlamasın, gerçek robot hızlansın" | Hızlandırıcı da nitro da aynı %100'ü veriyordu. Rakip temposu takviyeli sürüşten de ölçülüyordu | 0,31 / 0,375 / 0,44 m/s, takviyeler toplanır (`YarisOyunu.Guc`). Rakip temposu yalnız takviyesiz sürüşten ölçülür. `KuralSurumu` 4: eski hızla atılmış hayaletler gösterilmez, dosyaları durur |
+| "safari pistte olsun" | | `YakalaOyunu`: GAZ, çubuk, nitro yarıştaki gibi. Ayrıntı `1-tasarim.md` |
+| "düz pisti beğenemedim" | Uçta yol birden yuvarlağa yapışıyor, dönüş 3,2 sn sürüyordu | Yol genişleyerek yuvarlağa açılır, kenar taşı kesilmez, dönüş 2,3 sn (`DuzUcDonus`) |
+| (kendiliğinden) robot kalkışta 14 cm fazla kaymıştı | Görüntü 0,5 sn gecikmişti, robot döndüğünü geç gördü | `RobotSurus.Teker`: görüntü gecikince robot yavaşlar |
+
+
 ## 26 Ara akşam: gerçek robotla PC ve telefon denemesinden sonra düzeltilenler
 
-Sanal robotta ve o günkü kaydın yeniden oynatılmasında denendi, gerçek robotla denenecek. Eski satırlarla çelişirse bunlar geçerlidir. Kayıt: `veri_setleri/turlar/2026-12-26_19-47-13_hizli` ve `2026-12-26_telefon_minipist` (git dışı).
+Sanal robotta ve o günkü kaydın yeniden oynatılmasında denendi, gerçek robotla denenecek. Eski satırlarla çelişirse bunlar geçerlidir. Kayıt: `veri_setleri/turlar/2026-12-26_19-47-13_hizli` (git dışı).
 
 | Kullanıcının dediği | Neden | Çözüm |
 |---|---|---|
@@ -115,12 +132,12 @@ Sanal robotta ve o günkü kaydın yeniden oynatılmasında denendi, gerçek rob
 | "önümdeki pist siliniyor", "çevirince çizimler bozuluyor" | Görünürlük tek karelik derinlik kararıyla açılıp kapanıyordu | `Gorunurluk`: pist varsayılan görünür, gizlemek 1 sn, göstermek 0,4 sn kanıt ister, delik ve ada bırakılmaz. Ölçüm `tools/hizli_oyun/pist_olc.py`, sonuç aşağıda "Pist ölçümü" |
 | "sağa sola bakınca araba havada" | Araba kameraya 0,30 m'de asılıydı | Araba baktığın yönde yerin üstüne konur, boyu sabit, tekerinin altında gölge |
 | Safaride "kendi yapıyo, yönümü kaybediyom", "sürmesek de olur", "sağda solda arkamızda çıkabilsin, 360 kamera, çevirsin öyle avlasın", "nereye bakıyorsam ona doğru atsın" | Robot pisti kendi izliyordu | **Safaride robot durur, oyuncu 360° bakar** (parmak, jiroskop, kolda iki çubuk, klavyede A/D, Q/E). Yaratıklar her yanda çıkar, ekran dışındakini kenar oku gösterir (altın ok ejder). **TOP AT bakılan yöne atar**, bakışın ortasına 20° yakın yaratık hedef olur ve halkası çıkar, görünen yaratığa dokunmak ona atar. Araba da bakılan yöne döner. Ekranda av kalmayınca 2,5 sn sonra bakış öne gelir. Çubuk ve GAZ yalnız yer hiç bilinmiyorsa ya da çevrede açık yer yoksa çıkar (`CevirGerek`), o an süre durur. Derinlik modeli yalnız bakılan yönü gördüğü için robot dururken öbür yönler de sırayla ona verilir (`RobotSurus.Tara`, ilk 3-4 sn hızlı, sonra saniyede ~2), yaratık bilinmeyen yere konmaz |
-| "normalde %80, nitro %100" | Motor normalde ~%70 güçteydi | `HizNormal` 0,35, `HizNitro` 0,44 |
+| "normalde %80, nitro %100" | Motor normalde ~%70 güçteydi | 26 Ara gece yeniden ayarlandı: 0,31, her takviye +0,065, en çok 0,44 |
 | "pist çizilirken arucoların üstüne geleni beğenmedim" | | Keşifte de seyirci köşkü, bulununca seyirciler sevinir |
 | "uygun yerlerde titreşim" | Eski titreşim dokunma türündeydi, telefon ayarı onu kısıyordu | `Titresim.cs`: her olayın kendi ritmi, oyun türünde. Ayarlar, KONTROL: Titreşim |
 | "kayıt diye ayar koy" | | Ayarlar, SES VE GÖRÜNTÜ: Kayıt (görüntü ve komutlar). Varsayılan açık, telefonda dakikada ~30 MB. Telefonda da video, komut, olay ve saniyede bir ekran resmi (`TurYazici.cs`) |
 
-Kendiliğinden düzeltilen: rakip araba virajda bizim arabanın içine giriyordu, çizimi yana açılır (`Uygulama.YanAc`, yarıştaki yeri değişmez).
+Kendiliğinden düzeltilen: rakip araba virajda bizim arabanın içine giriyordu, çizimi yana açılıyordu (26 Ara gece kullanıcı isteğiyle kaldırıldı).
 
 **Pist ölçümü (26 Ara gece, üç gerçek tur, `pist_olc.py`, aynı koşuda eski anlık kural ve yeni kural):**
 
@@ -129,8 +146,9 @@ Kendiliğinden düzeltilen: rakip araba virajda bizim arabanın içine giriyordu
 | 15 Ara (duvarlı, kapılı) | %6,3 → 0 | %26,3 → %2,7 (duvar arkası) | 367 → 0 |
 | 19 Ara | %2,6 → 0 | %20,7 → 0 | 768 → 0 |
 | 26 Ara | %3,4 → 0 | %17,7 → 0 | 578 → 0 |
+| 26 Ara gece, arkadaşların turu | %15,7 → 0 | %35,2 → 0 | 896 → 0 |
 
-**Bilinen sınır:** robot bir işaretin yerini ancak farklı yerlerden görünce öğrenir. Keşif turu atmadan safariye girilirse uzaktaki işaretlerin üstü kapanmayabilir.
+**Bilinen sınır:** robot bir işaretin yerini ancak farklı yerlerden görünce öğrenir, keşif turu bunu sağlar.
 
 **Yeniden oynatma tuzağı:** `gizli_dene.sh kayit` odanın başlangıç noktasını her sürümde başka işaretten seçebilir, kayıttaki pist o zaman kaymış görünür. Pist önce yeni çerçeveye çevrilir (yollar üst üste oturtulur, 26 Ara'da kalan hata 1,3 cm).
 
@@ -169,7 +187,7 @@ Deneme: `gizli_dene.sh cikis` (oyun içi AYARLAR, jiroskop, yana bakış), `gizl
 
 ## 25 Ara gecesi: telefondaki ilk gerçek robot denemesi kötü geçti, düzeltildi (robotla yeniden denenecek)
 
-Kullanıcı: "pisti çok kötü çizdi, çok sert dönüyor, görüntü çok kötü, jiroskop da kötü, arabamı göremiyordum, ilk hâli daha iyiydi". Kayıt: `veri_setleri/turlar/2026-12-25_telefon_minipist/` (git dışı). Aşağıdaki kurallar daha eski satırlarla çelişirse bunlar geçerlidir.
+Kullanıcı: "pisti çok kötü çizdi, çok sert dönüyor, görüntü çok kötü, jiroskop da kötü, arabamı göremiyordum, ilk hâli daha iyiydi". Kaydı yer açmak için kaldırıldı. Aşağıdaki kurallar daha eski satırlarla çelişirse bunlar geçerlidir.
 
 | Neden (kayıtta ölçülen) | Çözüm |
 |---|---|

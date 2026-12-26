@@ -26,9 +26,9 @@ Koridor gibi halka çizilemeyen yerde düz git, dön, aynı yoldan gel. Kod `Pis
 
 - **Algılama:** başlangıçtan en uzak nokta uçtur (en az 1,1 m). Dönüş yolunun gidiş yoluna uzaklığının ortancası 60 cm'den azsa pist düzdür. Bu yol eskiden "Yol çok dar" diye reddediliyordu. 5 m şartı burada aranmaz, ekranda "Düz pist! Aynı yoldan kapıya dön" yazar.
 - **Çizgi:** iki kolun ortası alınır. Sapma 20 cm'den azsa cetvel gibi düz, çoksa hafif kıvrımlı tek çizgi olur. Başlangıç ucu kapının 45 cm gerisidir (robot oradan başladığı için boş).
-- **Döngü:** `S` yine kapalı bir döngüdür, ama robotun değil ekrandaki arabanın yoludur: gidiş, uçta 36 cm yarıçaplı yarım daire, dönüş, yarım daire. Böylece altın, sıralama, tur ve hayalet değişmeden çalışır.
-- **Uçta dönüş:** robot uca 9 cm (artı hızın 0,2 katı) kala durur, GAZ basılıyken yerinde sağa 180° döner (~2,8 sn). Son 70 cm'de önü kapanırsa duvara dayanmadan orada döner. GAZ bırakılınca durur.
-- **Yer:** çizginin iki yanında 30 cm, uçlarda 52 cm yarıçaplı dönüş alanı kadar boşluk.
+- **Döngü:** `S` yine kapalı bir döngüdür, ama robotun değil ekrandaki arabanın yoludur: gidiş, uçta 44 cm yarıçaplı yarım daire, dönüş, yarım daire. Böylece altın, sıralama, tur ve hayalet değişmeden çalışır.
+- **Uçta dönüş:** robot uca 9 cm (artı hızın 0,2 katı) kala durur, GAZ basılıyken yerinde sağa 180° döner (~2,3 sn, 1,35 rad/sn). Son 70 cm'de önü kapanırsa duvara dayanmadan orada döner. GAZ bırakılınca durur. Araba yayı çizerken burnu yayın yönüne bakar.
+- **Yer:** çizginin iki yanında 30 cm, uçlarda 58 cm yarıçaplı dönüş alanı kadar boşluk. Yol yuvarlağa 50 cm yarıçapla genişleyerek açılır, kenar taşı kesilmez (`PistAgi.DonusAlanlari`).
 - **Kayıt:** `PistKaydi.kol` doluysa düz pisttir, eski kayıtlarda boştur.
 
 ### Uygulama yeniden açılınca
@@ -42,15 +42,15 @@ Konum motoru öğrendiği işaretleri kapatınca unutur, ID 0 çerçevesi aynı 
 
 Her yeni pozda robotun pist üzerindeki yeri `s`, son yerin 20 cm gerisi ile 60 cm ilerisi arasındaki en yakın noktadır. Toplam yol `S` bu farkların toplamıdır, tur `S / pist boyu` ile sayılır. Yan uzaklık 50 cm'yi 1 sn boyunca geçerse bir kez bütün pistte aranır, `S` aynı turun içinde kalacak biçimde düzeltilir.
 
-**Oyuncunun yeri robotun yeridir:** `S_araba = S + 0,36 m`, `d_araba` robotun ölçülen yan konumu. 36 cm, ekrandaki küçük arabanın yerde göründüğü uzaklıktır (kamera 18,9 cm yukarıda, gövde 12 cm aşağıda ve 24 cm ileride, 0,24 × 18,9 / 12 ≈ 0,38). Böylece altın tam gövde üstünden geçerken toplanır. Gövdenin yeri değişirse bu sayı da değişir. Altın, engel, hayalet, sıra ve süre hep `S_araba` ve `d_araba` ile hesaplanır.
+**Oyuncunun yeri:** `S_araba = S + 0,44 m`, `d_araba` oyuncunun tuttuğu şerit (robot birazdan oradan geçer). Robot şeritten 24 cm'den çok ayrıysa araba robotun gerçek yanındadır. 44 cm arabanın çizildiği uzaklıktır, altın tam arabanın üstünden geçerken toplanır. İkisi tek sabittir (`ArabaIleri`).
 
 ## 3. Sürüş yardımı
 
 Her yeni pozda (15 Hz):
 
 ```
-hız      = 0,33 (5 altınla 0,41, nitro 0,44, Yakala ve ısınma 0,22, engele çarpınca 1,8 sn durur)
-serit    = serit + çubuk × 0,22 × dt   (en çok 17 cm, robotun 15 cm'den ilerisine istek yazılmaz)
+hız      = 0,31 (hızlandırıcı +0,065, nitro +0,065, ikisi 0,44, 5 altın +0,02, ısınma 0,22, engele çarpınca 1,8 sn durur)
+serit    = çubuğun istediği yere 0,24 m/sn ile gider (en çok 17 cm, araba robottan en çok 28 cm ayrılır, `SeritTutus.cs`)
 ileri    = 0,22 + 0,35 × hız         (metre, bakılan nokta)
 hedef    = orta(s + ileri) + n · serit
 a        = hedefin robota göre açısı (−180..180)

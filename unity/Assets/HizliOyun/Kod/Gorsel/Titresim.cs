@@ -21,7 +21,7 @@ namespace HizliOyun
         }
 
         public static readonly Ritim
-            Dokunus = new Ritim(1, 12, 110), Fener = new Ritim(1, 14, 90), Cikti = new Ritim(1, 16, 70), Kilit = new Ritim(1, 12, 90),
+            Dokunus = new Ritim(1, 12, 110), Fener = new Ritim(1, 14, 90), Cikti = new Ritim(1, 16, 70), Kilit = new Ritim(1, 12, 90), Kenar = new Ritim(1, 16, 100),
             Tik = new Ritim(2, 28, 170), Doldu = new Ritim(2, 18, 150), Carpisma = new Ritim(2, 45, 210), Atis = new Ritim(2, 10, 90, 18, 200), Kacti = new Ritim(2, 70, 70),
             Kivilcim = new Ritim(2, 22, 150, 26, 0, 30, 220), Gecti = new Ritim(3, 24, 150, 45, 0, 45, 230), Serit = new Ritim(3, 30, 90, 30, 150, 60, 220),
             Nitro = new Ritim(3, 30, 70, 30, 120, 40, 180, 130, 255), Halka = new Ritim(3, 22, 110, 35, 0, 22, 170, 35, 0, 60, 255), Kule = new Ritim(3, 25, 60, 25, 110, 25, 160, 25, 210, 60, 255),

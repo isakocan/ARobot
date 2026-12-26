@@ -4,12 +4,12 @@
 
 Robot açılınca Claude bunları kısaca hatırlatır. Denenen satır silinir.
 
-1. **Düz hatta gidip gelmeli pist:** ileri git, aynı yoldan dönüp kapıya gel. Gerçek robotla hiç denenmedi.
+1. **Düz hatta gidip gelmeli pist:** 26 Ara denendi, beğenilmedi, uçları ve dönüşü yenilendi. Yeniden dene.
 2. Bir işaretin önünü kapat ya da işaretsiz yere sür: oyun durmalı, işaret gelince kaldığı yerden sürmeli.
-3. Safari: robot duruyor, etrafa bakarak avlan (parmakla ve jiroskopla). Arkada çıkan yaratık açık zeminde mi, telefon akıcı mı?
-4. Telefonda jiroskopla sağa sola bak: araba yerde kalmalı, pist silinmemeli.
+3. Safari artık pistte: GAZ'la gidip iki yandaki yaratıkları avla. GAZ'daki parmağı yukarı kaydırıp top atmak rahat mı?
+4. Şerit değiştir ve virajda çubuğa bas: araba bastığın yana hemen gitmeli, etrafa bakınca pistte kalmalı.
 5. Telefonda titreşim: altın, çarpma, nitro, geri sayım.
-6. Normal hız ile nitro arasındaki fark.
+6. Güç farkı: normal %70, hızlandırıcı +%15, nitro +%15, ikisi birden %100. Üçü ayrı hissediliyor mu?
 7. Bağlantı: robotun kendi Wi-Fi ağı ve telefonun internet paylaşımı.
 8. Telefonda Kayıt açıkken bir tur, sonra kaydı PC'ye çek.
 

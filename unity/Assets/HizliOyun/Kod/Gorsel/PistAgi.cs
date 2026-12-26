@@ -90,43 +90,79 @@ namespace HizliOyun
             Bitir("Yol", v, null, 1f);
         }
 
-        /// <summary>Düz pistte yalnız gidiş kolu çizilir, dönüş aynı yolun üstündedir. Uçlardaki daireler ayrı çizilir.</summary>
+        /// <summary>Yolun yuvarlağa doğru genişlemeye başladığı yer, dönüş yerinden metre.</summary>
+        static float AgizBas { get { const float f = Ayarlar.DuzAgiz, y = Ayarlar.PistYarim, r = Ayarlar.DuzAlan; return Mathf.Sqrt((r + f) * (r + f) - (y + f) * (y + f)); } }
+
+        /// <summary>Düz pistte yalnız gidiş kolu çizilir, dönüş aynı yolun üstündedir. Genişleyen uçlar ayrı çizilir.</summary>
         static bool Cizilir(Pist p, int i)
         {
             if (p.Duz == null) return true;
-            const float ic = 0.415f;      // yolun kenarı dairenin kenarıyla burada buluşur
-            return p.Duz.Parca((i + 0.5f) * p.Adim) == 0 && Vector2.Distance(p.Orta[i], p.Duz.A) > ic && Vector2.Distance(p.Orta[p.Sar(i + 1)], p.Duz.B) > ic;
+            float x = p.Duz.EnYakin(p.OrtaS((i + 0.5f) * p.Adim), 0f, 999f);
+            return p.Duz.Parca((i + 0.5f) * p.Adim) == 0 && x > AgizBas - p.Adim * 0.5f && x < p.Duz.Uzun - AgizBas + p.Adim * 0.5f;
         }
 
-        /// <summary>Düz pistin iki ucundaki dönüş alanı: yuvarlak yol, kenar taşı ve dönüş yönünü gösteren oklar.</summary>
+        /// <summary>Düz pistin iki ucu: yol köşesiz genişleyip yuvarlak bir dönüş alanı olur. Kenar taşı ve kenar çizgisi hiç kesilmeden çevresini dolaşır.</summary>
         void DonusAlanlari(Pist p, Color yol, Color golgeIc, Color golgeDis)
         {
-            const float r = Ayarlar.DuzAlan, t = Ayarlar.TasEn, h = Ayarlar.TasBoy, k = Ayarlar.ArabaIleri; const int dilim = 72;
-            float agiz = Mathf.Asin(Ayarlar.PistYarim / r) * Mathf.Rad2Deg;
-            for (int u = 0; u < 2; u++)
+            const float r = Ayarlar.DuzAlan, y = Ayarlar.PistYarim, f = Ayarlar.DuzAgiz, t = Ayarlar.TasEn, h = Ayarlar.TasBoy, k = Ayarlar.ArabaIleri;
+            float bas = AgizBas, tegetU = bas * r / (r + f);
+            // u: dönüş yerinden yola doğru uzaklık. Yolun o yerdeki yarı eni
+            float En(float u) => u >= bas ? y : u > tegetU ? y + f - Mathf.Sqrt(Mathf.Max(0f, f * f - (bas - u) * (bas - u))) : Mathf.Sqrt(Mathf.Max(0f, r * r - u * u));
+            for (int uc = 0; uc < 2; uc++)
             {
-                Vector2 o = u == 0 ? p.Duz.B : p.Duz.A, on = u == 0 ? p.Duz.Yon(p.Duz.Uzun) : -p.Duz.Yon(0f), sag = new Vector2(on.y, -on.x);
-                float s = u == 0 ? p.Duz.KolAralik(true).son + p.Duz.UcBoy * 0.5f : p.Duz.KolAralik(false).son + p.Duz.UcBoy * 0.5f;
-                Vector3 N(float derece, float uzak, float y) { float a = derece * Mathf.Deg2Rad; var q = o + (on * Mathf.Cos(a) + sag * Mathf.Sin(a)) * uzak; return new Vector3(q.x, y, q.y); }
+                bool b = uc == 0; var d = p.Duz;
+                Vector2 Yer(float u, float yan) { float x = b ? d.Uzun - u : u; var g = d.Yon(x); return d.Yer(x) + new Vector2(g.y, -g.x) * yan; }
+                float S(float u) { float x = (b ? d.Uzun - u : u) - Ayarlar.DuzKapi; return x >= 0f ? x : p.Boy + x; }
+                Vector3 V(Vector2 q, float yuk) => new Vector3(q.x, yuk, q.y);
+
+                // yüzey: enine şeritler. Uca doğru sıklaşır, kenar yuvarlak kalır
+                const int dilim = 64; var us = new float[dilim + 1];
+                for (int i = 0; i <= dilim; i++) { float o = i / (float)dilim; us[i] = o < 0.4f ? Mathf.Lerp(bas, tegetU, o / 0.4f) : r * Mathf.Cos(Mathf.Lerp(Mathf.Acos(tegetU / r), Mathf.PI, (o - 0.4f) / 0.6f)); }
                 for (int i = 0; i < dilim; i++)
                 {
-                    float a0 = i * 360f / dilim, a1 = (i + 1) * 360f / dilim, orta = (a0 + a1) * 0.5f;
-                    Dortgen(N(a0, 0f, 0.001f), N(a0, r, 0.001f), N(a1, 0f, 0.001f), N(a1, r, 0.001f), yol, s, s);
-                    if (Mathf.Abs(Mathf.DeltaAngle(orta, 180f)) < agiz) continue;      // yolun bağlandığı ağız açık kalır
-                    Color c = i / 2 % 2 == 0 ? Ayarlar.KenarTasi : Ayarlar.KenarTasi2, koyu = c * 0.72f; koyu.a = 1f;
-                    Dortgen(N(a0, r, 0.001f), N(a0, r, h), N(a1, r, 0.001f), N(a1, r, h), koyu, s, s);
-                    Dortgen(N(a0, r, h), N(a0, r + t, h), N(a1, r, h), N(a1, r + t, h), c, s, s);
-                    int n = _v.Count;
-                    Dortgen(N(a0, r + t, 0.0015f), N(a0, r + t + 0.055f, 0.0015f), N(a1, r + t, 0.0015f), N(a1, r + t + 0.055f, 0.0015f), golgeIc, s, s);
-                    _c[n + 1] = golgeDis; _c[n + 3] = golgeDis;
+                    float u0 = us[i], u1 = us[i + 1], e0 = En(u0), e1 = En(u1);
+                    if (b) Dortgen(V(Yer(u0, -e0), 0.001f), V(Yer(u0, e0), 0.001f), V(Yer(u1, -e1), 0.001f), V(Yer(u1, e1), 0.001f), yol, S(u0), S(u1), 0f);
+                    else Dortgen(V(Yer(u1, -e1), 0.001f), V(Yer(u1, e1), 0.001f), V(Yer(u0, -e0), 0.001f), V(Yer(u0, e0), 0.001f), yol, S(u1), S(u0), 0f);
                 }
-                // arabanın izleyeceği yay: üç beyaz ok, saat yönünde
-                for (int j = 0; j < 3; j++)
+
+                // kenar: soldan başlayıp ucu dolaşır, sağdan yola döner. 5 cm aralıkla bölünür ki kırmızı beyaz sıra yoldakiyle aynı olsun
+                var ham = new List<(float u, float yan)>();
+                for (int i = 0; i <= dilim; i++) ham.Add((us[i], -En(us[i])));
+                for (int i = dilim - 1; i >= 0; i--) ham.Add((us[i], En(us[i])));
+                var kenar = new List<(Vector2 q, float s)>(); float kalan = 0f, top = 0f;
+                for (int i = 1; i < ham.Count; i++) top += Vector2.Distance(Yer(ham[i - 1].u, ham[i - 1].yan), Yer(ham[i].u, ham[i].yan));
+                int n = Mathf.Max(8, Mathf.RoundToInt(top / Ayarlar.PistAdim / 4f) * 4); float adim = top / n;
+                kenar.Add((Yer(ham[0].u, ham[0].yan), S(ham[0].u)));
+                for (int i = 1; i < ham.Count; i++)
                 {
-                    float bas = 14f + j * 56f, son = bas + 30f;
-                    for (int i = 0; i < 6; i++) Dortgen(N(Mathf.Lerp(bas, son, i / 6f), k - 0.012f, 0.003f), N(Mathf.Lerp(bas, son, i / 6f), k + 0.012f, 0.003f), N(Mathf.Lerp(bas, son, (i + 1) / 6f), k - 0.012f, 0.003f), N(Mathf.Lerp(bas, son, (i + 1) / 6f), k + 0.012f, 0.003f), Ayarlar.OrtaCizgi, s, s);
-                    Dortgen(N(son, k - 0.045f, 0.003f), N(son, k + 0.045f, 0.003f), N(son + 11f, k, 0.003f), N(son + 11f, k, 0.003f), Ayarlar.OrtaCizgi, s, s);
+                    Vector2 q0 = Yer(ham[i - 1].u, ham[i - 1].yan), q1 = Yer(ham[i].u, ham[i].yan); float m = Vector2.Distance(q0, q1), g = adim - kalan;
+                    for (; g <= m; g += adim) kenar.Add((Vector2.Lerp(q0, q1, g / Mathf.Max(1e-6f, m)), S(ham[i].u)));
+                    kalan = m - (g - adim);
                 }
+                if (kenar.Count <= n) kenar.Add((Yer(ham[ham.Count - 1].u, ham[ham.Count - 1].yan), S(ham[ham.Count - 1].u)));
+                float disa = b ? 1f : -1f;
+                Vector2 Dis(int i) { var g = (kenar[Mathf.Min(kenar.Count - 1, i + 1)].q - kenar[Mathf.Max(0, i - 1)].q).normalized; return new Vector2(-g.y, g.x) * disa; }
+                for (int i = 0; i + 1 < kenar.Count; i++)
+                {
+                    Vector2 q0 = kenar[i].q, q1 = kenar[i + 1].q, d0 = Dis(i), d1 = Dis(i + 1); float s = kenar[i].s;
+                    Color c = i / Ayarlar.TasAdim % 2 == 0 ? Ayarlar.KenarTasi : Ayarlar.KenarTasi2, koyu = c * 0.72f; koyu.a = 1f;
+                    void Serit(float ic, float dis, float yIc, float yDis, Color renk) => Dortgen(V(q0 + d0 * ic, yIc), V(q0 + d0 * dis, yDis), V(q1 + d1 * ic, yIc), V(q1 + d1 * dis, yDis), renk, s, s);
+                    Serit(0f, 0f, 0.001f, h, koyu);
+                    Serit(0f, t, h, h, c);
+                    int v0 = _v.Count; Serit(t, t + 0.055f, 0.0015f, 0.0015f, golgeIc); _c[v0 + 1] = golgeDis; _c[v0 + 3] = golgeDis;
+                    Serit(-y * 0.08f, -y * 0.16f, 0.002f, 0.002f, Ayarlar.OrtaCizgi);      // yolun beyaz kenar çizgisi
+                }
+
+                // arabanın dönerken izlediği yay: tek yumuşak çizgi, ucunda ok
+                Vector2 o2 = b ? d.B : d.A, on = b ? d.Yon(d.Uzun) : -d.Yon(0f), sag = new Vector2(on.y, -on.x); float so = S(0f);
+                Vector3 N(float derece, float uzak) { float a = derece * Mathf.Deg2Rad; return V(o2 + (on * Mathf.Cos(a) + sag * Mathf.Sin(a)) * uzak, 0.003f); }
+                for (int j = 0; j < 7; j++)
+                {
+                    float a0 = 4f + j * 24f, a1 = a0 + 11f;
+                    Dortgen(N(a0, k - 0.008f), N(a0, k + 0.008f), N(a1, k - 0.008f), N(a1, k + 0.008f), Ayarlar.OrtaCizgi, so, so);
+                }
+                foreach (float a in new[] { 90f })
+                    Dortgen(N(a - 6f, k - 0.05f), N(a - 6f, k + 0.05f), N(a + 8f, k), N(a + 8f, k), Ayarlar.OrtaCizgi, so, so);
             }
         }
 

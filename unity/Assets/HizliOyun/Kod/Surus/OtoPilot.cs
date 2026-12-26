@@ -23,6 +23,8 @@ namespace HizliOyun
         public int Yonu { get; private set; } = 1;
         /// <summary>Düz pistin ucunda yerinde dönüş sürüyor.</summary>
         public bool UcDonusu { get; private set; }
+        /// <summary>Uçtaki dönüşün ne kadarı bitti, 0..1.</summary>
+        public float UcOran { get; private set; }
         /// <summary>Derinlik freni açık. Düz pistin ucunda duvara dayanmadan dönmek için.</summary>
         public bool OnKapali;
         int _tur;
@@ -113,9 +115,10 @@ namespace HizliOyun
             {
                 float kalan = Mathf.Repeat(Aci(p.Yon(_x) * -Yonu) - yawDerece, 360f);      // hep sağa döner
                 if (kalan > 270f) kalan -= 360f;
+                UcOran = Mathf.Clamp01(1f - kalan / 180f);
                 S = Mathf.Max(S, Mathf.Lerp(_donS0, _donS1, 1f - kalan / 180f));
                 Yan = Mathf.MoveTowards(Yan, 0f, 0.02f);
-                if (kalan > Ayarlar.DuzDonusBitis) { YerindeDonuyor = true; Ver(0f, Ayarlar.YerindeDonus); return; }
+                if (kalan > Ayarlar.DuzDonusBitis) { YerindeDonuyor = true; Ver(0f, Ayarlar.DuzUcDonus); return; }
                 UcDonusu = false; Yonu = -Yonu; if (Yonu > 0) _tur++;
             }
             _x = p.EnYakin(konum, _x, 0.6f);
@@ -123,9 +126,9 @@ namespace HizliOyun
             float uca = Yonu > 0 ? p.Uzun - _x : _x;
             if (uca < Ayarlar.DuzUcErken + 0.2f * hiz || (OnKapali && uca < Ayarlar.DuzUcFren))
             {
-                UcDonusu = YerindeDonuyor = true;
+                UcDonusu = YerindeDonuyor = true; UcOran = 0f;
                 _donS0 = S; _donS1 = (Yonu > 0 ? _tur : _tur + 1) * Pist.Boy + p.ArabaS(_x, -Yonu) - Ayarlar.ArabaIleri;
-                Ver(0f, Ayarlar.YerindeDonus);
+                Ver(0f, Ayarlar.DuzUcDonus);
                 return;
             }
             if (uca < Ayarlar.DuzUcYavas) hiz = Mathf.Min(hiz, Ayarlar.DuzUcHiz);

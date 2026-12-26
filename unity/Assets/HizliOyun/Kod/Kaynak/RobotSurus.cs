@@ -232,6 +232,7 @@ namespace HizliOyun
             _tekerGeldi = true;
             if (Kilitli || !GazBasili || !Hazir || !KonumVar) { solMs = sagMs = 0f; }
             KorSurus.Uygula(Time.unscaledTime - _sonKare, ref solMs, ref sagMs);
+            KorSurus.Uygula(_video.BirikmeMs * 0.001f, ref solMs, ref sagMs);      // görüntü geç geliyor: robot döndüğünü geç görüp fazla dönüyordu (26 Ara, 0,5 sn gecikmede 14 cm taştı), görüntü yetişene kadar yavaşlar
             KorSurus.Uygula(Time.unscaledTime - _sonPoz - 0.2f, ref solMs, ref sagMs);      // görüntü var, işaret okunamıyor: yavaşlayıp netleşmesini bekler
             Yolla(solMs, sagMs);
         }

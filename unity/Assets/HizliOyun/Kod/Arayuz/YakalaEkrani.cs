@@ -5,8 +5,8 @@ using UnityEngine.UI;
 namespace HizliOyun
 {
     /// <summary>
-    /// Safari ekranı: sağda yalnız TOP AT, üstte süre ve para, ortada nişan noktası, hedefteki yaratığın adı, kenarda ekran dışındaki
-    /// yaratıkların yanını gösteren ok. Robot durduğu için çubuk, GAZ ve nitro yok.
+    /// Safari ekranı: yarıştaki çubuk, GAZ ve NİTRO, GAZ'ın üstünde TOP AT, üstte süre ve para, ortada nişan noktası, hedefteki yaratığın adı, kenarda ekran dışındaki
+    /// yaratıkların yanını gösteren ok.
     /// </summary>
     public sealed class YakalaEkrani : MonoBehaviour
     {
@@ -22,7 +22,7 @@ namespace HizliOyun
 
         public static YakalaEkrani Kur(Varliklar v, bool isinma)
         {
-            var k = Kumanda.Kur(v, false, !isinma);
+            var k = Kumanda.Kur(v, !isinma, !isinma);
             var e = k.gameObject.AddComponent<YakalaEkrani>();
             e.Kumanda = k; e._v = v;
             Vector2 ust = new Vector2(0.5f, 1f);
@@ -56,7 +56,7 @@ namespace HizliOyun
             keK.effectDistance = new Vector2(2f, -2f);
             e._kilitEtiket.enabled = false;
 
-            e._ip = Parca.Yazi(k.Oyun, v.kucukYazi, 24, "ETRAFA BAK, HALKA KÜÇÜLÜNCE TOPU AT", TextAnchor.MiddleCenter, ust, new Vector2(0, -96), new Vector2(640, 38), 3);
+            e._ip = Parca.Yazi(k.Oyun, v.kucukYazi, 24, "HALKA KÜÇÜLÜNCE TOPU AT", TextAnchor.MiddleCenter, ust, new Vector2(0, -96), new Vector2(640, 38), 3);
             e._ip.enabled = false;
             return e;
         }
@@ -95,8 +95,8 @@ namespace HizliOyun
         public void Guncelle(YakalaOyunu y, Girdi g, Camera kam, AvGorsel kilitli, float dt)
         {
             if (y.Isinma) { Goster(g, y.Duraklama, $"Isınma turu, GAZ'ı basılı tut. %{Mathf.RoundToInt(y.TurOrani * 100f)}", dt); return; }
-            Kumanda.Guncelle(g, 0f, y.Duraklama, y.CevirGerek, dt);
-            bool oyunda = y.Basladi && !y.Bitti && !y.CevirGerek;
+            Kumanda.Guncelle(g, y.Depo, y.Duraklama, y.Basladi, dt);
+            bool oyunda = y.Basladi && !y.Bitti && y.Duraklama == null;
             if (_nokta.gameObject.activeSelf != (oyunda && kilitli == null)) _nokta.gameObject.SetActive(oyunda && kilitli == null);      // hedefteyken yaratığın halkası yeter
             for (int i = 0; i < 2; i++) _ok[i].alpha = Mathf.MoveTowards(_ok[i].alpha, oyunda && _okVar[i] ? 1f : 0f, dt * 5f);
             Kumanda.SafariGoster(dt);
@@ -108,7 +108,7 @@ namespace HizliOyun
             _paraGor = Mathf.MoveTowards(_paraGor, y.Para, dt * 400f);
             _zipla = Mathf.MoveTowards(_zipla, 0f, dt * 5f);
             Parca.Yaz(_para, Mathf.RoundToInt(_paraGor).ToString()); _para.transform.localScale = Vector3.one * (1f + 0.15f * _zipla);
-            _yakaladi |= y.Yakalananlar.Count > 0; _ip.enabled = !_yakaladi && y.Basladi && !y.CevirGerek && !Kumanda.MesajVar;
+            _yakaladi |= y.Yakalananlar.Count > 0; _ip.enabled = !_yakaladi && y.Basladi && y.Duraklama == null && !Kumanda.MesajVar;
 
             // Seçili yaratığın adı
             bool hedefVar = kilitli != null && kilitli.Av.Durum == AvDurumu.Var;

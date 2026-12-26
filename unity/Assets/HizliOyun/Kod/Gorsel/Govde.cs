@@ -136,17 +136,35 @@ namespace HizliOyun
             transform.localRotation = Quaternion.identity;
         }
 
+        float _uc, _ucHiz, _kirma, _kirmaHiz, _serbest = 1f, _viraj, _virajHiz;
         /// <summary>
-        /// Oyuncu nereye bakarsa baksın araba ekranın alt ortasında bütün görünür ve tekerleri gerçek zemindedir: o ekran noktasından geçen ışının
-        /// yere değdiği yere konur (eskiden kameraya 0,30 m'de asılıydı, yana bakınca havada duruyordu). Burnu sürüş yönünü gösterir.
+        /// Araba yerde, robotun ArabaIleri kadar önünde durur ve etrafa bakınca yerinden kıpırdamaz (eskiden ekrana asılıydı: yana bakınca pistten çıkıyor,
+        /// çubukta olduğu yerde dönüp düz gidiyordu). Pist varsa hep pistin üstünde, tuttuğu şeritte ve yolun yönündedir. Burnu ancak gerçekten yana giderken
+        /// o yana döner. Düz pistin ucunda robotla birlikte yayı çizer.
         /// </summary>
-        public void Konumlandir(Camera kam, float surusYaw)
+        /// <param name="yanHiz">pistte yana kayma hızı, m/sn</param>
+        /// <param name="uc">düz pistin ucundaki dönüşün ne kadarı bitti, dönmüyorsa eksi</param>
+        public void Konumlandir(Goz goz, Pist pist, float s, float d, float yanHiz, float hiz, float uc, float dt)
         {
-            var k = kam.transform; float egim = Mathf.DeltaAngle(0f, k.eulerAngles.x);
-            float alt = Mathf.Tan(kam.fieldOfView * 0.5f * Mathf.Deg2Rad) * Mathf.Lerp(Ayarlar.GovdeAlt, Ayarlar.GovdeAltArka, Mathf.InverseLerp(1f, -4f, egim));
-            var isin = k.rotation * new Vector3(0f, -alt, 1f);
-            transform.position = k.position + isin * Mathf.Min(1.2f, k.position.y / Mathf.Max(0.05f, -isin.y));
-            transform.rotation = Quaternion.Euler(0f, surusYaw, 0f);
+            float viraj = 0f, a = goz.Yaw * Mathf.Deg2Rad; var on = goz.Konum + new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * Ayarlar.ArabaIleri; float yaw = goz.Yaw;
+            _serbest = Mathf.MoveTowards(_serbest, pist == null || uc >= 0f ? 1f : 0f, dt * 3f);
+            if (pist != null)
+            {
+                // bakılan yerin pistteki izdüşümü: göz her karede aktığı için araba da akar
+                int i0 = Mathf.RoundToInt(s / pist.Adim), iyi = i0; float e = float.MaxValue;
+                for (int k = -8; k <= 8; k++) { float m = (pist.Orta[pist.Sar(i0 + k)] - on).sqrMagnitude; if (m < e) { e = m; iyi = i0 + k; } }
+                int j = pist.Sar(iyi); float ps = iyi * pist.Adim + Mathf.Clamp(Vector2.Dot(on - pist.Orta[j], pist.Teget[j]), -pist.Adim, pist.Adim);
+                float w = Mathf.SmoothStep(0f, 1f, _serbest);
+                on = Vector2.Lerp(pist.Yer(ps, d), on, w); yaw = Mathf.LerpAngle(pist.YawS(ps + Ayarlar.GovdeViraj), yaw, w);
+                viraj = (1f - w) * Mathf.Clamp(Mathf.DeltaAngle(pist.YawS(ps - 0.1f), pist.YawS(ps + 0.3f)) / 30f, -1f, 1f);
+            }
+            float kirma = uc >= 0f ? 0f : Mathf.Clamp(Mathf.Atan2(yanHiz, Mathf.Max(0.2f, hiz)) * Mathf.Rad2Deg, -Ayarlar.GovdeKirma, Ayarlar.GovdeKirma);
+            _kirma = Mathf.SmoothDamp(_kirma, kirma, ref _kirmaHiz, 0.07f, float.MaxValue, dt);
+            if (uc >= 0f) viraj = 1f;      // düz pistin ucunda hep sağa dönülür
+            _viraj = Mathf.SmoothDamp(_viraj, viraj, ref _virajHiz, 0.12f, float.MaxValue, dt);
+            _uc = Mathf.SmoothDamp(_uc, uc >= 0f ? Ayarlar.GovdeUcYan * Mathf.Sin(Mathf.PI * Mathf.Clamp01(uc * 0.9f + 0.1f)) : 0f, ref _ucHiz, 0.14f, float.MaxValue, dt);
+            transform.position = new Vector3(on.x, 0f, on.y);
+            transform.rotation = Quaternion.Euler(0f, yaw + _kirma + _uc, 0f);
         }
 
         public void Sars(float guc) => _ziplaHiz += guc;
@@ -183,7 +201,8 @@ namespace HizliOyun
             VurguEzil(0.24f);
         }
 
-        /// <param name="yon">robotun burnu ile bakış arasındaki açı, derece</param>
+        /// <param name="cubuk">direksiyon: ön tekerler ve yana yatış. Burnun yönü Konumlandir'dan gelir</param>
+        /// <param name="yon">robotun burnu ile bakış arasındaki açı, derece (pistte 0)</param>
         /// <param name="takla">kalan çarpma süresi</param>
         public void Guncelle(float cubuk, float yon, float hiz, bool nitro, float takla, float dt, float kivilcim = 0f, float ruzgar = 0f, float topHazir = 1f)
         {
@@ -210,8 +229,8 @@ namespace HizliOyun
             else _varil = 0f;
             _yon = Mathf.SmoothDamp(_yon, Mathf.Clamp(yon * Ayarlar.GovdeDonusPay, -Ayarlar.GovdeDonusEnCok, Ayarlar.GovdeDonusEnCok), ref _yonHiz, 0.10f, float.MaxValue, dt);
             _ic.localPosition = new Vector3(_yatma * 0.006f, Mathf.Clamp(_zipla, -0.01f, 0.04f), nitro ? 0.008f : 0f);
-            _ic.localRotation = Quaternion.Euler(_burun, _yatma * 9f + _yon + _don, -_yatma * 7f + _varil);
-            var teker = Quaternion.Euler(0f, _yatma * Ayarlar.OnTeker, 0f);
+            _ic.localRotation = Quaternion.Euler(_burun, _yon + _don, -Mathf.Clamp(_yatma + _viraj * 0.5f, -1.2f, 1.2f) * 9f + _varil);
+            var teker = Quaternion.Euler(0f, Mathf.Clamp(_yatma + _viraj * 0.7f, -1f, 1f) * Ayarlar.OnTeker, 0f);
             if (_solTeker != null) _solTeker.localRotation = teker;
             if (_sagTeker != null) _sagTeker.localRotation = teker;
 

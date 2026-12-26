@@ -44,17 +44,17 @@ Ekip isterse keşif turunu jüri gelmeden kendisi atar. "Yeniden çiz" ekip men�
 |---|---|
 | Tur sayısı | `round(100 / tahmini tur süresi)`, en az 2, en çok 6. 7-9 m pistte 3 tur |
 | Üst sınır | 150 sn. Dolunca yarış o anki sıraya göre biter |
-| Başlangıç | 3-2-1-BAŞLA. GAZ'a ilk basış son 0,6 sn içindeyse **roket kalkış**: 1,0 sn bedava nitro. Robot BAŞLA'dan önce asla yürümez |
-| Hız | Normal 0,33 m/sn, 5 altınla 0,41, nitro 0,44. Çarpınca altın hızı sıfırlanır. Virajda yardım hızı kendisi düşürür (2. belge) |
-| Şerit | Çubuk robotun şeridini saniyede 22 cm kaydırır, ortadan en çok 17 cm |
+| Başlangıç | 3-2-1-BAŞLA. GAZ'a ilk basış son 0,6 sn içindeyse **roket kalkış**: 1,4 sn +%15 hız. Robot BAŞLA'dan önce asla yürümez |
+| Hız | Gerçek robotun hızı: normal 0,31 m/sn (%70), hızlandırıcı +%15, nitro +%15, ikisi birden 0,44 (%100). 5 altın 0,02 ekler. Rakip oyuncu hızlanınca yavaşlamaz. Virajda yardım hızı kendisi düşürür (2. belge) |
+| Şerit | Çubuk ekrandaki arabayı hemen kaydırır (saniyede 42 cm), robot aynı şeride saniyede 24 cm ile gelir. Ortadan en çok 17 cm |
 | Altın | 7'li dizi, 16 cm aralık, dizi başına şerit −15 / 0 / +15 cm, her 2,4 m'de bir dizi. Her turda yeniden çıkar. Toplama: boyuna 9 cm, yana 8 cm. Seyrek ve uzun dizi bilerek: sık şerit değiştirmek robotu yavaşlatıyor, iyi oynayan kazanamıyordu |
 | Nitro deposu | Altın başına +%12. En az %25 doluyken basılır, basılıyken saniyede %30 boşalır |
-| Hız şeridi | Pistte 2 tane, düz yerlerde. Üstünden geçince 0,9 sn bedava nitro |
+| Hız şeridi | Pistte 2 tane, düz yerlerde. Üstünden geçince 1,5 sn +%15 hız, nitroyla toplanır |
 | Viraj kıvılcımı | Yarıçapı 0,7 m altındaki virajda çubuk en az %50 içe yatıkken birikir. 0,8 sn dolunca viraj çıkışında 0,8 sn bedava nitro |
 | Engel | Koni ya da yağ lekesi, her 2,4 m'de bir, altın dizisinin **olmadığı** şeritte, en az biri orta şeritte. Çarpınca ekrandaki küçük araba 360° döner, robot 1,8 sn durur, 3 altın saçılır. **Kamera sallanmaz.** Sonraki 1,5 sn yeniden çarpılmaz |
 | Rakip | 2 yapay araba (Turbo, Fıstık), hayalet varken de kalır. Oyuncunun hızına göre ayarlanır: 1,2 m'den çok öndeyse %6 yavaş, gerideyse %6 hızlı |
 | Hayalet | En çok 2: bu pistin **en iyisi** ve **son oynayanı**. Yarı saydam, üstünde adı. Çarpışma yok |
-| Çarpışma | Arabalar birbirine değince kıvılcım ve 5 cm yana itme (robotun şeridi de 5 cm kayar) |
+| Çarpışma | Yok (26 Ara, kullanıcı: "GTA'daki gibi"). Üst üste gelen araba yarı saydam olur, içinden geçilir |
 | Sıra | Toplam pist yoluna göre: oyuncu, rakipler ve hayaletler birlikte (2/5 gibi) |
 | Süre yazısı | Üst ortada. Altında tek satır: "Ahmet 0,8 sn önde" ya da "Ahmet'i 0,4 sn geçtin". 0,5 sn'de bir yenilenir |
 | Bitiş | Çizgiyi geçince süre donar, robot (GAZ basılıysa) başlangıç çizgisine kadar gidip durur, konfeti, gerçek kornadan fanfar, farlar yanıp söner. Kamera dönmez |
@@ -68,19 +68,20 @@ Ekip isterse keşif turunu jüri gelmeden kendisi atar. "Yeniden çiz" ekip men�
 
 **Ölçülen denge (17 Ara gece, 3 robot × 4 pist × 3 çizim × 3 oyuncu = 108 yarış):** orta robotta yalnız GAZ 105 sn, iyi oynayan 99 sn. Yalnız GAZ 2 kez ikinci, 10 kez üçüncü. Orta oyuncu 12'de 9, iyi oyuncu 12'de 10 birinci. Kazanmak kolay tutuldu: jüri üyesi ilk denemesinde kazanabilmeli, asıl yarış hayaletle.
 
-## Oyun 2: Safari (Yakala, pistsiz)
+## Oyun 2: Safari (Yakala, pistte)
 
-60 saniye. Yarıştan tamamen bağımsızdır ve pist çizilmemişken de ana ekrandan doğrudan açılır. **Robot yerinde durur, oyuncu 360° etrafına bakar, yaratıklar her yanda çıkar, top bakılan yöne gider** (kullanıcı, 26 Ara). Robot yalnız yeri hiç bilinmiyorsa ya da çevresi kapalıysa elle sürülür.
+60 saniye, yarışın pistinde. **GAZ basılıyken robot pistte gider, çubuk şerit değiştirir, NİTRO hızlandırır, oyuncu 360° etrafına bakar ve top bakılan yöne gider** (kullanıcı, 26 Ara gece). Altın, engel ve hayalet yoktur. Pist yoksa SAFARİ önce keşif turunu açar. İşaret uzun süre görünmezse yarıştaki gibi durur.
 
 | Kural | Değer |
 |---|---|
 | Aynı anda | En çok 3 yaratık, son 15 sn'de ("SON 15 SANİYE!") 5 |
-| Çıkış yeri | Her yanda, `1,0–2,2 m` (üçte biri `0,75–1,2 m`), yalnız açık zeminde. Oyun baktığın yanda başlar, ekran boşsa %60 orada çıkar |
+| Çıkış yeri | Çoğu 1,1-2,6 m ileride yolun kenarında (yer yoksa yolun üstünde), kalanı her yanda, yalnız açık zeminde. Yoldaki yaratık araba gelirken kenara kaçar. 2,7 m geride ve ekran dışında kalan sessizce gider |
 | Kişilikler | **Uysal** (Kaktüs, Mantar, Domuzcuk, Tavuk: 7 para, 1 top), **Çevik/Uçan** (Yengeç, Uzaylı, Yeşil Cin, Arı: 11 para, 1 top, erken atılırsa kaçar), **İri** (Uzun Uzaylı, Tekgöz, Kızıl Cin, Yeti: 18 para, 2 top) |
 | Voleybol topu (25 Ara, kullanıcı istedi) | Bakışın ortasına yakın yaratık hedef olur, çevresinde `1,1 sn`'de bir halka daralır. Görünen yaratığa dokunmak ya da **`TOP AT`** (Gamepad `A` / Klavye `Boşluk`) topu atar. Top yay çizer, isabette oyuncuya geri seker, yerde zıplayıp yuvarlanır. İki atış arası `0,45 sn`, menzil `4,2 m`. Hedefsiz atılan top da yolundaki yaratığı yakalar |
 | Seri / Mükemmel | Seri ×1 → ×1,6 (en çok 4). Halka altın rengindeyken atış ×1,2 ("MÜKEMMEL") |
 | Altın Ejder | Oyunun 32. saniyesinde açık olan bir yanda `1–1,65 m` uzakta 110°'lik yayda uçar (45 para, 2 top, erken atılırsa hızlanıp kaçar) |
-| Arayüz | Süre, seri, para, ortada nişan noktası, hedefin adı, ekran dışındaki yaratık için kenar oku |
+| Nitro | Depo %65 başlar, her yakalama +%25. Basınca robot %100 |
+| Arayüz | Süre, seri, para, ortada nişan noktası, hedefin adı, ekran dışındaki yaratık için kenar oku. Sonunda en iyi dört, oyuncunun kendi satırı yeşil |
 
 ## Para ve kozmetik
 

@@ -72,14 +72,36 @@ namespace HizliOyun
             _golge.localScale *= 0.8f;
         }
 
+        Material[] _dolu, _gecis; bool _gecisAcik; float _icinden;
+        /// <summary>Rakip araba oyuncunun içinden geçerken kendi renkleriyle yarı saydam olur, çarpışma yok (kullanıcı, 26 Ara: "GTA'daki gibi").</summary>
+        public void GecisKur(Varliklar v)
+        {
+            _dolu = new Material[_cizim.Length]; _gecis = new Material[_cizim.Length];
+            for (int i = 0; i < _cizim.Length; i++)
+            {
+                _dolu[i] = _cizim[i].sharedMaterial;
+                _gecis[i] = new Material(v.hayalet); _gecis[i].SetColor("_Renk", _dolu[i].GetColor("_Renk")); _gecis[i].SetTexture("_BaseMap", _dolu[i].GetTexture("_BaseMap"));
+            }
+        }
+
+        /// <param name="u">0: ayrı, 1: tam üst üste</param>
+        public void Icinden(float u, float dt)
+        {
+            _icinden = Mathf.MoveTowards(_icinden, u, dt * 6f);
+            if (_gecis == null) return;
+            bool acik = _icinden > 0.02f;
+            if (acik != _gecisAcik) { _gecisAcik = acik; for (int i = 0; i < _cizim.Length; i++) _cizim[i].sharedMaterial = acik ? _gecis[i] : _dolu[i]; }
+        }
+
         public void GolgeYok() => _golge.gameObject.SetActive(false);
 
         /// <summary>0 görünür, 1 yok.</summary>
         public void Saydam(float u)
         {
             _ic.gameObject.SetActive(u < 0.99f);
-            if (_hayalet != null) { _hayalet.SetFloat("_Guc", Ayarlar.HayaletGuc * (1f - u)); _golge.gameObject.SetActive(u < 0.5f); return; }
-            foreach (var r in _cizim) r.sharedMaterial.SetFloat("_Cozulme", u);
+            if (_hayalet != null) { _hayalet.SetFloat("_Guc", Ayarlar.HayaletGuc * (1f - u) * (1f - 0.45f * _icinden)); _golge.gameObject.SetActive(u < 0.5f); return; }
+            if (_gecisAcik) foreach (var m in _gecis) m.SetFloat("_Guc", (1f - u) * Mathf.Lerp(0.9f, 0.38f, _icinden));
+            else foreach (var r in _cizim) r.sharedMaterial.SetFloat("_Cozulme", u);
             _golge.gameObject.SetActive(u < 0.5f);
         }
 

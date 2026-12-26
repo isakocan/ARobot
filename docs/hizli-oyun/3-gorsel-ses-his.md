@@ -77,7 +77,7 @@ Motor sesi `engine`: perde 0,7 (dur) → 1,5 (tam hız) → 2,0 (nitro), ses 0,3
 
 ## Arabanın canlılığı
 
-Yatma: çubuk × 14° (yumuşatma 0,10 sn). Ön tekerler çubuk × 30°. Tekerler hıza göre döner. Hızlanınca burun 4° kalkar, durunca 4° iner. Boşta titreme yok. Takladan sonra iki kez yaylanır. Sürücü yaratık kasada oturur (boy 7 cm): normalde `Idle`, birinciyken `Dance`, çarpınca `HitRecieve`, bitişte `Yes` ya da `No` (o hareket yoksa `Idle`). Kasa modelde arkadadır, oyuncu sürücüyü arkadan görür, geçtiği rakiplerin sürücüsünü önden.
+Yer: araba pistin üstünde, robotun 44 cm önünde, tuttuğu şeritte durur. Etrafa bakınca yerinden kıpırdamaz. Burnu yolun 18 cm ilerisine bakar, şerit değiştirirken en çok 24° kaydığı yana döner. Yatma 9° (çubuk ve viraj), ön tekerler 30° (çubuk ve viraj). Hızlanınca burun 4° kalkar, durunca 4° iner. Boşta titreme yok. Takladan sonra iki kez yaylanır. Şeridin sonunda çubuk hâlâ o yanaysa dış tekerden kıvılcım ve kısa titreşim. Sürücü yaratık kasada oturur (boy 7 cm): normalde `Idle`, birinciyken `Dance`, çarpınca `HitRecieve`, bitişte `Yes` ya da `No`.
 
 Bakış: 2. belgenin 8. bölümü. Çubuk kamerayı döndürmez, gövdeyi yatırır.
 
@@ -104,7 +104,7 @@ Görüş açısı: ana kamera yatay 88°, nitroda 0,5 sn'de 92°. Arka plan düz
 - **Sağ üst:** altın ve küçük pist haritası (160 px, oyuncu kırmızı, rakip yeşil, hayalet mavi nokta).
 - **Sol alt:** yön çubuğu (330×120 hap). Dokunulan yerden başlar, 90 px tam sapma.
 - **Sağ alt:** GAZ (178 px), solunda NİTRO (124 px, çevresinde dolan halka). GAZ'dan kayıp NİTRO'ya geçen parmak ikisini birden basılı tutar.
-- **Yakala:** sağda TOP AT, solda KORNA, ortada nişan noktası, sol ve sağ kenarda ekran dışındaki yaratığın oku (26 Ara gece). Sol üstte seri, orta üstte süre, sağ üstte para. Çubuk ve GAZ yalnız robotun sürülmesi gerekince TOP AT'ın yerine çıkar.
+- **Yakala:** çubuk, GAZ ve NİTRO yarıştaki yerinde, GAZ'ın üstünde TOP AT (156 px). GAZ'daki parmak yukarı kayınca da top atar, görünen yaratığa dokunmak ona atar. Solda KORNA, ortada nişan noktası, kenarda ekran dışındaki yaratığın oku. Sol üstte seri, orta üstte süre, sağ üstte para. Klavye: W, A, D, Shift nitro, Boşluk top. Kol: R2 gaz, L2 nitro, A top.
 - Çentik payı `Screen.safeArea`. Gamepad: sol çubuk yön, R2 gaz, A nitro ya da atış (en yakın yaratığa), B geri.
 - Yazılar yalnız değişince yenilenir. Her düğmenin basılma tepkisi vardır. Koyu hap `#000` %56, köşe yarıçapı 20, gölge 5 px. Gradyan ve cam efekti yok.
 

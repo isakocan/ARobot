@@ -7,6 +7,7 @@ static class Kos {
     if (a.Contains("telefon")) { Telefon.Kos(); return; }
     if (a.Contains("durus")) { Durus.Kos(); return; }
     if (a.Contains("elle")) { Elle.Kos(); return; }
+    if (a.Contains("serit")) { SeritSina.Kos(); return; }
     if (a.Contains("duz")) { Deneme.DuzSina("."); return; }
     if (a.Contains("kesif")) {
       foreach (SanalRobot.Tip tip in Enum.GetValues(typeof(SanalRobot.Tip))) foreach (var (ad, kose) in Deneme.Sekiller) {
@@ -43,6 +44,29 @@ static class Kos {
       string S(DenemeOyuncusu.Tip k) { var l = top[k]; return $"{k}: sure {l.Average(q=>q.s):0.0} [{l.Min(q=>q.s):0}-{l.Max(q=>q.s):0}] sira1/2/3 {l.Count(q=>q.sira==1)}/{l.Count(q=>q.sira==2)}/{l.Count(q=>q.sira==3)} carpma {l.Average(q=>q.c):0.0} altin {l.Average(q=>q.al):0} turbo {l.Average(q=>q.tf):+0.0;-0.0}"; }
       Console.WriteLine($"{tip,-8} {S(DenemeOyuncusu.Tip.Gaz)}\n         {S(DenemeOyuncusu.Tip.Orta)}\n         {S(DenemeOyuncusu.Tip.Iyi)}");
       var g = top[DenemeOyuncusu.Tip.Gaz]; var i = top[DenemeOyuncusu.Tip.Iyi]; int kz = Enumerable.Range(0,g.Count).Count(n => i[n].s < g[n].s - 1f); Console.WriteLine($"         iyi, yalniz gazdan ort {g.Zip(i,(x,z)=>x.s-z.s).Average():+0.0;-0.0} sn hizli, {g.Count} yarisin {kz}'inde en az 1 sn onde");
+    }
+  } }
+
+/// Oval pistte cubuk bir yana sonuna kadar itilir, sonra birakilir: robotun gercek yeri istenen seritten ne kadar tasiyor (cm).
+static class SeritSina {
+  public static void Kos() {
+    var ci = CultureInfo.InvariantCulture; const float dt = 1f / 60f;
+    foreach (SanalRobot.Tip tip in Enum.GetValues(typeof(SanalRobot.Tip))) foreach (bool kalkis in new[] { true, false }) {
+      var tasma = new List<float>(); var sure = new List<float>(); var araba = new List<float>();
+      for (int toh = 1; toh <= 6; toh++) foreach (float yon in new[] { -1f, 1f }) {
+        var pist = PistCikarici.Cikar(Deneme.CizTuru(Deneme.Sekiller[0].kose, false, toh), out _); if (pist == null) continue;
+        var ro = new SanalRobot(tip, 0.3f, toh); ro.Yerlestir(pist.Orta[0], pist.YawS(0f)); var y = new YarisOyunu(pist, ro, new DonusTablosu());
+        float bas = kalkis ? 0f : 6f, en = 0f, var_ = -1f, sap = 0f;
+        for (float t = 0f; t < 60f && y.Saat < bas + 5f; t += dt) {
+          bool it = y.Durum == YarisDurumu.Yaris && y.Saat >= bas && y.Saat < bas + 2f;
+          y.Guncelle(dt, new Girdi { Gaz = true, Cubuk = it ? yon : 0f });
+          if (y.Durum != YarisDurumu.Yaris || y.Saat < bas) continue;
+          int i = pist.EnYakin(ro.GercekKonum); float yan = Vector2.Dot(ro.GercekKonum - pist.Orta[i], pist.Normal[i]) * yon;
+          en = Mathf.Max(en, yan); if (var_ < 0f && yan > 0.12f) var_ = y.Saat - bas; sap = Mathf.Max(sap, Mathf.Abs(y.Oyuncu.D));
+        }
+        tasma.Add((en - Ayarlar.SeritEnCok) * 100f); sure.Add(var_); araba.Add(sap * 100f);
+      }
+      Console.WriteLine(string.Format(ci, "{0,-5} {1,-8} tasma ort {2:0.0} en cok {3:0.0} cm, serite varis {4:0.0} sn, araba en cok {5:0} cm yanda", tip, kalkis ? "kalkista" : "giderken", tasma.Average(), tasma.Max(), sure.Average(), araba.Max()));
     }
   } }
 

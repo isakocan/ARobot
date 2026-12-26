@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace HizliOyun
 {
-    /// <summary>Pistsiz safari (robot durur, yaratıklar her yanda, top bakılan yöne) ve ekip ısınma turu.</summary>
+    /// <summary>Safari (GAZ ile pistte, yaratıklar yol boyunda ve her yanda, top bakılan yöne) ve ekip ısınma turu.</summary>
     public sealed partial class Uygulama
     {
         YakalaOyunu _yakala;
@@ -17,7 +17,7 @@ namespace HizliOyun
         readonly List<Top> _toplar = new List<Top>();
         float _atisTampon;
 
-        OtoPilot YakalaOto => _yakala != null && _yakala.Isinma ? _yakala.Oto : null;      // serbest safaride bakış piste çekilmez, araba gidilen yönü gösterir
+        OtoPilot YakalaOto => _yakala?.Oto;
         Kumanda YakalaKumandasi => _yakalaEkran != null ? _yakalaEkran.Kumanda : null;
 
         void YakalaTemizle()
@@ -34,13 +34,12 @@ namespace HizliOyun
         void YakalaBaslat()
         {
             _ekranlar.Kapat(); DunyaTemizle();
-            if (_pistAgi != null) _pistAgi.gameObject.SetActive(false);      // yakalamada pist yok, oda serbest
-            if (_nesneler != null) _nesneler.gameObject.SetActive(false);
+            if (_nesneler != null) _nesneler.gameObject.SetActive(false);      // safaride altın ve engel yok
             Ac(Ekran.Yakala);
             Ayarlar.ArkaAyarla(true);
             _bakis.Sifirla();
             _bakis.SensorleriAc();
-            _yakala = new YakalaOyunu(null, _kaynak, _donus);
+            _yakala = new YakalaOyunu(_pist, _kaynak, _donus);
             if (_robot != null) _yakala.Acik = AvYeriAcik;
             else if (_sanal != null) _yakala.OdaSiniri = _sanal.Oda;
             if (_isaretSahnesi != null)
@@ -127,6 +126,7 @@ namespace HizliOyun
                     _efekt.Anons(_yakala.Seri >= 3 ? "seri" : "yakalandi", false, 5.2f);
                     break;
                 case Olay.Atis: _govde?.SurucuTepki("Jump", 0.45f); break;
+                case Olay.Nitro: _govde?.VurguEzil(0.14f); _govde?.SurucuTepki("Dance", 0.85f); _govde?.TepkiGoster("nitro", 0.85f); break;
                 case Olay.Carpisma:
                     ag?.Vurgu(true, _efekt.FlasIzin());
                     _yakalaEkran.Ucan("BİR DAHA!", e, Color.white);
@@ -165,9 +165,8 @@ namespace HizliOyun
             }
 
             _yakala.BakisYaw = kamera.transform.eulerAngles.y;
-            if (_robot != null) _robot.CevreTara = !_yakala.CevirGerek && !_yakala.Bitti;
-            _yakala.Guncelle(dt, _girdi.Gaz, _girdi.Cubuk);
-            _yakalaEkran.Kumanda.SurusGoster(_yakala.CevirGerek);
+            if (_robot != null) _robot.CevreTara = !_girdi.Gaz && _kaynak.Hiz < 0.05f && !_yakala.Kor && !_yakala.Bitti;      // dururken yanlar ve arka da taranır
+            _yakala.Guncelle(dt, _girdi.Gaz, _girdi.Cubuk, _girdi.Nitro);
 
             // 1) Top nereye bakılıyorsa oraya gider (kullanıcı, 26 Ara). Bakışın ortasına yakın yaratık hedef olur, halkası çıkar. Görünen yaratığa dokunmak ona atar
             Av secili = null;
@@ -214,7 +213,9 @@ namespace HizliOyun
             AvGorsel hg = null;
             foreach (var g in _av) if (g.Av == hedef) hg = g;
             if (hg == null) hedef = null;
-            var bas = _govde != null ? _govde.TopUc : kamera.transform.position + kamera.transform.forward * 0.25f;
+            // araba ekrandaysa topu o atar, oyuncu başka yana bakıyorsa top ekranın altından çıkar
+            var k0 = kamera.transform; var bas = k0.position + k0.forward * 0.28f - k0.up * 0.16f;
+            if (_govde != null) { var ge = kamera.WorldToViewportPoint(_govde.TopUc); if (ge.z > 0f && ge.x > 0.02f && ge.x < 0.98f && ge.y > -0.1f) bas = _govde.TopUc; }
             Vector3 nokta;
             if (hg != null) nokta = hg.Merkez;
             else
@@ -261,8 +262,8 @@ namespace HizliOyun
                 Color pRenk = UnityEngine.Random.value < 0.33f ? Ayarlar.Altin : UnityEngine.Random.value < 0.5f ? Ayarlar.Nitro : Ayarlar.Renk(0xC69CFF);
                 _efekt.Parca.Sac(Parcaciklar.Daire, 1, py, Vector3.up * 0.07f + UnityEngine.Random.insideUnitSphere * 0.04f, 0.04f, pRenk, 0.022f, 1.8f, 0f);
             }
-            _govde.Guncelle(_girdi.Cubuk, Mathf.DeltaAngle(_goz.Yaw, _goz.RobotYaw), _kaynak.Hiz, false, 0f, dt, 0f, 0f, _yakala.AtisDoluluk);
-            _efekt.Ses.Motor((_yakala.Isinma || _yakala.CevirGerek) && !_oyunAyar, Mathf.Clamp01(_kaynak.Hiz / Ayarlar.HizNormal), false, 0f);
+            _govde.Guncelle(_girdi.Gaz ? _girdi.Cubuk : 0f, 0f, _kaynak.Hiz, _yakala.NitroAcik, 0f, dt, 0f, 0f, _yakala.AtisDoluluk);
+            _efekt.Ses.Motor(_yakala.Basladi && !_yakala.Bitti && !_oyunAyar, Mathf.Clamp01(_kaynak.Hiz / Ayarlar.HizNormal), _yakala.NitroAcik, 0f);
             if (_yakala.Isinma) _yakalaEkran.Kumanda.BakisGoster(_bakis.EkYaw);
             else YanlariYaz();
             _yakalaEkran.Guncelle(_yakala, _girdi, kamera, kilitliGorsel, dt);
@@ -290,12 +291,12 @@ namespace HizliOyun
             Ac(Ekran.Sonuc);
             _kisi.para += _yakala.Para; _kisi.yaris++;
             foreach (var t in _yakala.Yakalananlar) if (!_kisi.yakalanan.Contains(t.Model)) _kisi.yakalanan.Add(t.Model);
-            _kayit.YakalaEkle(_kisi.ad, _yakala.Para, _yakala.Yakalananlar.Count);
+            int sen = _kayit.YakalaEkle(_kisi.ad, _yakala.Para, _yakala.Yakalananlar.Count);
             _kayit.KisileriYaz();
             _efekt.Ses.Muzik(varliklar.muzikMenu, Ayarlar.MuzikSes);
             var l = new List<AvTuru>(_yakala.Yakalananlar); int para = _yakala.Para;
             DunyaTemizle();
-            _ekranlar.YakalaSonuc(l, para, _kayit.YakalaSkorlari(3), _ => _efekt.Ver(Olay.Altin, Vector3.down * 5f), () => Gec(() => OdulGoster(YakalaBaslat)));
+            _ekranlar.YakalaSonuc(l, para, _kayit.YakalaSkorlari(20), sen, _ => _efekt.Ver(Olay.Altin, Vector3.down * 5f), () => Gec(() => OdulGoster(YakalaBaslat)));
         }
     }
 }

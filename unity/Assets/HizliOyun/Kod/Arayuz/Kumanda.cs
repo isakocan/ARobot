@@ -13,12 +13,12 @@ namespace HizliOyun
         const float TopYol = 104f;
 
         Varliklar _v;
-        RectTransform _top, _gaz, _cubukYer, _nitro, _at, _korna, _ileriDugme;
+        RectTransform _top, _gaz, _nitro, _at, _korna, _ileriDugme;
         Text _mesaj, _duraklama, _ipGaz, _ipCubuk, _ileriYazi;
         Image _doluluk, _perde;
         float _mesajYas = 99f, _mesajOmur = 1f, _mesajBoy = 1f, _cubukBas;
         int _cubukParmak = -1, _gazParmak = -1, _atParmak = -1, _kornaParmak = -1;
-        bool _surusVar, _gazOgrendi, _yakalaModu, _kornaOnceki, _atOnceki;
+        bool _gazOgrendi, _yakalaModu, _kornaOnceki, _atOnceki;
         readonly HashSet<int> _eski = new HashSet<int>(), _simdi = new HashSet<int>();
         readonly Dictionary<int, (Vector2 bas, Vector2 son, bool surukledi)> _bakisParmak = new Dictionary<int, (Vector2, Vector2, bool)>();
         readonly List<int> _silinecek = new List<int>();
@@ -51,7 +51,6 @@ namespace HizliOyun
             Parca.Yay(Oyun);
             // bütün oyunlarda aynı tutuş: sol başparmak çubukta, sağ başparmak GAZ'da
             var cubuk = Parca.Resim(Oyun, Parca.Hap, new Color(0, 0, 0, 0.42f), SolAlt, new Vector2(44, 38), new Vector2(330, 120)).transform;
-            _cubukYer = (RectTransform)cubuk;
             foreach (int y in new[] { -1, 1 })
                 Parca.Yazi(cubuk, b, 44, y < 0 ? "<" : ">", TextAnchor.MiddleCenter, Orta, new Vector2(y * 128, 2), new Vector2(40, 60), 0).color = new Color(1, 1, 1, 0.45f);
             _top = Parca.Resim(cubuk, Parca.Daire, Color.white, Orta, Vector2.zero, new Vector2(98, 98)).rectTransform;
@@ -70,9 +69,10 @@ namespace HizliOyun
             }
             if (yakalaModu)
             {
-                _at = Yuvarlak(196, 44, Ayarlar.Nitro);
-                Parca.Resim(_at, Parca.Halka, new Color(1, 1, 1, 0.45f), Orta, Vector2.zero, Vector2.one * 196);
-                Parca.Yazi(_at, b, 36, "TOP AT", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(166, 54), 3);
+                // GAZ ve NİTRO yarıştaki yerinde, TOP AT hemen üstlerinde: GAZ'daki parmak yukarı kayınca da top atar
+                _at = Yuvarlak(156, 55, Ayarlar.Renk(0x18B46B), 236f);
+                Parca.Resim(_at, Parca.Halka, new Color(1, 1, 1, 0.45f), Orta, Vector2.zero, Vector2.one * 156);
+                Parca.Yazi(_at, b, 28, "TOP AT", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(166, 54), 3);
             }
             // Sol tarafta kompakt KORNA butonu (hem yarışta hem safaride tek tık)
             _korna = Parca.Bos(Oyun, "Korna", SolAlt, Vector2.zero, Vector2.one * 88f);
@@ -82,7 +82,7 @@ namespace HizliOyun
             Parca.Resim(_korna, Parca.Daire, Ayarlar.Altin, Orta, Vector2.zero, Vector2.one * 88f);
             Parca.Resim(_korna, Parca.Halka, new Color(1, 1, 1, 0.45f), Orta, Vector2.zero, Vector2.one * 88f);
             Parca.Yazi(_korna, b, 17, "KORNA", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(84, 34), 2).color = Ayarlar.Kontur;
-            _ipGaz = Parca.Yazi(Oyun, k, 24, "BASILI TUT", TextAnchor.MiddleCenter, SagAlt, new Vector2(-13, 226), new Vector2(240, 36), 3);
+            _ipGaz = Parca.Yazi(Oyun, k, 24, "BASILI TUT", TextAnchor.MiddleCenter, SagAlt, yakalaModu ? new Vector2(-236, 172) : new Vector2(-13, 226), new Vector2(240, 36), 3);
 
             // Üst orta: yana/arkaya bakınca görünen "İLERİ DÖN" pusula hapı
             _ileriDugme = Parca.Bos(Oyun, "IleriBak", UstOrta, new Vector2(0, yakalaModu ? -144 : -130), new Vector2(210, 44));
@@ -91,7 +91,6 @@ namespace HizliOyun
             iImg.gameObject.AddComponent<BasmaTepkisi>().Basildi = () => MerkezleBas?.Invoke();
             _ileriYazi = Parca.Yazi(_ileriDugme, k, 20, "◄ İLERİ DÖN", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(204, 40), 0);
             _ileriDugme.gameObject.SetActive(false);
-            _surusVar = true; if (yakalaModu) SurusGoster(false);
 
             _mesaj = Parca.Yazi(Kok, b, 102, "", TextAnchor.MiddleCenter, Orta, new Vector2(0, 140), new Vector2(920, 150), 7);
             var mKontur = _mesaj.gameObject.AddComponent<Outline>();
@@ -122,7 +121,7 @@ namespace HizliOyun
             if (k != null)
             {
                 g.Gaz = k.wKey.isPressed || k.upArrowKey.isPressed;
-                g.Nitro = !_yakalaModu && (k.spaceKey.isPressed || k.leftShiftKey.isPressed);
+                g.Nitro = k.leftShiftKey.isPressed || !_yakalaModu && k.spaceKey.isPressed;
                 atBas = _yakalaModu && (k.spaceKey.isPressed || k.fKey.isPressed);
                 g.KornaBasti = k.hKey.wasPressedThisFrame;
                 g.Cubuk = (k.dKey.isPressed || k.rightArrowKey.isPressed ? 1f : 0f) - (k.aKey.isPressed || k.leftArrowKey.isPressed ? 1f : 0f);
@@ -131,7 +130,7 @@ namespace HizliOyun
             if (p != null)
             {
                 g.Gaz |= p.rightTrigger.ReadValue() > 0.3f;
-                g.Nitro |= !_yakalaModu && p.buttonSouth.isPressed;
+                g.Nitro |= _yakalaModu ? p.leftTrigger.ReadValue() > 0.3f : p.buttonSouth.isPressed;
                 atBas |= _yakalaModu && p.buttonSouth.isPressed;
                 g.KornaBasti |= p.rightShoulder.wasPressedThisFrame;
                 if (Mathf.Abs(p.leftStick.x.ReadValue()) > 0.12f) g.Cubuk = p.leftStick.x.ReadValue();
@@ -152,10 +151,10 @@ namespace HizliOyun
                         if (_cik != null && _cik.gameObject.activeInHierarchy && DikdortgenIcinde(_cik, yer))
                             return;
 
-                        if (_surusVar && _gazParmak == -1 && ((_nitro != null && Icinde(_nitro, yer, 1.1f)) || Icinde(_gaz, yer, 1.25f))) _gazParmak = id;
-                        else if (_at != null && !_surusVar && _atParmak == -1 && Icinde(_at, yer, 1.2f)) _atParmak = id;
+                        if (_at != null && _atParmak == -1 && Icinde(_at, yer, 1.12f)) _atParmak = id;
+                        else if (_gazParmak == -1 && ((_nitro != null && Icinde(_nitro, yer, 1.1f)) || Icinde(_gaz, yer, 1.25f))) _gazParmak = id;
                         else if (_korna != null && _kornaParmak == -1 && Icinde(_korna, yer, 1.05f)) _kornaParmak = id;
-                        else if (_surusVar && _cubukParmak == -1 && yer.x < Screen.width * 0.45f && yer.y < Screen.height * 0.56f) { _cubukParmak = id; _cubukBas = yer.x; }
+                        else if (_cubukParmak == -1 && yer.x < Screen.width * 0.45f && yer.y < Screen.height * 0.56f) { _cubukParmak = id; _cubukBas = yer.x; }
                         else
                         {
                             _bakisParmak[id] = (yer, yer, false);
@@ -175,7 +174,7 @@ namespace HizliOyun
                     else return;
                 }
                 if (id == _cubukParmak) { cubuk = true; float cb = Mathf.Clamp((yer.x - _cubukBas) / (115f * Tuval.scaleFactor), -1f, 1f); g.Cubuk = cb * (0.55f + 0.45f * Mathf.Abs(cb)); }
-                else if (id == _gazParmak) { gaz = true; g.Gaz = true; g.Nitro |= _nitro != null && Icinde(_nitro, yer, 1.15f); }      // GAZ'daki parmak kayarak nitroya da basar
+                else if (id == _gazParmak) { gaz = true; g.Gaz = true; g.Nitro |= _nitro != null && Icinde(_nitro, yer, 1.15f); atBas |= _at != null && Icinde(_at, yer, 1f); }      // GAZ'daki parmak kayarak nitroya da basar, top da atar
                 else if (id == _atParmak) { at = true; atBas = true; }
                 else if (id == _kornaParmak) { korna = true; }
             }
@@ -259,15 +258,6 @@ namespace HizliOyun
                     Parca.Yaz(_ileriYazi, ok);
                 }
             }
-        }
-
-        /// <summary>Safaride robot durur: çubuk ve GAZ yalnız robotun çevrilmesi gerekince, TOP AT'ın yerine çıkar.</summary>
-        public void SurusGoster(bool goster)
-        {
-            if (_surusVar == goster) return;
-            _surusVar = goster; _cubukParmak = _gazParmak = _atParmak = -1;
-            _cubukYer.gameObject.SetActive(goster); _gaz.gameObject.SetActive(goster); _ipGaz.gameObject.SetActive(goster);
-            if (_at != null) _at.gameObject.SetActive(!goster);
         }
 
         /// <summary>Yakala modundaki top düğmesinin durumunu günceller.</summary>

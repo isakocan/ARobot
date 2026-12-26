@@ -32,6 +32,10 @@ namespace HizliOyun
             public Vector2 Yer;
             public float NormalAci;
             public bool CoskuVerdin;
+            // piste sığma: yapının küçültülmesi, işarete göre kayması, terasların açık olması
+            public float Sigar = 1f; public Vector2 Kayma; public bool Dar;
+            public Pist SigPist; public Vector2 SigYer = new Vector2(999f, 999f); public float SigAci;
+            public readonly List<GameObject> Teras = new List<GameObject>();
         }
 
         Varliklar _v;
@@ -135,7 +139,7 @@ namespace HizliOyun
             _yapilar.Clear();
         }
 
-        public void Guncelle(List<IsaretYeri> isaretler, Vector3 kameraYer, Vector3 arabaYer, int tur, bool birinci, Efekt efekt, System.Action<int, Vector3> kuleSarj, float dt)
+        public void Guncelle(List<IsaretYeri> isaretler, Vector3 kameraYer, Vector3 arabaYer, Pist pist, int tur, bool birinci, Efekt efekt, System.Action<int, Vector3> kuleSarj, float dt)
         {
             if (isaretler == null) return;
             for (int i = 0; i < isaretler.Count; i++)
@@ -149,7 +153,8 @@ namespace HizliOyun
                 }
                 y.Yer = new Vector2(isr.x, isr.z);
                 y.NormalAci = isr.aci;
-                var hedefPos = new Vector3(isr.x, 0f, isr.z);
+                if (y.SigPist != pist || (y.SigYer - y.Yer).sqrMagnitude > 0.0004f || Mathf.Abs(Mathf.DeltaAngle(y.SigAci * Mathf.Rad2Deg, isr.aci * Mathf.Rad2Deg)) > 6f) Sigdir(y, pist);
+                var hedefPos = new Vector3(isr.x + y.Kayma.x, 0f, isr.z + y.Kayma.y);
                 var hedefRot = Quaternion.Euler(0f, isr.aci * Mathf.Rad2Deg, 0f);
                 float k = 1f - Mathf.Exp(-dt * 6f);
                 if (y.Yas < 0.01f) y.Kok.SetPositionAndRotation(hedefPos, hedefRot);
@@ -160,7 +165,7 @@ namespace HizliOyun
                 float u = Mathf.Clamp01(y.Yas / 0.55f);
                 float olcek = u >= 1f ? 1f : 1f - Mathf.Pow(2f, -8f * u) * Mathf.Cos(u * Mathf.PI * 2.5f);
                 float goz = Vector2.Distance(new Vector2(kameraYer.x, kameraYer.z), new Vector2(y.Kok.position.x, y.Kok.position.z));
-                y.YakinVar = Mathf.MoveTowards(y.YakinVar, goz < (y.YakinVar > 0.3f ? 0.60f : 0.72f) ? 0f : Mathf.Lerp(0.68f, 1f, Mathf.InverseLerp(0.7f, 1.4f, goz)), dt * 4f);      // yaklaştıkça küçülür, ekranı kapatmaz
+                y.YakinVar = Mathf.MoveTowards(y.YakinVar, goz < (y.YakinVar > 0.3f ? 0.30f : 0.38f) ? 0f : Mathf.Min(y.Sigar, Mathf.Lerp(0.6f, 1f, Mathf.InverseLerp(0.6f, 1.4f, goz))), dt * 4f);      // yaklaştıkça küçülür ama işareti örtmeyi sürdürür, yalnız dibine girince kaybolur
                 y.Kok.localScale = Vector3.one * Mathf.Max(0.001f, olcek * y.YakinVar);
 
                 // Yakından geçince tepki: Seyirci Köşkü konfeti + tezahürat, Şarj Kulesi elektrik arkı + Nitro!
@@ -278,6 +283,42 @@ namespace HizliOyun
             }
         }
 
+        /// <summary>
+        /// Yapı gerçek işaretin üstüne kurulur ama yolun üstüne taşmaz (kullanıcı, 26 Ara: "seyirci tribünü piste girmiş gibi"): önce yoldan biraz uzağa
+        /// kayar, sonra küçülür. Yine sığmazsa terasları kalkar, seyirciler çatıya çıkar. Kayma, işaret levhası içeride kalacak kadardır.
+        /// </summary>
+        static void Sigdir(Yapi y, Pist pist)
+        {
+            y.SigPist = pist; y.SigYer = y.Yer; y.SigAci = y.NormalAci;
+            float olcek = 1f; Vector2 kayma = Vector2.zero; bool dar = false;
+            if (pist != null)
+            {
+                const float pay = 0.03f, genis = 0.26f;
+                float bos = pist.YolaUzak(y.Yer);
+                if (bos < genis + pay)
+                {
+                    const float e = 0.03f;
+                    var n = new Vector2(pist.YolaUzak(y.Yer + Vector2.right * e) - pist.YolaUzak(y.Yer - Vector2.right * e), pist.YolaUzak(y.Yer + Vector2.up * e) - pist.YolaUzak(y.Yer - Vector2.up * e));
+                    n = n.sqrMagnitude > 1e-8f ? n.normalized : Vector2.zero;
+                    float c = Mathf.Cos(y.NormalAci), s = Mathf.Sin(y.NormalAci);
+                    Vector2 on = new Vector2(s, c), yan = new Vector2(c, -s);
+                    float nx = Mathf.Abs(Vector2.Dot(n, yan)), nz = Mathf.Abs(Vector2.Dot(n, on));
+                    float kay = Mathf.Min(genis + pay - bos, 1f / Mathf.Max(nx / 0.035f, nz / 0.07f, 0.01f));
+                    kayma = n * kay; bos = pist.YolaUzak(y.Yer + kayma);
+                    dar = bos - pay < genis * (y.Dar ? 0.82f : 0.75f);
+                    olcek = Mathf.Clamp((bos - pay) / (dar ? nx * 0.22f + nz * 0.17f : genis), 0.6f, 1f);
+                }
+            }
+            y.Sigar = olcek; y.Kayma = kayma;
+            if (y.Dar == dar) return;
+            y.Dar = dar;
+            foreach (var t in y.Teras) t.SetActive(!dar);
+            if (y.SeyirciYer == null) return;
+            y.SeyirciYer = dar ? new[] { new Vector3(-0.13f, 0.405f, 0.05f), new Vector3(0.13f, 0.405f, 0.05f), new Vector3(0f, 0.405f, -0.06f) } : TerasYer();
+        }
+
+        static Vector3[] TerasYer() => new[] { new Vector3(-0.095f, 0.082f, 0.165f), new Vector3(0.095f, 0.082f, 0.165f), new Vector3(0f, 0.082f, -0.165f) };
+
         Yapi Olustur(IsaretYeri isr)
         {
             AgVeDokuHazirla();
@@ -303,7 +344,7 @@ namespace HizliOyun
                 var kaideMat = Bicim.Toon(_v, Ayarlar.Kontur);
                 kaideMat.SetFloat("_KonturKalinlik", 0.0014f);
                 var kaide = Bicim.Nesne("Kaide", kok, _kaideMesh, kaideMat).transform;
-                kaide.localScale = new Vector3(1.15f, 1f, 1.15f);
+                kaide.localScale = new Vector3(1.15f, 1f, 1.15f); y.Teras.Add(kaide.gameObject);
 
                 var govde = PistAgi.Parca(kok, PrimitiveType.Cube, _v, Color.white, _panoYakala, new Vector3(0f, 0.195f, 0f), new Vector3(0.40f, 0.39f, 0.28f));
                 govde.GetComponent<Renderer>().sharedMaterial.SetFloat("_KonturKalinlik", 0.0015f);
@@ -354,28 +395,25 @@ namespace HizliOyun
                 var kaideMat = Bicim.Toon(_v, Ayarlar.Kontur);
                 kaideMat.SetFloat("_KonturKalinlik", 0.0014f);
                 var kaide = Bicim.Nesne("Kaide", kok, _kaideMesh, kaideMat).transform;
-                kaide.localScale = new Vector3(1.15f, 1f, 1.15f);
+                kaide.localScale = new Vector3(1.15f, 1f, 1.15f); y.Teras.Add(kaide.gameObject);
 
                 var kosk = PistAgi.Parca(kok, PrimitiveType.Cube, _v, Color.white, _panoYaris, new Vector3(0f, 0.18f, 0f), new Vector3(0.40f, 0.36f, 0.28f));
                 kosk.GetComponent<Renderer>().sharedMaterial.SetFloat("_KonturKalinlik", 0.0015f);
                 PistAgi.Parca(kok, PrimitiveType.Cube, _v, Color.white, _damaDoku, new Vector3(0f, 0.375f, 0f), new Vector3(0.44f, 0.055f, 0.34f));
 
                 // Ön ve arka basamak terasları
-                PistAgi.Parca(kok, PrimitiveType.Cube, _v, Ayarlar.KenarTasi, null, new Vector3(0f, 0.058f, 0.165f), new Vector3(0.36f, 0.042f, 0.10f));
-                PistAgi.Parca(kok, PrimitiveType.Cube, _v, Ayarlar.KenarTasi, null, new Vector3(0f, 0.058f, -0.165f), new Vector3(0.30f, 0.042f, 0.10f));
+                y.Teras.Add(PistAgi.Parca(kok, PrimitiveType.Cube, _v, Ayarlar.KenarTasi, null, new Vector3(0f, 0.058f, 0.165f), new Vector3(0.36f, 0.042f, 0.10f)).gameObject);
+                y.Teras.Add(PistAgi.Parca(kok, PrimitiveType.Cube, _v, Ayarlar.KenarTasi, null, new Vector3(0f, 0.058f, -0.165f), new Vector3(0.30f, 0.042f, 0.10f)).gameObject);
 
                 var s1 = YaratikModeli.Kur(_v, Seyirciler[Mathf.Abs(isr.id * 2) % Seyirciler.Length], kok, 0.165f);
                 var s2 = YaratikModeli.Kur(_v, Seyirciler[Mathf.Abs(isr.id * 2 + 1) % Seyirciler.Length], kok, 0.165f);
                 var s3 = YaratikModeli.Kur(_v, Seyirciler[Mathf.Abs(isr.id * 2 + 2) % Seyirciler.Length], kok, 0.165f);
-                var y1 = new Vector3(-0.095f, 0.082f, 0.165f);
-                var y2 = new Vector3(0.095f, 0.082f, 0.165f);
-                var y3 = new Vector3(0f, 0.082f, -0.165f);
-                s1.transform.localPosition = y1;
-                s2.transform.localPosition = y2;
-                s3.transform.localPosition = y3;
+                y.SeyirciYer = TerasYer();
+                s1.transform.localPosition = y.SeyirciYer[0];
+                s2.transform.localPosition = y.SeyirciYer[1];
+                s3.transform.localPosition = y.SeyirciYer[2];
                 s3.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 y.Seyirci = new[] { s1, s2, s3 };
-                y.SeyirciYer = new[] { y1, y2, y3 };
 
                 var vurgu = Bicim.Toon(_v, Ayarlar.Altin);
                 y.VurguMat = vurgu;

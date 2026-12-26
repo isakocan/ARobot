@@ -84,10 +84,9 @@ namespace HizliOyun
         bool _jiroDeniyor;
 
         /// <summary>Her kare güncellenir. Hiçbir oyun olayı kamerayı sallamaz.</summary>
-        /// <param name="serbest">safari: robot durur, bütün çevreye bakılır, klavyede A/D ve kolda sol çubuk da çevirir</param>
+        /// <param name="serbest">safari: pistte giderken bütün çevreye bakılır, jiroskop 360 derece döner</param>
         /// <param name="tut">ekranda av var: bakış kendiliğinden öne dönmez</param>
-        /// <param name="cevir">safaride sol çubuk ya da A/D, -1..1</param>
-        public void Guncelle(float dt, Vector2 dokunDeltaPx, bool gazBasili, bool serbest = false, bool tut = false, float cevir = 0f)
+        public void Guncelle(float dt, Vector2 dokunDeltaPx, bool gazBasili, bool serbest = false, bool tut = false)
         {
             if (dt <= 0f) return;
             if (!_sensorAcildi && Ayarlar.Jiro != Ayarlar.JiroModu.Kapali) SensorleriAc();
@@ -170,18 +169,13 @@ namespace HizliOyun
                 if (kb.rKey.wasPressedThisFrame || kb.cKey.wasPressedThisFrame) Merkezle();
             }
 
-            if (serbest && Mathf.Abs(cevir) > 0.12f)
-            {
-                _hedefYaw = Mathf.DeltaAngle(0f, _hedefYaw + cevir * 135f * dt);
-                hareket = true;
-            }
-
             if (hareket) _merkezliyor = false;
 
-            // Etrafa bakmayı bırakınca kamera kendiliğinden öne döner (gazda hemen, dururken 2,5 sn, safaride ekranda av kalmayınca)
+            // Etrafa bakmayı bırakınca kamera kendiliğinden öne döner (gazda hemen, dururken 2,5 sn, safaride ekranda av kalmayınca biraz sonra)
             _bakmaYas = hareket || tut ? 0f : _bakmaYas + dt;
-            if (serbest && _bakmaYas > 2.5f) _jiroYaw *= Mathf.Exp(-dt * 2f);
-            if (_bakmaYas > (gazBasili ? 0.35f : 2.5f)) _hedefYaw = Mathf.LerpAngle(_hedefYaw, 0f, dt * (serbest ? 2f : 3f));
+            float bekle = !gazBasili ? 2.5f : serbest ? 1.2f : 0.35f;
+            if (serbest && _bakmaYas > bekle) _jiroYaw *= Mathf.Exp(-dt * 2f);
+            if (_bakmaYas > bekle) _hedefYaw = Mathf.LerpAngle(_hedefYaw, 0f, dt * (serbest ? 2f : 3f));
 
             float yumusak = _merkezliyor ? 0.18f : 0.055f;
             _ekYaw = Mathf.SmoothDampAngle(_ekYaw, Mathf.DeltaAngle(0f, _hedefYaw + _jiroYaw), ref _yawHiz, yumusak, 720f, dt);

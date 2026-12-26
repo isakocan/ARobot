@@ -15,15 +15,14 @@ namespace HizliOyun
     public sealed class Rakip : Yarisci
     {
         readonly float _kisilik, _faz;
-        float _hedefD, _itme;
+        readonly float _serit;
+        float _hedefD;
         public float Hiz { get; private set; }
 
         public Rakip(string ad, float kisilik, float faz, float s, float d)
         {
-            Ad = ad; _kisilik = kisilik; _faz = faz; S = s; D = _hedefD = d;
+            Ad = ad; _kisilik = kisilik; _faz = faz; S = s; D = _hedefD = d; _serit = Mathf.Sign(d);
         }
-
-        public void It(float d) => _itme = d;
 
         public void Guncelle(YarisOyunu y, float dt)
         {
@@ -36,29 +35,15 @@ namespace HizliOyun
             Hiz = sinir * y.Verim * carpan * denge * (1f + 0.05f * Mathf.Sin(y.Saat * 0.37f + _faz));
             S += Hiz * dt;
 
-            _hedefD = 0.15f * Mathf.Sin(y.Saat * 0.45f + _faz * 2f);
-            if (y.Pist.Duz != null) _hedefD = 0.10f + _hedefD * 0.45f;      // düz pistte sağdan gider, karşıdan gelenle iç içe geçmez
+            // herkes kendi çizgisinde gider, kimse kimseyi itmez ve kimse kaçmaz: üst üste gelen araba saydamlaşıp içinden geçer (kullanıcı, 26 Ara)
+            float salin = 0.06f * Mathf.Sin(y.Saat * 0.45f);
+            _hedefD = y.Pist.Duz != null ? 0.10f + _serit * 0.05f : _serit * 0.09f + salin;      // düz pistte sağdan gider, karşıdan gelenle iç içe geçmez
             foreach (var e in y.Engeller)
             {
                 float ileri = Mathf.Repeat(e.s - S, y.Pist.Boy);
                 if (ileri < 0.6f && Mathf.Abs(e.d - _hedefD) < 0.15f) _hedefD = e.d > 0.01f ? e.d - 0.2f : e.d < -0.01f ? e.d + 0.2f : _hedefD >= 0f ? 0.17f : -0.17f;
             }
-            // önündeki ya da yanındaki arabayla üst üste binmez
-            Ac(y.Oyuncu);
-            foreach (var r in y.Rakipler) { if (r == this) break; Ac(r); }
-            _itme = Mathf.MoveTowards(_itme, 0f, 0.12f * dt);
-            D = Mathf.MoveTowards(D, Mathf.Clamp(_hedefD + _itme, -0.2f, 0.2f), 0.22f * dt);
-        }
-
-        void Ac(Yarisci o)
-        {
-            float f = o.S - S;
-            if (f > -0.2f && f < 0.35f && Mathf.Abs(o.D - _hedefD) < 0.16f)
-            {
-                float yan = D >= o.D ? 1f : -1f;
-                if (Mathf.Abs(o.D + yan * 0.16f) > 0.2f) yan = -yan;
-                _hedefD = o.D + yan * 0.16f;
-            }
+            D = Mathf.MoveTowards(D, Mathf.Clamp(_hedefD, -0.17f, 0.17f), 0.22f * dt);
         }
     }
 }
