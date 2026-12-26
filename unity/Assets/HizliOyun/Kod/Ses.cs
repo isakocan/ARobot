@@ -111,7 +111,7 @@ namespace HizliOyun
                 else if (a.volume <= 0.001f && a.isPlaying && a != _muzik) a.Stop();
             }
 
-            float muzikHedef = _muzikHedef * (_spiker.isPlaying ? 0.52f : 1f);
+            float muzikHedef = !Ayarlar.MuzikAcik ? 0f : _muzikHedef * (_spiker.isPlaying ? 0.52f : 1f);
             Ak(_motor, _motorGuc, 0.8f);
             Ak(_patinaj, _patinajGuc, 0.8f);
             Ak(_muzik, muzikHedef, _spiker.isPlaying ? 0.25f : 0.9f);

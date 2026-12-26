@@ -115,12 +115,26 @@ Kullanıcı: "oynanış çok zordu, pist çizerken dönmek çok zor, nitro oklar
 | Yana bakınca araba ve sürücü ekrandan çıkıyordu | Araba nereye bakılırsa bakılsın ekranın alt ortasında bütün görünür, burnu gidilen yönü gösterir (`Govde.Konumlandir`) |
 | Safaride yana bakıp gaza basınca robot durmadan dönüyordu | Robot dönerken bakış odada yerinde kalır (`BakisKontrol.RobotDondu`) |
 | Nitro okları geriyi gösteriyordu, viraj okları arkadan bakınca ters görünüyordu | Nitro oku ileri bakar ve ileri akar (`Pist.shader`), viraj okunun arkası çizilmez |
-| Oyundan çıkış yoktu | Bütün oyun ekranlarında sol üstte ÇIK, iki basış ister. Android geri tuşu, Esc ve kolda B de aynı işi yapar. Robot bağlantısı koptuğunda da çalışır |
+| Oyundan çıkış yoktu | Bütün oyun ekranlarında sol üstte **AYARLAR** (kullanıcı: "ayarlar tuşu koy direkt, istersem iptal edip menüye dönerim"). Oyun ve süre durur, robot kıpırdamaz. İçinde jiroskop, ses, müzik, kamera, DEVAM ET ve ANA MENÜ. Android geri tuşu, Esc ve kolda B de açıp kapatır. Robot bağlantısı koptuğunda da çalışır, telefona arama gelirse kendisi açılır |
 | Robotu uygulamadan kapatma yoktu | Ayarlar, ROBOT VE PİST: "Robotu kapat", iki basış. `POST /api/guc {"islem":"kapat"}` |
 | Robot takılınca rakipler 5-19 sn öne geçiyordu | Geride kalan oyuncuyu beklerler (`Ayarlar.DengeBekle`), Zor'da az |
+| 25 Ara 22.26 kaydı: Safari pistin ortasında bitince sonraki yarışta robotun başlangıç çizgisine dönmesi 50 sn sürdü | Çizgiye dönüş artık normal hızda (0,22 → 0,37 m/s), son 70 cm'de yavaşlar. Yukarıda "Başlangıç çizgisine 4 m" yazar |
+| Aynı kayıtta bağlantı 45 sn koptu (sürüş kanalı ve görüntü birlikte, sinyal -53 dBm iyiyken, robotun kamerası çalışmayı sürdürdü). **Nedeni bilinmiyor** | 2 sn kopuklukta robot ağda yeniden aranır, 12 sn'de arama baştan başlar (`UygulamaBaglanti.cs`). Robotun kendi ağı aradaki modemi tamamen çıkarır |
 | Tribün ve kule yakından ekranı kapatıyordu, KORNA çubuğun üstündeydi, normal turda "Düz pist!" yazısı çıkıyordu | Yapılar 1,4 metreden yakında küçülür. KORNA yukarı alındı. Düz pist ancak gerçekten ters yöne gidilince söylenir |
 
-Deneme: `gizli_dene.sh cikis` (ÇIK, jiroskop, yana bakış, safaride dönüş, ayar menüsü), `denge.sh elle` (insan gibi süren oyuncu).
+### Robota bağlanmanın üç yolu (kullanıcı, 26 Ara)
+
+Ayarlar, ROBOT VE PİST, "Robota bağlan". Kod `UygulamaBaglanti.cs`, telefon tarafı `RobotAgi.java` (`DerinlikLiteRT.androidlib`).
+
+| Yol | Nasıl |
+|---|---|
+| Robotun kendi ağı | Robot başka ağdaysa `/api/kurulum-modu` ile kendi ağını açar, telefon `Robot-XXXX` ağına uygulamanın içinden girer (Android bir kez onay sorar). Şifre bir kez yazılır (Jetson'da `/etc/robot/kurulum_agi.json`). İnternetsiz ağda Android paketleri mobil veriye yolluyordu, uygulama artık Wi-Fi'a bağlanır (`bindProcessToNetwork`) |
+| Telefonun interneti | Telefonun Wi-Fi'ı kapalıyken. Paylaşımın adı ve şifresi robota bir kez öğretilir (`/api/kaydet`, `/api/baglan`), paylaşım ayarı kendiliğinden açılır. Paylaşım 2,4 GHz olmalı. Robotta eski `robot_paneli.py` varsa `/api/kaydet` yoktur, doğrudan geçer: o zaman ilk denemede paylaşımı 40 sn içinde açmak gerekir |
+| Ev Wi-Fi'ı | Eski "Robotun Wi-Fi'ı" ekranı |
+
+Gerçek robotla **denenmedi**, robot kapalıydı.
+
+Deneme: `gizli_dene.sh cikis` (oyun içi AYARLAR, jiroskop, yana bakış, safaride dönüş), `gizli_dene.sh ayar` (ayar ve bağlanma ekranları, ağda robot arama), `denge.sh elle` (insan gibi süren oyuncu).
 
 ## 25 Ara gecesi: telefondaki ilk gerçek robot denemesi kötü geçti, düzeltildi (robotla yeniden denenecek)
 
@@ -207,7 +221,7 @@ FireRed ve Kızagan 4 GB ekran kartına sığmaz, ikisine de oyundaki 22 replik 
 - Mor araçta sürücü tavanda oturur, kasası kapalı.
 - `oyna.ps1 -tek hizli` denemeyi 3 kat hızlı oynatır, `gece` gece temasıyla açar.
 - Açılışta gerçek robot kendiliğinden aranır (kullanıcı, 18 Ara). Ekip menüsünden sanal robota geçilirse bu seçim saklanır. Robot hazır değilken ana ekranda ROBOT AYARI düğmesi çıkar.
-- Ekip menüsünde "Robotun Wi-Fi'ı": robotun gördüğü ağlar, şifre, iki basışla bağlan, 5 GHz uyarısı. Robotun paneliyle Stillhouse'taki gibi konuşur.
+- Ayarlar, "Robota bağlan", "Ev Wi-Fi'ı": robotun gördüğü ağlar, şifre, iki basışla bağlan, 5 GHz uyarısı. Robotun paneliyle Stillhouse'taki gibi konuşur.
 - Menüler gamepad'le de kullanılır (kullanıcı, 18 Ara): yön tuşu ya da sol çubuk gezer, A basar, B geri, Select ile Start'a 1,5 sn basınca ekip menüsü. Ad boş bırakılırsa "Misafir N" olur. Wi-Fi şifresi yalnız klavyeyle yazılır. `oyna.ps1 -mod gamepad` sanal kolla dener.
 - 0 numaralı işaret şart değil (kullanıcı, 18 Ara): yeni pist çizilirken robotun 3 m içinde ilk gördüğü düz işaret başlangıç olur. Pistle birlikte bu işaretin numarası kaydedilir, sonraki açılışlarda konum o işaretten başlar. Stillhouse'ta yine yalnız 0 numaralı işaret. Konum yokken (işaret aranırken) gaz ve çubukla yavaş elle sürülür. İşaret kaybolunca robot önce 1 sn durur.
 - Başlangıcı oyuncu seçer (kullanıcı, 18 Ara): keşifte kapı robotun önünde onunla gezer, BURADAN BAŞLA ya da kolda A ile yerine oturur. İşaret kaybolunca konum kamera odometrisiyle sürer, 8 sn hiç işaret görülmezse pist gizlenir ve uyarı çıkar, sürüş durmaz.

@@ -32,11 +32,11 @@ namespace HizliOyun
             GpBirak();
             if (_acik != null) { _acik.SetActive(false); Destroy(_acik); _acik = null; }
             if (_portre != null) { Destroy(_portre.gameObject); _portre = null; }
-            _her = null; _adAcik = _sifreAcik = false;
+            _her = null; _formHarf = null; _adAcik = _sifreAcik = false;
             if (_tus != null) { _tus.active = false; _tus = null; }
         }
 
-        void Update() { _her?.Invoke(Time.deltaTime); if (_adAcik) AdYaz(); GamepadGuncelle(); }
+        void Update() { _her?.Invoke(Time.deltaTime); if (_adAcik) AdYaz(); GeriTusu(); GamepadGuncelle(); }
 
         RectTransform Yeni(string ad, float karartma)
         {
@@ -190,6 +190,7 @@ namespace HizliOyun
 
         void Harf(char c)
         {
+            if (_formHarf != null) { if (_tus == null) _formHarf(c); return; }
             if (_sifreAcik && _tus == null) { SifreHarf(c); return; }
             if (!_adAcik || _tus != null) return;
             if (c == '\b') { if (_ad.Length > 0) _ad = _ad.Substring(0, _ad.Length - 1); }

@@ -233,16 +233,17 @@ namespace HizliOyun
         }
 
         // ---------------------------------------------------------------- ayarlar ve ekip menüsü (iki sekme)
-        public void Ekip(Func<string> durum, int sekme, Action<int> sekmeSec, List<(string ad, bool acik, Action f)> satir, Action kapat)
+        /// <param name="durum">null: alttaki durum yazısı yerine ANA MENÜ (oyunun ortasında)</param>
+        public void Ekip(Func<string> durum, int sekme, int sekmeSayisi, Action<int> sekmeSec, List<(string ad, bool acik, Action f)> satir, string kapatYazi, Action kapat, Action anaMenu)
         {
             var k = Yeni("EkipMenusu", 0.72f);
-            Yaz(k, true, 52, "AYARLAR", TextAnchor.MiddleLeft, Orta, new Vector2(-560, 290), new Vector2(320, 74), 4);
-            string[] sekmeler = { "GÖRÜNÜM VE KONTROL", "ROBOT VE PİST" };
-            for (int i = 0; i < 2; i++)
+            Yaz(k, true, 52, "AYARLAR", TextAnchor.MiddleLeft, Orta, new Vector2(-575, 290), new Vector2(300, 74), 4);
+            string[] sekmeler = { "KONTROL", "SES VE GÖRÜNTÜ", "ROBOT VE PİST" };
+            for (int i = 0; i < sekmeSayisi; i++)
             {
                 int no = i;
-                var b = Kutu(k, i == sekme ? Ayarlar.KartMavi : Ayarlar.KoyuDugme, Orta, new Vector2(-145 + i * 365, 290), new Vector2(345, 72), 28f);
-                Yaz(b.transform, true, 25, sekmeler[i], TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(335, 64), 2);
+                var b = Kutu(k, i == sekme ? Ayarlar.KartMavi : Ayarlar.KoyuDugme, Orta, new Vector2(-268 + i * 292, 290), new Vector2(280, 72), 28f);
+                Yaz(b.transform, true, 23, sekmeler[i], TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(272, 64), 2);
                 Basilir(b, () => sekmeSec(no));
             }
             for (int i = 0; i < satir.Count; i++)
@@ -252,9 +253,10 @@ namespace HizliOyun
                 Yaz(s.transform, false, 30, ad, TextAnchor.MiddleLeft, Orta, new Vector2(0, 0), new Vector2(636, 60)).color = acik ? Color.white : new Color(1, 1, 1, 0.35f);
                 if (acik) Basilir(s, f);
             }
+            Parca.Dugme(k, _v.buyukYazi, kapatYazi, Ayarlar.AnaDugme, Orta, new Vector2(605, 290), new Vector2(240, 78), kapat);
+            if (durum == null) { Dugme(k, "ANA MENÜ", Ayarlar.KoyuDugme, new Vector2(0, -236), new Vector2(420, 96), anaMenu); return; }
             var d = Kutu(k, Ayarlar.Panel, OrtaAlt, new Vector2(0, 34), new Vector2(1450, 118));
             var t = Yaz(d.transform, false, 28, "", TextAnchor.MiddleLeft, Orta, Vector2.zero, new Vector2(1370, 100));
-            Parca.Dugme(k, _v.buyukYazi, "KAPAT", Ayarlar.AnaDugme, Orta, new Vector2(605, 290), new Vector2(240, 78), kapat);
             _her = _ => Parca.Yaz(t, durum());
         }
 

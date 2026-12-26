@@ -138,6 +138,7 @@ namespace HizliOyun
             DokunHizIndex = Mathf.Clamp(PlayerPrefs.GetInt("hizli_dokun_hiz", 1), 0, 2);
             JiroTers = PlayerPrefs.GetInt("hizli_jiro_ters", 0) == 1;
             SpikerAcik = PlayerPrefs.GetInt("hizli_spiker_v3", 1) == 1;
+            SesDuzey = Mathf.Clamp(PlayerPrefs.GetInt("hizli_ses", 2), 0, 2); MuzikAcik = PlayerPrefs.GetInt("hizli_muzik", 1) == 1; SesUygula();
             Ingilizce = PlayerPrefs.GetInt("hizli_ingilizce", 0) == 1;
             Zorluk = (ZorlukModu)Mathf.Clamp(PlayerPrefs.GetInt("hizli_zorluk", (int)ZorlukModu.Orta), 0, 2);
             ArkaAyarla(false);
@@ -198,6 +199,13 @@ namespace HizliOyun
 
         /// <summary>Yalnız denemede: seçimi kaydetmeden değiştirir.</summary>
         public static void DilDene(bool ingilizce) => Ingilizce = ingilizce;
+
+        /// <summary>0 kapalı, 1 kısık, 2 normal. Oyunun bütün sesleri.</summary>
+        public static int SesDuzey { get; private set; } = 2;
+        public static bool MuzikAcik { get; private set; } = true;
+        static void SesUygula() => AudioListener.volume = Application.isBatchMode ? 0f : SesDuzey == 0 ? 0f : SesDuzey == 1 ? 0.35f : 1f;
+        public static void SesSec(int duzey) { SesDuzey = duzey; PlayerPrefs.SetInt("hizli_ses", duzey); PlayerPrefs.Save(); SesUygula(); }
+        public static void MuzikSec(bool acik) { MuzikAcik = acik; PlayerPrefs.SetInt("hizli_muzik", acik ? 1 : 0); PlayerPrefs.Save(); }
 
         public static void SpikerSec(bool acik)
         {

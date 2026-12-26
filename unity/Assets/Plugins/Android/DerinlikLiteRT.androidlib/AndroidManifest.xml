@@ -3,6 +3,12 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- WifiLock için: telefon Wi-Fi'ı uykuya alınca robotun görüntüsü takılıyor -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- RobotAgi: telefonu robotun kendi ağına sokmak ve robota Wi-Fi'dan gitmek için -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <application>
         <!-- Android 12+: GPU vekilinin OpenCL arka ucu için (yoksa daha yavaş OpenGL'e düşer) -->
         <uses-native-library android:name="libOpenCL.so" android:required="false" />

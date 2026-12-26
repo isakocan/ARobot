@@ -24,6 +24,16 @@ namespace HizliOyun
         static string DugmeAdi(BasmaTepkisi b) { var t = b.GetComponentInChildren<Text>(); return t != null ? t.text : ""; }
         static Vector2 Merkez(BasmaTepkisi b) => ((RectTransform)b.transform).position;
 
+        static bool GeriMi(BasmaTepkisi x) { string s = DugmeAdi(x); return s == Parca.Cevir("GERİ") || s == Parca.Cevir("KAPAT") || s == Parca.Cevir("DEVAM ET"); }
+
+        /// <summary>Android geri tuşu ve Esc: ekranda GERİ, KAPAT ya da DEVAM ET varsa ona basar.</summary>
+        void GeriTusu()
+        {
+            var k = Keyboard.current;
+            if (_acik == null || _tus != null || k == null || !k.escapeKey.wasPressedThisFrame) return;
+            foreach (var t in _acik.GetComponentsInChildren<BasmaTepkisi>()) if (t.isActiveAndEnabled && GeriMi(t)) { t.Bas(); return; }
+        }
+
         void GamepadGuncelle()
         {
             var fare = Pointer.current;
@@ -51,7 +61,7 @@ namespace HizliOyun
                 if (a && sade != null) sade.Basildi?.Invoke();
                 return;
             }
-            if (b) { var g = _gpListe.Find(x => { string s = DugmeAdi(x); return s == Parca.Cevir("GERİ") || s == Parca.Cevir("KAPAT"); }); if (g != null) g.Bas(); return; }
+            if (b) { _gpListe.Find(GeriMi)?.Bas(); return; }
 
             if (!_gpAktif || _gpSecili == null || !_gpListe.Contains(_gpSecili))
             {

@@ -153,7 +153,7 @@ namespace HizliOyun
                 _farkSaat = 0.5f;
                 bool yaris = y.Durum == YarisDurumu.Yaris && y.Saat > 1f;
                 _farkHap.SetActive(yaris || y.Durum == YarisDurumu.Donus);
-                if (y.Durum == YarisDurumu.Donus) Parca.Yaz(_fark, "Önce başlangıç çizgisine");
+                if (y.Durum == YarisDurumu.Donus) Parca.Yaz(_fark, $"Başlangıç çizgisine {Mathf.CeilToInt(y.CizgiyeKalan)} m");
                 else { var (ad, sn) = y.YakinFark(); Parca.Yaz(_fark, $"{ad} {Mathf.Abs(sn).ToString("0.0", Tr)} sn {(sn >= 0f ? "önde" : "geride")}"); }
             }
             string altin = y.Altin.ToString();

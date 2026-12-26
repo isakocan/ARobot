@@ -313,9 +313,12 @@ namespace HizliOyun
             Serit = Mathf.Clamp(s, -Ayarlar.SeritEnCok, Ayarlar.SeritEnCok);
         }
 
+        /// <summary>Başlangıç çizgisine kalan yol (m).</summary>
+        public float CizgiyeKalan => Pist.Boy - Mathf.Repeat(Oto.S, Pist.Boy);
+
         float IstenenHiz()
         {
-            float h = Durum == YarisDurumu.Bitti || Durum == YarisDurumu.Donus ? Ayarlar.BitisHiz : (NitroAcik ? Ayarlar.HizNitro : Ayarlar.HizNormal + Ayarlar.AltinHiz * AltinHizi);
+            float h = Durum == YarisDurumu.Bitti || Durum == YarisDurumu.Donus && CizgiyeKalan < 0.7f ? Ayarlar.BitisHiz : Durum == YarisDurumu.Donus ? Ayarlar.HizNormal : (NitroAcik ? Ayarlar.HizNitro : Ayarlar.HizNormal + Ayarlar.AltinHiz * AltinHizi);
             return _kaynak.KonumYasi > Ayarlar.ZayifPozYasi ? Mathf.Min(h, Ayarlar.ZayifPozHiz) : h;
         }
 

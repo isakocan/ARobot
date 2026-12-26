@@ -214,34 +214,36 @@ namespace HizliOyun
 
         public void OyunGoster(bool goster) { Oyun.gameObject.SetActive(goster); if (_cik != null) _cik.gameObject.SetActive(goster); }
 
-        RectTransform _cik; Text _cikYazi; Action _cikBas; float _cikSor;
+        RectTransform _cik; Action _cikBas; int _ayarKare;
 
-        /// <summary>Sol üstte ÇIK. Yarışın ortasında yanlışlıkla basılmasın diye ikinci kez basmak ister. Duraklama perdesinin üstünde durur, robot koptuğunda da çalışır.</summary>
-        public void CikisKur(float y, Action cik)
+        /// <summary>Sol üstte AYARLAR: oyunu durdurup ayarları açar, ana menüye de oradan dönülür. Duraklama perdesinin üstünde durur, robot koptuğunda da çalışır.</summary>
+        public void AyarKur(float y, Action ac)
         {
-            _cikBas = cik;
-            _cik = Parca.Bos(Kok, "Cik", new Vector2(0f, 1f), new Vector2(40f, y), new Vector2(200f, 60f));
+            _cikBas = ac;
+            _cik = Parca.Bos(Kok, "Ayar", new Vector2(0f, 1f), new Vector2(40f, y), new Vector2(200f, 60f));
             _cik.SetParent(Tuval.transform, true); _cik.SetAsLastSibling();
             var r = Parca.Resim(_cik, Parca.Hap, Ayarlar.HapRengi, Orta, Vector2.zero, new Vector2(200f, 60f));
-            r.raycastTarget = true; r.gameObject.AddComponent<BasmaTepkisi>().Basildi = CikBasildi;
-            _cikYazi = Parca.Yazi(r.transform, _v.buyukYazi, 25, "ÇIK", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(196f, 56f), 0);
+            r.raycastTarget = true; r.gameObject.AddComponent<BasmaTepkisi>().Basildi = () => _cikBas?.Invoke();
+            Parca.Yazi(r.transform, _v.buyukYazi, 25, "AYARLAR", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(196f, 56f), 0);
         }
 
-        /// <summary>ÇIK, Android geri tuşu, Esc ve gamepad B aynı işi yapar.</summary>
-        void CikBasildi()
+        public bool AyarOlur => _cik != null && _cik.gameObject.activeInHierarchy;
+
+        /// <summary>Ayarlar açıkken düğme gizlenir, basılı kalan parmaklar unutulur.</summary>
+        public void AyarAcik(bool acik)
         {
-            if (_cikSor > 0f) { _cikSor = 0f; _cikBas?.Invoke(); }
-            else _cikSor = 3f;
+            if (_cik != null) _cik.gameObject.SetActive(!acik);
+            Oyun.gameObject.SetActive(!acik); _ayarKare = Time.frameCount;
+            _cubukParmak = _gazParmak = _atParmak = _kornaParmak = _nitroParmak = -1; _bakisParmak.Clear();
+            _mesajYas = 99f; _mesaj.enabled = false;
         }
 
+        /// <summary>AYARLAR, Android geri tuşu, Esc ve gamepad B aynı işi yapar.</summary>
         void Update()
         {
-            if (_cik == null || !_cik.gameObject.activeInHierarchy) return;
+            if (_cik == null || !_cik.gameObject.activeInHierarchy || Time.frameCount <= _ayarKare + 1) return;
             var k = Keyboard.current; var p = Gamepad.current;
-            if ((k != null && k.escapeKey.wasPressedThisFrame) || (p != null && p.buttonEast.wasPressedThisFrame)) CikBasildi();
-            _cikSor = Mathf.Max(0f, _cikSor - Time.unscaledDeltaTime);
-            Parca.Yaz(_cikYazi, _cikSor > 0f ? "EMİN MİSİN?" : "ÇIK");
-            ((Image)_cikYazi.transform.parent.GetComponent<Image>()).color = _cikSor > 0f ? Ayarlar.Renk(0xD8433B) : Ayarlar.HapRengi;
+            if ((k != null && k.escapeKey.wasPressedThisFrame) || (p != null && p.buttonEast.wasPressedThisFrame)) _cikBas?.Invoke();
         }
 
         /// <summary>Aynı kişi ikinci kez oynarsa ipucu çıkmaz.</summary>

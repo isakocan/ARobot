@@ -62,7 +62,7 @@ namespace HizliOyun
             _yakala.Oldu += AvOlayi;
             _yakalaEkran = YakalaEkrani.Kur(varliklar, false);
             _yakalaEkran.Kumanda.MerkezleBas = () => _bakis.Merkezle();
-            _yakalaEkran.Kumanda.CikisKur(-110f, OyundanCik);
+            _yakalaEkran.Kumanda.AyarKur(-110f, OyunAyarIste);
             _govde = Govde.Kur(varliklar, kamera, _kisi.takili, true);
             _efekt.Korna = _kisi.takili.korna;
             _efekt.Ses.Muzik(varliklar.muzikYakala, Ayarlar.MuzikKisik);
@@ -168,7 +168,7 @@ namespace HizliOyun
             _yakalaEkran = YakalaEkrani.Kur(varliklar, true);
             _govde = Govde.Kur(varliklar, kamera, new Takili());
             _isinmaBitti = bitti; _yakalaSon = 0f;
-            _yakalaEkran.Kumanda.CikisKur(-30f, AyardanCik);
+            _yakalaEkran.Kumanda.AyarKur(-30f, OyunAyarIste);
         }
 
         void AvOlayi(Olay o, Av a, int deger)
@@ -402,7 +402,7 @@ namespace HizliOyun
                 _radarMat.SetColor("_Renk", rc);
             }
             _govde.Guncelle(_girdi.Cubuk, Mathf.DeltaAngle(_goz.Yaw, _goz.RobotYaw), _kaynak.Hiz, _yakala.NitroAcik, 0f, dt, 0f, 0f, _yakala.AtisDoluluk);
-            _efekt.Ses.Motor(_yakala.Basladi, Mathf.Clamp01(_kaynak.Hiz / Ayarlar.HizNormal), _yakala.NitroAcik, 0f);
+            _efekt.Ses.Motor(_yakala.Basladi && !_oyunAyar, Mathf.Clamp01(_kaynak.Hiz / Ayarlar.HizNormal), _yakala.NitroAcik, 0f);
             _yakalaEkran.Guncelle(_yakala, _girdi, _av, kamera, _bakis.EkYaw, _bakis.EkPitch, kilitliGorsel, dt);
         }
 
