@@ -117,6 +117,7 @@ Aşağıdaki "26 Ara akşam" satırlarıyla çelişirse bunlar geçerlidir. Kay�
 | "normal %70, nitro +%15, hızlandırma +%15", "rakip yavaşlamasın, gerçek robot hızlansın" | Hızlandırıcı da nitro da aynı %100'ü veriyordu. Rakip temposu takviyeli sürüşten de ölçülüyordu | 0,31 / 0,375 / 0,44 m/s, takviyeler toplanır (`YarisOyunu.Guc`). Rakip temposu yalnız takviyesiz sürüşten ölçülür. `KuralSurumu` 4: eski hızla atılmış hayaletler gösterilmez, dosyaları durur |
 | "safari pistte olsun" | | `YakalaOyunu`: GAZ, çubuk, nitro yarıştaki gibi. Ayrıntı `1-tasarim.md` |
 | "düz pisti beğenemedim" | Uçta yol birden yuvarlağa yapışıyor, dönüş 3,2 sn sürüyordu | Yol genişleyerek yuvarlağa açılır, kenar taşı kesilmez, dönüş 2,3 sn (`DuzUcDonus`) |
+| "robot açık, bağlanamadı" (23:32) | Robotun günlüğü: sinyal iyiyken (−55) Wi-Fi kendiliğinden okulun başka noktasına geçti (`34:85:84:3a:a6:94`), nokta kabul etti ama veri akmadı, robot kapatılana kadar takılı kaldı. Bilgisayarı çalışıyordu | Robot paneli `AkisBekcisi`: ağ geçidi 3 yoklamada (~6 sn) cevap vermezse son çalışan noktaya döner. Sınama `tools/ag_bekcisi_dene.py`. **Robota kurulması sudo ister, kurulunca burası güncellenir** |
 | (kendiliğinden) robot kalkışta 14 cm fazla kaymıştı | Görüntü 0,5 sn gecikmişti, robot döndüğünü geç gördü | `RobotSurus.Teker`: görüntü gecikince robot yavaşlar |
 
 
