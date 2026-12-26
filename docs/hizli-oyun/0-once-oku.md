@@ -126,7 +126,7 @@ Kendiliğinden düzeltilen: rakip araba virajda bizim arabanın içine giriyordu
 
 | Kayıt | 2 m içinde silinen | Bütün pistte gizlenen | Dakikada yanıp sönen kesit |
 |---|---|---|---|
-| 15 Ara (duvarlı, kapılı) | %6,8 → 0 | %27,4 → %3,5 (duvar arkası) | 399 → 0 |
+| 15 Ara (duvarlı, kapılı) | %6,3 → 0 | %26,3 → %2,7 (duvar arkası) | 367 → 0 |
 | 19 Ara | %2,6 → 0 | %20,7 → 0 | 768 → 0 |
 | 26 Ara | %3,4 → 0 | %17,7 → 0 | 578 → 0 |
 
