@@ -25,6 +25,7 @@ namespace HizliOyun
         public YaratikVarligi[] yaratiklar = Array.Empty<YaratikVarligi>();
         public GameObject[] araclar = Array.Empty<GameObject>();   // kırmızı, yeşil, mor, sarı, motosiklet
         public Texture2D aracDokusu;
+        public Texture2D[] aracBoyalari = Array.Empty<Texture2D>();   // colormap-<ad>, tools/hizli_oyun/araba_renkleri.py
         public AudioClip[] sesler = Array.Empty<AudioClip>();
         public AudioClip muzikYaris, muzikYakala, muzikMenu;
         public Font buyukYazi, kucukYazi;

@@ -15,6 +15,7 @@ namespace HizliOyun
         // Pist çıkarma (tools/hizli_oyun/pist_dene.py ile aynı)
         public const float PistAdim = 0.05f, PistSapma = 0.28f, PistRmin = 0.55f, PistKapanma = 0.65f, PistEnKisa = 5f, PistEnAz = 4.2f, PistEnUzun = 25f, PistSonGauss = 3f;
         public const float PistKolArasi = 0.60f, PistKolYolu = 1.5f;   // yol boyunca 1,5 m'den uzak iki kol en az 60 cm ayrı olmalı
+        public const float IsaretPay = 0.55f, IsaretEnAz = 0.45f, IsaretUc = 0.72f;   // pistin ortası işarete en az bu kadar uzak olur (kenarla işaret arasında ~26 cm kalır). IsaretUc: düz pistin ucu, araba orada daire çizdiği için daha açık (kullanıcı, 27 Ara: "işarete çok yakın pist oluşturmaya izin vermesin")
         public const int PistYumusatma = 600;
         public const float TurKatsayi = 1.15f;
         // Düz pist (gidip aynı çizgiden dönülen dar yer)
@@ -74,6 +75,7 @@ namespace HizliOyun
         public const float AkisHiz = 0.5f, AkisNitro = 1.6f, AkisParlak = 0.10f, AkisNitroParlak = 0.28f;
         public const float BayrakAralik = 0.60f, BayrakYan = 0.36f, BayrakBoy = 0.11f, BayrakKolArasi = 0.34f;
 
+        public const float ElleHiz = 0.22f, ElleDonus = 1.1f, ElleDonusEnAz = 0.55f;   // işaret kaybolunca elle: ileri m/sn, yerinde dönüş rad/sn
         public const int KuralSurumu = 4;   // hız, altın, engel ya da nitro sayısı değişince artır: eski hayaletler gösterilmez
         // Yarış kuralları (docs/hizli-oyun/1-tasarim.md)
         public const float YarisHedef = 85f, YarisUst = 150f, GeriSayim = 3f, RoketPencere = 0.6f, RoketSure = 1.4f;
@@ -83,7 +85,7 @@ namespace HizliOyun
         public const float AltinAralik = 0.16f, AltinDiziAralik = 2.4f, AltinYari = 0.09f, AltinYana = 0.08f, AltinYukseklik = 0.055f, AltinYaricap = 0.027f;
         public const float EngelAralik = 2.4f, EngelBoyuna = 0.09f, EngelYana = 0.09f, EngelBasBosluk = 0.9f, EngelSure = 1.8f, EngelBagisik = 1.5f;
         public const int EngelAltin = 3, AltinDolu = 5;   // 5 altında en hızlı, çarpınca sıfırlanır
-        public const float NitroAltin = 0.12f, NitroEnAz = 0.25f, NitroTuketim = 0.30f, SeritNitro = 1.5f, SeritBoy = 0.34f, SeritEn = 0.17f;
+        public const float NitroAltin = 0.12f, NitroEnAz = 0.25f, NitroTuketim = 0.30f, SeritNitro = 2.6f, SeritBoy = 0.34f, SeritEn = 0.17f;
         public const float KivilcimYaricap = 0.70f, KivilcimCubuk = 0.5f, KivilcimDolma = 0.65f, KivilcimSuperDolma = 1.25f, KivilcimNitro = 1.0f, KivilcimSuperNitro = 1.6f, KivilcimAra = 0.25f;
         public const float KuleSarjNitro = 0.20f, KuleSarjMenzil = 1.45f;
         public const float RuzgarArkaEnAz = 0.22f, RuzgarArkaEnCok = 0.95f, RuzgarYana = 0.15f, RuzgarDolma = 1.0f, RuzgarNitro = 0.75f;
@@ -101,7 +103,7 @@ namespace HizliOyun
         // Yarış görünümü
         public const float NitroGorus = 92f, GorusSure = 0.25f, Yatma = 14f, YatmaSure = 0.10f, OnTeker = 30f, BurunAci = 4f, SurucuBoy = 0.075f, TaklaZipla = 0.06f;
         public const float KoniBoy = 0.095f, EtiketYukseklik = 0.15f, RakipSolmaUzak = 0.44f, RakipSolmaYakin = 0.33f, HayaletGuc = 0.6f;   // oyuncunun hizasından geride kalan araba görünmez, ekranı kapatmaz
-        public static readonly Color HapRengi = new Color(0f, 0f, 0f, 0.56f), RakipRengi = Renk(0x36C24B), Yildiz = Renk(0xFFF1D6), Kivilcim = Renk(0xFF9A2E);
+        public static readonly Color HapRengi = new Color(0f, 0f, 0f, 0.56f), RakipRengi = Renk(0x36C24B), Yildiz = Renk(0xFFF1D6), Kivilcim = Renk(0xFF9A2E), SeritMavi = Renk(0x3FA2FF);
 
         // Yakala (Kristal Safari, 60 sn)
         public const float YakalaSure = 60f, CilginSure = 15f, NisanAci = 20f, NisanBirak = 26f;      // safaride: bakışın ortasına bu kadar yakın yaratık hedef olur, bundan uzaklaşınca bırakılır

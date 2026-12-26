@@ -8,6 +8,7 @@ static class Kos {
     if (a.Contains("durus")) { Durus.Kos(); return; }
     if (a.Contains("elle")) { Elle.Kos(); return; }
     if (a.Contains("serit")) { SeritSina.Kos(); return; }
+    if (a.Contains("isaret")) { IsaretSina.Kos(); return; }
     if (a.Contains("duz")) { Deneme.DuzSina("."); return; }
     if (a.Contains("kesif")) {
       foreach (SanalRobot.Tip tip in Enum.GetValues(typeof(SanalRobot.Tip))) foreach (var (ad, kose) in Deneme.Sekiller) {
@@ -24,6 +25,7 @@ static class Kos {
         Console.WriteLine(s);
       }
       return; }
+    int kosTohum = int.TryParse(Environment.GetEnvironmentVariable("TOHUM"), out int kt) ? kt : 0;
     bool ayr = a.Contains("ayrinti"); var fark = new List<float>(); 
     foreach (SanalRobot.Tip tip in Enum.GetValues(typeof(SanalRobot.Tip))) {
       var top = new Dictionary<DenemeOyuncusu.Tip,List<(float s,int sira,int c,float tf,int al)>>();
@@ -33,7 +35,7 @@ static class Kos {
         var pist = PistCikarici.Cikar(Deneme.CizTuru(kose, false, toh), out _); if (pist == null) { Console.WriteLine("pist yok " + ad + toh); continue; }
         foreach (DenemeOyuncusu.Tip kim in Enum.GetValues(typeof(DenemeOyuncusu.Tip))) {
           var ro = new SanalRobot(tip, 1f, toh); ro.Yerlestir(pist.Orta[0], pist.YawS(0f));
-          var y = new YarisOyunu(pist, ro, new DonusTablosu()); var o = new DenemeOyuncusu(kim); const float dt = 1f/60f;
+          var y = new YarisOyunu(pist, ro, new DonusTablosu(), null, toh * 31 + kosTohum); var o = new DenemeOyuncusu(kim); const float dt = 1f/60f;      // her cizimde ayri dizilis
           for (int k = 0; k < 200*60 && y.Durum != YarisDurumu.Bitti; k++) y.Guncelle(dt, o.Karar(y, dt));
           if (!top.ContainsKey(kim)) top[kim] = new List<(float,int,int,float,int)>();
           top[kim].Add((y.Saat, y.Sira, y.CarpmaSayisi, y.TahminiBitis(y.Rakipler[0]) - y.Saat, y.ToplananAltin));
@@ -44,6 +46,37 @@ static class Kos {
       string S(DenemeOyuncusu.Tip k) { var l = top[k]; return $"{k}: sure {l.Average(q=>q.s):0.0} [{l.Min(q=>q.s):0}-{l.Max(q=>q.s):0}] sira1/2/3 {l.Count(q=>q.sira==1)}/{l.Count(q=>q.sira==2)}/{l.Count(q=>q.sira==3)} carpma {l.Average(q=>q.c):0.0} altin {l.Average(q=>q.al):0} turbo {l.Average(q=>q.tf):+0.0;-0.0}"; }
       Console.WriteLine($"{tip,-8} {S(DenemeOyuncusu.Tip.Gaz)}\n         {S(DenemeOyuncusu.Tip.Orta)}\n         {S(DenemeOyuncusu.Tip.Iyi)}");
       var g = top[DenemeOyuncusu.Tip.Gaz]; var i = top[DenemeOyuncusu.Tip.Iyi]; int kz = Enumerable.Range(0,g.Count).Count(n => i[n].s < g[n].s - 1f); Console.WriteLine($"         iyi, yalniz gazdan ort {g.Zip(i,(x,z)=>x.s-z.s).Average():+0.0;-0.0} sn hizli, {g.Count} yarisin {kz}'inde en az 1 sn onde");
+    }
+  } }
+
+/// Pist isarete cok yakin olamiyor mu: her pistte yolun cevresine tek tek ve ikiser isaret konur, bir de gercek pistler kendi isaretleriyle (gercek_pist_*.txt: P x z ve M x z satirlari).
+static class IsaretSina {
+  static float DarR(Pist p) { float r = 99f; for (int i = 0; i < p.N; i++) r = Mathf.Min(r, p.Yaricap[i]); return r; }
+  public static void Kos() {
+    foreach (var (ad, kose) in Deneme.Sekiller) {
+      var yol = Deneme.CizTuru(kose, false); var p0 = PistCikarici.Cikar(yol, out _); if (p0 == null) continue;
+      int say = 0, red = 0, ihlal = 0; float enAz = 99f, dar = 99f, dar0 = DarR(p0), boy = 0f; string h = "";
+      for (int i = 0; i < p0.N; i += p0.N / 16) foreach (float d in new[] { -0.5f, -0.3f, -0.1f, 0.05f, 0.2f, 0.45f }) {
+        var m = new List<Vector2> { p0.Orta[i] + p0.Normal[i] * d }; say++;
+        var p = PistCikarici.Cikar(yol, out string hata, 0, m); if (p == null) { red++; h = hata; continue; }
+        float u = PistCikarici.EnYakinIsaret(p.Duz != null ? p.Duz.Kol : p.Orta, m); enAz = Mathf.Min(enAz, u); if (u < Ayarlar.IsaretEnAz) ihlal++; dar = Mathf.Min(dar, DarR(p)); boy = Mathf.Max(boy, Mathf.Abs(p.Boy - p0.Boy));
+      }
+      Console.WriteLine($"{ad,-12} {say} isaret yeri, kabul {say - red}, ret {red} ({h}), kural disi {ihlal} | en yakin {enAz:0.00} m | en dar viraj {dar0:0.00} -> {dar:0.00} m | boy farki en cok {boy:0.0} m");
+    }
+    foreach (float uzun in new[] { 1.6f, 2.6f, 4f }) {
+      var yol = Deneme.CizTuru(new[] { Vector2.zero, new Vector2(0f, uzun), new Vector2(0.15f, uzun), new Vector2(0.15f, 0f) }, false, 7);
+      foreach (var (ad, m) in new[] { ("ucta 40 cm", new Vector2(0.05f, uzun + 0.4f)), ("ucta dayali", new Vector2(0f, uzun + 0.1f)), ("yanda 30 cm", new Vector2(-0.3f, uzun * 0.5f)), ("arkada", new Vector2(0f, -0.9f)) }) {
+        var l = new List<Vector2> { m }; var p = PistCikarici.Cikar(yol, out string hata, 0, l);
+        Console.WriteLine($"duz {uzun:0.0} m, isaret {ad,-12}: " + (p == null ? "RET " + hata : $"duz {p.Duz != null}, kol {p.Duz?.Uzun:0.00} m, isarete {(p.Duz != null ? PistCikarici.EnYakinIsaret(p.Duz.Kol, l) : PistCikarici.EnYakinIsaret(p.Orta, l)):0.00} m"));
+      }
+    }
+    foreach (var d in System.IO.Directory.GetFiles(".", "gercek_pist_*.txt")) {
+      var P = new List<Vector2>(); var M = new List<Vector2>();
+      foreach (var s in System.IO.File.ReadAllLines(d)) { var q = s.Split(' '); (q[0] == "P" ? P : M).Add(new Vector2(float.Parse(q[1]), float.Parse(q[2]))); }
+      for (int i = 0; i < 8; i++) P.Add(P[i]);
+      var p0 = PistCikarici.Cikar(P, out string h0); var p = PistCikarici.Cikar(P, out string h, 0, M);
+      Console.WriteLine($"{d}: once isarete {(p0 != null ? PistCikarici.EnYakinIsaret(p0.Orta, M).ToString("0.00") : h0)} m, simdi {(p != null ? $"{PistCikarici.EnYakinIsaret(p.Orta, M):0.00} m, boy {p0?.Boy:0.0} -> {p.Boy:0.0}, en dar {DarR(p):0.00}" : "RET " + h)}");
+      if (p != null && p0 != null) { System.IO.File.WriteAllLines(d.Replace("gercek_pist_", "sonuc_"), p0.Orta.Select(q => $"A {q.x} {q.y}").Concat(p.Orta.Select(q => $"B {q.x} {q.y}")).Concat(M.Select(q => $"M {q.x} {q.y}"))); }
     }
   } }
 

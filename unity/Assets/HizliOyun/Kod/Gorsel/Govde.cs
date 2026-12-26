@@ -16,7 +16,8 @@ namespace HizliOyun
         Material _aeroMat;
         float _yatma, _yatmaHiz, _burun, _burunHiz, _hiz, _zipla, _ziplaHiz, _don, _yon, _yonHiz;
         float _varil, _varilSure, _ezil, _ezilHiz, _temelOlcek = 0.045f, _tepkiSure, _surucuPop, _balonSure, _balonOmur = 1f;
-        string _tepkiKlip;
+        string _tepkiKlip, _neon = "";
+        Material _neonMat, _maviMat; Transform _maviHale; float _mavi;
         Vector3 _surucuBazYer;
         const float TopCap = 0.62f;
         static Texture2D _haleDoku;
@@ -33,9 +34,9 @@ namespace HizliOyun
             g.transform.SetParent(null, false);
             g._ic = new GameObject("Ic").transform;
             g._ic.SetParent(g.transform, false);
-            var m = v.Kur(v.araclar[k.araba], v.aracDokusu, g._ic);
+            var m = Arac.Kur(v, k.araba, g._ic);
             g.Surucu = YaratikModeli.Kur(v, k.surucu, g._ic, 1f);
-            g._surucuBazYer = k.araba == 4 ? new Vector3(0f, 0.5f, -0.35f) : k.araba == 2 ? new Vector3(0f, 1.15f, -0.45f) : new Vector3(0f, 0.55f, -0.72f);
+            g._surucuBazYer = Arac.Koltuk(k.araba);
             g.Surucu.transform.localPosition = g._surucuBazYer;
             Sapka.Tak(v, g.Surucu, k.sapka, 1f);
             foreach (var t in m.GetComponentsInChildren<Transform>())
@@ -55,6 +56,17 @@ namespace HizliOyun
             disk.transform.localPosition = new Vector3(0f, 0.06f, 0.15f);
             disk.transform.localScale = new Vector3(3.8f, 1f, 5.8f);
             g._isikDisk = disk.transform;
+
+            // Garajdan alınan neon: arabanın altından yere vuran sürekli ışık
+            g._neon = k.neon;
+            g._neonMat = new Material(v.parcacik) { renderQueue = 2997 };
+            g._neonMat.SetTexture("_BaseMap", Arac.IsikDokusu());
+            g._neonMat.SetColor("_Renk", Color.clear);
+            if (k.neon != "")
+            {
+                var ne = Bicim.Nesne("Neon", g._ic, Bicim.Kare(), g._neonMat).transform;
+                ne.localPosition = new Vector3(0f, 0.08f, 0f); ne.localScale = new Vector3(3.6f, 1f, 5.0f);
+            }
 
             // Çift arka aero ışık şeridi (TrailRenderer): normal sürüşte zarif, nitro/drift/rüzgâr tüneli/varilde parlak geniş iz
             g._aeroMat = new Material(v.parcacik) { renderQueue = 3001 };
@@ -117,6 +129,12 @@ namespace HizliOyun
             g._tepkiBalon = Bicim.Nesne("TepkiBalon", g._ic, _dikKare, g._tepkiMat).transform;
             g._tepkiBalon.localPosition = new Vector3(0f, 3.1f, -0.45f);
             g._tepkiBalon.gameObject.SetActive(false);
+
+            // Hızlandırıcının mavi ışığı: arabanın arkasında kameraya dönük yumuşak hale
+            g._maviMat = new Material(v.parcacik) { renderQueue = 2998 };
+            g._maviMat.SetTexture("_BaseMap", Arac.IsikDokusu());
+            g._maviHale = Bicim.Nesne("MaviHale", g.transform, _dikKare, g._maviMat).transform;
+            g._maviHale.gameObject.SetActive(false);
 
             // Safari modunda kaputun üstünde atılmayı bekleyen voleybol topu
             if (yakalaModu)
@@ -204,9 +222,20 @@ namespace HizliOyun
         /// <param name="cubuk">direksiyon: ön tekerler ve yana yatış. Burnun yönü Konumlandir'dan gelir</param>
         /// <param name="yon">robotun burnu ile bakış arasındaki açı, derece (pistte 0)</param>
         /// <param name="takla">kalan çarpma süresi</param>
-        public void Guncelle(float cubuk, float yon, float hiz, bool nitro, float takla, float dt, float kivilcim = 0f, float ruzgar = 0f, float topHazir = 1f)
+        public void Guncelle(float cubuk, float yon, float hiz, bool nitro, float takla, float dt, float kivilcim = 0f, float ruzgar = 0f, float topHazir = 1f, float serit = 0f)
         {
             if (dt <= 0f) return;
+            _mavi = Mathf.MoveTowards(_mavi, serit, dt / 0.25f);
+            _maviHale.gameObject.SetActive(_mavi > 0.01f);
+            if (_mavi > 0.01f)
+            {
+                var kam = Camera.main;
+                _maviHale.position = transform.position + Vector3.up * 0.055f;
+                if (kam != null) { var bak = _maviHale.position - kam.transform.position; _maviHale.rotation = Quaternion.LookRotation(bak); _maviHale.position += bak.normalized * 0.08f; }
+                _maviHale.localScale = new Vector3(0.34f, 0.26f, 1f) * (0.92f + 0.06f * Mathf.Sin(Time.time * 5f)) * Mathf.Lerp(0.6f, 1f, _mavi);
+                var mc = Ayarlar.SeritMavi; mc.a = 0.62f * _mavi; _maviMat.SetColor("_Renk", mc);
+            }
+            if (_neon != "") { var nc = Arac.Neon(_neon); nc.a = 0.80f; _neonMat.SetColor("_Renk", nc); }
             float ivme = Mathf.Clamp((hiz - _hiz) / dt, -1f, 1f);
             _hiz = Mathf.Lerp(_hiz, hiz, 1f - Mathf.Exp(-dt / 0.12f));
             _yatma = Mathf.SmoothDamp(_yatma, cubuk, ref _yatmaHiz, 0.08f, float.MaxValue, dt);
@@ -239,7 +268,7 @@ namespace HizliOyun
             if (_isikMat != null)
             {
                 Color c = new Color(0f, 0f, 0f, 0f);
-                if (nitro) { c = Ayarlar.Nitro; c.a = 0.65f; }
+                if (nitro) { c = _mavi > 0f ? Ayarlar.SeritMavi : Ayarlar.Nitro; c.a = 0.65f; }
                 else if (kivilcim >= 1f) { c = Ayarlar.Renk(0xC65BFF); c.a = 0.60f + 0.15f * Mathf.Sin(Time.time * 18f); }
                 else if (kivilcim >= 0.52f) { c = Ayarlar.Kivilcim; c.a = 0.54f; }
                 else if (kivilcim > 0.08f) { c = Ayarlar.Nitro; c.a = 0.38f; }

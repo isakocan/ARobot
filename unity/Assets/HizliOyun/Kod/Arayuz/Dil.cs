@@ -23,8 +23,10 @@ namespace HizliOyun
             { "Süre", "Time" }, { "En iyi tur", "Best lap" }, { "yok", "none" }, { "Altın", "Coins" }, { "Para", "Money" }, { "kayıt", "ghost" }, { "Sen", "You" }, { "OYNAMAK İÇİN DOKUN", "TOUCH TO PLAY" },
             { "BU SEFER OLMADI", "NOT THIS TIME" }, { "Etrafa bak, halka küçülünce topu at.", "Look around, throw when the ring shrinks." }, { "EN İYİLER", "BEST" }, { "ÖDÜLÜNÜ SEÇ", "CHOOSE YOUR PRIZE" }, { "SENİN OLDU", "IT'S YOURS" },
             // garaj
-            { "ARABA", "CAR" }, { "SÜRÜCÜ", "DRIVER" }, { "İZ", "TRAIL" }, { "ŞAPKA", "HAT" }, { "KORNA", "HORN" },
-            { "Kırmızı", "Red" }, { "Yeşil", "Green" }, { "Mor", "Purple" }, { "Sarı", "Yellow" }, { "Motosiklet", "Motorcycle" },
+            { "ARABA", "CAR" }, { "SÜRÜCÜ", "DRIVER" }, { "İZ", "TRAIL" }, { "NEON", "NEON" }, { "ŞAPKA", "HAT" }, { "KORNA", "HORN" },
+            { "Kırmızı", "Red" }, { "Yeşil", "Green" }, { "Mor", "Purple" }, { "Sarı", "Yellow" }, { "Motosiklet", "Motorcycle" }, { "Pembe", "Pink" }, { "Buz", "Ice" }, { "Gece", "Midnight" }, { "Gece Motoru", "Night Bike" }, { "Altın Araba", "Golden Car" }, { "Neonsuz", "No neon" }, { "Mavi", "Blue" },
+            { "Baloncuk", "Bubbles" }, { "Kar", "Snow" }, { "Nota", "Music" }, { "Şimşek", "Lightning" }, { "Alev", "Flame" }, { "Kovboy", "Cowboy" }, { "Silindir", "Top hat" }, { "Viking", "Viking" }, { "Sihirbaz", "Wizard" }, { "Hale", "Halo" },
+            { "Penguen", "Penguin" }, { "Yarasa", "Bat" }, { "Geyik", "Deer" }, { "Fidan", "Sapling" }, { "Kurukafa", "Skull" }, { "Hortlak", "Ghost" }, { "Ahtapot", "Octopus" },
             { "Duman", "Smoke" }, { "Yıldız", "Star" }, { "Kalp", "Heart" }, { "Konfeti", "Confetti" }, { "Gökkuşağı", "Rainbow" },
             { "Şapkasız", "No hat" }, { "Koni", "Cone" }, { "Parti", "Party" }, { "Pervane", "Propeller" }, { "Taç", "Crown" },
             { "Düz korna", "Plain horn" }, { "Ezgi 1", "Tune 1" }, { "Ezgi 2", "Tune 2" }, { "Ezgi 3", "Tune 3" }, { "Fiesta", "Fiesta" }, { "YOK", "NONE" }, { "BİP", "BEEP" }, { "DO RE", "DO RE" }, { "Mİ FA", "MI FA" }, { "SOL LA", "SOL LA" }, { "TA TA", "TA TA" },
@@ -41,7 +43,7 @@ namespace HizliOyun
             // keşif
             { "BURADAN BAŞLA", "START HERE" }, { "BAŞTAN", "RESTART" }, { "Baştan", "Restart" }, { "PİST HAZIR", "TRACK READY" }, { "Robotu başlamak istediğin yere sür", "Drive to your starting spot" }, { "Düz pist! Aynı yoldan kapıya dön", "Straight track! Drive back to the gate" },
             { "Altın kapıya dön, pist açılsın!", "Return to the golden gate!" }, { "Odada bir tur at, kapıya dön", "Drive a lap and return to the gate" }, { "Başladığın yere dön", "Return to where you started" }, { "Pist çok kısa", "Track is too short" }, { "Pist çok uzun", "Track is too long" },
-            { "Yol çok dar, biraz daha açık geç", "Too narrow, take a wider path" }, { "Yol çok uzadı, kapıya dön", "Too long, return to the gate" },
+            { "Yol çok dar, biraz daha açık geç", "Too narrow, take a wider path" }, { "İşarete çok yakın, biraz açıktan geç", "Too close to a marker, take a wider path" }, { "İşarete çok yakınsın, biraz açıl", "Too close to a marker, steer away" }, { "Yol çok uzadı, kapıya dön", "Too long, return to the gate" },
             // robot durumu
             { "Robot bağlantısı zayıf", "Weak robot connection" }, { "Önün kapalı, yana dön", "Path blocked, turn aside" }, { "Önün kapalı, robotu çevir", "Path blocked, turn the robot" }, { "Önün kapalı", "Path blocked" }, { "İşaret aranıyor", "Looking for a marker" }, { "İşaret aranıyor, gazla çevir", "Looking for a marker, hold GO to turn" },
             { "İşaret bulundu", "Marker found" }, { "Oyun durdu. Robotu bir işarete çevir", "Paused. Turn the robot towards a marker" }, { "Titreşim", "Vibration" }, { "Kayıt (görüntü ve komutlar)", "Recording (video and controls)" }, { "İşaretleri göremiyorum, birine yaklaş", "No markers in sight, move closer to one" }, { "Robot aranıyor", "Looking for the robot" }, { "Robot sinyali zayıf", "Weak robot signal" }, { "Robot bağlı, kamera açılıyor", "Robot connected, camera starting" },

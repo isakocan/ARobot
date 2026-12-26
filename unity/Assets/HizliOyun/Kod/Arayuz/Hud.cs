@@ -25,7 +25,7 @@ namespace HizliOyun
         Material _cizgiMat;
         Pist _pist;
         Vector2 _harOrta;
-        float _harOlcek, _farkSaat, _altinZipla, _cizgiGuc, _siraZipla;
+        float _harOlcek, _farkSaat, _altinZipla, _mavi, _cizgiGuc, _siraZipla;
         bool _cubukOgrendi;
         int _eskiSira;
 
@@ -179,7 +179,9 @@ namespace HizliOyun
             for (int i = 0; i < y.Herkes.Length; i++) NoktaKoy(i + 1, y.Herkes[i].S);
 
             _cizgiGuc = Mathf.MoveTowards(_cizgiGuc, y.NitroAcik ? 1f : 0f, dt / 0.3f);
-            _cizgi.enabled = _cizgiGuc > 0.01f;
+            _mavi = Mathf.MoveTowards(_mavi, y.SeritIsik, dt / 0.3f);
+            _cizgi.enabled = _cizgiGuc > 0.01f || _mavi > 0.01f;
+            _cizgiMat.SetFloat("_Mavi", _mavi);
             _cizgiMat.SetFloat("_Guc", _cizgiGuc);
         }
 

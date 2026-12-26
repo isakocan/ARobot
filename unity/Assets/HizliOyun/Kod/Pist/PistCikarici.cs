@@ -7,7 +7,8 @@ namespace HizliOyun
     public static class PistCikarici
     {
         /// <param name="araBas">kapıya önceki yaklaşma olmadıysa kapanma bu noktadan sonra aranır</param>
-        public static Pist Cikar(IList<Vector2> poz, out string hata, int araBas = 0)
+        /// <param name="isaretler">işaretlerin yerleri: pist hiçbirine IsaretPay'den yakın geçmez</param>
+        public static Pist Cikar(IList<Vector2> poz, out string hata, int araBas = 0, IList<Vector2> isaretler = null)
         {
             hata = "Başladığın yere dön";
             if (poz.Count < 8) return null;
@@ -22,8 +23,8 @@ namespace HizliOyun
                 if (i >= bas && yol >= Ayarlar.PistEnKisa && m <= Ayarlar.PistKapanma) { if (m < enYakin) { enYakin = m; bit = i; } }
                 else if (bit >= 0) break;
             }
-            var duz = DuzPist.Cikar(bit > 0 ? t.GetRange(0, bit + 1) : t);
-            if (duz != null && Vector2.Distance(t[bit > 0 ? bit : t.Count - 1], t[0]) < Ayarlar.PistKapanma + 0.15f) { hata = ""; return duz; }
+            var duz = DuzPist.Cikar(bit > 0 ? t.GetRange(0, bit + 1) : t, isaretler, out bool dar);
+            if ((duz != null || dar) && Vector2.Distance(t[bit > 0 ? bit : t.Count - 1], t[0]) < Ayarlar.PistKapanma + 0.15f) { hata = dar ? IsaretHatasi : ""; return dar ? null : duz; }
             if (bit < 0) return null;
 
             var ham = Ornekle(t.GetRange(0, bit + 1).ToArray());
@@ -44,11 +45,56 @@ namespace HizliOyun
                 if (l.Count * Ayarlar.PistAdim < Ayarlar.PistEnAz) break;
                 pist = Duzelt(l.ToArray());
             }
+            if (isaretler != null && EnYakinIsaret(pist.Orta, isaretler) < Ayarlar.IsaretPay - 0.01f)
+            {
+                pist = new Pist(IsarettenAc(pist.Orta, isaretler));
+                if (EnYakinIsaret(pist.Orta, isaretler) < Ayarlar.IsaretEnAz || Mathf.Min(pist.Yaricap) < 0.22f || KollarYakin(pist, out _, out _)) { hata = IsaretHatasi; return null; }
+            }
             if (KollarYakin(pist, out _, out _)) { hata = "Yol çok dar, biraz daha açık geç"; return null; }
             if (pist.Boy < Ayarlar.PistEnAz) { hata = "Pist çok kısa"; return null; }
             if (pist.Boy > Ayarlar.PistEnUzun) { hata = "Pist çok uzun"; return null; }
             hata = "";
             return pist;
+        }
+
+        public const string IsaretHatasi = "İşarete çok yakın, biraz açıktan geç";
+
+        public static float EnYakinIsaret(IList<Vector2> p, IList<Vector2> isaretler)
+        {
+            float e = float.MaxValue; foreach (var m in isaretler) foreach (var q in p) e = Mathf.Min(e, (q - m).sqrMagnitude);
+            return Mathf.Sqrt(e);
+        }
+
+        /// <summary>İşarete yakın geçen yer yana doğru yumuşak bir yay ile açılır (dik köşe oluşmaz), kalan yol yerinde durur.</summary>
+        static Vector2[] IsarettenAc(Vector2[] p, IList<Vector2> isaretler)
+        {
+            const float hedef = Ayarlar.IsaretPay + 0.02f;
+            float alan = 0f; for (int i = 0; i < p.Length; i++) alan += Carp(p[i], p[(i + 1) % p.Length]);
+            for (int tur = 0; tur < 40; tur++)
+            {
+                int n = p.Length, en = -1; float eksik = 0.01f; var isaret = Vector2.zero;
+                for (int i = 0; i < n; i++) foreach (var m in isaretler) { float u = Vector2.Distance(p[i], m); if (hedef - u > eksik) { eksik = hedef - u; en = i; isaret = m; } }
+                if (en < 0) break;
+                var tg = (p[(en + 3) % n] - p[(en + n - 3) % n]).normalized; var yan = new Vector2(tg.y, -tg.x);
+                float d = Vector2.Dot(p[en] - isaret, yan);
+                // yol işaretin tam üstünden geçiyorsa pistin içine açılır (orası gezilmiş boş yer), yoksa geçtiği yandan
+                float y = Mathf.Abs(d) < 0.12f ? Mathf.Sign(-alan) * -1f : Mathf.Sign(d), it = Mathf.Min(0.2f, hedef - d * y);
+                int yarim = Mathf.Min(n / 2 - 1, Mathf.RoundToInt(Mathf.Lerp(0.8f, 1.3f, eksik / 0.5f) / Ayarlar.PistAdim));
+                var yeni = (Vector2[])p.Clone();
+                for (int k = -yarim; k <= yarim; k++)
+                {
+                    int j = ((en + k) % n + n) % n; var t = (p[(j + 3) % n] - p[(j + n - 3) % n]).normalized;
+                    yeni[j] = p[j] + new Vector2(t.y, -t.x) * (y * it * (0.5f + 0.5f * Mathf.Cos(Mathf.PI * k / (yarim + 1f))));
+                }
+                for (int s = 0; s < 3; s++)
+                {
+                    var q = (Vector2[])yeni.Clone();
+                    for (int k = -yarim - 6; k <= yarim + 6; k++) { int j = ((en + k) % n + n) % n; q[j] = (yeni[j] * 2f + yeni[(j + 1) % n] + yeni[(j + n - 1) % n]) * 0.25f; }
+                    yeni = q;
+                }
+                p = Ornekle(yeni);
+            }
+            return p;
         }
 
         static Pist Duzelt(Vector2[] ham) => new Pist(Ornekle(Gauss(CentikDoldur(Yumusat(Ornekle(ham))))));

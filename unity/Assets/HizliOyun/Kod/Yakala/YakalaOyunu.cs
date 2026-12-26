@@ -138,7 +138,7 @@ namespace HizliOyun
         void RobotuSur(bool sur, bool gaz, float cubuk)
         {
             _surdu = false;
-            if (_k.Hazir && _bekci.Kor && gaz) { ElleSurus.Sur(_k, cubuk); return; }
+            if (_k.Hazir && _bekci.Kor && gaz) { ElleSurus.Sur(_k, cubuk, Oto.Tablo); return; }
             if (!sur || !gaz) { _k.Durdur(); return; }
             _surdu = true;
             float sol = Oto.Sol, sag = Oto.Sag;

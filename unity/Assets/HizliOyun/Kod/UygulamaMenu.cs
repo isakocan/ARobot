@@ -19,7 +19,7 @@ namespace HizliOyun
             Ac(Ekran.Odul);
             Ayarlar.ArkaAyarla(false);
             bool rekor = Rekortmen;
-            var l = Esya.Hepsi.FindAll(e => e.Satilir && e.Anahtar != "araba:4" && !e.Acik(_kisi, rekor));
+            var l = Esya.Hepsi.FindAll(e => e.Satilir && e.Fiyat <= OdulUst && !e.Acik(_kisi, rekor));
             for (int i = 0; i < l.Count; i++) { int j = UnityEngine.Random.Range(i, l.Count); (l[i], l[j]) = (l[j], l[i]); }
             if (l.Count > 3) l.RemoveRange(3, l.Count - 3);
             if (l.Count == 0) { _kisi.para += OdulPara; _kayit.KisileriYaz(); }
@@ -31,7 +31,7 @@ namespace HizliOyun
             }, () => Gec(tekrar), () => Gec(AnaGoster), () => Gec(() => GarajGoster(() => OdulSonrasi(tekrar))));
         }
 
-        const int OdulPara = 100;
+        const int OdulPara = 100, OdulUst = 300;      // daha pahalılar ödülden çıkmaz, parayla alınır
 
         /// <summary>Garajdan dönünce yeni ödül verilmez.</summary>
         void OdulSonrasi(Action tekrar) { Ac(Ekran.Odul); _ekranlar.Secenek("HAZIR MISIN?", () => Gec(tekrar), () => Gec(AnaGoster)); }

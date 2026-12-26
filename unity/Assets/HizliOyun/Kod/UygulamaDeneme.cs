@@ -78,7 +78,7 @@ namespace HizliOyun
             if (Ayarlar.Ingilizce) Dil.Eksik = new HashSet<string>();
             _bot = new DenemeOyuncusu(tek.Contains("gaz") ? DenemeOyuncusu.Tip.Gaz : tek.Contains("orta") ? DenemeOyuncusu.Tip.Orta : DenemeOyuncusu.Tip.Iyi);
             _deneme = BotKarar;
-            StartCoroutine(mod == "kesif" ? KesifDene() : mod == "hayalet" ? HayaletDene() : mod == "yakala" ? YakalaDene() : mod == "garaj" ? GarajDene() : mod == "kurulum" ? KurulumDene() : mod == "ayar" ? AyarDene() : mod == "gamepad" ? GamepadDene() : mod == "cikis" ? CikisDene() : mod == "kor" ? KorDene() : YarisDene());
+            StartCoroutine(mod == "kesif" ? KesifDene() : mod == "hayalet" ? HayaletDene() : mod == "yakala" ? YakalaDene() : mod == "garaj" ? GarajDene() : mod == "eslesme" ? EslesmeDene() : mod == "hizlandirici" ? HizlandiriciDene() : mod == "kurulum" ? KurulumDene() : mod == "ayar" ? AyarDene() : mod == "gamepad" ? GamepadDene() : mod == "cikis" ? CikisDene() : mod == "kor" ? KorDene() : YarisDene());
         }
 
         Girdi BotKarar()
@@ -340,19 +340,79 @@ namespace HizliOyun
         }
 
         // ---------------------------------------------------------------- garaj
+        /// <summary>Bütün gövde, sürücü ve şapka eşleşmeleri tek bakışta: önden ve arkadan (eslesme_*.png).</summary>
+        IEnumerator EslesmeDene()
+        {
+            var surucu = Esya.Hepsi.FindAll(e => e.Yuva == "surucu").ConvertAll(e => e.Id);
+            var sapka = Esya.Hepsi.FindAll(e => e.Yuva == "sapka" && e.Id != "").ConvertAll(e => e.Id);
+            IEnumerator Yaz(string ad, List<Takili> l, float don)
+            {
+                var p = Portre.Kur(varliklar, l.Count, 300);
+                for (int i = 0; i < l.Count; i++) p.Araba(i, l[i]);
+                foreach (var a in p.GetComponentsInChildren<Araba>()) a.transform.localRotation = Quaternion.Euler(0f, don, 0f);
+                yield return new WaitForSecondsRealtime(0.6f);
+                var k = p.GetComponentInChildren<Camera>(); k.Render();
+                var rt = k.targetTexture; var once = RenderTexture.active; RenderTexture.active = rt;
+                var t = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+                RenderTexture.active = once; File.WriteAllBytes(Path.Combine(_klasor, ad + ".png"), t.EncodeToPNG());
+                Destroy(t); Destroy(p.gameObject); yield return null;
+            }
+            for (int a = 0; a < 5; a++)
+                for (int b = 0; b < surucu.Count; b += 11)
+                {
+                    var l = surucu.GetRange(b, Mathf.Min(11, surucu.Count - b)).ConvertAll(s => new Takili { araba = a, surucu = s });
+                    yield return Yaz($"eslesme_{a}_{b / 11}_on", l, 145f); yield return Yaz($"eslesme_{a}_{b / 11}_arka", l, 20f);
+                }
+            foreach (string s in new[] { "Cactus", "Panda", "Alien_Tall", "Bat", "Crab", "Deer" }) yield return Yaz("sapka_" + s, sapka.ConvertAll(x => new Takili { araba = 3, surucu = s, sapka = x }), 145f);
+            string[] neon = { "", "mavi", "pembe", "yesil", "mor", "altin", "gokkusagi", "mavi", "pembe", "altin" };
+            var hepsi = new List<Takili>(); for (int i = 0; i < 10; i++) hepsi.Add(new Takili { araba = i, surucu = surucu[i], neon = neon[i] });
+            yield return Yaz("arabalar", hepsi, 145f);
+            Cik();
+        }
+
+        /// <summary>Hızlandırıcının mavi ışığı, yeni izler ve neon oyunda. Sonra yana ve arkaya bakış: rakipler görünüyor mu.</summary>
+        IEnumerator HizlandiriciDene()
+        {
+            HazirPist(Sekil);
+            string[] iz = { "baloncuk", "kar", "nota", "simsek", "alev" }; int say = 0;
+            foreach (string z in iz)
+            {
+                _kisi = _kayit.Bul("Elif"); _kisi.takili = new Takili { araba = 5 + say, surucu = new[] { "Penguin", "Skull", "Ghost", "Deer", "Cthulhu" }[say], iz = z, neon = new[] { "pembe", "mavi", "gokkusagi", "yesil", "altin" }[say], sapka = new[] { "kovboy", "viking", "sihirbaz", "", "hale" }[say] };
+                Gec(YarisBaslat); yield return new WaitForSecondsRealtime(0.6f);
+                yield return Ekranda(Ekran.Yaris);
+                Debug.Log($"[HizliOyun] dizilis {say}: engel {string.Join(" ", Array.ConvertAll(_oyun.Engeller, e => $"{e.s:0.0}/{e.d:0.00}"))} serit {string.Join(" ", Array.ConvertAll(_oyun.Seritler, e => $"{e.s:0.0}/{e.d:0.00}"))}");
+                while (_oyun.Saat < 3f) yield return null;
+                Cek($"h{say}_surus");
+                float t0 = Time.realtimeSinceStartup;
+                while (_oyun.SeritIsik < 0.99f && Time.realtimeSinceStartup - t0 < 14f) yield return null;
+                float b = _oyun.Saat; yield return new WaitForSeconds(0.7f); Cek($"h{say}_mavi");
+                while (_oyun.SeritIsik > 0f) yield return null;
+                Debug.Log($"[HizliOyun] hizlandirici {_oyun.Saat - b:0.0} sn surdu");
+                if (say == 0)
+                    foreach (int yon in new[] { 90, -90, 150, 180 })
+                    {
+                        for (int k = 0; k < 40; k++) { _bakis.Ayarla(yon); yield return null; }
+                        Cek($"h_bakis_{yon}");
+                        Debug.Log($"[HizliOyun] bakis {yon}: rakip farki {string.Join(" ", Array.ConvertAll(_oyun.Herkes, h => $"{h.S - _oyun.Oto.S:0.0}"))}");
+                    }
+                say++;
+            }
+            Cik();
+        }
+
         IEnumerator GarajDene()
         {
             HazirPist(Sekil);
-            _kisi = _kayit.Bul("Elif"); _kisi.para = 690; _kisi.yakalanan.AddRange(new[] { "Alien", "Pig", "YellowDragon", "Crab" });
+            _kisi = _kayit.Bul("Elif"); _kisi.para = 1390; _kisi.yakalanan.AddRange(new[] { "Alien", "Pig", "YellowDragon", "Crab" });
             _garajYuva = 0;
             GarajGoster(AnaGoster);
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < Esya.Yuvalar.Length; i++)
             {
                 _garajYuva = i; GarajCiz("", AnaGoster);
                 yield return new WaitForSecondsRealtime(0.5f); Cek("g" + i);
                 yield return new WaitForSecondsRealtime(0.3f);
             }
-            foreach (string s in new[] { "araba:2", "surucu:Alien", "iz:gokkusagi", "sapka:parti", "korna:EF_EZGI1", "araba:4" })
+            foreach (string s in new[] { "araba:2", "surucu:Alien", "iz:gokkusagi", "neon:pembe", "sapka:parti", "korna:EF_EZGI1", "araba:4" })
             {
                 _garajYuva = Array.IndexOf(Esya.Yuvalar, s.Split(':')[0]);
                 EsyaBas(Esya.Hepsi.Find(e => e.Anahtar == s), AnaGoster);

@@ -60,11 +60,11 @@ namespace HizliOyun
             var t = Bos(i);
             var a = HizliOyun.Araba.Kur(_v, k, surucu);
             a.transform.SetParent(t, false);
-            a.transform.localScale = Vector3.one * (surucu && k.araba == 2 ? 3.6f : 4.4f);      // mor arabada sürücü tavanda oturur
+            a.transform.localScale = Vector3.one * (surucu && Arac.Yuksek(k.araba) ? 3.5f : 4.4f);      // sürücü tavanda ya da tahtaların üstünde
             a.transform.localPosition = new Vector3(0f, surucu ? 0.16f : 0.24f, 0f);
             a.transform.localRotation = Quaternion.Euler(0f, 145f, 0f) ;
             t.localRotation = Quaternion.Euler(-14f, 0f, 0f);
-            a.Saydam(0f); a.GolgeYok();
+            a.Saydam(0f); a.GolgeYok(); a.EgzozYok();
             Kontur(t, 0.012f);
         }
 

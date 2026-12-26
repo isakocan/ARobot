@@ -20,11 +20,10 @@ namespace HizliOyun
 
         public static Araba Kur(Varliklar v, Takili k, bool surucuVar = true)
         {
-            int model = k.araba;
             var a = new GameObject("Araba").AddComponent<Araba>();
             a._ic = new GameObject("Ic").transform;
             a._ic.SetParent(a.transform, false);
-            var g = v.Kur(v.araclar[model], v.aracDokusu, a._ic);
+            var g = Arac.Kur(v, k.araba, a._ic);
             g.transform.localScale = Vector3.one * Ayarlar.ArabaOlcek;
             a.Malzeme = g.GetComponentInChildren<Renderer>().sharedMaterial;
             foreach (var t in g.GetComponentsInChildren<Transform>())
@@ -35,10 +34,18 @@ namespace HizliOyun
             a.Surucu = YaratikModeli.Kur(v, k.surucu, a._govde, Ayarlar.SurucuBoy / Ayarlar.ArabaOlcek);
             Sapka.Tak(v, a.Surucu, k.sapka, Ayarlar.SurucuBoy / Ayarlar.ArabaOlcek);
             if (!surucuVar) a.Surucu.gameObject.SetActive(false);
-            a._surucuBazYer = model == 4 ? new Vector3(0f, 0.5f, -0.35f) : model == 2 ? new Vector3(0f, 1.15f, -0.45f) : new Vector3(0f, 0.12f, -0.72f);
+            a._surucuBazYer = Arac.Koltuk(k.araba) - a._govde.localPosition;
             a.Surucu.transform.localPosition = a._surucuBazYer;
             a._cizim = a._ic.GetComponentsInChildren<Renderer>();
             a._golge = Bicim.Golge(v, a.transform, 0.19f, 0.30f);
+            if (k.neon != "")
+            {
+                a._neon = k.neon; a._neonMat = new Material(v.parcacik) { renderQueue = 2996 };
+                a._neonMat.SetTexture("_BaseMap", Arac.IsikDokusu()); a._neonMat.SetColor("_Renk", Color.clear);
+                a._neonIsik = Bicim.Nesne("Neon", a._ic, Bicim.Kare(), a._neonMat).transform;
+                a._neonIsik.localPosition = new Vector3(0f, 0.006f, 0f); a._neonIsik.localScale = new Vector3(0.30f, 1f, 0.42f);
+                a.NeonCiz(1f);
+            }
 
             // Rakip arabalar için çift arka egzoz parıltı konisi
             if (_egzozMesh == null)
@@ -55,6 +62,12 @@ namespace HizliOyun
             }
             return a;
         }
+
+        string _neon = ""; Material _neonMat; Transform _neonIsik;
+        void NeonCiz(float guc) { if (_neonMat == null) return; var c = Arac.Neon(_neon); c.a = (_hayaletMi ? 0.45f : 0.85f) * guc; _neonMat.SetColor("_Renk", c); }
+
+        /// <summary>Menüdeki duran araba: egzoz alevi çizilmez.</summary>
+        public void EgzozYok() { foreach (var e in _egzoz) e.gameObject.SetActive(false); }
 
         /// <summary>Bütün araba yarı saydam ve tek renk olur.</summary>
         public void HayaletYap(Varliklar v)
@@ -98,7 +111,7 @@ namespace HizliOyun
         /// <summary>0 görünür, 1 yok.</summary>
         public void Saydam(float u)
         {
-            _ic.gameObject.SetActive(u < 0.99f);
+            _ic.gameObject.SetActive(u < 0.99f); NeonCiz(1f - u);
             if (_hayalet != null) { _hayalet.SetFloat("_Guc", Ayarlar.HayaletGuc * (1f - u) * (1f - 0.45f * _icinden)); _golge.gameObject.SetActive(u < 0.5f); return; }
             if (_gecisAcik) foreach (var m in _gecis) m.SetFloat("_Guc", (1f - u) * Mathf.Lerp(0.9f, 0.38f, _icinden));
             else foreach (var r in _cizim) r.sharedMaterial.SetFloat("_Cozulme", u);

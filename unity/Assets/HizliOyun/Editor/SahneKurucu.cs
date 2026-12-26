@@ -128,6 +128,7 @@ namespace HizliOyun.EditorTools
             }).ToArray();
             v.araclar = Araclar.Select(a => Yukle<GameObject>($"{Varlik}Araclar/{a}.glb")).ToArray();
             v.aracDokusu = Yukle<Texture2D>(Varlik + "Araclar/Textures/colormap.png");
+            v.aracBoyalari = Directory.GetFiles(Varlik + "Araclar/Textures", "colormap-*.png").Select(y => y.Replace('\\', '/')).OrderBy(y => y, System.StringComparer.Ordinal).Select(Yukle<Texture2D>).ToArray();
             var temelSes = Sesler.Select(s => Yukle<AudioClip>(Varlik + "Ses/" + s));
             string dublajKlasor = Varlik + "Ses/dublaj";
             var dublajSes = Directory.Exists(dublajKlasor)

@@ -145,8 +145,10 @@ namespace HizliOyun
         }
 
         /// <summary>Gidilip dönülen yoldan tek kollu pist. Yol öyle değilse null.</summary>
-        public static Pist Cikar(IList<Vector2> t)
+        /// <param name="dar">yol düz pist ama işaretlere çok yakın, açılamadı</param>
+        public static Pist Cikar(IList<Vector2> t, IList<Vector2> isaretler, out bool dar)
         {
+            dar = false;
             if (!Uzak(t, out int uc)) return null;
             var orta = new List<Vector2>();
             for (int i = 0; i <= uc; i++)
@@ -176,7 +178,22 @@ namespace HizliOyun
             }
             // Kapının gerisi: robot keşfe 60 cm geriden başladı, orası boş
             var l = new List<Vector2> { kol[0] - (kol[Mathf.Min(kol.Length - 1, 6)] - kol[0]).normalized * Kapi }; l.AddRange(kol);
-            return Kur(Acik(l));
+            var son = new List<Vector2>(Acik(l));
+            if (isaretler == null || isaretler.Count == 0) return Kur(son);
+            // işarete dayanan uç kısalır, yandaki işaretten yol bütünüyle yana kayar
+            float U(Vector2 q) { float m = float.MaxValue; foreach (var i in isaretler) m = Mathf.Min(m, Vector2.Distance(q, i)); return m; }
+            bool Uc(bool b) => son.Count > 9 && U(b ? son[son.Count - 1] : son[0]) < Ayarlar.IsaretUc;
+            for (int tur = 0; tur < 12; tur++)
+            {
+                while (Uc(true)) son.RemoveAt(son.Count - 1);
+                while (Uc(false)) son.RemoveAt(0);
+                var it = Vector2.zero; float eksik = 0f;
+                foreach (var q in son) foreach (var i in isaretler) { float u = Vector2.Distance(q, i); if (Ayarlar.IsaretPay - u > eksik) { eksik = Ayarlar.IsaretPay - u; it = (q - i) / Mathf.Max(1e-3f, u); } }
+                if (eksik < 0.005f) break;
+                for (int k = 0; k < son.Count; k++) son[k] += it * eksik;
+            }
+            dar = PistCikarici.EnYakinIsaret(son, isaretler) < Ayarlar.IsaretEnAz || U(son[0]) < Ayarlar.IsaretUc - 0.12f || U(son[son.Count - 1]) < Ayarlar.IsaretUc - 0.12f || Vector2.Distance(son[0], son[son.Count - 1]) < Ayarlar.DuzEnKisa;
+            return dar ? null : Kur(son);
         }
 
         /// <summary>Açık çizgiyi ~5 cm eşit aralığa böler.</summary>

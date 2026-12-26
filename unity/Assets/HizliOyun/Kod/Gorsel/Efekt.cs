@@ -171,14 +171,34 @@ namespace HizliOyun
             }
         }
 
+        /// <param name="i">rastgele sayı: çok renkli izlerde hangi renk</param>
+        public static Color IzRengi(string tur, int i, bool nitro = false)
+        {
+            switch (tur)
+            {
+                case "gokkusagi": return Color.HSVToRGB(Mathf.Repeat(Time.time * 0.9f, 1f), 0.75f, 1f);
+                case "kalp": return Ayarlar.Renk(0xFF5C8A);
+                case "yildiz": return Ayarlar.Altin;
+                case "konfeti": return Parcaciklar.Konfeti[i % Parcaciklar.Konfeti.Length];
+                case "kar": return i % 3 == 0 ? Color.white : Ayarlar.Renk(0xBFE9FF);
+                case "baloncuk": return i % 3 == 0 ? Ayarlar.Renk(0xFFC6EE) : i % 3 == 1 ? Ayarlar.Renk(0xA8EEFF) : Ayarlar.Renk(0xD8CCFF);
+                case "simsek": return i % 2 == 0 ? Ayarlar.Renk(0xFFE94A) : Ayarlar.Renk(0x7FE3FF);
+                case "nota": return Color.HSVToRGB((i % 5) / 5f, 0.6f, 1f);
+                case "alev": return i % 3 == 0 ? Ayarlar.Renk(0xFFD23A) : i % 3 == 1 ? Ayarlar.Renk(0xFF8A1E) : Ayarlar.Renk(0xFF4A1C);
+                default: return nitro ? (i % 2 == 0 ? Ayarlar.Nitro : Color.white) : Ayarlar.Yildiz;
+            }
+        }
+
+        public static int IzBicimi(string tur) => tur == "yildiz" ? Parcaciklar.YildizBicim : tur == "kalp" ? Parcaciklar.KalpBicim : tur == "konfeti" ? Parcaciklar.KareBicim : tur == "kar" ? Parcaciklar.KarBicim
+            : tur == "baloncuk" ? Parcaciklar.BaloncukBicim : tur == "simsek" ? Parcaciklar.SimsekBicim : tur == "nota" ? Parcaciklar.NotaBicim : Parcaciklar.Daire;
+
         /// <summary>Tekerlerin arkasından çıkan iz. Sahibin taktığı ize göre değişir.</summary>
         public void Iz(Vector3 teker, Vector3 geri, string tur, bool nitro, float guc)
         {
-            Color r = tur == "gokkusagi" ? Color.HSVToRGB(Mathf.Repeat(Time.time * 0.9f, 1f), 0.75f, 1f) : tur == "kalp" ? Ayarlar.Renk(0xFF5C8A) : tur == "yildiz" ? Ayarlar.Altin
-                : tur == "konfeti" ? Parcaciklar.Konfeti[UnityEngine.Random.Range(0, Parcaciklar.Konfeti.Length)] : nitro ? (UnityEngine.Random.value < 0.5f ? Ayarlar.Nitro : Color.white) : Ayarlar.Yildiz;
-            int b = tur == "yildiz" ? Parcaciklar.YildizBicim : tur == "kalp" ? Parcaciklar.KalpBicim : tur == "konfeti" ? Parcaciklar.KareBicim : Parcaciklar.Daire;
+            Color r = IzRengi(tur, UnityEngine.Random.Range(0, 100), nitro);
+            int b = IzBicimi(tur);
             bool ozel = tur != "duman" && tur != "";
-            Parca.Sac(b, 1, teker, geri * (nitro ? 0.35f : 0.12f) + Vector3.up * (nitro ? 0.12f : 0.05f), nitro ? 0.08f : 0.04f, r, (ozel ? 0.024f : nitro ? 0.02f : 0.011f) * guc, ozel ? 0.55f : 0.32f, 0f);
+            Parca.Sac(b, 1, teker, geri * (nitro ? 0.35f : 0.12f) + Vector3.up * (tur == "baloncuk" || tur == "nota" || tur == "alev" ? 0.26f : nitro ? 0.12f : 0.05f), nitro ? 0.08f : 0.04f, r, (ozel ? 0.024f : nitro ? 0.02f : 0.011f) * guc, ozel ? 0.55f : 0.32f, 0f);
         }
     }
 }

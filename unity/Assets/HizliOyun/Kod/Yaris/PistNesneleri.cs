@@ -57,7 +57,7 @@ namespace HizliOyun
             p._koni = new UcanKoni[y.Engeller.Length];
             for (int i = 0; i < p._engel.Length; i++)
             {
-                p._engel[i] = i % 2 == 0 ? Koni(v, p.transform, y, i) : Yag(v, p.transform, y, i);
+                p._engel[i] = y.EngelKoni(i) ? Koni(v, p.transform, y, i) : Yag(v, p.transform, y, i);
                 p._koni[i].T = p._engel[i];
                 p._koni[i].Baz = p._engel[i].position;
             }
@@ -180,7 +180,7 @@ namespace HizliOyun
         /// <summary>Oyuncu koniye çarpınca koni fiziksel gibi havaya ve yana takla atarak fırlar.</summary>
         public void KoniFirlat(int i, Vector3 itmeYonu)
         {
-            if (_koni == null || i < 0 || i >= _koni.Length || i % 2 != 0) return;
+            if (_koni == null || i < 0 || i >= _koni.Length || !_y.EngelKoni(i)) return;
             Vector3 yon = itmeYonu.sqrMagnitude > 0.01f ? itmeYonu.normalized : Vector3.right;
             _koni[i].Uctu = true;
             _koni[i].Yer = _koni[i].Baz;

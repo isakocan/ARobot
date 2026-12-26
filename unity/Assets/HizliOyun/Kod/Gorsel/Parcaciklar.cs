@@ -14,7 +14,7 @@ namespace HizliOyun
         Mesh _m;
         Camera _kam;
         int _son;
-        public const int Daire = 0, YildizBicim = 1, KareBicim = 2, KalpBicim = 3;
+        public const int Daire = 0, YildizBicim = 1, KareBicim = 2, KalpBicim = 3, KarBicim = 4, BaloncukBicim = 5, SimsekBicim = 6, NotaBicim = 7, Hucre = 8;
 
         public static Parcaciklar Kur(Varliklar v, Camera kam)
         {
@@ -72,7 +72,7 @@ namespace HizliOyun
                 if (t.tur == KareBicim) b *= Mathf.Cos(t.don * 1.7f);
                 _v[q] = t.yer - a - b; _v[q + 1] = t.yer + a - b; _v[q + 2] = t.yer - a + b; _v[q + 3] = t.yer + a + b;
                 _c[q] = _c[q + 1] = _c[q + 2] = _c[q + 3] = t.renk;
-                float x = t.tur / 4f + 0.004f, x2 = (t.tur + 1) / 4f - 0.004f;
+                float x = (t.tur + 0.016f) / Hucre, x2 = (t.tur + 0.984f) / Hucre;
                 _uv[q] = new Vector2(x, 0f); _uv[q + 1] = new Vector2(x2, 0f); _uv[q + 2] = new Vector2(x, 1f); _uv[q + 3] = new Vector2(x2, 1f);
             }
             _m.vertices = _v; _m.colors32 = _c; _m.uv = _uv;
@@ -81,7 +81,7 @@ namespace HizliOyun
         public static Texture2D Doku()
         {
             const int b = 64;
-            var t = new Texture2D(b * 4, b, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+            var t = new Texture2D(b * Hucre, b, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
             for (int y = 0; y < b; y++)
                 for (int x = 0; x < b; x++)
                 {
@@ -91,6 +91,22 @@ namespace HizliOyun
                     t.SetPixel(x + b, y, new Color(1, 1, 1, Mathf.Clamp01(yildiz - q.magnitude)));
                     float hx = Mathf.Abs(q.x) / 25f, hy = (q.y + 2f) / 25f, kalp = hx * hx + hy * hy - 1f;
                     t.SetPixel(x + 3 * b, y, new Color(1, 1, 1, Mathf.Clamp01(0.5f - (kalp * kalp * kalp - hx * hx * hy * hy * hy) * 12f)));
+                    // kar tanesi: altı kol, uçlarında küçük çatal
+                    float a6 = Mathf.Repeat(Mathf.Atan2(q.y, q.x) / (Mathf.PI / 3f) + 0.5f, 1f) - 0.5f, m = q.magnitude, kx = m * Mathf.Cos(a6 * Mathf.PI / 3f), ky = Mathf.Abs(m * Mathf.Sin(a6 * Mathf.PI / 3f));
+                    float kol = Mathf.Max(3.6f - ky, 3f - Mathf.Abs(ky - (kx - 15f) * 0.9f) - (kx < 14f || kx > 25f ? 9f : 0f)); if (kx > 29f) kol = 0f;
+                    t.SetPixel(x + 4 * b, y, new Color(1, 1, 1, Mathf.Clamp01(kol)));
+                    // baloncuk: ince halka, içi hafif, sol üstte parlak nokta
+                    float hb = Mathf.Clamp01(2.6f - Mathf.Abs(m - 26f)), pb = Mathf.Clamp01(6f - (q - new Vector2(-10f, 11f)).magnitude);
+                    t.SetPixel(x + 5 * b, y, new Color(1, 1, 1, Mathf.Clamp01(Mathf.Max(Mathf.Max(hb, pb), m < 26f ? 0.22f : 0f))));
+                    // şimşek
+                    float sx = q.y > 0f ? 8f - q.y * 0.42f : -8f - q.y * 0.42f, sen = q.y > 0f ? 9f - q.y * 0.08f : 9f + q.y * 0.28f;
+                    float si = Mathf.Abs(q.y) < 4f ? 15f - Mathf.Abs(q.x) : Mathf.Abs(q.y) < 29f ? sen - Mathf.Abs(q.x - sx + (q.y > 0f ? 6f : -6f)) : 0f;
+                    t.SetPixel(x + 6 * b, y, new Color(1, 1, 1, Mathf.Clamp01(si)));
+                    // çift nota
+                    float n1 = 8.5f - new Vector2((q.x + 15f) * 0.85f, q.y + 18f).magnitude, n2 = 8.5f - new Vector2((q.x - 11f) * 0.85f, q.y + 14f).magnitude;
+                    float sap = Mathf.Max(2.4f - Mathf.Abs(q.x + 7.5f) - (q.y < -18f || q.y > 20f ? 9f : 0f), 2.4f - Mathf.Abs(q.x - 18.5f) - (q.y < -14f || q.y > 24f ? 9f : 0f));
+                    float kiris = 4f - Mathf.Abs(q.y - 20f - (q.x - 5f) * 0.15f) - (q.x < -9.5f || q.x > 20.5f ? 9f : 0f);
+                    t.SetPixel(x + 7 * b, y, new Color(1, 1, 1, Mathf.Clamp01(Mathf.Max(Mathf.Max(n1, n2), Mathf.Max(sap, kiris)))));
                     t.SetPixel(x + 2 * b, y, new Color(1, 1, 1, Mathf.Clamp01(27.5f - Mathf.Max(Mathf.Abs(q.x), Mathf.Abs(q.y)))));
                 }
             t.Apply();

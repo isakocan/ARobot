@@ -315,7 +315,7 @@ namespace HizliOyun
             if (_kisi.takili.sapka == "tac" && !Rekortmen) _kisi.takili.sapka = "";      // taç yalnız rekor sahibinde
             var kosular = new List<(Kosu, string)>();
             foreach (var h in _kayit.Hayaletler(_pist.Id, YarisOyunu.TurHesapla(_pist))) kosular.Add((h, h.ad));
-            _oyun = new YarisOyunu(_pist, _kaynak, _donus, kosular);
+            _oyun = new YarisOyunu(_pist, _kaynak, _donus, kosular, _tekDizilis ? 0 : UnityEngine.Random.Range(1, 100000));
             _oyun.Oldu += OlayGeldi;
             NesneKur(_oyun);
             _araba = new Araba[_oyun.Herkes.Length];
@@ -439,6 +439,7 @@ namespace HizliOyun
             }
         }
 
+        bool _tekDizilis;      // yalnız denemede: iki sürümü aynı dizilişle karşılaştırmak için
         int _sonPara; bool _sonRekor;
 
         void YarisKaydet()
@@ -584,7 +585,7 @@ namespace HizliOyun
             }
             if (_oyun != null && _hud != null)
             {
-                _govde.Guncelle(_oyun.Cubuk, 0f, _oyun.OyuncuHizi, _oyun.NitroAcik, _oyun.Takla, dt, _oyun.Kivilcim, _oyun.Ruzgar);
+                _govde.Guncelle(_oyun.Cubuk, 0f, _oyun.OyuncuHizi, _oyun.NitroAcik, _oyun.Takla, dt, _oyun.Kivilcim, _oyun.Ruzgar, 1f, _oyun.SeritIsik);
                 ArabalariCiz(dt);
                 Izler(dt);
                 if (_ekran == Ekran.Yaris && UnityEngine.Random.value < dt * 3.0f)
@@ -656,7 +657,9 @@ namespace HizliOyun
         {
             if (_kor) return 0f;      // yeri bilinmeyen pist gizliyken üstündeki arabalar da gizli
             var p = _araba[i].transform.position; float u = Vector2.Distance(new Vector2(p.x, p.z), _goz.Konum);
-            return Mathf.Min(Mathf.InverseLerp(Ayarlar.RakipSolmaYakin, Ayarlar.RakipSolmaUzak, _oyun.Herkes[i].S - _oyun.Oto.S), Mathf.InverseLerp(0.30f, 0.42f, u));
+            float onde = Mathf.InverseLerp(Ayarlar.RakipSolmaYakin, Ayarlar.RakipSolmaUzak, _oyun.Herkes[i].S - _oyun.Oto.S);
+            onde = Mathf.Max(onde, Mathf.InverseLerp(25f, 55f, Mathf.Abs(Mathf.DeltaAngle(0f, _bakis.EkYaw))));      // etrafına bakan oyuncu yanından geçip geride kalanları da görür
+            return Mathf.Min(onde, Mathf.InverseLerp(0.30f, 0.42f, u));
         }
 
         void ArabalariCiz(float dt)
@@ -710,6 +713,7 @@ namespace HizliOyun
                 var teker = t.position - t.forward * 0.09f + t.right * (yan * 0.06f);
                 teker.y = 0.015f;
                 _efekt.Iz(teker, t.right * yan, _kisi.takili.iz, _oyun.NitroAcik, 1f + 0.6f * Mathf.Clamp01(Mathf.Abs(_oyun.Yan.YanHiz) / 0.25f));
+                if (_oyun.SeritIsik > 0f) _efekt.Parca.Sac(Parcaciklar.Daire, 1, t.position + t.right * (yan * 0.085f) + Vector3.up * UnityEngine.Random.Range(0.03f, 0.13f) + t.forward * UnityEngine.Random.Range(-0.05f, 0.10f), -t.forward * 0.55f, 0.05f, UnityEngine.Random.value < 0.3f ? Color.white : Ayarlar.SeritMavi, 0.017f, 0.38f, 0f);
                 if (_oyun.Kivilcim > 0.05f) _efekt.Parca.Sac(Parcaciklar.YildizBicim, 1, teker, Vector3.up * 0.35f - t.forward * 0.2f, 0.25f, _oyun.Kivilcim >= 1f ? Ayarlar.Renk(0xC65BFF) : Ayarlar.Kivilcim, 0.02f, 0.35f, 1.6f);
             }
         }
