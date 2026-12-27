@@ -136,10 +136,10 @@ namespace HizliOyun
             g._maviHale = Bicim.Nesne("MaviHale", g.transform, _dikKare, g._maviMat).transform;
             g._maviHale.gameObject.SetActive(false);
 
-            // Safari modunda kaputun üstünde atılmayı bekleyen voleybol topu
+            // Safari modunda kaputun üstünde atılmayı bekleyen top
             if (yakalaModu)
             {
-                g._top = Top.Gorsel(v, g._ic, new Vector3(0f, 1.15f, 1.25f), TopCap);
+                g._top = Top.Gorsel(v, g._ic, new Vector3(0f, 1.15f, 1.25f), TopCap, k.top);
             }
 
             g.Yerlestir(Ayarlar.GovdeOlcek, Vector3.zero);

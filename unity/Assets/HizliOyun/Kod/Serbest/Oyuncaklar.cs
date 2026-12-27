@@ -145,17 +145,17 @@ namespace HizliOyun
         }
     }
 
-    /// <summary>Voleybol topu ve kale. Araba topu iter, top biraz kaleye doğru çekilir.</summary>
+    /// <summary>Seçilen top ve kale. Araba topu iter, top biraz kaleye doğru çekilir.</summary>
     public sealed class TopKale : Oyuncak
     {
         const float R = 0.055f, Ara = 0.80f;
-        readonly Transform _top, _kale, _topKok; readonly Vector2 _bas, _g; Vector2 _yer, _hiz; float _y, _yHiz, _vur, _donus; bool _gol;
+        readonly Transform _top, _kale, _topKok; readonly Vector2 _bas, _g; Vector2 _yer, _hiz; float _y, _yHiz, _vur, _donus; bool _gol; readonly TopTuru _tur;
 
         public TopKale(Park p, Vector2 yer, float yaw) : base(p, "TopKale", yer, yaw)
         {
             _bas = _yer = yer; float a = yaw * Mathf.Deg2Rad; _g = new Vector2(Mathf.Sin(a), Mathf.Cos(a));
             _topKok = new GameObject("Top").transform; _topKok.SetParent(p.transform, false);
-            _top = Top.Gorsel(p.V, _topKok, new Vector3(0f, R, 0f), R * 2f); Bicim.Golge(p.V, _topKok, R * 2.5f, R * 2.5f);
+            _tur = TopTuru.Bul(p.TopId); _top = Top.Gorsel(p.V, _topKok, new Vector3(0f, R, 0f), R * 2f, p.TopId); Bicim.Golge(p.V, _topKok, R * 2.5f, R * 2.5f);
             _kale = p.Model("kale", Kok); _kale.localPosition = new Vector3(0f, 0f, Ara); _kale.localRotation = Quaternion.Euler(0f, 180f, 0f);
             _topKok.position = new Vector3(yer.x, 0f, yer.y);
         }
@@ -174,12 +174,12 @@ namespace HizliOyun
                 if (Vector2.Dot(yon, hedef.normalized) > 0.2f) yon = (yon + hedef.normalized * 0.8f).normalized;
                 _hiz = yon * Mathf.Clamp(0.55f + d.Hiz * 1.9f, 0.7f, 1.5f); _yHiz = 0.75f;
                 var q = new Vector3(_yer.x, R, _yer.y); P.E.Ses.Cal3B("top_vur", q, 0.8f, 1f, 0.06f); Titresim.Cal(Titresim.Atis);
-                P.E.Parca.Sac(Parcaciklar.YildizBicim, 6, q, Vector3.up * 0.2f, 0.5f, Color.white, 0.024f, 0.35f, 0.8f);
+                P.E.Parca.Sac(Parcaciklar.YildizBicim, 6, q, Vector3.up * 0.2f, 0.5f, _tur.Iz, 0.024f, 0.35f, 0.8f);
             }
             _hiz *= Mathf.Exp(-(_gol ? 5f : 0.75f) * dt); var yeni = _yer + _hiz * dt;
             if (P.Zemin(yeni) < 0) { _hiz *= -0.6f; yeni = _yer; }
             if (_y <= 0f && _yHiz <= 0f) _y = _yHiz = 0f;
-            else { _yHiz -= 5f * dt; _y += _yHiz * dt; if (_y <= 0f) { _y = 0f; _yHiz = _yHiz < -0.35f ? -_yHiz * 0.55f : 0f; if (_yHiz > 0f) P.E.Ses.Cal3B("top_sek", new Vector3(_yer.x, R, _yer.y), 0.3f, 1f, 0.08f); } }
+            else { _yHiz -= 5f * dt; _y += _yHiz * dt; if (_y <= 0f) { _y = 0f; _yHiz = _yHiz < -0.35f ? -_yHiz * (_tur.Sekis - 0.05f) : 0f; if (_yHiz > 0f) P.E.Ses.Cal3B("top_sek", new Vector3(_yer.x, R, _yer.y), 0.3f, 1f, 0.08f); } }
             var k0 = yeni - (_bas + _g * Ara); float z = Vector2.Dot(k0, _g), x = Vector2.Dot(k0, new Vector2(_g.y, -_g.x));
             if (!_gol && z > 0.02f && z < 0.20f && Mathf.Abs(x) < 0.255f && Vector2.Dot(_hiz, _g) > 0f && _y < 0.22f)
             {

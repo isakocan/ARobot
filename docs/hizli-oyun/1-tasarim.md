@@ -105,6 +105,7 @@ Pist, süre ve kaybetme yok. GAZ basılıyken robot oyuncunun çevirdiği yöne 
 | Sürücü | Cactus, Panda, Mushroom (açık), ötekiler **bir kez yakalanınca** açılır |
 | İz | duman (açık), yıldız 100, kalp 100, konfeti 200, gökkuşağı 250 |
 | Şapka | yok (açık), koni 80, parti şapkası 120, pervane 200, **taç** yalnız pist rekoru sahibinde |
+| Top | voleybol (açık), futbol ve basketbol 100, tenis ve plaj 150, karpuz 250, bilardo 300, gezegen 400, disko 600, lav 800. Safaride atılan ve serbest sürüşte itilen top |
 | Korna | düz (açık), `EF_EZGI1` 60, `EF_EZGI2` 60, `EF_EZGI3` 60, `EF_CUCARACHA` 120. Robotun gerçek kornasından çalar |
 
 Ödül sandığı her oyun sonunda bir kez: sahip olunmayan üç rastgele kozmetik (motosiklet hariç), biri bedava. Hepsi alındıysa 100 para. Garaj ekranı sonuçtan ve ana ekrandan açılır. Çıkartma, seviye, görev, günlük ödül **yok**.

@@ -306,10 +306,12 @@ namespace HizliOyun
 
         // ---------------------------------------------------------------- yakala (safari)
         /// <summary>Serbest sürüş: oyuncu gibi en yakın oyuncağa ya da yaratığa sürer, yere dokunur, işaret kaybolur, yarıda biter.</summary>
+        static string Arg(string ad, string yoksa) { string s = System.Environment.GetEnvironmentVariable(ad); return string.IsNullOrEmpty(s) ? yoksa : s; }
+
         IEnumerator SerbestDene()
         {
             if (_tek.Contains("pistsiz")) SanalKur(null, Vector2.zero, new Vector2(2.1f, 1.8f), new Vector2(-1.6f, -1.4f), 35f); else HazirPist(Sekil);
-            _kisi = _kayit.Bul("Gezgin"); int para0 = _kisi.para;
+            _kisi = _kayit.Bul("Gezgin"); _kisi.takili.top = Arg("AROBOT_DENEME_TOP", "plaj"); int para0 = _kisi.para;
             AnaGoster(); yield return new WaitForSeconds(0.8f); Cek("s00_ana"); yield return null;
             Gec(SerbestBaslat); yield return Ekranda(Ekran.Serbest);
             float bas = Time.time, enYakin = 9f, yol = 0f; Vector2 y0 = _sanal.GercekKonum; int kare = 0, cek = 0; var olay = new Dictionary<string, int>(); var sureler = new List<float>();
@@ -352,7 +354,7 @@ namespace HizliOyun
         IEnumerator YakalaDene()
         {
             HazirPist(Sekil);
-            _kisi = _kayit.Bul("Avcı");
+            _kisi = _kayit.Bul("Avcı"); _kisi.takili.top = Arg("AROBOT_DENEME_TOP", "futbol");
             YakalaBaslat();
             bool atis = false, muk = false, ejder = false; float yol = 0f, enYan = 0f; int on = 0, yan = 0, arka = 0, yolda = 0; Vector2 y0 = _sanal.GercekKonum;
             _yakala.Oldu += (o, a, _) =>
@@ -447,7 +449,7 @@ namespace HizliOyun
         IEnumerator GarajDene()
         {
             HazirPist(Sekil);
-            _kisi = _kayit.Bul("Elif"); _kisi.para = 1390; _kisi.yakalanan.AddRange(new[] { "Alien", "Pig", "YellowDragon", "Crab" });
+            _kisi = _kayit.Bul("Elif"); _kisi.para = 1490; _kisi.yakalanan.AddRange(new[] { "Alien", "Pig", "YellowDragon", "Crab" });
             _garajYuva = 0;
             GarajGoster(AnaGoster);
             for (int i = 0; i < Esya.Yuvalar.Length; i++)
@@ -456,7 +458,7 @@ namespace HizliOyun
                 yield return new WaitForSecondsRealtime(0.5f); Cek("g" + i);
                 yield return new WaitForSecondsRealtime(0.3f);
             }
-            foreach (string s in new[] { "araba:2", "surucu:Alien", "iz:gokkusagi", "neon:pembe", "sapka:parti", "korna:EF_EZGI1", "araba:4" })
+            foreach (string s in new[] { "araba:2", "surucu:Alien", "iz:gokkusagi", "neon:pembe", "sapka:parti", "top:basketbol", "korna:EF_EZGI1", "araba:4" })
             {
                 _garajYuva = Array.IndexOf(Esya.Yuvalar, s.Split(':')[0]);
                 EsyaBas(Esya.Hepsi.Find(e => e.Anahtar == s), AnaGoster);
@@ -721,7 +723,7 @@ namespace HizliOyun
         /// <summary>Gerçek görüntüde safari: bot her yöne dönüp avlar. Yaratık açık zeminde mi, dönünce çizimler yerinde mi buradan bakılır.</summary>
         IEnumerator SafariKayitta()
         {
-            _kisi = _kayit.Bul("Avcı"); _deneme = BotKarar; string dosya = Ayar.Ortam("DENEME_PIST"); DenemePisti(File.Exists(dosya) ? dosya : null); YakalaBaslat(); int n = 0; float son = 0f, bas = Time.unscaledTime; var gorulen = new HashSet<Av>(); int on = 0, yan = 0, arka = 0;
+            _kisi = _kayit.Bul("Avcı"); _kisi.takili.top = Arg("AROBOT_DENEME_TOP", "futbol"); _deneme = BotKarar; string dosya = Ayar.Ortam("DENEME_PIST"); DenemePisti(File.Exists(dosya) ? dosya : null); YakalaBaslat(); int n = 0; float son = 0f, bas = Time.unscaledTime; var gorulen = new HashSet<Av>(); int on = 0, yan = 0, arka = 0;
             while (_yakala != null && !_yakala.Bitti && Time.unscaledTime - bas < 90f)
             {
                 if (Application.isBatchMode && Time.frameCount % 4 == 0) YanKameralar();
@@ -736,7 +738,7 @@ namespace HizliOyun
         /// <summary>Gerçek görüntüde serbest sürüş: çimen yalnız açık zeminde mi, yanıp sönüyor mu, oyuncaklar nereye çıkıyor.</summary>
         IEnumerator SerbestKayitta()
         {
-            _kisi = _kayit.Bul("Gezgin"); _deneme = () => new Girdi { Gaz = true }; SerbestBaslat();
+            _kisi = _kayit.Bul("Gezgin"); _kisi.takili.top = Arg("AROBOT_DENEME_TOP", "plaj"); _deneme = () => new Girdi { Gaz = true }; SerbestBaslat();
             float bas = Time.unscaledTime, son = 0f; int n = 0; long giz = 0, top = 0;
             while (_serbest != null && Time.unscaledTime - bas < 75f)
             {

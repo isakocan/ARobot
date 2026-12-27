@@ -23,7 +23,7 @@ namespace HizliOyun
             { "Süre", "Time" }, { "En iyi tur", "Best lap" }, { "yok", "none" }, { "Altın", "Coins" }, { "Para", "Money" }, { "kayıt", "ghost" }, { "Sen", "You" }, { "OYNAMAK İÇİN DOKUN", "TOUCH TO PLAY" },
             { "BU SEFER OLMADI", "NOT THIS TIME" }, { "Etrafa bak, halka küçülünce topu at.", "Look around, throw when the ring shrinks." }, { "EN İYİLER", "BEST" }, { "ÖDÜLÜNÜ SEÇ", "CHOOSE YOUR PRIZE" }, { "SENİN OLDU", "IT'S YOURS" },
             // garaj
-            { "ARABA", "CAR" }, { "SÜRÜCÜ", "DRIVER" }, { "İZ", "TRAIL" }, { "NEON", "NEON" }, { "ŞAPKA", "HAT" }, { "KORNA", "HORN" },
+            { "ARABA", "CAR" }, { "SÜRÜCÜ", "DRIVER" }, { "İZ", "TRAIL" }, { "NEON", "NEON" }, { "ŞAPKA", "HAT" }, { "TOP", "BALL" }, { "Voleybol", "Volleyball" }, { "Futbol", "Football" }, { "Basketbol", "Basketball" }, { "Tenis", "Tennis" }, { "Plaj Topu", "Beach ball" }, { "Karpuz", "Watermelon" }, { "Bilardo", "Eight ball" }, { "Gezegen", "Planet" }, { "Disko", "Disco" }, { "Lav", "Lava" }, { "KORNA", "HORN" },
             { "Kırmızı", "Red" }, { "Yeşil", "Green" }, { "Mor", "Purple" }, { "Sarı", "Yellow" }, { "Motosiklet", "Motorcycle" }, { "Pembe", "Pink" }, { "Buz", "Ice" }, { "Gece", "Midnight" }, { "Gece Motoru", "Night Bike" }, { "Altın Araba", "Golden Car" }, { "Neonsuz", "No neon" }, { "Mavi", "Blue" },
             { "Baloncuk", "Bubbles" }, { "Kar", "Snow" }, { "Nota", "Music" }, { "Şimşek", "Lightning" }, { "Alev", "Flame" }, { "Kovboy", "Cowboy" }, { "Silindir", "Top hat" }, { "Viking", "Viking" }, { "Sihirbaz", "Wizard" }, { "Hale", "Halo" },
             { "Penguen", "Penguin" }, { "Yarasa", "Bat" }, { "Geyik", "Deer" }, { "Fidan", "Sapling" }, { "Kurukafa", "Skull" }, { "Hortlak", "Ghost" }, { "Ahtapot", "Octopus" },

@@ -5,14 +5,14 @@ using UnityEngine;
 namespace HizliOyun
 {
     /// <summary>
-    /// Safari'de atılan voleybol topu. Gerçek yay çizer (yerçekimi), hedef kıpırdarsa yolunu ona göre düzeltir,
+    /// Safari'de atılan top (garajda seçilen, <see cref="TopTuru"/>). Gerçek yay çizer (yerçekimi), hedef kıpırdarsa yolunu ona göre düzeltir,
     /// çarpınca geri seker, yerde zıplayıp yuvarlanır ve küçülüp kaybolur. Kurala karışmaz: çarpınca haber verir, ödülü YakalaOyunu verir.
     /// </summary>
     public sealed class Top : MonoBehaviour
     {
         public const float Yaricap = 0.05f;
         const float Yercekimi = 6.5f, YerdeOmur = 1.25f, Kucul = 0.22f, CarpmaPayi = 0.12f;
-        static Texture2D _doku;
+        TopTuru _tur;
 
         Transform _govde, _golge;
         TrailRenderer _iz;
@@ -27,14 +27,14 @@ namespace HizliOyun
         public Action<Vector3, float> Sekti;
 
         /// <param name="hedef">null ise top yalnız <paramref name="nokta"/>ya gider</param>
-        public static Top At(Varliklar v, Vector3 bas, AvGorsel hedef, Vector3 nokta, float sure, bool mukemmel)
+        public static Top At(Varliklar v, Vector3 bas, AvGorsel hedef, Vector3 nokta, float sure, bool mukemmel, string tur)
         {
             var t = new GameObject("Top").AddComponent<Top>();
-            t._yer = bas; t._hedef = hedef; t._nokta = nokta; t._sure = Mathf.Max(0.12f, sure); t._mukemmel = mukemmel;
-            t._govde = Gorsel(v, t.transform, Vector3.zero, Yaricap * 2f);
+            t._yer = bas; t._hedef = hedef; t._nokta = nokta; t._sure = Mathf.Max(0.12f, sure); t._mukemmel = mukemmel; t._tur = TopTuru.Bul(tur);
+            t._govde = Gorsel(v, t.transform, Vector3.zero, Yaricap * 2f, tur);
             t._golge = Bicim.Golge(v, t.transform, Yaricap * 2.4f, Yaricap * 2.4f);
             var izMat = new Material(v.parcacik) { renderQueue = 3005 };
-            izMat.SetColor("_Renk", mukemmel ? Ayarlar.Altin : Color.white);
+            izMat.SetColor("_Renk", mukemmel ? Ayarlar.Altin : t._tur.Iz);
             t._iz = t._govde.gameObject.AddComponent<TrailRenderer>();
             t._iz.sharedMaterial = izMat;
             t._iz.time = 0.17f; t._iz.minVertexDistance = 0.012f; t._iz.startWidth = Yaricap * 1.3f; t._iz.endWidth = 0f;
@@ -45,11 +45,11 @@ namespace HizliOyun
             return t;
         }
 
-        /// <summary>Voleybol topunun görüntüsü (atılan top ve arabanın üstünde bekleyen top aynı).</summary>
-        public static Transform Gorsel(Varliklar v, Transform ust, Vector3 yer, float cap)
+        /// <summary>Topun görüntüsü (atılan, arabanın üstünde bekleyen, serbest sürüşte itilen ve garajdaki top aynı).</summary>
+        public static Transform Gorsel(Varliklar v, Transform ust, Vector3 yer, float cap, string tur)
         {
-            var g = PistAgi.Parca(ust, PrimitiveType.Sphere, v, Color.white, Doku(), yer, Vector3.one * cap);
-            g.name = "Voleybol";
+            var g = PistAgi.Parca(ust, PrimitiveType.Sphere, v, Color.white, TopTuru.Bul(tur).Doku(), yer, Vector3.one * cap);
+            g.name = "TopGorsel";
             g.GetComponent<Renderer>().sharedMaterial.SetFloat("_KonturKalinlik", 0.0010f);
             return g.transform;
         }
@@ -87,7 +87,7 @@ namespace HizliOyun
                     float guc = -_hiz.y;
                     if (guc > 0.45f)
                     {
-                        _hiz = new Vector3(_hiz.x * 0.78f, guc * 0.60f, _hiz.z * 0.78f);
+                        _hiz = new Vector3(_hiz.x * 0.78f, guc * _tur.Sekis, _hiz.z * 0.78f);
                         _ezilHiz = -Mathf.Min(9f, guc * 5f);
                         Sekti?.Invoke(_yer, Mathf.Clamp01(guc / 2.4f));
                     }
@@ -139,33 +139,6 @@ namespace HizliOyun
             if (_iz != null) Destroy(_iz.sharedMaterial);
             if (_govde != null) Destroy(_govde.GetComponent<Renderer>().sharedMaterial);
             if (_golge != null) Destroy(_golge.GetComponent<Renderer>().sharedMaterial);
-        }
-
-        /// <summary>Altı yüzde üçer şerit, komşu yüzlerde şerit yönü değişir: voleybol topunun bilinen dikişi.</summary>
-        static Texture2D Doku()
-        {
-            if (_doku != null) return _doku;
-            const int en = 512, boy = 256;
-            Color beyaz = Ayarlar.Renk(0xFBF7EC), sari = Ayarlar.Renk(0xFFC61A), mavi = Ayarlar.Renk(0x2C5BE0), dikis = Ayarlar.Renk(0x24304F);
-            var c = new Color[en * boy];
-            for (int y = 0; y < boy; y++)
-                for (int x = 0; x < en; x++)
-                {
-                    float bo = (x + 0.5f) / en * Mathf.PI * 2f, e = ((y + 0.5f) / boy - 0.5f) * Mathf.PI;
-                    var d = new Vector3(Mathf.Cos(e) * Mathf.Cos(bo), Mathf.Sin(e), Mathf.Cos(e) * Mathf.Sin(bo));
-                    float ax = Mathf.Abs(d.x), ay = Mathf.Abs(d.y), az = Mathf.Abs(d.z), a, b; Color yan1, yan2;
-                    if (ax >= ay && ax >= az) { a = d.y / ax; b = d.z / ax; yan1 = yan2 = sari; }
-                    else if (ay >= az) { a = d.z / ay; b = d.x / ay; yan1 = yan2 = mavi; }
-                    else { a = d.x / az; b = d.y / az; yan1 = sari; yan2 = mavi; }
-                    // küre üstünde eşit genişlik: teğet yerine açı
-                    a = Mathf.Atan(a) * 4f / Mathf.PI; b = Mathf.Atan(b) * 4f / Mathf.PI;
-                    var renk = a < -0.333f ? yan1 : a > 0.333f ? yan2 : beyaz;
-                    float cizgi = Mathf.Min(Mathf.Abs(Mathf.Abs(a) - 0.333f), 1f - Mathf.Max(Mathf.Abs(a), Mathf.Abs(b)));
-                    c[y * en + x] = Color.Lerp(dikis, renk, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.022f, 0.050f, cizgi)));
-                }
-            _doku = new Texture2D(en, boy, TextureFormat.RGBA32, true) { wrapModeU = TextureWrapMode.Repeat, wrapModeV = TextureWrapMode.Clamp, name = "Voleybol" };
-            _doku.SetPixels(c); _doku.Apply(true, true);
-            return _doku;
         }
     }
 }

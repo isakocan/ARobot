@@ -110,6 +110,7 @@ Bunlar aşağıdaki eski satırlarla çelişirse geçerlidir. Kullanıcı: "sağ
 | Ne | Nasıl |
 |---|---|
 | **SERBEST** (ana ekranda üçüncü kart) | Pist gerekmez. Kurallar `1-tasarim.md` "Oyun 3" |
+| **TOP** (garajda yedinci sekme) | Kullanıcı: "topu da seçebilelim marketten, hem safaride hem normal sürüşte". 10 top (`Kod/Yakala/TopTuru.cs`: fiyat, sekiş, iz rengi, kodla çizilen desen), `Takili.top`. Sekiş yalnız görünüş, yakalamayı etkilemez. Denemede `AROBOT_DENEME_TOP=karpuz` |
 | **AYARLAR** ekranı baştan | Kullanıcı: "en rahat anlaşılır şekilde, hiç bilmeyen kullanıcı için". Seçeneklerin hepsi yan yana görünür (`AyarSatiri.Secmeli`), aç kapa olanlar anahtar (`AcKapa`), iş yapanlar oklu düğme (`Is`), silme onayı kırmızı. Teknik sözcük yok: "Jiroskop" yerine "Telefonu çevirerek bak" |
 | Derleme ve denemeler görünmez | `tools/gorunmez.py`: Unity ve oyun ayrı bir masaüstünde, düşük öncelikle çalışır, kullanıcının ekranına pencere çıkmaz. `derle.sh` ve `gizli_dene.sh` bunu kendisi kullanır |
 | Çimen | `Serbest/Cimen.cs`, `Cimen.shader`, `CimenYaprak.shader`. Yalnız açık zeminde ve bitişikten yayılır, dikilen silinmez. Önünde kesin duvar varsa öbek hâlinde gizlenir (kurallar `docs/2-ar-sabitlik.md` 2.5b) |

@@ -83,6 +83,14 @@ namespace HizliOyun
             Kontur(t, 0.012f);
         }
 
+        /// <summary>Garajdaki top. Desenin güzel yanı görünsün diye biraz yatık durur.</summary>
+        public void Top(int i, string tur, float cap)
+        {
+            var t = Bos(i); var g = HizliOyun.Top.Gorsel(_v, t, new Vector3(0f, 0.5f, 0f), cap, tur);
+            g.localRotation = Quaternion.Euler(-18f, 112f, 0f) * (tur == "bilardo" ? Quaternion.identity : Quaternion.Euler(0f, 0f, 24f));
+            Kontur(t, 0.012f);
+        }
+
         /// <summary>Tek başına şapka ya da kodla kurulan başka bir parça.</summary>
         public Transform Parca(int i) => Bos(i);
 

@@ -21,6 +21,7 @@ namespace HizliOyun
         static readonly Vector2[] Slot = { new Vector2(-0.32f, 0.78f), new Vector2(0.32f, 0.78f), new Vector2(-0.58f, 1.00f), new Vector2(0.58f, 1.00f), new Vector2(-0.30f, 1.22f), new Vector2(0.30f, 1.22f) };
         static readonly string[] DostAd = { "Panda", "Chicken", "Pig", "Penguin", "Mushroom", "Crab", "Cactus", "Alien", "Yeti", "Deer" };
 
+        public string TopId { get; private set; }
         public Varliklar V { get; private set; }
         public Efekt E { get; private set; }
         public Govde Araba { get; private set; }
@@ -45,9 +46,9 @@ namespace HizliOyun
         readonly List<int> _torba = new List<int>(); readonly List<string> _adlar = new List<string>();
         float _yayil, _oyuncakAra = 0.9f, _dostAra = 1.6f; int _dik;
 
-        public static Park Kur(Varliklar v, Efekt e, Camera kam, Govde araba, Vector2 orta, Func<Vector2, int> zemin, Func<Vector2, bool> duvar, string surucu)
+        public static Park Kur(Varliklar v, Efekt e, Camera kam, Govde araba, Vector2 orta, Func<Vector2, int> zemin, Func<Vector2, bool> duvar, string surucu, string top)
         {
-            var p = new GameObject("Park").AddComponent<Park>();
+            var p = new GameObject("Park").AddComponent<Park>(); p.TopId = top;
             p.V = v; p.E = e; p._kam = kam; p.Araba = araba; p.Zemin = zemin;
             p._mat = new Material(v.toon); p._mat.SetTexture("_BaseMap", v.parkDokusu); p._mat.SetFloat("_Doygunluk", 1.08f); p._mat.SetFloat("_KonturKalinlik", 0.0016f);
             p.AltinMat = Bicim.Toon(v, Ayarlar.Altin); p.AltinMat.SetFloat("_KonturKalinlik", 0.0010f); p.AltinMat.SetFloat("_Parlama", 0.08f);

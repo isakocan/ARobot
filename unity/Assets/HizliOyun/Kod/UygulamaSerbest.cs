@@ -49,7 +49,7 @@ namespace HizliOyun
 
         void ParkKur()
         {
-            _park = Park.Kur(varliklar, _efekt, kamera, _govde, _goz.Konum, SerbestZemin, _robot != null ? q => derinlik.Harita.KesinEngel(q.x, q.y) : (System.Func<Vector2, bool>)null, _kisi.takili.surucu);
+            _park = Park.Kur(varliklar, _efekt, kamera, _govde, _goz.Konum, SerbestZemin, _robot != null ? q => derinlik.Harita.KesinEngel(q.x, q.y) : (System.Func<Vector2, bool>)null, _kisi.takili.surucu, _kisi.takili.top);
             _park.Isaretler = () => _kaynak.Isaretler;
             _park.Kazandi = (para, yer, yazi, fisek) =>
             {

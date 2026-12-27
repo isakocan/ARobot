@@ -226,11 +226,11 @@ namespace HizliOyun
             }
             bool tutar = _yakala.At(hedef, out bool mukemmel);
             if (!tutar) { _yakalaEkran.Ucan("ERKEN ATTIN", kamera.WorldToScreenPoint(nokta + Vector3.up * 0.12f), Color.white); _efekt.Ses.Cal3B("phaseJump2", nokta, 0.38f, 1.35f); }
-            var top = Top.At(varliklar, bas, tutar ? hg : null, nokta, Mathf.Lerp(0.34f, 0.72f, Mathf.InverseLerp(0.5f, Ayarlar.AtisMenzil, Vector3.Distance(bas, nokta))), mukemmel);
+            var top = Top.At(varliklar, bas, tutar ? hg : null, nokta, Mathf.Lerp(0.34f, 0.72f, Mathf.InverseLerp(0.5f, Ayarlar.AtisMenzil, Vector3.Distance(bas, nokta))), mukemmel, _kisi.takili.top);
             top.Carpti = (g, m) =>
             {
                 _efekt.Ses.Cal3B("top_vur", g.Merkez, m ? 0.95f : 0.8f, m ? 1.08f : 1f, 0.05f);
-                _efekt.Parca.Sac(Parcaciklar.YildizBicim, m ? 12 : 7, g.Merkez, Vector3.up * 0.25f, 0.55f, m ? Ayarlar.Altin : Color.white, 0.026f, 0.35f, 0.8f);
+                _efekt.Parca.Sac(Parcaciklar.YildizBicim, m ? 12 : 7, g.Merkez, Vector3.up * 0.25f, 0.55f, m ? Ayarlar.Altin : TopTuru.Bul(_kisi.takili.top).Iz, 0.026f, 0.35f, 0.8f);
                 _yakala?.Isabet(g.Av, m);
             };
             top.Sekti = (yer, guc) =>
