@@ -9,10 +9,10 @@ EK="-batchmode -screen-width 1600 -screen-height 720 -logFile $CIKTI/oyun.log"
 if [ "$MOD" = kayit ]; then
   python "$KOK/tools/sahte_robot.py" "$2" --bas "${4:-0}" --ip "${IP:-127.0.0.1}" > "$CIKTI/robot.txt" 2>&1 & ROBOT=$!
   sleep 3
-  AROBOT_ROBOT="${IP:-127.0.0.1}" AROBOT_PANEL_PORT=8090 AROBOT_OTOTUR=1 AROBOT_OLUMSUZ=1 AROBOT_KAYIT_YERI="$CIKTI" timeout "${3:-60}" "$OYUN" $EK
+  AROBOT_ROBOT="${IP:-127.0.0.1}" AROBOT_PANEL_PORT=8090 AROBOT_OTOTUR=1 AROBOT_OLUMSUZ=1 AROBOT_KAYIT_YERI="$CIKTI" timeout "${3:-60}" python "$(cygpath -m "$KOK/tools/gorunmez.py")" "$OYUN" $EK
   kill $ROBOT 2>/dev/null
 else
-  AROBOT_SHOT_DIR="$CIKTI" AROBOT_SHOT_MOD="$MOD" AROBOT_SHOT_TEK="${2:-hizli0}" timeout 170 "$OYUN" $EK
+  AROBOT_SHOT_DIR="$CIKTI" AROBOT_SHOT_MOD="$MOD" AROBOT_SHOT_TEK="${2:-hizli0}" timeout 170 python "$(cygpath -m "$KOK/tools/gorunmez.py")" "$OYUN" $EK
 fi
 grep -E "\[HizliOyun\]|Exception|rror" "$CIKTI/oyun.log" | sort -u | cut -c1-260 | tail -40
 echo "cikti: $CIKTI"

@@ -30,7 +30,7 @@ namespace HizliOyun
             _bakis.Sifirla();
             _isaretSahnesi?.ModAyarla(SahneModu.Kesif);
             _serbest = new SerbestOyun(_kaynak, _donus) { Zemin = SerbestZemin };
-            _serbest.NitroBasladi += () => { _efekt.Ver(Olay.Nitro); _govde?.VurguEzil(0.14f); _govde?.SurucuTepki("Dance", 0.85f); _govde?.TepkiGoster("nitro", 0.85f); };
+            _serbest.NitroBasladi += () => { _efekt.Ver(Olay.Nitro); _govde?.VurguEzil(0.14f); _govde?.SurucuTepki("Dance", 0.85f); };
             _serbestEkran = SerbestEkrani.Kur(varliklar, SerbestBitir);
             _serbestEkran.Kumanda.MerkezleBas = () => _bakis.Merkezle();
             _serbestEkran.Kumanda.AyarKur(-30f, OyunAyarIste);

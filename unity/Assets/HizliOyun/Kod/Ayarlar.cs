@@ -28,7 +28,7 @@ namespace HizliOyun
 
         // 360 bakış, jiroskop ve zorluk ayarları (PlayerPrefs kalıcı)
         public static readonly float[] HassasiyetDegerleri = { 0.70f, 1.00f, 1.45f, 1.90f };
-        public static readonly string[] HassasiyetAdlari = { "Düşük", "Orta", "Yüksek", "Çok Yüksek" };
+        public static readonly string[] HassasiyetAdlari = { "Yavaş", "Orta", "Hızlı", "En hızlı" };
         public static KameraModu Kamera { get; private set; } = KameraModu.Ham;      // görüntüye efekt konmaz (kullanıcı, 25 Ara)
         public static JiroModu Jiro { get; private set; } = JiroModu.Kapali;
         public static ZorlukModu Zorluk { get; private set; } = ZorlukModu.Orta;

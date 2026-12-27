@@ -19,15 +19,16 @@ namespace HizliOyun
             Hud.Altin(k.Oyun, Vector2.one, new Vector2(-244, -32), 40);
             e._para = Parca.Yazi(k.Oyun, v.buyukYazi, 50, "0", TextAnchor.MiddleLeft, Vector2.one, new Vector2(-30, -18), new Vector2(170, 68), 5);
             var ust = new Vector2(0.5f, 1f);
-            var h = Parca.Resim(k.Oyun, Parca.Hap, Ayarlar.HapRengi, ust, new Vector2(0, -26), new Vector2(Park.SuruTam * 46 + 34, 56)).transform;
+            var h = Parca.Resim(k.Oyun, Parca.Hap, Ayarlar.HapRengi, ust, new Vector2(0, -26), new Vector2(Park.SuruTam * 42 + 222, 56)).transform;
+            Parca.Yazi(h, v.buyukYazi, 23, "ARKADAŞLAR", TextAnchor.MiddleLeft, new Vector2(0f, 0.5f), new Vector2(26, 0), new Vector2(170, 44), 0);
             e._dost = new Image[Park.SuruTam];
-            for (int i = 0; i < Park.SuruTam; i++) e._dost[i] = Parca.Resim(h, Parca.Daire, new Color(1f, 1f, 1f, 0.20f), Parca.Orta, new Vector2((i - (Park.SuruTam - 1) * 0.5f) * 46, 0), new Vector2(34, 34));
-            e._ip = Parca.Yazi(k.Oyun, v.kucukYazi, 28, "Yere dokun, orada çiçek açsın", TextAnchor.MiddleCenter, ust, new Vector2(0, -92), new Vector2(760, 44), 3);
+            for (int i = 0; i < Park.SuruTam; i++) e._dost[i] = Parca.Resim(h, Parca.Daire, new Color(1f, 1f, 1f, 0.20f), Parca.Orta, new Vector2((i - (Park.SuruTam - 1) * 0.5f) * 42 + 90, 0), new Vector2(32, 32));
+            e._ip = Parca.Yazi(k.Oyun, v.kucukYazi, 28, "Yaratığa yaklaş, sana katılsın", TextAnchor.MiddleCenter, ust, new Vector2(0, -92), new Vector2(760, 44), 3);
             e._bitir = Parca.Dugme(k.Oyun, v.buyukYazi, "BİTİR", Ayarlar.KoyuDugme, new Vector2(0f, 1f), new Vector2(256, -30), new Vector2(150, 60), bitir);
             return e;
         }
 
-        public void IpucuBitti() { _ipYas = Mathf.Max(_ipYas, 8f); }
+        public void IpucuBitti() { _ipYas = Mathf.Max(_ipYas, 15f); }
         public void DostGeldi(int n) { _suru = n; _dost[n - 1].color = Ayarlar.Altin; _dost[n - 1].transform.localScale = Vector3.one * 1.8f; }
         public void Finalde() { _bitir.gameObject.SetActive(false); _ip.enabled = false; }
 
@@ -51,7 +52,8 @@ namespace HizliOyun
             for (int i = 0; i < _dost.Length; i++) _dost[i].transform.localScale = Vector3.one * Mathf.Lerp(_dost[i].transform.localScale.x, 1f, 1f - Mathf.Exp(-dt * 7f));
             // ipucu bir kez, sürmeye başladıktan sonra
             if (surdu) _ipYas += dt;
-            var c = Color.white; c.a = Mathf.Clamp01(_ipYas * 2f - 2f) * Mathf.Clamp01((9f - _ipYas) * 1.5f); _ip.color = c;
+            var c = Color.white; c.a = Mathf.Clamp01(_ipYas * 2f - 2f) * Mathf.Clamp01((16f - _ipYas) * 1.5f) * Mathf.Clamp01(Mathf.Abs(_ipYas - 8f) * 2.5f); _ip.color = c;      // iki kısa ipucu, sırayla
+            if (_ipYas > 8f) Parca.Yaz(_ip, "Yere dokun, orada çiçek açsın");
             for (int i = _ucan.Count - 1; i >= 0; i--)
             {
                 var (t, yas, yer) = _ucan[i]; yas += dt; float u = yas / 0.95f;

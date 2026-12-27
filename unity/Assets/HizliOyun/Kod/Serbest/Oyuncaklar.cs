@@ -233,7 +233,7 @@ namespace HizliOyun
             if (ic) { Degdi = _ustunde = true; P.Araba.Ucus = Mathf.MoveTowards(P.Araba.Ucus, 0.004f + H * Mathf.Pow(v, 1.6f), dt * 0.9f); P.Araba.UcusDon = -Mathf.Atan(H / Boy * 1.6f * Mathf.Pow(v, 0.6f)) * Mathf.Rad2Deg; }
             if (_ustunde && v > 0.90f && Mathf.Abs(Mathf.DeltaAngle(d.Yaw, _yaw)) < 60f && d.Hiz > 0.08f)
             {
-                _uc = 0f; P.Araba.VurguEzil(0.3f); P.Araba.SurucuTepki("Jump", 0.9f); P.Araba.TepkiGoster("lider", 1f);
+                _uc = 0f; P.Araba.VurguEzil(0.3f); P.Araba.SurucuTepki("Jump", 0.9f);
                 P.E.Ses.Cal("phaserUp3", 0.45f, 1.2f, 0.04f); P.E.Ses.Cal("maskot_sevin", 0.35f, 1.1f, 0.1f); Titresim.Cal(Titresim.Halka);
             }
             else if (_ustunde && !ic) { _ustunde = false; P.Araba.UcusDon = 0f; P.Araba.Ucus = 0f; }

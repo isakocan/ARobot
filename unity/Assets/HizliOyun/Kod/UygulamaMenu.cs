@@ -78,9 +78,6 @@ namespace HizliOyun
             EkipCiz();
         }
 
-        static string KameraAdi(Ayarlar.KameraModu m) => m == Ayarlar.KameraModu.NetDogal ? "Doğal Net" : m == Ayarlar.KameraModu.CanliKontrast ? "Canlı" : "Ham";
-        static string ZorlukAdi(Ayarlar.ZorlukModu z) => z == Ayarlar.ZorlukModu.Kolay ? "Kolay" : z == Ayarlar.ZorlukModu.Orta ? "Orta" : "Zor";
-
         bool _oyunAyar, _oyunAyarIste, _oyunAyarKapat;
         void OyunAyarIste() => _oyunAyarIste = true;
 
@@ -96,66 +93,61 @@ namespace HizliOyun
             EkipCiz();
         }
 
-        List<(string, bool, Action)> KontrolSatirlari()
+        List<AyarSatiri> KontrolSatirlari()
         {
-            var l = new List<(string, bool, Action)>
+            bool jiro = Ayarlar.Jiro != Ayarlar.JiroModu.Kapali;
+            var l = new List<AyarSatiri>
             {
-                ("Jiroskop: " + (Ayarlar.Jiro == Ayarlar.JiroModu.Kapali ? "Kapalı" : "Açık"), true, () =>
-                {
-                    var next = Ayarlar.Jiro == Ayarlar.JiroModu.Kapali ? Ayarlar.JiroModu.YolaHizali : Ayarlar.JiroModu.Kapali;
-                    Ayarlar.JiroModuSec(next);
-                    if (next != Ayarlar.JiroModu.Kapali) _bakis.SensorleriAc();
-                    EkipCiz();
-                }),
-                ("Jiroskop Hassasiyeti: " + Ayarlar.HassasiyetAdlari[Ayarlar.JiroHizIndex], true, () => { Ayarlar.JiroHizSec((Ayarlar.JiroHizIndex + 1) % Ayarlar.HassasiyetDegerleri.Length); EkipCiz(); }),
-                ("Jiroskop Yönü: " + (Ayarlar.JiroTers ? "Ters" : "Normal"), true, () => { Ayarlar.JiroTersSec(!Ayarlar.JiroTers); EkipCiz(); }),
-                ("Titreşim: " + (Ayarlar.TitresimAcik ? "Açık" : "Kapalı"), true, () => { Ayarlar.TitresimSec(!Ayarlar.TitresimAcik); Titresim.Cal(Titresim.Nitro); EkipCiz(); }),
-                ("Dokunma Hızı: " + Ayarlar.HassasiyetAdlari[Ayarlar.DokunHizIndex], true, () => { Ayarlar.DokunHizSec((Ayarlar.DokunHizIndex + 1) % 3); EkipCiz(); }),
+                AyarSatiri.AcKapa("Telefonu çevirerek bak", jiro, () => { Ayarlar.JiroModuSec(jiro ? Ayarlar.JiroModu.Kapali : Ayarlar.JiroModu.YolaHizali); if (!jiro) _bakis.SensorleriAc(); EkipCiz(); }),
+                AyarSatiri.AcKapa("Titreşim", Ayarlar.TitresimAcik, () => { Ayarlar.TitresimSec(!Ayarlar.TitresimAcik); Titresim.Cal(Titresim.Nitro); EkipCiz(); }),
+                AyarSatiri.Secmeli("Çevirme hızı", Ayarlar.HassasiyetAdlari, Ayarlar.JiroHizIndex, i => { Ayarlar.JiroHizSec(i); EkipCiz(); }, jiro),
+                AyarSatiri.Secmeli("Kaydırma hızı", new[] { Ayarlar.HassasiyetAdlari[0], Ayarlar.HassasiyetAdlari[1], Ayarlar.HassasiyetAdlari[2] }, Ayarlar.DokunHizIndex, i => { Ayarlar.DokunHizSec(i); EkipCiz(); }),
+                AyarSatiri.Secmeli("Çevirme yönü", new[] { "Normal", "Ters" }, Ayarlar.JiroTers ? 1 : 0, i => { Ayarlar.JiroTersSec(i == 1); EkipCiz(); }, jiro),
             };
-            if (!_oyunAyar) l.Add(("Zorluk: " + ZorlukAdi(Ayarlar.Zorluk), true, () => { Ayarlar.ZorlukSec((Ayarlar.ZorlukModu)(((int)Ayarlar.Zorluk + 1) % 3)); EkipCiz(); }));
+            if (!_oyunAyar) l.Add(AyarSatiri.Secmeli("Zorluk", new[] { "Kolay", "Orta", "Zor" }, Ayarlar.Zorluk == Ayarlar.ZorlukModu.Kolay ? 0 : Ayarlar.Zorluk == Ayarlar.ZorlukModu.Orta ? 1 : 2, i => { Ayarlar.ZorlukSec(i == 0 ? Ayarlar.ZorlukModu.Kolay : i == 1 ? Ayarlar.ZorlukModu.Orta : Ayarlar.ZorlukModu.Zor); EkipCiz(); }));
             return l;
         }
 
-        List<(string, bool, Action)> SesSatirlari()
+        List<AyarSatiri> SesSatirlari()
         {
-            var l = new List<(string, bool, Action)>
+            var l = new List<AyarSatiri>
             {
-                ("Ses: " + (Ayarlar.SesDuzey == 0 ? "Kapalı" : Ayarlar.SesDuzey == 1 ? "Kısık" : "Normal"), true, () => { Ayarlar.SesSec((Ayarlar.SesDuzey + 1) % 3); EkipCiz(); }),
-                ("Müzik: " + (Ayarlar.MuzikAcik ? "Açık" : "Kapalı"), true, () => { Ayarlar.MuzikSec(!Ayarlar.MuzikAcik); EkipCiz(); }),
-                ("Spiker Seslendirmesi: " + (Ayarlar.SpikerAcik ? "Açık" : "Kapalı"), true, () => { Ayarlar.SpikerSec(!Ayarlar.SpikerAcik); EkipCiz(); }),
-                ("Kamera Filtresi: " + KameraAdi(Ayarlar.Kamera), true, () => { Ayarlar.KameraModuSec((Ayarlar.KameraModu)(((int)Ayarlar.Kamera + 1) % 3)); EkipCiz(); }),
+                AyarSatiri.Secmeli("Ses", new[] { "Kapalı", "Kısık", "Normal" }, Ayarlar.SesDuzey, i => { Ayarlar.SesSec(i); EkipCiz(); }),
+                AyarSatiri.Secmeli("Görüntü", new[] { "Net", "Canlı", "Ham" }, (int)Ayarlar.Kamera, i => { Ayarlar.KameraModuSec((Ayarlar.KameraModu)i); EkipCiz(); }),
+                AyarSatiri.AcKapa("Müzik", Ayarlar.MuzikAcik, () => { Ayarlar.MuzikSec(!Ayarlar.MuzikAcik); EkipCiz(); }),
+                AyarSatiri.AcKapa("Oyunu kaydet", Ayarlar.KayitAcik, () => { Ayarlar.KayitSec(!Ayarlar.KayitAcik); if (Ayarlar.KayitAcik) TurKaydiAc(); else TurKaydiKapat(); EkipCiz(); }),
+                AyarSatiri.AcKapa("Spiker", Ayarlar.SpikerAcik, () => { Ayarlar.SpikerSec(!Ayarlar.SpikerAcik); EkipCiz(); }),
             };
-            l.Add(("Kayıt (görüntü ve komutlar): " + (Ayarlar.KayitAcik ? "Açık" : "Kapalı"), true, () => { Ayarlar.KayitSec(!Ayarlar.KayitAcik); if (Ayarlar.KayitAcik) TurKaydiAc(); else TurKaydiKapat(); EkipCiz(); }));
-            if (!_oyunAyar) l.Add(("Pist Teması: " + (Ayarlar.Gece ? "Gece Neon" : "Gündüz"), true, () => Gec(TemaDegis)));
+            if (!_oyunAyar) l.Add(AyarSatiri.Secmeli("Pist görünümü", new[] { "Gündüz", "Gece" }, Ayarlar.Gece ? 1 : 0, i => Gec(TemaDegis)));
             return l;
         }
 
-        List<(string, bool, Action)> RobotSatirlari()
+        List<AyarSatiri> RobotSatirlari()
         {
             bool r = _robot != null, pist = _pist != null;
-            return new List<(string, bool, Action)>
+            return new List<AyarSatiri>
             {
-                ("Robot: " + (r ? "Gerçek" : "Sanal"), true, () => Gec(() => { KaynakKur(!r); _ekipNot = ""; EkipGoster(); })),
-                ("Robota bağlan", r, () => Gec(BaglanGoster)),
-                (pist ? "Pisti yeniden çiz" : "Pisti çiz", true, () => Gec(() => KesifBaslat(false))),
-                (_pistSor ? "Emin misin? Silmek için yeniden bas" : "Pisti ve işaretleri sıfırla", pist || r, () =>
+                AyarSatiri.Secmeli("Robot", new[] { "Gerçek", "Sanal" }, r ? 0 : 1, i => Gec(() => { KaynakKur(i == 0); _ekipNot = ""; EkipGoster(); })),
+                AyarSatiri.Is("Robota bağlan", r, () => Gec(BaglanGoster)),
+                AyarSatiri.Is(pist ? "Pisti yeniden çiz" : "Pisti çiz", true, () => Gec(() => KesifBaslat(false))),
+                AyarSatiri.Is(_pistSor ? "Emin misin? Silmek için yeniden bas" : "Pisti sil", pist || r, () =>
                 {
                     if (!_pistSor) _pistSor = true;
                     else { _kayit.PistSil(); PistSil(); if (_robot != null) _robot.KesifBasla(); _pistSor = false; _ekipNot = "Pist ve işaretler silindi. Yeni pist çizebilirsin."; }
                     EkipCiz();
-                }),
-                ("Isınma turu ve işaret denetimi", pist, () => Gec(() => IsinmaBaslat(IsinmaBitti))),
-                ("Dönüş ayarı (40 sn, 1,5 m boş yer)", true, () => Gec(DonusAyariBaslat)),
-                (_silSor ? "Emin misin? Silmek için yeniden bas" : "Skorları ve hayaletleri sil", true, () =>
+                }, _pistSor),
+                AyarSatiri.Is("Pisti kontrol et", pist, () => Gec(() => IsinmaBaslat(IsinmaBitti))),
+                AyarSatiri.Is("Robotun dönüşünü ayarla", true, () => Gec(DonusAyariBaslat)),
+                AyarSatiri.Is(_silSor ? "Emin misin? Silmek için yeniden bas" : "Skorları sil", true, () =>
                 {
                     if (!_silSor) _silSor = true; else { _kayit.SkorlariSil(); _silSor = false; _ekipNot = "Skorlar silindi."; }
                     EkipCiz();
-                }),
-                (_kapatSor ? "Emin misin? Kapatmak için yeniden bas" : "Robotu kapat", RobotBagli, () =>
+                }, _silSor),
+                AyarSatiri.Is(_kapatSor ? "Emin misin? Kapatmak için yeniden bas" : "Robotu kapat", RobotBagli, () =>
                 {
                     if (!_kapatSor) _kapatSor = true; else { _kapatSor = false; RobotuKapat(); }
                     EkipCiz();
-                }),
+                }, _kapatSor),
             };
         }
 

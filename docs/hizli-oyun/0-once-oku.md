@@ -110,6 +110,8 @@ Bunlar aşağıdaki eski satırlarla çelişirse geçerlidir. Kullanıcı: "sağ
 | Ne | Nasıl |
 |---|---|
 | **SERBEST** (ana ekranda üçüncü kart) | Pist gerekmez. Kurallar `1-tasarim.md` "Oyun 3" |
+| **AYARLAR** ekranı baştan | Kullanıcı: "en rahat anlaşılır şekilde, hiç bilmeyen kullanıcı için". Seçeneklerin hepsi yan yana görünür (`AyarSatiri.Secmeli`), aç kapa olanlar anahtar (`AcKapa`), iş yapanlar oklu düğme (`Is`), silme onayı kırmızı. Teknik sözcük yok: "Jiroskop" yerine "Telefonu çevirerek bak" |
+| Derleme ve denemeler görünmez | `tools/gorunmez.py`: Unity ve oyun ayrı bir masaüstünde, düşük öncelikle çalışır, kullanıcının ekranına pencere çıkmaz. `derle.sh` ve `gizli_dene.sh` bunu kendisi kullanır |
 | Çimen | `Serbest/Cimen.cs`, `Cimen.shader`, `CimenYaprak.shader`. Yalnız açık zeminde ve bitişikten yayılır, dikilen silinmez. Önünde kesin duvar varsa öbek hâlinde gizlenir (kurallar `docs/2-ar-sabitlik.md` 2.5b) |
 | Modeller | `tools/hizli_oyun/park/modelle.py` (Blender, hepsi kendi yapımımız, tek palet dokusu) |
 | Yarış | Başlangıç, tur, nitro ve hızlandırıcıda arabadan yayılan ışık dalgası kenar taşlarını sırayla zıplatır (`Pist.shader` `_HizliIsikDalga`). Son turda ve bitişte havai fişek (`HavaiFisek.cs`), sonuç listesinde herkesin sürücüsü dans eder |

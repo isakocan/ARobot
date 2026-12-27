@@ -39,7 +39,7 @@ namespace HizliOyun
         public bool Acik(Kisi k, bool rekortmen) =>
             Yuva == "surucu" && !Satilir ? Array.IndexOf(AcikSurucu, Id) >= 0 || k.yakalanan.Contains(Id) : Id == "tac" ? rekortmen : Fiyat == 0 || k.acik.Contains(Anahtar);
 
-        public string Kilit => Yuva == "surucu" && !Satilir ? "Önce yakala" : Id == "tac" ? "Rekor kır" : Fiyat.ToString();
+        public string Kilit => Yuva == "surucu" && !Satilir ? "Safaride\nyakala" : Id == "tac" ? "Rekor kır" : Fiyat.ToString();
         public bool Satilir => Fiyat > 0;
 
         public bool Takili(Takili t) => Yuva == "araba" ? t.araba.ToString() == Id : Yuva == "surucu" ? t.surucu == Id : Yuva == "iz" ? t.iz == Id : Yuva == "neon" ? t.neon == Id : Yuva == "sapka" ? t.sapka == Id : t.korna == Id;
@@ -242,7 +242,7 @@ namespace HizliOyun
 
         // ---------------------------------------------------------------- ayarlar ve ekip menüsü (iki sekme)
         /// <param name="durum">null: alttaki durum yazısı yerine ANA MENÜ (oyunun ortasında)</param>
-        public void Ekip(Func<string> durum, int sekme, int sekmeSayisi, Action<int> sekmeSec, List<(string ad, bool acik, Action f)> satir, string kapatYazi, Action kapat, Action anaMenu)
+        public void Ekip(Func<string> durum, int sekme, int sekmeSayisi, Action<int> sekmeSec, List<AyarSatiri> satir, string kapatYazi, Action kapat, Action anaMenu)
         {
             var k = Yeni("EkipMenusu", 0.72f);
             Yaz(k, true, 52, "AYARLAR", TextAnchor.MiddleLeft, Orta, new Vector2(-575, 290), new Vector2(300, 74), 4);
@@ -256,10 +256,30 @@ namespace HizliOyun
             }
             for (int i = 0; i < satir.Count; i++)
             {
-                var (ad, acik, f) = satir[i];
-                var s = Kutu(k, acik ? Ayarlar.KoyuDugme : new Color(0.16f, 0.2f, 0.3f, 0.45f), Orta, new Vector2(i % 2 == 0 ? -370 : 370, 174 - i / 2 * 116), new Vector2(710, 96), 30f);
-                Yaz(s.transform, false, 30, ad, TextAnchor.MiddleLeft, Orta, new Vector2(0, 0), new Vector2(636, 60)).color = acik ? Color.white : new Color(1, 1, 1, 0.35f);
-                if (acik) Basilir(s, f);
+                var a = satir[i]; var sag = new Vector2(1f, 0.5f);
+                var s = Kutu(k, a.Emin ? Ayarlar.Renk(0xB3261E) : a.Acik ? Ayarlar.KoyuDugme : new Color(0.13f, 0.16f, 0.24f, 0.88f), Orta, new Vector2(i % 2 == 0 ? -370 : 370, 174 - i / 2 * 116), new Vector2(710, 96), 30f);
+                Yaz(s.transform, false, 28, a.Ad, TextAnchor.MiddleLeft, Orta, new Vector2(0, 0), new Vector2(646, 60)).color = a.Acik ? Color.white : new Color(1, 1, 1, 0.35f);
+                if (a.Secenek == null)
+                {
+                    if (a.Anahtar)      // aç kapa anahtarı
+                    {
+                        var ray = Parca.Resim(s.transform, Parca.Hap, a.Secili == 1 ? Ayarlar.KartYesil : new Color(0f, 0f, 0f, 0.42f), sag, new Vector2(-28, 0), new Vector2(104, 54));
+                        Parca.Resim(ray.transform, Parca.Daire, a.Secili == 1 ? Color.white : new Color(1f, 1f, 1f, 0.55f), Orta, new Vector2(a.Secili == 1 ? 25 : -25, 0), new Vector2(42, 42));
+                    }
+                    else if (a.Acik && !a.Emin) { var ok = Parca.Resim(s.transform, Parca.Ok, new Color(1f, 1f, 1f, 0.55f), sag, new Vector2(-44, 0), new Vector2(34, 34)); ok.rectTransform.pivot = Orta; ok.rectTransform.anchoredPosition = new Vector2(-50, 0); ok.transform.localRotation = Quaternion.Euler(0f, 0f, -90f); }
+                    if (a.Acik) Basilir(s, a.Bas);
+                    continue;
+                }
+                // bütün seçenekler yan yana, seçili olan dolu
+                int n = a.Secenek.Length; float en = n == 4 ? 102f : n == 3 ? 122f : 142f;
+                var yuva = Parca.Resim(s.transform, Parca.Hap, new Color(0f, 0f, 0f, a.Acik ? 0.36f : 0.18f), sag, new Vector2(-20, 0), new Vector2(en * n + 10f, 64));
+                for (int j = 0; j < n; j++)
+                {
+                    int no = j; bool sec = j == a.Secili;
+                    var b = Parca.Resim(yuva.transform, Parca.Hap, sec ? (a.Acik ? Ayarlar.KartMavi : new Color(1f, 1f, 1f, 0.12f)) : new Color(0f, 0f, 0f, 0f), Orta, new Vector2((j - (n - 1) * 0.5f) * en, 0), new Vector2(en, 54));
+                    Yaz(b.transform, false, 22, a.Secenek[j], TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(en, 50), sec ? 2 : 0).color = !a.Acik ? new Color(1f, 1f, 1f, 0.35f) : sec ? Color.white : Soluk;
+                    if (a.Acik) { b.raycastTarget = true; b.gameObject.AddComponent<BasmaTepkisi>().Basildi = () => { if (!sec) a.Sec(no); }; }
+                }
             }
             Parca.Dugme(k, _v.buyukYazi, kapatYazi, Ayarlar.AnaDugme, Orta, new Vector2(605, 290), new Vector2(240, 78), kapat);
             if (durum == null) { Dugme(k, "ANA MENÜ", Ayarlar.KoyuDugme, new Vector2(0, -236), new Vector2(420, 96), anaMenu); return; }
@@ -293,6 +313,15 @@ namespace HizliOyun
             var b = Yaz(bh.transform, true, 42, "OYNAMAK İÇİN DOKUN", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(640, 70), 3);
             _her = _ => { var c = b.color; c.a = 0.7f + 0.3f * Mathf.Sin(Time.time * 2.5f); b.color = c; };
         }
+    }
+
+    /// <summary>Ayarlar ekranının bir satırı: seçenekli (hepsi yan yana görünür), aç kapa anahtarı ya da bir iş yapan düğme.</summary>
+    public sealed class AyarSatiri
+    {
+        public string Ad; public bool Acik = true, Anahtar, Emin; public string[] Secenek; public int Secili; public Action<int> Sec; public Action Bas;
+        public static AyarSatiri Secmeli(string ad, string[] secenek, int secili, Action<int> sec, bool acik = true) => new AyarSatiri { Ad = ad, Secenek = secenek, Secili = secili, Sec = sec, Acik = acik };
+        public static AyarSatiri AcKapa(string ad, bool deger, Action bas) => new AyarSatiri { Ad = ad, Anahtar = true, Secili = deger ? 1 : 0, Bas = bas };
+        public static AyarSatiri Is(string ad, bool acik, Action bas, bool emin = false) => new AyarSatiri { Ad = ad, Acik = acik, Bas = bas, Emin = emin };
     }
 
     /// <summary>Küçülmeden basılan alan.</summary>

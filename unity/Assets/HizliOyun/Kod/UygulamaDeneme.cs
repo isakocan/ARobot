@@ -516,7 +516,7 @@ namespace HizliOyun
                 float s0 = Saat(); Vector2 y0 = _kaynak.Konum; int ses = Ayarlar.SesDuzey; Cek("c_" + ad + "_ayar");
                 yield return new WaitForSecondsRealtime(1f);
                 bool durdu = Mathf.Abs(Saat() - s0) < 0.001f; float kaydi = Vector2.Distance(y0, _kaynak.Konum);
-                Bul("SES VE GÖRÜNTÜ").Bas(); yield return null; Bul("Ses: Normal")?.Bas(); yield return new WaitForSecondsRealtime(0.2f); Cek("c_" + ad + "_ses");
+                Bul("SES VE GÖRÜNTÜ").Bas(); yield return null; Bul("Kapalı")?.Bas(); yield return new WaitForSecondsRealtime(0.2f); Cek("c_" + ad + "_ses");
                 int yeni = Ayarlar.SesDuzey; Ayarlar.SesSec(ses); _ayarSekme = 0; EkipCiz(); yield return null;
                 Bul("DEVAM ET").Bas(); yield return new WaitForSecondsRealtime(1f);
                 Debug.Log($"[HizliOyun] ayar {ad}: ekran {_ekran}, sure durdu {durdu}, robot {kaydi * 100f:0} cm kaydi, ses {ses}>{yeni}, devam edince sure {(Mathf.Abs(Saat() - s0) > 0.001f ? "yurudu" : "DURUYOR")}, ayar acik {_oyunAyar}");
