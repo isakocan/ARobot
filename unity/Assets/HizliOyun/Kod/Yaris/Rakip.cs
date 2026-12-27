@@ -11,6 +11,38 @@ namespace HizliOyun
         public bool Bitirdi => BitisSuresi >= 0f;
     }
 
+    /// <summary>Aynı Wi-Fi'daki başka bir cihazdan canlı yarışan oyuncu. Gelen paketler burada yumuşatılır.</summary>
+    public sealed class AgYarisci : Yarisci
+    {
+        public int Id;
+        public bool GercekRobot, Nitro, Yildiz, Koptu;
+        public float Hiz, Takla, UcusT = -1f;
+        float _hS, _hD, _hHiz, _sonPaket;
+        bool _ilk = true;
+
+        public AgYarisci(int id, string ad, bool gercekRobot, float s, float d)
+        {
+            Id = id; Ad = ad; GercekRobot = gercekRobot; S = _hS = s; D = _hD = d;
+        }
+
+        public void PaketAl(float s, float d, float hiz, bool nitro, bool yildiz, float takla, float ucusT, float zaman)
+        {
+            if (_ilk || Mathf.Abs(s - S) > 1.5f) { S = s; D = d; _ilk = false; }
+            _hS = s; _hD = d; _hHiz = hiz; Nitro = nitro; Yildiz = yildiz; Takla = takla; UcusT = ucusT; _sonPaket = zaman; Koptu = false;
+        }
+
+        public void Yumusat(float dt, float zaman)
+        {
+            if (_sonPaket > 0f) Koptu = zaman - _sonPaket > 6f;
+            float a = 1f - Mathf.Exp(-dt / 0.08f);
+            Hiz = Mathf.Lerp(Hiz, Koptu ? 0f : _hHiz, a);
+            if (Mathf.Abs(_hS - S) > 1.5f) S = _hS;
+            else S = Mathf.Lerp(S + Hiz * dt, _hS, a);
+            D = Mathf.Lerp(D, _hD, a);
+            if (Takla > 0f) Takla = Mathf.Max(0f, Takla - dt);
+        }
+    }
+
     /// <summary>Yapay rakip. Halka pistte ikisi birlikte <see cref="YarisOyunu"/>.Duello ile yürür. Düz pistte kendi temposuyla gider: oyuncuyla aynı hız sınırına ve gerçek robotun o anki verimine uyar.</summary>
     public sealed class Rakip : Yarisci
     {

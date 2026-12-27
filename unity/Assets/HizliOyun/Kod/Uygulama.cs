@@ -10,7 +10,7 @@ using UnityEngine.InputSystem;
 
 namespace HizliOyun
 {
-    public enum Ekran { Ana, Kesif, Ad, Yaris, Sonuc, Yakala, Odul, Garaj, Ekip, Ayar, Gosteri, Wifi, Baglan, Serbest }
+    public enum Ekran { Ana, Kesif, Ad, Yaris, Sonuc, Yakala, Odul, Garaj, Ekip, Ayar, Gosteri, Wifi, Baglan, Serbest, Oda }
 
     /// <summary>
     /// Uygulamanın girişi ve durum makinesi: Ana → (pist yoksa keşif) → Ad → Yarış → Sonuç → Ödül → Ana.
@@ -103,7 +103,7 @@ namespace HizliOyun
             var son = _kayit.SonOynayanlar(1); if (son.Count > 0) _kisi = _kayit.Varsa(son[0]);      // adı ve garajı hazır gelir
             _donus = _kayit.Donus();
             _efekt = new Efekt(varliklar, kamera); _fisek = new HavaiFisek(_efekt, kamera);
-            DunyaHazirla();
+            DunyaHazirla(); CokluHazirla();
             BasmaTepkisi.Ses = () => _efekt.Ver(Olay.Dugme);
             _karartma = Karartma.Kur();
             _ekranlar = Ekranlar.Kur(varliklar);
@@ -212,10 +212,10 @@ namespace HizliOyun
             Ayarlar.ArkaAyarla(false);
             _efekt.Ses.Muzik(varliklar.muzikMenu, Ayarlar.MuzikSes);
             var skor = _pist != null ? _kayit.Skorlar(_pist.Id, YarisOyunu.TurHesapla(_pist), 3) : new List<(string, float)>();
-            _ekranlar.Ana(_pist != null, skor, _robot != null ? () => _robot.Durum : (Func<string>)null, () => AdSec(false), () => { if (_pist != null) AdSec(true); else Gec(() => KesifBaslat(true, true)); },      // safari de pistte: pist yoksa önce o çizilir
+            _ekranlar.Ana(_pist != null, skor, () => _coklu != null && _coklu.BaskaCihazdaRobot && _robot != null && !link.IsConnected ? "Robot başka cihazda" : _cokluNot != "" ? _cokluNot : _robot != null ? _robot.Durum : null, () => { _cokluKatilModu = false; AdSec(false); }, () => { if (_pist != null) { _cokluKatilModu = false; AdSec(true); } else Gec(() => KesifBaslat(true, true)); },      // safari de pistte: pist yoksa önce o çizilir
                  () => Gec(() => KesifBaslat(true)), _kisi != null ? () => Gec(() => GarajGoster(AnaGoster)) : null,
                 () => true, () => { _ekipNot = ""; if (_robot != null && !link.IsConnected) _ayarSekme = 2; Gec(EkipGoster); },      // robot yoksa bağlanma sekmesi açılır. AYARLAR hep görünür
-                en => { Ayarlar.DilSec(en); AnaGoster(); }, () => AdSec(false, true));
+                en => { Ayarlar.DilSec(en); AnaGoster(); }, () => { _cokluKatilModu = false; AdSec(false, true); }, () => _coklu?.BulunanOda, OdayaKatilBas);
         }
 
         bool _yeniOyuncu;      // gösteri ekranından dönünce başkası gelmiş olabilir: ad boş gelir
@@ -229,18 +229,24 @@ namespace HizliOyun
         void AdCiz(bool serbest, string ilkAd, Takili taslak)
         {
             Ac(Ekran.Ad);
+            Action<string, Takili> odaAc = !serbest && !_yakalaSecildi && !_cokluKatilModu && _pist != null ? (ad, t) => Gec(() =>
+            {
+                _kisi = _kayit.Bul(ad); _kisi.takili = t; _kisi.son = DateTimeOffset.UtcNow.ToUnixTimeSeconds(); _yeniOyuncu = false;
+                _kayit.KisileriYaz(); OdaAcBas();
+            }) : (Action<string, Takili>)null;
             _ekranlar.Ad(ilkAd, taslak, _kayit.SonOynayanlar(3), _kayit.Varsa, (ad, t) => Gec(() =>
             {
                 _kisi = _kayit.Bul(ad); _kisi.takili = t; _kisi.son = DateTimeOffset.UtcNow.ToUnixTimeSeconds(); _yeniOyuncu = false;
                 _kayit.KisileriYaz();
-                if (serbest) SerbestBaslat(); else if (_yakalaSecildi) YakalaBaslat(); else YarisBaslat();
+                if (_cokluKatilModu) OdayaKatilTamamla();
+                else if (serbest) SerbestBaslat(); else if (_yakalaSecildi) YakalaBaslat(); else YarisBaslat();
             }), (ad, t) => Gec(() =>
             {
                 // kayıtlı olmayan oyuncu garaja taslakla girer, adı BAŞLA'ya basınca kaydolur
                 _kisi = _kayit.Varsa(ad) ?? new Kisi { ad = ad.Trim() == "" ? "Misafir" : ad, takili = t };
                 _garajYuva = 1; var kim = _kisi; _yeniOyuncu = false;
                 GarajGoster(() => AdCiz(serbest, ad, kim.takili));
-            }), () => Gec(AnaGoster));
+            }), () => { _cokluKatilModu = false; Gec(AnaGoster); }, odaAc);
         }
 
         // ================================================================ keşif turu
@@ -323,15 +329,19 @@ namespace HizliOyun
             Ayarlar.ArkaAyarla(false);
             if (_kisi.takili.sapka == "tac" && !Rekortmen) _kisi.takili.sapka = "";      // taç yalnız rekor sahibinde
             var kosular = new List<(Kosu, string)>();
-            foreach (var h in _kayit.Hayaletler(_pist.Id, YarisOyunu.TurHesapla(_pist))) kosular.Add((h, h.ad));
-            _oyun = new YarisOyunu(_pist, _kaynak, _donus, kosular, _tekDizilis ? 0 : DenemeTohum > 0 ? DenemeTohum : UnityEngine.Random.Range(1, 100000));
+            bool coklu = CokluYarista;
+            if (!coklu) foreach (var h in _kayit.Hayaletler(_pist.Id, YarisOyunu.TurHesapla(_pist))) kosular.Add((h, h.ad));
+            int tohum = coklu ? _cokluTohum : _tekDizilis ? 0 : DenemeTohum > 0 ? DenemeTohum : UnityEngine.Random.Range(1, 100000);
+            _oyun = new YarisOyunu(_pist, _kaynak, _donus, kosular, tohum, coklu ? _agRakipler : null);
             _oyun.Oldu += OlayGeldi;
             NesneKur(_oyun);
             _araba = new Araba[_oyun.Herkes.Length];
             for (int i = 0; i < _araba.Length; i++)
             {
-                bool h = i >= _oyun.Rakipler.Length;
-                _araba[i] = Araba.Kur(varliklar, h ? _oyun.Hayaletler[i - _oyun.Rakipler.Length].Kayit.takili : i == 0 ? TurboTakili : FistikTakili);
+                bool ag = coklu && _oyun.Herkes[i] is AgYarisci;
+                bool h = !ag && i >= _oyun.Rakipler.Length;
+                var tk = ag ? _agTakili[i] : h ? _oyun.Hayaletler[i - _oyun.Rakipler.Length].Kayit.takili : i == 0 ? TurboTakili : FistikTakili;
+                _araba[i] = Araba.Kur(varliklar, tk);
                 if (h) _araba[i].HayaletYap(varliklar); else _araba[i].GecisKur(varliklar);
             }
             _govde = Govde.Kur(varliklar, kamera, _kisi.takili);
@@ -418,6 +428,7 @@ namespace HizliOyun
                     break;
                 case Olay.Bitis:
                     k.Mesaj(deger < 1.5f ? "KAZANDIN!" : "BİTTİ!", 1.5f, Ayarlar.Altin);
+                    if (_oyun.Coklu) _coklu?.BittiGonder(_oyun.Oyuncu.BitisSuresi);
                     YarisKaydet(); Dalga(1f); _fisek.At(deger < 1.5f || _sonRekor ? 12 : deger < 3.5f ? 6 : 3);
                     _efekt.Anons(_sonRekor ? "rekor" : deger < 1.5f ? "sampiyon" : "bitis", true);
                     break;
@@ -447,8 +458,10 @@ namespace HizliOyun
             var l = new List<(string, float, bool, bool)> { (_kisi.ad, _oyun.Oyuncu.BitisSuresi, true, false) };
             for (int i = 0; i < _oyun.Herkes.Length; i++)
             {
-                bool h = i >= _oyun.Rakipler.Length;
-                l.Add((_oyun.Herkes[i].Ad, h ? _oyun.Hayaletler[i - _oyun.Rakipler.Length].Kayit.sure : _oyun.TahminiBitis(_oyun.Herkes[i]), false, h));
+                bool ag = _oyun.Herkes[i] is AgYarisci;
+                bool h = !ag && i >= _oyun.Rakipler.Length;
+                float sn = ag ? (_oyun.Herkes[i].Bitirdi ? _oyun.Herkes[i].BitisSuresi : _oyun.TahminiBitis(_oyun.Herkes[i])) : h ? _oyun.Hayaletler[i - _oyun.Rakipler.Length].Kayit.sure : _oyun.TahminiBitis(_oyun.Herkes[i]);
+                l.Add((_oyun.Herkes[i].Ad, sn, false, h));
             }
             l.Sort((a, b) => a.Item2.CompareTo(b.Item2));
             float iyi = 0f;
@@ -457,7 +470,10 @@ namespace HizliOyun
             _hud.Kumanda.OyunGoster(false);
             _efekt.Ses.Motor(false, 0f, false, 0f);
             _efekt.Ses.Muzik(varliklar.muzikMenu, Ayarlar.MuzikSes);
-            _ekranlar.Sonuc(1 + l.FindIndex(x => x.Item3), l, _oyun.Oyuncu.BitisSuresi, iyi, _oyun.ToplananAltin, _sonPara, _sonRekor, () => Gec(() => OdulGoster(YarisBaslat)), SonucTakili(l));
+            Action devam = _oyun.Coklu && _coklu != null && _coklu.Aktif
+                ? () => { if (_coklu.EvSahibi) _coklu.OdayaDon(); else Gec(OdaGoster); }
+                : (Action)(() => Gec(() => OdulGoster(YarisBaslat)));
+            _ekranlar.Sonuc(1 + l.FindIndex(x => x.Item3), l, _oyun.Oyuncu.BitisSuresi, iyi, _oyun.ToplananAltin, _sonPara, _sonRekor, devam, SonucTakili(l));
         }
 
         /// <summary>Sonuç sırasındaki herkesin arabası ve sürücüsü.</summary>
@@ -469,8 +485,9 @@ namespace HizliOyun
                 if (l[i].ben) { t[i] = _kisi.takili; continue; }
                 for (int j = 0; j < kul.Length; j++)
                 {
-                    bool h = j >= _oyun.Rakipler.Length; if (kul[j] || h != l[i].hayalet || _oyun.Herkes[j].Ad != l[i].ad) continue;
-                    kul[j] = true; t[i] = h ? _oyun.Hayaletler[j - _oyun.Rakipler.Length].Kayit.takili : j == 0 ? TurboTakili : FistikTakili; break;
+                    bool ag = _oyun.Herkes[j] is AgYarisci;
+                    bool h = !ag && j >= _oyun.Rakipler.Length; if (kul[j] || h != l[i].hayalet || _oyun.Herkes[j].Ad != l[i].ad) continue;
+                    kul[j] = true; t[i] = ag ? _agTakili[j] : h ? _oyun.Hayaletler[j - _oyun.Rakipler.Length].Kayit.takili : j == 0 ? TurboTakili : FistikTakili; break;
                 }
             }
             return t;
@@ -498,7 +515,7 @@ namespace HizliOyun
             if (_kaynak == null) return;
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             var kumanda = _hud != null ? _hud.Kumanda : _kesifGorsel != null ? _kesifGorsel.Kumanda : _ayarEkran != null ? _ayarEkran.Kumanda : _serbestEkran != null ? _serbestEkran.Kumanda : YakalaKumandasi;
-            OyunAyarGuncelle(kumanda); BaglantiGuncelle(dt);
+            OyunAyarGuncelle(kumanda); BaglantiGuncelle(dt); CokluGuncelle(dt);
             _girdi = !OyunEkrani || _oyunAyar || _karartma.Suruyor ? default : _deneme != null ? _deneme() : kumanda != null ? kumanda.Oku() : default;
             if (_ekran == Ekran.Yakala && _yakala != null && !_yakala.Isinma)
             {
@@ -540,9 +557,9 @@ namespace HizliOyun
             if ((p != null && p.press.isPressed) || (k != null && k.anyKey.isPressed) || kol) _bos = 0f;
             if (_deneme != null || OyunEkrani || _karartma.Suruyor) return;
             _bos += dt;
-            if ((_ekran == Ekran.Sonuc || _ekran == Ekran.Odul) && _bos > Ayarlar.SonucBekle) Gec(AnaGoster);
+            if ((_ekran == Ekran.Sonuc || _ekran == Ekran.Odul) && _bos > Ayarlar.SonucBekle && !(_oyun != null && _oyun.Coklu)) Gec(AnaGoster);
             else if ((_ekran == Ekran.Ad || _ekran == Ekran.Garaj) && _bos > 60f) Gec(AnaGoster);
-            else if (_ekran == Ekran.Ana && _pist != null && _bos > Ayarlar.AnaBekle) Gec(GosteriBaslat);
+            else if (_ekran == Ekran.Ana && _pist != null && _bos > Ayarlar.AnaBekle && (_coklu == null || _coklu.BulunanOda == null)) Gec(GosteriBaslat);
         }
 
         void LateUpdate()
@@ -664,20 +681,24 @@ namespace HizliOyun
         {
             for (int i = 0; i < _araba.Length; i++)
             {
-                var r = _oyun.Herkes[i]; var h = r as Hayalet;
+                var r = _oyun.Herkes[i]; var h = r as Hayalet; var ag = r as AgYarisci;
                 float s = r.S;
-                _araba[i].Guncelle(_pist.Yer(s, r.D), _pist.YawS(s), 0f, h != null ? h.Hiz : ((Rakip)r).Hiz, h != null && (h.Bit & 1) != 0, h != null ? 0f : ((Rakip)r).Takla, dt);
+                float hiz = ag != null ? ag.Hiz : h != null ? h.Hiz : ((Rakip)r).Hiz;
+                bool nitro = ag != null ? ag.Nitro : h != null && (h.Bit & 1) != 0;
+                float takla = ag != null ? ag.Takla : h != null ? 0f : ((Rakip)r).Takla;
+                _araba[i].Guncelle(_pist.Yer(s, r.D), _pist.YawS(s), 0f, hiz, nitro, takla, dt);
                 var t = _araba[i].transform;
                 if (h != null && (h.Bit & 2) != 0) t.rotation *= Quaternion.Euler(0f, Mathf.Repeat(_oyun.Saat * 200f, 360f), 0f);
                 float boy = PistNesneleri.Uzak(t.position, kamera.transform.position) * (_gorunur != null ? _gorunur.Deger(s) : 1f);
                 t.localScale = Vector3.one * Mathf.Max(0.001f, boy);
                 // oyuncunun hizasından geride kalan araba kaybolur, ekranı kapatmaz
-                float yakin = RakipYakin(i);
+                float yakin = RakipYakin(i) * (ag != null && ag.Koptu ? 0.35f : 1f);
                 var gf = _govde.transform.position - t.position; gf.y = 0f;
                 _araba[i].Icinden(_oyun.Durum == YarisDurumu.Yaris ? Mathf.InverseLerp(0.36f, 0.22f, gf.magnitude) : 0f, dt);
                 _araba[i].Saydam(1f - yakin);
-                _araba[i].Surucu.Oynat(h == null && ((Rakip)r).Takla > 0f ? "HitRecieve" : s > _oyun.Oyuncu.S ? "Dance" : "Idle");
-                if (h != null && boy > 0.5f && yakin > 0.6f && h.Hiz > 0.05f && h.Kayit.takili.iz != "duman" && UnityEngine.Random.value < dt * 14f) _efekt.Iz(t.position - t.forward * 0.1f + Vector3.up * 0.02f, -t.forward, h.Kayit.takili.iz, false, 0.8f);
+                _araba[i].Surucu.Oynat(takla > 0f ? "HitRecieve" : s > _oyun.Oyuncu.S ? "Dance" : "Idle");
+                string izAd = ag != null ? _agTakili[i].iz : h != null ? h.Kayit.takili.iz : "duman";
+                if ((h != null || ag != null) && boy > 0.5f && yakin > 0.6f && hiz > 0.05f && izAd != "duman" && UnityEngine.Random.value < dt * 14f) _efekt.Iz(t.position - t.forward * 0.1f + Vector3.up * 0.02f, -t.forward, izAd, nitro, 0.8f);
             }
             _hud.EtiketleriCiz(_oyun, _araba, i =>
             {

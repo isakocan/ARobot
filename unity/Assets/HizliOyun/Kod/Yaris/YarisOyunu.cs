@@ -24,7 +24,8 @@ namespace HizliOyun
         public readonly Yarisci Oyuncu = new Yarisci { Ad = "Sen" };
         public readonly Rakip[] Rakipler;
         public readonly Hayalet[] Hayaletler;
-        public readonly Yarisci[] Herkes;                        // oyuncu dışındakiler: önce rakipler, sonra hayaletler
+        public readonly Yarisci[] Herkes;                        // oyuncu dışındakiler: rakipler + hayaletler ya da çoklu modda canlı oyuncular
+        public readonly bool Coklu;
         public readonly Kosu Kayit = new Kosu();
         public readonly (float s, float d)[] Altinlar, Engeller, Seritler;
 
@@ -40,7 +41,7 @@ namespace HizliOyun
         public static int TurHesapla(Pist pist) => Mathf.Clamp(Mathf.RoundToInt(Ayarlar.YarisHedef / pist.TahminiTur(Ayarlar.HizNormal)), Ayarlar.TurEnAz, Ayarlar.TurEnCok);
 
         /// <param name="tohum">pistin üstündekilerin dizilişi. Oyun her yarışta yeni bir sayı verir, 0 pistin kendi dizilişidir</param>
-        public YarisOyunu(Pist pist, ISurusKaynagi kaynak, DonusTablosu tablo, List<(Kosu kosu, string ad)> kosular = null, int tohum = 0)
+        public YarisOyunu(Pist pist, ISurusKaynagi kaynak, DonusTablosu tablo, List<(Kosu kosu, string ad)> kosular = null, int tohum = 0, AgYarisci[] agRakipler = null)
         {
             Pist = pist; _kaynak = kaynak;
             Oto = new OtoPilot(pist, tablo);
@@ -50,12 +51,23 @@ namespace HizliOyun
             (Altinlar, Engeller, Seritler) = Diz(pist, tohum); SurprizDiz(tohum);
             _altinTur = Dolu(Altinlar.Length); _seritTur = Dolu(Seritler.Length);
             Oyuncu.S = Oto.S + Ayarlar.ArabaIleri;
-            float b = Oyuncu.S + Ayarlar.RakipIleri;
-            Rakipler = new[] { new Rakip("Turbo", Ayarlar.TurboKisilik, 0.6f, b, -Ayarlar.RakipYan), new Rakip("Fıstık", Ayarlar.FistikKisilik, 2.9f, b - 0.04f, Ayarlar.RakipYan) };
-            Hayaletler = new Hayalet[kosular?.Count ?? 0];
-            for (int i = 0; i < Hayaletler.Length; i++) Hayaletler[i] = new Hayalet(kosular[i].kosu, kosular[i].ad);
-            Herkes = new Yarisci[Rakipler.Length + Hayaletler.Length];
-            Rakipler.CopyTo(Herkes, 0); Hayaletler.CopyTo(Herkes, Rakipler.Length);
+            Coklu = agRakipler != null && agRakipler.Length > 0;
+            if (Coklu)
+            {
+                Rakipler = Array.Empty<Rakip>();
+                Hayaletler = Array.Empty<Hayalet>();
+                Herkes = new Yarisci[agRakipler.Length];
+                Array.Copy(agRakipler, Herkes, agRakipler.Length);
+            }
+            else
+            {
+                float b = Oyuncu.S + Ayarlar.RakipIleri;
+                Rakipler = new[] { new Rakip("Turbo", Ayarlar.TurboKisilik, 0.6f, b, -Ayarlar.RakipYan), new Rakip("Fıstık", Ayarlar.FistikKisilik, 2.9f, b - 0.04f, Ayarlar.RakipYan) };
+                Hayaletler = new Hayalet[kosular?.Count ?? 0];
+                for (int i = 0; i < Hayaletler.Length; i++) Hayaletler[i] = new Hayalet(kosular[i].kosu, kosular[i].ad);
+                Herkes = new Yarisci[Rakipler.Length + Hayaletler.Length];
+                Rakipler.CopyTo(Herkes, 0); Hayaletler.CopyTo(Herkes, Rakipler.Length);
+            }
             _ondeydi = new bool[Herkes.Length];
             IlkYer();
         }
@@ -89,7 +101,7 @@ namespace HizliOyun
         void Yerles()
         {
             Oyuncu.S = (Durum == YarisDurumu.Donus ? 0f : Oto.S) + Ayarlar.ArabaIleri;
-            Rakipler[0].S = Oyuncu.S + Ayarlar.RakipIleri; Rakipler[1].S = Rakipler[0].S - 0.04f;
+            if (Rakipler.Length >= 2) { Rakipler[0].S = Oyuncu.S + Ayarlar.RakipIleri; Rakipler[1].S = Rakipler[0].S - 0.04f; }
             Sira = 1; for (int i = 0; i < _ondeydi.Length; i++) { _ondeydi[i] = Herkes[i].S > Oyuncu.S; if (_ondeydi[i]) Sira++; }
         }
 
@@ -240,11 +252,15 @@ namespace HizliOyun
                 Saat += dt;
                 VerimOlc(dt, g.Gaz);
                 Takla = Mathf.Max(0f, Takla - dt); _bagisik -= dt;
-                if (Pist.Duz == null) Duello(dt);
-                else foreach (var r in Rakipler) if (!r.Bitirdi || r.S <= Toplam + 0.8f) r.Guncelle(this, dt);       // bitiren biraz ileride durur
-                foreach (var r in Rakipler) if (!r.Bitirdi && r.S >= Toplam) r.BitisSuresi = Saat;
+                if (Coklu) { foreach (var y in Herkes) ((AgYarisci)y).Yumusat(dt, _zaman); }
+                else
+                {
+                    if (Pist.Duz == null) Duello(dt);
+                    else foreach (var r in Rakipler) if (!r.Bitirdi || r.S <= Toplam + 0.8f) r.Guncelle(this, dt);       // bitiren biraz ileride durur
+                    foreach (var r in Rakipler) if (!r.Bitirdi && r.S >= Toplam) r.BitisSuresi = Saat;
+                    foreach (var h in Hayaletler) h.Guncelle(Saat);
+                }
             }
-            if (Durum > YarisDurumu.GeriSayim) foreach (var h in Hayaletler) h.Guncelle(Saat);
             if (Durum == YarisDurumu.Yaris) { SurprizGuncelle(dt); Topla(); Carpis(dt); Kaydet(false); SiraVeTur(); }
         }
 

@@ -44,7 +44,7 @@ namespace HizliOyun
             float once = _once[k]; _once[k] = s; if (_uc[k] >= 0f) _uc[k] += dt / YarisOyunu.UcusSure;
             if (s > once && s - once < 0.5f && Mathf.FloorToInt((s - _y.Rampa - Boy) / _p.Boy) > Mathf.FloorToInt((once - _y.Rampa - Boy) / _p.Boy)) _uc[k] = 0f;
             float t = _uc[k]; if (t < 0f) return; if (t >= 1f) { _uc[k] = -1f; indi = true; return; }
-            Ucus(t, k == 0 ? 1f : -1f, out yuk, out burun, out takla);
+            Ucus(t, k % 2 == 0 ? 1f : -1f, out yuk, out burun, out takla);
         }
         static void Ucus(float t, float yon, out float yuk, out float burun, out float takla) { yuk = YarisOyunu.UcusYuk(t); burun = Mathf.Lerp(-13f, 9f, t); float d = Mathf.Clamp01((t - 0.08f) / 0.80f); takla = -360f * d * d * (3f - 2f * d) * yon; }
 

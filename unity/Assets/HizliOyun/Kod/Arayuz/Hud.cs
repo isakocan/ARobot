@@ -43,7 +43,7 @@ namespace HizliOyun
             return h;
         }
 
-        static Color EtiketRengi(bool hayalet) => hayalet ? new Color(0.28f, 0.34f, 0.78f, 0.92f) : new Color(0.12f, 0.55f, 0.22f, 0.9f);
+        static Color EtiketRengi(bool hayalet, bool canli) => canli ? new Color(0.91f, 0.36f, 0.08f, 0.94f) : hayalet ? new Color(0.28f, 0.34f, 0.78f, 0.92f) : new Color(0.12f, 0.55f, 0.22f, 0.9f);
 
         void Yap(YarisOyunu y)
         {
@@ -62,7 +62,9 @@ namespace HizliOyun
                 var r = Parca.Bos(tuval, "Etiket", SolAlt, Vector2.zero, boy);
                 r.pivot = new Vector2(0.5f, 0f);
                 r.SetSiblingIndex(1);
-                Parca.Resim(r, Parca.Hap, EtiketRengi(i >= y.Rakipler.Length), Orta, Vector2.zero, boy);
+                bool canli = y.Herkes[i] is AgYarisci;
+                bool hayalet = !canli && i >= y.Rakipler.Length;
+                Parca.Resim(r, Parca.Hap, EtiketRengi(hayalet, canli), Orta, Vector2.zero, boy);
                 _etiket[i] = (r, Parca.Yazi(r, k, 32, y.Herkes[i].Ad, TextAnchor.MiddleCenter, Orta, Vector2.zero, boy, 0));
                 r.gameObject.SetActive(false);
             }

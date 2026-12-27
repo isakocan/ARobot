@@ -78,7 +78,7 @@ namespace HizliOyun
             if (Ayarlar.Ingilizce) Dil.Eksik = new HashSet<string>();
             _bot = new DenemeOyuncusu(tek.Contains("gaz") ? DenemeOyuncusu.Tip.Gaz : tek.Contains("orta") ? DenemeOyuncusu.Tip.Orta : DenemeOyuncusu.Tip.Iyi);
             _deneme = BotKarar;
-            StartCoroutine(mod == "kesif" ? KesifDene() : mod == "hayalet" ? HayaletDene() : mod == "yakala" ? YakalaDene() : mod == "garaj" ? GarajDene() : mod == "giris" ? GirisDene() : mod == "eslesme" ? EslesmeDene() : mod == "hizlandirici" ? HizlandiriciDene() : mod == "kurulum" ? KurulumDene() : mod == "ayar" ? AyarDene() : mod == "gamepad" ? GamepadDene() : mod == "cikis" ? CikisDene() : mod == "kor" ? KorDene() : mod == "serbest" ? SerbestDene() : YarisDene());
+            StartCoroutine(mod == "kesif" ? KesifDene() : mod == "hayalet" ? HayaletDene() : mod == "yakala" ? YakalaDene() : mod == "garaj" ? GarajDene() : mod == "giris" ? GirisDene() : mod == "eslesme" ? EslesmeDene() : mod == "hizlandirici" ? HizlandiriciDene() : mod == "kurulum" ? KurulumDene() : mod == "ayar" ? AyarDene() : mod == "gamepad" ? GamepadDene() : mod == "cikis" ? CikisDene() : mod == "kor" ? KorDene() : mod == "serbest" ? SerbestDene() : mod == "coklu_ev" ? CokluEvDene() : mod == "coklu_misafir" ? CokluMisafirDene() : YarisDene());
         }
 
         Girdi BotKarar()
@@ -140,6 +140,70 @@ namespace HizliOyun
                 if (c != 0f && cYas > 0.15f && cYas < 0.4f && Mathf.Abs(_oyun.Yan.D) < 0.12f) { cubuk++; if (_oyun.Yan.YanHiz * c < 0.05f) cTers++; }
             }
             Debug.Log($"[HizliOyun] burun: virajda {viraj} karenin {vTers} tanesi ters, cubukta {cubuk} karenin {cTers} tanesinde araba o yana gitmiyor, {hepsi} karenin {disari} tanesinde araba kenar tasina degiyor");
+        }
+
+        // ---------------------------------------------------------------- çok oyunculu
+        IEnumerator CokluEvDene()
+        {
+            HazirPist(Sekil);
+            _kisi = _kayit.Bul("EvSahibi");
+            _kisi.takili = new Takili { araba = 0, surucu = "Alien", iz = "yildiz" };
+            _bot = new DenemeOyuncusu(DenemeOyuncusu.Tip.Iyi);
+            OdaAcBas();
+            float t0 = Time.realtimeSinceStartup;
+            while (_coklu.Oyuncular.Count < 2 && Time.realtimeSinceStartup - t0 < 25f) yield return null;
+            if (_coklu.Oyuncular.Count < 2) { Debug.LogError("[HizliOyun] coklu_ev: misafir gelmedi"); Cik(); yield break; }
+            yield return new WaitForSecondsRealtime(0.8f); Cek("e_oda");
+            _coklu.YarisiBaslat(4242, DunyaTuru.Sehir, YarisOyunu.TurHesapla(_pist));
+            yield return Ekranda(Ekran.Yaris, 10f);
+            foreach (int sn in new[] { 5, 15 })
+            {
+                while (_oyun != null && _oyun.Saat < sn && _oyun.Durum != YarisDurumu.Bitti) yield return null;
+                Cek($"e_y{sn:00}");
+            }
+            while (_oyun != null && _oyun.Durum != YarisDurumu.Bitti) yield return null;
+            yield return Ekranda(Ekran.Sonuc, 10f);
+            yield return new WaitForSecondsRealtime(1.5f); Cek("e_sonuc");
+            var r = _oyun != null && _oyun.Herkes.Length > 0 ? _oyun.Herkes[0] : null;
+            float bekle = Time.realtimeSinceStartup;
+            while (r != null && r.BitisSuresi < 0f && Time.realtimeSinceStartup - bekle < 30f) yield return null;
+            yield return new WaitForSecondsRealtime(1.5f);
+            Debug.Log($"[HizliOyun] coklu_ev: rakip {r?.Ad} ({r?.S:0.0} m, bitis {r?.BitisSuresi:0.0}), ben sira {_oyun?.Sira}, sure {_oyun?.Oyuncu.BitisSuresi:0.0}");
+            yield return new WaitForSecondsRealtime(0.4f); Cik();
+        }
+
+        IEnumerator CokluMisafirDene()
+        {
+            _kisi = _kayit.Bul("Misafir2");
+            _kisi.takili = new Takili { araba = 2, surucu = "Panda", iz = "gokkusagi" };
+            _bot = new DenemeOyuncusu(DenemeOyuncusu.Tip.Orta);
+            AnaGoster();
+            float t0 = Time.realtimeSinceStartup;
+            while (_coklu.BulunanOda == null && Time.realtimeSinceStartup - t0 < 20f) yield return null;
+            if (_coklu.BulunanOda == null) { Debug.LogError("[HizliOyun] coklu_misafir: oda bulunamadi"); Cik(); yield break; }
+            yield return new WaitForSecondsRealtime(0.5f); Cek("m_ana_oda");
+            var oda = _coklu.BulunanOda;
+            _coklu.Katil(oda.ip, oda.tcpPort, oda.udpPort, _kisi.ad, _kisi.takili);
+            OdaGoster();
+            t0 = Time.realtimeSinceStartup;
+            bool mOdaCekildi = false;
+            while (_ekran != Ekran.Yaris && Time.realtimeSinceStartup - t0 < 20f)
+            {
+                if (!mOdaCekildi && _coklu.Oyuncular.Count >= 2 && _ekran == Ekran.Oda && Time.realtimeSinceStartup - t0 > 0.35f) { mOdaCekildi = true; Cek("m_oda"); }
+                yield return null;
+            }
+            if (_ekran != Ekran.Yaris) { Debug.LogError("[HizliOyun] coklu_misafir: yaris baslamadi"); Cik(); yield break; }
+            foreach (int sn in new[] { 5, 15 })
+            {
+                while (_oyun != null && _oyun.Saat < sn && _oyun.Durum != YarisDurumu.Bitti) yield return null;
+                Cek($"m_y{sn:00}");
+            }
+            while (_oyun != null && _oyun.Durum != YarisDurumu.Bitti) yield return null;
+            yield return Ekranda(Ekran.Sonuc, 10f);
+            yield return new WaitForSecondsRealtime(1.5f); Cek("m_sonuc");
+            var r = _oyun != null && _oyun.Herkes.Length > 0 ? _oyun.Herkes[0] : null;
+            Debug.Log($"[HizliOyun] coklu_misafir: pist {_pist?.Id}, rakip {r?.Ad} ({r?.S:0.0} m, bitis {r?.BitisSuresi:0.0}), ben sira {_oyun?.Sira}, sure {_oyun?.Oyuncu.BitisSuresi:0.0}");
+            yield return new WaitForSecondsRealtime(0.4f); Cik();
         }
 
         // ---------------------------------------------------------------- yarış

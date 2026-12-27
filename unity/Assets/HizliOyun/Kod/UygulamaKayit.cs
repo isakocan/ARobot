@@ -49,8 +49,8 @@ namespace HizliOyun
             t.Dispose();
         }
 
-        void OnDestroy() { YonKilidiAc(); TurKaydiKapat(); }
-        void OnApplicationQuit() { _kaynak?.Durdur(); TurKaydiKapat(); }
+        void OnDestroy() { YonKilidiAc(); _coklu?.Kapat(); TurKaydiKapat(); }
+        void OnApplicationQuit() { _kaynak?.Durdur(); _coklu?.Kapat(); TurKaydiKapat(); }
 
         static string Satir(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
         static string Duz(string s) => (s ?? "").Replace("\\", "/").Replace("\"", "'").Replace("\n", " ").Replace("\r", "").Replace("\t", " ");

@@ -103,6 +103,7 @@ namespace HizliOyun
         void BaglantiGuncelle(float dt)
         {
             if (_robot == null || !string.IsNullOrEmpty(Ayar.Ortam("ROBOT"))) return;
+            if (_coklu != null && _coklu.BaskaCihazdaRobot && !link.IsConnected) return;      // başka cihaz gerçek robota bağlı, onu çalmıyoruz
             KatilGuncelle(dt);
             if (link.IsConnected)
             {

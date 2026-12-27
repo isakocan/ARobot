@@ -14,7 +14,7 @@ namespace HizliOyun
         static Vector2 Duzlem(Vector3 p) => new Vector2(p.x, p.z);
         bool DunyaGecti(Vector2 q) => _son != null && _son.Gecti(q);
         /// <summary>Son turun dünyası her yarışta değişir. İlk yarış hep gece şehridir.</summary>
-        DunyaTuru SiradakiDunya => Enum.TryParse(Ayar.Ortam("DENEME_DUNYA"), true, out DunyaTuru d) ? d : (DunyaTuru)(_kisi.yaris % 4);
+        DunyaTuru SiradakiDunya => CokluYarista ? _cokluDunya : Enum.TryParse(Ayar.Ortam("DENEME_DUNYA"), true, out DunyaTuru d) ? d : (DunyaTuru)(_kisi.yaris % 4);
 
         /// <summary>Yarış ya da safari kurulunca. Çayır BAŞLA ile yayılır.</summary>
         void DunyaKur()

@@ -104,9 +104,11 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 5. **360° serbest bakış ve VR tarzı jiroskop (BakisKontrol.cs):** dokunma, sağ çubuk, jiroskop (Kapalı / VR Pencere / Yola Hizalı), hassasiyet ve yön ayarı. Aşağı bakış kapalı, dinamik ufuk korumasıyla gerçek robot gövdesi hiçbir yönde kadraja girmez.
 6. **Doğal ve net kamera hattı (Arka.shader):** soluk/karanlık görünüm kaldırıldı, yerine YCbCr bilateral chroma + hafif H.264 blok temizleme, halosuz AMD CAS ve loş odada gölge açma (Net Doğal / Canlı Kontrast / Ham).
 
-## 27 Ara akşam: seviye atlama tamamlandı (gerçek robotla denenecek)
+## 27 Ara akşam: seviye atlama ve yerel ağ çok oyunculu tamamlandı (gerçek robotla denenecek)
 
 Ayrıntı [`7-seviye-atlama-plani.md`](7-seviye-atlama-plani.md). Özet: çayır ve yeni zemin kuralı (serbest sürüşe de), her işarete oturan viraj tabelaları, dört üstü açık araba gövdesi, rampa/takla/yıldız (beş güç ve kutular kalktı), hep yakın rakipler ve üç şerit, son turda dünya değişimi (gece şehri, uzay, deniz, lav) + helikopter/uçan daire/dost dev, küçük gezegen bitişi, AYARLAR'da "Görüş: Araba önde / Direksiyon başında" (dikiz aynası kullanıcı isteğiyle kaldırıldı) ve "Telefonu çevirince: Etrafa bak / Direksiyon / Kapalı" (ekran yönü kilitli). `Gorunurluk.cs` (1,5 sn gizleme / 1,5 sn geri gelme / 2,5 m ötesi 2 sn) üç ayrı gerçek turda (`12-19`, `12-26`, `12-27`) `pist_olc.py` ile sınandı: üçünde de %0,0 gizli, 0 yanıp sönme. S21+ telefonda gerçek kayıt hız ölçümü: çayır ve gece şehri ortanca 16,7 ms, en kötü %10 25,0 ms, GPU ortanca 11,4–12,7 ms. `juri-1` etiketi önceki jüri sürümünü saklar.
+
+**Yerel ağ çok oyunculu (27 Ara gece):** aynı Wi-Fi'da en çok 4 telefon/PC birlikte yarışır (`CokluOyun.cs`, `UygulamaCoklu.cs`, UDP 8095 keşif/konum, TCP 8096 oda/başlat/bitiş). `YARIŞ` -> `ODA AÇ` diyen ev sahibi olur (robota ilk bağlanan gerçek robotla sürer), diğerleri ana ekranda `KATIL · <ad>` düğmesine basıp ev sahibinin pistinde sanal arabayla yarışır (turuncu canlı ad etiketi). İki PC örneğiyle başından sonuna doğrulandı.
 
 ## 27 Ara öğleden sonra: engeller, başlangıca giriş, sürpriz kutuları (gerçek robotla denenecek)
 
