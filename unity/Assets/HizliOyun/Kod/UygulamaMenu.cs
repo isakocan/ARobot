@@ -232,7 +232,7 @@ namespace HizliOyun
             if (l.Count == 0) { Ac(Ekran.Ana); return; }
             _ekranlar.Kapat(); DunyaTemizle();
             if (_nesneler != null) { Destroy(_nesneler.gameObject); _nesneler = null; }
-            Ac(Ekran.Gosteri);
+            Ac(Ekran.Gosteri); _yeniOyuncu = true;
             foreach (var k in l)
             {
                 var a = Araba.Kur(varliklar, k.takili);

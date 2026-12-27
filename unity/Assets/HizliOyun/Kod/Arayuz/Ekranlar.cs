@@ -125,62 +125,60 @@ namespace HizliOyun
                 Yaz(i.transform, false, 23, alt, TextAnchor.LowerCenter, OrtaAlt, new Vector2(0, 20), new Vector2(450, 34), 2).color = new Color(1, 1, 1, 0.85f);
         }
 
-        // ---------------------------------------------------------------- ad ve sürücü
-        static readonly string[] AcikSurucu = { "Cactus", "Panda", "Mushroom" };
-
+        // ---------------------------------------------------------------- oyuncu: ad, araba, garaj
+        /// <summary>Oyuna giriş. Solda oyuncunun kendi arabası durur, dokununca garaj açılır. Son oynayanlar tek dokunuşla seçilir, ad her oyunda yeniden yazılmaz.</summary>
         /// <param name="bak">bu adla daha önce oynanmışsa o kişi, yoksa null</param>
-        public void Ad(string oyun, string ilkAd, Func<string, Kisi> bak, Action<string, string> basla, Action geri)
+        /// <param name="taslak">adı kayıtlı olmayan oyuncunun garajda taktıkları</param>
+        public void Ad(string ilkAd, Takili taslak, List<string> son, Func<string, Kisi> bak, Action<string, Takili> basla, Action<string, Takili> garaj, Action geri)
         {
             var k = Yeni("AdEkrani", 0.55f);
             _ad = ilkAd ?? "";
-            string surucu = null;
-            Yaz(k, true, 62, "ADIN NE?", TextAnchor.MiddleLeft, Orta, new Vector2(-390, 262), new Vector2(620, 80), 4);
-            var alan = Kutu(k, Color.white, Orta, new Vector2(-390, 170), new Vector2(620, 108), 30f);
-            Basilir(alan, KlavyeAc);
-            _adYazi = Yaz(alan.transform, false, 54, "", TextAnchor.MiddleLeft, Orta, Vector2.zero, new Vector2(550, 100));
-            _adYazi.color = Ayarlar.Kontur;
-            var bilgi = Yaz(k, false, 28, "", TextAnchor.MiddleLeft, Orta, new Vector2(370, 170), new Vector2(800, 60), 3);
+            _portre = Portre.Kur(_v, 1, 512);
+            Kutu(k, new Color(0f, 0f, 0f, 0.35f), Orta, new Vector2(-530, 38), new Vector2(420, 500), 44f);
+            var kart = Kutu(k, Ayarlar.KartMavi, Orta, new Vector2(-530, 48), new Vector2(420, 500), 44f);
+            _portre.Resim(kart.transform, 0, Orta, new Vector2(0, 52), 400);
+            var gr = Parca.Resim(kart.transform, Parca.Hap, Color.white, OrtaAlt, new Vector2(0, 30), new Vector2(300, 84));
+            Yaz(gr.transform, true, 38, "GARAJ", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(280, 70), 0).color = Ayarlar.KartMavi;
 
-            Yaz(k, false, 30, "Sürücünü seç", TextAnchor.MiddleLeft, Orta, new Vector2(-390, 74), new Vector2(620, 44), 3);
-            var sira = new List<string>(AcikSurucu);
-            _portre = Portre.Kur(_v, 3, 300);
-            var kart = new Image[3]; var model = new YaratikModeli[3];
-            void Sec(string ad)
+            const float sagX = 225f, sagEn = 1010f;
+            Yaz(k, true, 56, "ADIN NE?", TextAnchor.MiddleLeft, Orta, new Vector2(sagX, 262), new Vector2(sagEn, 74), 4);
+            var bilgi = Yaz(k, false, 28, "", TextAnchor.MiddleRight, Orta, new Vector2(sagX - 10, 256), new Vector2(sagEn, 60), 3);
+            var alan = Kutu(k, Color.white, Orta, new Vector2(sagX, 168), new Vector2(sagEn, 104), 30f);
+            Basilir(alan, KlavyeAc);
+            _adYazi = Yaz(alan.transform, false, 54, "", TextAnchor.MiddleLeft, Orta, Vector2.zero, new Vector2(sagEn - 70, 100), 0);
+            _adYazi.color = Ayarlar.Kontur;
+
+            var cip = new List<(Image i, string ad)>();
+            if (son.Count > 0)
             {
-                surucu = ad;
-                for (int i = 0; i < 3; i++)
+                const float en = 244f, ara = 11.3f;
+                for (int i = 0; i <= son.Count; i++)
                 {
-                    bool bu = sira[i] == surucu;
-                    kart[i].color = bu ? Ayarlar.Altin : Ayarlar.KoyuDugme;
-                    model[i].Oynat(bu ? "Dance" : "Idle");
+                    bool yeni = i == son.Count; string ad = yeni ? "" : son[i];
+                    var c = Kutu(k, Ayarlar.KoyuDugme, Orta, new Vector2(sagX - sagEn * 0.5f + en * 0.5f + i * (en + ara), 62), new Vector2(en, 76), 38f);
+                    Yaz(c.transform, false, yeni ? 24 : 30, yeni ? "Yeni oyuncu" : ad, TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(en - 24, 60), 2);
+                    Basilir(c, () => { if (_tus != null) { _tus.active = false; _tus = null; } if (yeni) taslak = new Takili(); _ad = ad; _adDegisti(); if (yeni) KlavyeAc(); });
+                    cip.Add((c, ad));
                 }
             }
-            for (int i = 0; i < 3; i++)
-            {
-                int no = i;
-                kart[i] = Kutu(k, Ayarlar.KoyuDugme, Orta, new Vector2(-575 + i * 250, -92), new Vector2(230, 250), 30f);
-                Kutu(kart[i].transform, Ayarlar.Renk(0x16203A), Orta, Vector2.zero, new Vector2(212, 232), 24f);
-                _portre.Resim(kart[i].transform, i, Orta, Vector2.zero, 222);
-                model[i] = _portre.Yaratik(i, sira[i]);
-                Basilir(kart[i], () => Sec(sira[no]));
-            }
-            Sec(AcikSurucu[0]);
-            string gosterilen = AcikSurucu[0];
+
+            string cizilen = null; Kisi kisi = null;
             _adDegisti = () =>
             {
-                var kisi = _ad.Trim() == "" ? null : bak(_ad);
-                Parca.Yaz(bilgi, kisi != null ? $"Tekrar hoş geldin. {kisi.para} paran var." : "");
-                string ilk = kisi != null && Array.IndexOf(AcikSurucu, kisi.takili.surucu) < 0 ? kisi.takili.surucu : AcikSurucu[0];
-                if (ilk != gosterilen) { gosterilen = sira[0] = ilk; model[0] = _portre.Yaratik(0, ilk); }
-                if (kisi != null) Sec(kisi.takili.surucu); else if (sira.IndexOf(surucu) < 0) Sec(sira[0]);
+                kisi = _ad.Trim() == "" ? null : bak(_ad);
+                Parca.Yaz(bilgi, kisi != null && kisi.para > 0 ? $"{kisi.para} paran var" : "");
+                foreach (var (c, ad) in cip) c.color = ad != "" && kisi != null && Kayitlar.Anahtar(kisi.ad) == Kayitlar.Anahtar(ad) ? Ayarlar.KartYesil : Ayarlar.KoyuDugme;
+                var t = kisi != null ? kisi.takili : taslak; string a = JsonUtility.ToJson(t);
+                if (a != cizilen) { cizilen = a; _portre.Araba(0, t); }
             };
             bool basildi = false;
-            _adTamam = () => { if (basildi) return; basildi = true; basla(_ad, surucu); };
-            Dugme(k, "BAŞLA", Ayarlar.AnaDugme, new Vector2(490, -92), new Vector2(420, 150), _adTamam);
+            void Bir(Action<string, Takili> f) { if (basildi) return; basildi = true; f(_ad, kisi != null ? kisi.takili : taslak); }
+            _adTamam = () => Bir(basla);
+            Basilir(kart, () => Bir(garaj));
+            Dugme(k, "BAŞLA", Ayarlar.AnaDugme, new Vector2(sagX, -106), new Vector2(620, 164), _adTamam);
             Parca.Dugme(k, _v.buyukYazi, "GERİ", Ayarlar.KoyuDugme, SolAlt, new Vector2(60, 34), new Vector2(190, 70), geri);
-            Yaz(k, true, 40, oyun, TextAnchor.MiddleCenter, Orta, new Vector2(490, 40), new Vector2(420, 60), 4).color = Soluk;
             _adAcik = true; _adDegisti();
-            if (Application.isMobilePlatform && _ad == "") KlavyeAc();
+            if (Application.isMobilePlatform && _ad == "" && son.Count == 0 && JsonUtility.ToJson(taslak) == JsonUtility.ToJson(new Takili())) KlavyeAc();      // ilk oyuncu: klavye hazır gelir
         }
 
         void KlavyeAc()

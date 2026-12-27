@@ -78,7 +78,7 @@ namespace HizliOyun
             if (Ayarlar.Ingilizce) Dil.Eksik = new HashSet<string>();
             _bot = new DenemeOyuncusu(tek.Contains("gaz") ? DenemeOyuncusu.Tip.Gaz : tek.Contains("orta") ? DenemeOyuncusu.Tip.Orta : DenemeOyuncusu.Tip.Iyi);
             _deneme = BotKarar;
-            StartCoroutine(mod == "kesif" ? KesifDene() : mod == "hayalet" ? HayaletDene() : mod == "yakala" ? YakalaDene() : mod == "garaj" ? GarajDene() : mod == "eslesme" ? EslesmeDene() : mod == "hizlandirici" ? HizlandiriciDene() : mod == "kurulum" ? KurulumDene() : mod == "ayar" ? AyarDene() : mod == "gamepad" ? GamepadDene() : mod == "cikis" ? CikisDene() : mod == "kor" ? KorDene() : mod == "serbest" ? SerbestDene() : YarisDene());
+            StartCoroutine(mod == "kesif" ? KesifDene() : mod == "hayalet" ? HayaletDene() : mod == "yakala" ? YakalaDene() : mod == "garaj" ? GarajDene() : mod == "giris" ? GirisDene() : mod == "eslesme" ? EslesmeDene() : mod == "hizlandirici" ? HizlandiriciDene() : mod == "kurulum" ? KurulumDene() : mod == "ayar" ? AyarDene() : mod == "gamepad" ? GamepadDene() : mod == "cikis" ? CikisDene() : mod == "kor" ? KorDene() : mod == "serbest" ? SerbestDene() : YarisDene());
         }
 
         Girdi BotKarar()
@@ -443,6 +443,29 @@ namespace HizliOyun
                     }
                 say++;
             }
+            Cik();
+        }
+
+        /// <summary>Oyuna giriş: ilk oyuncu, garajda sürücü seçme, geri dönme, kaydolma, sonra ad yazmadan yeniden oynama ve yeni oyuncu.</summary>
+        IEnumerator GirisDene()
+        {
+            BasmaTepkisi Bul(string ad) => Array.Find(FindObjectsByType<BasmaTepkisi>(FindObjectsSortMode.None), x => x.isActiveAndEnabled && Array.Exists(x.GetComponentsInChildren<UnityEngine.UI.Text>(), t => t.text == Parca.Cevir(ad)));
+            WaitForSecondsRealtime B(float s) => new WaitForSecondsRealtime(s);
+            HazirPist(Sekil); AnaGoster(); yield return B(0.6f);
+            AdSec(false); yield return Ekranda(Ekran.Ad); yield return B(0.6f); Cek("a0_ilk"); yield return B(0.2f);
+            _ekranlar.AdKoy("Ayşe"); yield return B(0.3f); Bul("GARAJ").Bas(); yield return Ekranda(Ekran.Garaj); yield return B(0.6f); Cek("a1_garaj"); yield return B(0.2f);
+            EsyaBas(Esya.Hepsi.Find(e => e.Anahtar == "surucu:Panda"), () => { }); yield return B(0.2f);
+            string taslak = _kisi.takili.surucu;
+            AdCiz(false, "Ayşe", _kisi.takili); yield return B(0.6f); Cek("a2_donus"); yield return B(0.2f);
+            _ekranlar.AdTamamla(); yield return Ekranda(Ekran.Yaris); yield return B(0.5f);
+            Debug.Log($"[HizliOyun] giris: yeni oyuncu {_kisi.ad}, surucu {taslak} > {_kisi.takili.surucu}, kayitli {_kayit.Varsa("Ayşe") != null}");
+            foreach (var (ad, araba, surucu, para) in new[] { ("Mehmet", 3, "Mushroom", 240), ("Zeynep", 2, "Panda", 1120) }) { var k = _kayit.Bul(ad); k.para = para; k.takili = new Takili { araba = araba, surucu = surucu }; k.son = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - para; }
+            Gec(AnaGoster); yield return Ekranda(Ekran.Ana); yield return B(0.5f);
+            AdSec(true); yield return Ekranda(Ekran.Ad); yield return B(0.6f); Cek("a3_tekrar"); yield return B(0.2f);
+            Bul("Zeynep").Bas(); yield return B(0.5f); Cek("a4_zeynep"); yield return B(0.2f);
+            Bul("Yeni oyuncu").Bas(); yield return B(0.5f); Cek("a5_yeni"); yield return B(0.2f);
+            Bul("Ayşe").Bas(); yield return B(0.2f); _ekranlar.AdTamamla(); yield return Ekranda(Ekran.Yakala); yield return B(0.3f);
+            Debug.Log($"[HizliOyun] giris: ikinci oyun {_kisi.ad}, surucu {_kisi.takili.surucu}, son oynayanlar {string.Join(", ", _kayit.SonOynayanlar(3))}");
             Cik();
         }
 

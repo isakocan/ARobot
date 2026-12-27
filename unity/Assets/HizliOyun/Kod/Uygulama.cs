@@ -101,6 +101,7 @@ namespace HizliOyun
             _bakis.SensorleriAc();
             arkaPlan.sharedMaterial = new Material(varliklar.arka);
             _kayit = new Kayitlar(string.IsNullOrEmpty(klasor) ? Path.Combine(Application.persistentDataPath, "hizli") : Path.Combine(klasor, "kayit"));
+            var son = _kayit.SonOynayanlar(1); if (son.Count > 0) _kisi = _kayit.Varsa(son[0]);      // adı ve garajı hazır gelir
             _donus = _kayit.Donus();
             _efekt = new Efekt(varliklar, kamera); _fisek = new HavaiFisek(_efekt, kamera);
             _isaretSahnesi = IsaretSahnesi.Kur(varliklar);
@@ -220,18 +221,30 @@ namespace HizliOyun
                 en => { Ayarlar.DilSec(en); AnaGoster(); }, () => AdSec(false, true));
         }
 
+        bool _yeniOyuncu;      // gösteri ekranından dönünce başkası gelmiş olabilir: ad boş gelir
+
         void AdSec(bool yakala, bool serbest = false) => Gec(() =>
         {
-            _yakalaSecildi = yakala;
-            DunyaTemizle(); Ac(Ekran.Ad);
-            _ekranlar.Ad(serbest ? "SERBEST" : yakala ? "SAFARI" : "YARIŞ", "", _kayit.Varsa, (ad, surucu) => Gec(() =>
+            _yakalaSecildi = yakala; DunyaTemizle();
+            AdCiz(serbest, _yeniOyuncu || _kisi == null || _kayit.Varsa(_kisi.ad) == null ? "" : _kisi.ad, new Takili());
+        });
+
+        void AdCiz(bool serbest, string ilkAd, Takili taslak)
+        {
+            Ac(Ekran.Ad);
+            _ekranlar.Ad(ilkAd, taslak, _kayit.SonOynayanlar(3), _kayit.Varsa, (ad, t) => Gec(() =>
             {
-                _kisi = _kayit.Bul(ad);
-                _kisi.takili.surucu = surucu;
+                _kisi = _kayit.Bul(ad); _kisi.takili = t; _kisi.son = DateTimeOffset.UtcNow.ToUnixTimeSeconds(); _yeniOyuncu = false;
                 _kayit.KisileriYaz();
                 if (serbest) SerbestBaslat(); else if (_yakalaSecildi) YakalaBaslat(); else YarisBaslat();
+            }), (ad, t) => Gec(() =>
+            {
+                // kayıtlı olmayan oyuncu garaja taslakla girer, adı BAŞLA'ya basınca kaydolur
+                _kisi = _kayit.Varsa(ad) ?? new Kisi { ad = ad.Trim() == "" ? "Misafir" : ad, takili = t };
+                _garajYuva = 1; var kim = _kisi; _yeniOyuncu = false;
+                GarajGoster(() => AdCiz(serbest, ad, kim.takili));
             }), () => Gec(AnaGoster));
-        });
+        }
 
         // ================================================================ keşif turu
         /// <param name="yarisla">pist çıkınca aynı kişi hemen yarışır (ekip çizerse ana ekrana döner)</param>

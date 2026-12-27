@@ -12,7 +12,7 @@ namespace HizliOyun
     /// </summary>
     public sealed partial class Ekranlar
     {
-        static readonly string[] OnDugme = { "BAŞLAT", "BAŞLA", "DEVAM", "YARIŞ" };
+        static readonly string[] OnDugme = { "BAŞLAT", "BAŞLA", "DEVAM", "YARIŞ", "TEKRAR" };
         readonly List<BasmaTepkisi> _gpListe = new List<BasmaTepkisi>();
         BasmaTepkisi _gpSecili;
         Outline _gpCizgi;

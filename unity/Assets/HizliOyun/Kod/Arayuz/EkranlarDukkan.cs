@@ -150,8 +150,8 @@ namespace HizliOyun
             var baslik = Yaz(k, true, 68, l.Count > 0 ? "ÖDÜLÜNÜ SEÇ" : $"HEPSİ SENİN, +{para} PARA", TextAnchor.MiddleCenter, Orta, new Vector2(0, 280), new Vector2(1200, 90), 5);
             var kart = new Image[l.Count]; bool secildi = l.Count == 0;
             var alt = Parca.Bos(k, "Dugmeler", Orta, Vector2.zero, Vector2.zero);
-            Dugme(alt, "TEKRAR", Ayarlar.KoyuDugme, new Vector2(-430, -276), new Vector2(330, 108), tekrar);
-            Dugme(alt, "SIRADAKİ", Ayarlar.AnaDugme, new Vector2(0, -276), new Vector2(430, 120), siradaki);
+            Dugme(alt, "ANA MENÜ", Ayarlar.KoyuDugme, new Vector2(-430, -276), new Vector2(330, 108), siradaki);
+            Dugme(alt, "TEKRAR", Ayarlar.AnaDugme, new Vector2(0, -276), new Vector2(430, 120), tekrar);
             Dugme(alt, "GARAJ", Ayarlar.KoyuDugme, new Vector2(430, -276), new Vector2(330, 108), garaj);
             alt.gameObject.SetActive(secildi);
             if (l.Count > 0) _portre = Portre.Kur(_v, l.Count, 360);
@@ -192,8 +192,8 @@ namespace HizliOyun
         {
             var k = Yeni("Secenek", 0.6f);
             Yaz(k, true, 72, baslik, TextAnchor.MiddleCenter, Orta, new Vector2(0, 110), new Vector2(1200, 100), 5);
-            Dugme(k, "TEKRAR", Ayarlar.KoyuDugme, new Vector2(-240, -60), new Vector2(420, 130), tekrar);
-            Dugme(k, "SIRADAKİ", Ayarlar.AnaDugme, new Vector2(240, -60), new Vector2(420, 130), siradaki);
+            Dugme(k, "ANA MENÜ", Ayarlar.KoyuDugme, new Vector2(-240, -60), new Vector2(420, 130), siradaki);
+            Dugme(k, "TEKRAR", Ayarlar.AnaDugme, new Vector2(240, -60), new Vector2(420, 130), tekrar);
         }
 
         // ---------------------------------------------------------------- garaj

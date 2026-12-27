@@ -110,6 +110,7 @@ Bunlar aşağıdaki eski satırlarla çelişirse geçerlidir. Kullanıcı: "sağ
 | Ne | Nasıl |
 |---|---|
 | **SERBEST** (ana ekranda üçüncü kart) | Pist gerekmez. Kurallar `1-tasarim.md` "Oyun 3" |
+| **Oyuna giriş** (`Ekranlar.Ad`, `Uygulama.AdCiz`) | Kullanıcı: "3 karakter seçme mantıksız, onun yerine garaj olsa". Solda oyuncunun arabası ve GARAJ, sağda ad, altında son oynayan üç kişi ve "Yeni oyuncu". Ad önceki oyundan hazır gelir (`Kisi.son`), gösteri ekranından sonra boş gelir. Ödülden sonra SIRADAKİ yerine ANA MENÜ, ana düğme TEKRAR. Deneme: `gizli_dene.sh giris` |
 | **TOP** (garajda yedinci sekme) | Kullanıcı: "topu da seçebilelim marketten, hem safaride hem normal sürüşte". 10 top (`Kod/Yakala/TopTuru.cs`: fiyat, sekiş, iz rengi, kodla çizilen desen), `Takili.top`. Sekiş yalnız görünüş, yakalamayı etkilemez. Denemede `AROBOT_DENEME_TOP=karpuz` |
 | **AYARLAR** ekranı baştan | Kullanıcı: "en rahat anlaşılır şekilde, hiç bilmeyen kullanıcı için". Seçeneklerin hepsi yan yana görünür (`AyarSatiri.Secmeli`), aç kapa olanlar anahtar (`AcKapa`), iş yapanlar oklu düğme (`Is`), silme onayı kırmızı. Teknik sözcük yok: "Jiroskop" yerine "Telefonu çevirerek bak" |
 | Derleme ve denemeler görünmez | `tools/gorunmez.py`: Unity ve oyun ayrı bir masaüstünde, düşük öncelikle çalışır, kullanıcının ekranına pencere çıkmaz. `derle.sh` ve `gizli_dene.sh` bunu kendisi kullanır |

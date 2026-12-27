@@ -16,6 +16,7 @@ namespace HizliOyun
     {
         public string ad;
         public int para, yaris;
+        public long son;      // son oynadığı an (unix sn)
         public List<string> acik = new List<string>(), yakalanan = new List<string>();
         public Takili takili = new Takili();
     }
@@ -85,6 +86,14 @@ namespace HizliOyun
 
         /// <summary>Bu adla daha önce oynayan, yoksa null.</summary>
         public Kisi Varsa(string ad) { string a = Anahtar(ad); return _kisiler.liste.Find(x => Anahtar(x.ad) == a); }
+
+        /// <summary>En son oynayanın adı başta. Ad yazmadan oynayanlar listeye girmez.</summary>
+        public List<string> SonOynayanlar(int enCok)
+        {
+            var l = new List<Kisi>(); for (int i = _kisiler.liste.Count - 1; i >= 0; i--) if (!Anahtar(_kisiler.liste[i].ad).StartsWith("misafir ")) l.Add(_kisiler.liste[i]);
+            var sira = new List<string>(); foreach (var k in System.Linq.Enumerable.OrderByDescending(l, x => x.son)) if (sira.Count < enCok) sira.Add(k.ad);
+            return sira;
+        }
 
         public void KisileriYaz() => Yaz("oyuncular.json", _kisiler);
 
