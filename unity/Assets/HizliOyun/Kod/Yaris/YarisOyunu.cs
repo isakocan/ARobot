@@ -274,8 +274,13 @@ namespace HizliOyun
             k.kural = Ayarlar.KuralSurumu; k.pist = Pist.Id; k.turSayisi = TurSayisi; k.altin = ToplananAltin; k.sure = Saat; k.turSuresi = TurSureleri;
         }
 
+        public bool GeriSayimBekle;
+        public event Action GeriSayimAcildi;
+        public void GeriSayimAc() { GeriSayimBekle = false; }
+
         void Say(float dt, Girdi g)
         {
+            if (GeriSayimBekle) return;
             if (g.Gaz && !_oncekiGaz) _roket = _geri <= Ayarlar.RoketPencere;
             if (GeriSayi < _tik) { _tik = GeriSayi; Oldu?.Invoke(Olay.Tik, _tik); }
             _geri -= dt;
@@ -289,7 +294,7 @@ namespace HizliOyun
         {
             _bekci.Guncelle(_kaynak, dt);
             _onKapali = _kaynak.OnKapali && !Oto.YerindeDonuyor && Durum != YarisDurumu.Donus ? _onKapali + dt : 0f;
-            Duraklama = !_kaynak.Hazir ? "Robot bağlantısı zayıf" : _bekci.Yazi(_kaynak) ?? (_onKapali > Ayarlar.OnKapaliSure ? "Önün kapalı" : null);
+            Duraklama = !_kaynak.Hazir ? "Robot bağlantısı zayıf" : _bekci.Yazi(_kaynak) ?? (_onKapali > Ayarlar.OnKapaliSure ? "Önün kapalı" : Durum == YarisDurumu.GeriSayim && GeriSayimBekle ? "Başlaması bekleniyor" : null);
         }
 
         void NitroVeKivilcim(float dt, Girdi g)
@@ -342,6 +347,7 @@ namespace HizliOyun
         {
             Durum = YarisDurumu.GeriSayim; Yanas = null;
             Oto.Basla(_kaynak.Konum, _kaynak.YawDerece); Yerles(); _verimS = Oto.S; Yan.Sifirla(Oto.Yan); Oyuncu.D = Yan.D; _yonu = Oto.Yonu;
+            GeriSayimAcildi?.Invoke();
         }
 
         readonly IsaretBekcisi _bekci = new IsaretBekcisi(); bool _surdu;

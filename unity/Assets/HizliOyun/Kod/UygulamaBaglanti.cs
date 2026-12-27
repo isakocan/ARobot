@@ -75,23 +75,38 @@ namespace HizliOyun
             return null;
         }
 
-        static List<(string ip, bool paylasim)> YerelAglar()
+        static List<(string ip, string yayin, bool paylasim)> YerelAglarGenis()
         {
-            var l = new List<(string ip, bool paylasim)>();
+            var l = new List<(string ip, string yayin, bool paylasim)>();
             if (Telefon)
             {
-                foreach (var s in AgOku("yerelAglar").Split('\n')) { var p = s.Split('|'); if (p.Length == 2) l.Add((p[0], p[1] == "1")); }
+                foreach (var s in AgOku("yerelAglar").Split('\n'))
+                {
+                    var p = s.Split('|'); if (p.Length != 2) continue;
+                    string ip = p[0]; int son = ip.LastIndexOf('.');
+                    string yayin = son > 0 ? ip.Substring(0, son + 1) + "255" : "255.255.255.255";
+                    l.Add((ip, yayin, p[1] == "1"));
+                }
                 return l;
             }
             try
             {
                 foreach (var a in NetworkInterface.GetAllNetworkInterfaces())
                 {
-                    if (a.OperationalStatus != OperationalStatus.Up || a.NetworkInterfaceType == NetworkInterfaceType.Loopback || a.Name.Contains("vEthernet")) continue;
+                    if (a.OperationalStatus != OperationalStatus.Up || a.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                    string ad = (a.Name + " " + a.Description);
+                    if (ad.Contains("vEthernet") || ad.Contains("WARP") || ad.Contains("Cloudflare") || ad.Contains("Tailscale") || ad.Contains("WireGuard") || ad.Contains("ZeroTier") || ad.Contains("Tunnel")) continue;
                     foreach (var u in a.GetIPProperties().UnicastAddresses)
                     {
                         var b = u.Address.GetAddressBytes();
-                        if (b.Length == 4 && (b[0] == 10 || b[0] == 192 && b[1] == 168 || b[0] == 172 && b[1] >= 16 && b[1] < 32)) l.Add((u.Address.ToString(), false));
+                        if (b.Length != 4) continue;
+                        var m = u.IPv4Mask != null ? u.IPv4Mask.GetAddressBytes() : null;
+                        if (m != null && m.Length == 4 && m[0] == 255 && m[1] == 255 && m[2] == 255 && m[3] == 255) continue;
+                        if (!(b[0] == 10 || b[0] == 192 && b[1] == 168 || b[0] == 172 && b[1] >= 16 && b[1] < 32)) continue;
+                        string yayin = $"{b[0]}.{b[1]}.{b[2]}.255";
+                        if (m != null && m.Length == 4)
+                            yayin = $"{(b[0] | (byte)~m[0])}.{(b[1] | (byte)~m[1])}.{(b[2] | (byte)~m[2])}.{(b[3] | (byte)~m[3])}";
+                        l.Add((u.Address.ToString(), yayin, false));
                     }
                 }
             }
@@ -99,11 +114,18 @@ namespace HizliOyun
             return l;
         }
 
+        static List<(string ip, bool paylasim)> YerelAglar()
+        {
+            var l = new List<(string ip, bool paylasim)>();
+            foreach (var (ip, _, p) in YerelAglarGenis()) l.Add((ip, p));
+            return l;
+        }
+
         /// <summary>Bağlantı yokken yerel ağları sırayla yoklar. Kopan bağlantıda robotun adresi değişmiş olabilir, arama baştan başlar.</summary>
         void BaglantiGuncelle(float dt)
         {
             if (_robot == null || !string.IsNullOrEmpty(Ayar.Ortam("ROBOT"))) return;
-            if (_coklu != null && _coklu.BaskaCihazdaRobot && !link.IsConnected) return;      // başka cihaz gerçek robota bağlı, onu çalmıyoruz
+            if (_coklu != null && (_coklu.BaskaCihazdaRobot || (_coklu.BulunanOda != null && _coklu.BulunanOda.robotlu)) && !link.IsConnected) return;      // başka cihaz gerçek robota bağlı, onu çalmıyoruz
             KatilGuncelle(dt);
             if (link.IsConnected)
             {

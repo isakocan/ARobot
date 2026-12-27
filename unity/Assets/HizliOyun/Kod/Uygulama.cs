@@ -215,7 +215,7 @@ namespace HizliOyun
             _ekranlar.Ana(_pist != null, skor, () => _coklu != null && _coklu.BaskaCihazdaRobot && _robot != null && !link.IsConnected ? "Robot başka cihazda" : _cokluNot != "" ? _cokluNot : _robot != null ? _robot.Durum : null, () => { _cokluKatilModu = false; AdSec(false); }, () => { if (_pist != null) { _cokluKatilModu = false; AdSec(true); } else Gec(() => KesifBaslat(true, true)); },      // safari de pistte: pist yoksa önce o çizilir
                  () => Gec(() => KesifBaslat(true)), _kisi != null ? () => Gec(() => GarajGoster(AnaGoster)) : null,
                 () => true, () => { _ekipNot = ""; if (_robot != null && !link.IsConnected) _ayarSekme = 2; Gec(EkipGoster); },      // robot yoksa bağlanma sekmesi açılır. AYARLAR hep görünür
-                en => { Ayarlar.DilSec(en); AnaGoster(); }, () => { _cokluKatilModu = false; AdSec(false, true); }, () => _coklu?.BulunanOda, OdayaKatilBas);
+                en => { Ayarlar.DilSec(en); AnaGoster(); }, () => { _cokluKatilModu = false; AdSec(false, true); }, () => _coklu?.BulunanOda, CokluMenuAc);
         }
 
         bool _yeniOyuncu;      // gösteri ekranından dönünce başkası gelmiş olabilir: ad boş gelir
@@ -229,11 +229,6 @@ namespace HizliOyun
         void AdCiz(bool serbest, string ilkAd, Takili taslak)
         {
             Ac(Ekran.Ad);
-            Action<string, Takili> odaAc = !_cokluKatilModu && (serbest || _pist != null) ? (ad, t) => Gec(() =>
-            {
-                _kisi = _kayit.Bul(ad); _kisi.takili = t; _kisi.son = DateTimeOffset.UtcNow.ToUnixTimeSeconds(); _yeniOyuncu = false;
-                _kayit.KisileriYaz(); OdaAcBas(serbest ? OdaModu.Serbest : _yakalaSecildi ? OdaModu.Safari : OdaModu.Yaris);
-            }) : (Action<string, Takili>)null;
             _ekranlar.Ad(ilkAd, taslak, _kayit.SonOynayanlar(3), _kayit.Varsa, (ad, t) => Gec(() =>
             {
                 _kisi = _kayit.Bul(ad); _kisi.takili = t; _kisi.son = DateTimeOffset.UtcNow.ToUnixTimeSeconds(); _yeniOyuncu = false;
@@ -246,7 +241,7 @@ namespace HizliOyun
                 _kisi = _kayit.Varsa(ad) ?? new Kisi { ad = ad.Trim() == "" ? "Misafir" : ad, takili = t };
                 _garajYuva = 1; var kim = _kisi; _yeniOyuncu = false;
                 GarajGoster(() => AdCiz(serbest, ad, kim.takili));
-            }), () => { _cokluKatilModu = false; Gec(AnaGoster); }, odaAc);
+            }), () => { _cokluKatilModu = false; Gec(AnaGoster); }, null);
         }
 
         // ================================================================ keşif turu
@@ -290,6 +285,7 @@ namespace HizliOyun
             }
             if (_kesif.Durum == KesifDurumu.Surus)
             {
+                if (_odaIsik != null && _odaIsik.Canli) OdaFotoYakala(dt);
                 int n = _kaynak.Isaretler.Count;
                 if (n > _isaretSayisi) { k.Mesaj($"İşaret {_kaynak.Isaretler[n - 1].id} bulundu", 1.1f, Color.white, 0.4f); _efekt.Ver(Olay.Isaret); }
                 _isaretSayisi = Mathf.Max(1, n);
@@ -334,6 +330,12 @@ namespace HizliOyun
             int tohum = coklu ? _cokluTohum : _tekDizilis ? 0 : DenemeTohum > 0 ? DenemeTohum : UnityEngine.Random.Range(1, 100000);
             _oyun = new YarisOyunu(_pist, _kaynak, _donus, kosular, tohum, coklu ? _agRakipler : null);
             _oyun.Oldu += OlayGeldi;
+            if (coklu && _coklu != null)
+            {
+                if (_coklu.Misafir) _oyun.GeriSayimBekle = !_cokluGeriSayimHazir;
+                else if (_oyun.Yanas == null) _coklu.GeriSayimBaslat();
+                else _oyun.GeriSayimAcildi += () => _coklu.GeriSayimBaslat();
+            }
             NesneKur(_oyun);
             _araba = new Araba[_oyun.Herkes.Length];
             for (int i = 0; i < _araba.Length; i++)
@@ -640,7 +642,8 @@ namespace HizliOyun
         void Bak(float dt)
         {
             var giren = Giren; OtoPilot oto = giren != null ? null : _oyun != null ? _oyun.Oto : YakalaOto;
-            _goz.Guncelle(dt, oto != null ? _pist : null, oto?.S ?? 0f, oto?.Yan ?? 0f, 0f, _kesif != null && _kesif.YonVar ? _kesif.Yon : _serbest != null && _serbest.YonVar ? _serbest.Yon : giren != null && giren.YonVar ? giren.Yon : (float?)null);
+            float gozYan = Ayarlar.Direksiyonda && _oyun != null && oto != null ? _oyun.Yan.D : oto?.Yan ?? 0f;
+            _goz.Guncelle(dt, oto != null ? _pist : null, oto?.S ?? 0f, gozYan, 0f, _kesif != null && _kesif.YonVar ? _kesif.Yon : _serbest != null && _serbest.YonVar ? _serbest.Yon : giren != null && giren.YonVar ? giren.Yon : (float?)null);
             bool nitro = _oyun != null ? _oyun.NitroAcik : _serbest != null ? _serbest.NitroAcik : _yakala != null && _yakala.NitroAcik;
             Titresim.Surdur(nitro && !_oyunAyar && OyunEkrani && _girdi.Gaz);
             float oyuncuHizi = _oyunAyar ? 0f : _oyun != null ? _oyun.OyuncuHizi : OyunEkrani ? _kaynak.Hiz : 0f;
@@ -654,7 +657,11 @@ namespace HizliOyun
             float toplamEgim = _bakis.ToplamEgim(dikeyFov);
 
             if (_robot != null) _robot.GoruntuyuKaydir(toplamYaw, toplamEgim);
-            else kamera.transform.SetPositionAndRotation(new Vector3(_goz.Konum.x, CanliOnKamera.KameraYukseklik, _goz.Konum.y), Quaternion.Euler(toplamEgim, toplamYaw, 0f));
+            else
+            {
+                kamera.transform.SetPositionAndRotation(new Vector3(_goz.Konum.x, CanliOnKamera.KameraYukseklik, _goz.Konum.y), Quaternion.Euler(toplamEgim, toplamYaw, 0f));
+                if (_odaKuresi != null && _odaKuresi.Var) _odaKuresi.Guncelle(kamera, _goz.Konum);
+            }
 
             if (_oyun != null ? _oyun.Durum == YarisDurumu.Yaris : _robot != null && _kaynak.Hiz > 0.1f) _akisOlcer.Ekle(_goz.Konum, _goz.Yaw, Time.unscaledDeltaTime);
             else _akisOlcer.Ekle(_goz.Konum, _goz.Yaw, 0f);      // ara verilince ölçüm baştan başlar

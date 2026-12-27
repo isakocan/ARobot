@@ -10,9 +10,9 @@ namespace HizliOyun
     /// </summary>
     public sealed class Kokpit
     {
-        const float En = 0.275f, Birim = En / 2.12f;      // arabanın eni (m), modelin kendi eni 2,12
+        const float En = 0.205f, Birim = En / 2.12f;      // arabanın eni (m), modelin kendi eni 2,12
         const int KaputKatman = 29;
-        static readonly Vector3 GozYeri = new Vector3(0f, 1.36f, -0.42f);
+        static readonly Vector3 GozYeri = new Vector3(0f, 1.46f, -0.44f);
         readonly Camera _kam; readonly Transform _kok, _icMekan, _dir; readonly Transform[] _kol = new Transform[2]; readonly List<Material> _mat = new List<Material>();
         float _aci, _aciHiz, _uc;
 
@@ -42,11 +42,14 @@ namespace HizliOyun
         /// <param name="cubuk">direksiyondaki el, -1..1</param>
         /// <param name="kivrim">virajı kendi alan arabanın dönüşü, derece</param>
         /// <param name="ucus">rampada havadaysa 0..1, yerdeyse eksi</param>
-        public void Guncelle(float yaw, float cubuk, float kivrim, float ucus, float dt)
+        /// <param name="yanFark">hedef şerit ile robotun gerçek yanı arasındaki fark (m)</param>
+        public void Guncelle(float yaw, float cubuk, float kivrim, float ucus, float dt, float yanFark = 0f)
         {
             _uc = ucus >= 0f ? Mathf.Sin(ucus * Mathf.PI) : Mathf.MoveTowards(_uc, 0f, dt * 6f);
             _aci = Mathf.SmoothDamp(_aci, Mathf.Clamp(cubuk * 52f + Mathf.Clamp(kivrim * 1.1f, -34f, 34f), -80f, 80f), ref _aciHiz, 0.07f, float.MaxValue, Mathf.Max(dt, 1e-4f));
-            float yat = _aci / 80f; _kok.rotation = Quaternion.Euler(-5f * _uc, yaw + yat * 2.2f, -yat * 2.4f); _kok.position = _kam.transform.position - _kok.rotation * (GozYeri * Birim); _dir.localRotation = Quaternion.Euler(30f, 0f, 0f) * Quaternion.Euler(0f, 0f, -_aci);
+            float yat = _aci / 80f; _kok.rotation = Quaternion.Euler(-5f * _uc, yaw + yat * 2.2f, -yat * 2.4f);
+            Vector3 yanKay = Quaternion.Euler(0f, yaw, 0f) * Vector3.right * Mathf.Clamp(yanFark * 0.45f, -0.055f, 0.055f);
+            _kok.position = _kam.transform.position - _kok.rotation * (GozYeri * Birim) + yanKay; _dir.localRotation = Quaternion.Euler(30f, 0f, 0f) * Quaternion.Euler(0f, 0f, -_aci);
             for (int i = 0; i < 2; i++)
             {
                 float yn = i == 0 ? 1f : -1f, a = yn * 56f * Mathf.Deg2Rad; var bilek = _dir.TransformPoint(new Vector3(Mathf.Sin(a) * 0.154f, Mathf.Cos(a) * 0.154f, -0.042f)); var dirsek = _icMekan.TransformPoint(new Vector3(yn * 0.42f, 0.52f, -0.62f));

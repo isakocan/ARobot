@@ -9,7 +9,7 @@ namespace HizliOyun
         SerbestEkrani _serbestEkran;
         Park _park;
         HavaiFisek _fisek;
-        int _serbestPara; float _serbestBitis; bool _serbestSurdu;
+        int _serbestPara, _serbestTema; float _serbestBitis; bool _serbestSurdu;
 
         void SerbestTemizle()
         {
@@ -30,7 +30,9 @@ namespace HizliOyun
             _bakis.Sifirla();
             _serbest = new SerbestOyun(_kaynak, _donus) { Zemin = SerbestZemin };
             _serbest.NitroBasladi += () => { _efekt.Ver(Olay.Nitro); _govde?.VurguEzil(0.14f); _govde?.SurucuTepki("Dance", 0.85f); };
-            _serbestEkran = SerbestEkrani.Kur(varliklar, SerbestBitir);
+            _serbestTema = _coklu != null && _coklu.Aktif ? _coklu.Tema : _serbestTema;
+            bool temaSec = _coklu == null || !_coklu.Aktif || _coklu.EvSahibi;
+            _serbestEkran = SerbestEkrani.Kur(varliklar, SerbestBitir, temaSec ? () => SerbestTemaDegis((_serbestTema + 1) % 5) : (System.Action)null, _serbestTema);
             _serbestEkran.Kumanda.MerkezleBas = () => _bakis.Merkezle();
             _serbestEkran.Kumanda.AyarKur(-30f, OyunAyarIste);
             _govde = Govde.Kur(varliklar, kamera, _kisi.takili);
@@ -47,10 +49,23 @@ namespace HizliOyun
             return derinlik.Harita.HucreDurumu(q.x, q.y);
         }
 
+        void SerbestTemaDegis(int tema)
+        {
+            _serbestTema = ((tema % 5) + 5) % 5;
+            _park?.TemaAyarla(_serbestTema, _robot == null ? kamera : null);
+            _serbestEkran?.TemaGoster(_serbestTema);
+            if (_coklu != null && _coklu.EvSahibi) _coklu.TemaSec(_serbestTema);
+        }
+
         void ParkKur()
         {
             _park = Park.Kur(varliklar, _efekt, kamera, _govde, _goz.Konum, SerbestZemin, _robot != null ? q => derinlik.Harita.KesinEngel(q.x, q.y) : (System.Func<Vector2, bool>)null, _kisi.takili.surucu, _kisi.takili.top);
             _park.Isaretler = () => _kaynak.Isaretler;
+            _park.AgMisafir = _coklu != null && _coklu.Misafir;
+            _park.TemaAyarla(_serbestTema, _robot == null ? kamera : null);
+            _park.OyuncakCikti += (id, tur, yer, yaw) => { if (_coklu != null && _coklu.EvSahibi) _coklu.OyuncakGonder(id, tur, yer, yaw); };
+            _park.ParkOlayi += (id, tur, x, z, vx, vz) => { if (_coklu != null && _coklu.Aktif) _coklu.ParkOlayGonder(id, tur, x, z, vx, vz); };
+            _park.TopHareket += (id, yer, hiz, y, yh, gol) => { if (_coklu != null && _coklu.Aktif) _coklu.TopDurumGonder(id, yer.x, yer.y, hiz.x, hiz.y, y, yh, gol); };
             _park.Kazandi = (para, yer, yazi, fisek) =>
             {
                 if (_serbest == null || _serbest.Bitti) return;

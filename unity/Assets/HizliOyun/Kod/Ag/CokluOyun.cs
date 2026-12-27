@@ -74,25 +74,25 @@ namespace HizliOyun
     [Serializable]
     sealed class OdaZarfi
     {
-        public string t, ad, mesaj;
-        public int id, tcp, udp, sayi, mod, tohum, dunya, tur, para, adet;
-        public float sure, ox, oz, yx, yz;
-        public bool robot, yarista, bitti;
+        public string t, ad, mesaj, veri;
+        public int id, tcp, udp, sayi, mod, tema, tohum, dunya, tur, turId, para, adet, kim;
+        public float sure, ox, oz, yx, yz, y, vx, vz, vy, yaw, omur;
+        public bool robot, yarista, bitti, mukemmel, gol;
         public Takili takili;
         public PistKaydi pist;
         public List<OdaOyuncu> oyuncular;
     }
 
     /// <summary>
-    /// Aynı Wi-Fi'daki telefon ve PC'lerin internetsiz canlı yarışması.
-    /// İlk robota bağlanan (veya oda açan) ev sahibi olur, diğerleri otomatik keşfedip sanal arabayla katılır.
+    /// Aynı Wi-Fi'daki telefon ve PC'lerin internetsiz canlı oynaması (Yarış, Safari, Serbest).
+    /// İlk robota bağlanan (veya oda açan) ev sahibi olur, diğerleri otomatik keşfedip sanal arabayla aynı dünyada/pistte katılır.
     /// Tüm JsonUtility ayrıştırmaları ve olay çağrıları ana iş parçacığında yapılır.
     /// </summary>
     public sealed class CokluOyun
     {
         public const int EnCokOyuncu = 4;
         readonly int _udpPort, _tcpPort;
-        readonly Func<List<(string ip, bool paylasim)>> _yerelAglar;
+        readonly Func<List<(string ip, string yayin, bool paylasim)>> _yerelAglar;
         readonly HashSet<string> _kendiIp = new HashSet<string>();
 
         // durum
@@ -102,6 +102,7 @@ namespace HizliOyun
         public bool Yarista { get; private set; }
         public int BenId { get; private set; } = -1;
         public OdaModu Mod { get; private set; }
+        public int Tema { get; private set; }      // 0=Çayır, 1=Şehir, 2=Uzay, 3=Deniz, 4=Lav
         public Vector2 OdaOrta { get; private set; }
         public Vector2 OdaYarim { get; private set; } = new Vector2(1.9f, 1.5f);
         public Pist OdaPisti { get; private set; }
@@ -112,10 +113,19 @@ namespace HizliOyun
         // olaylar (ana iş parçacığı)
         public event Action ListeDegisti;
         public event Action<OdaModu, int, int, int> OyunBasla; // mod, tohum, dunya, tur
+        public event Action GeriSayimGeldi;
         public event Action<int, float, float, float, bool, bool, float, float> KonumGeldi;
         public event Action<int, float, float, float, float, bool, bool> DunyaKonumGeldi;
         public event Action<int, float> BittiGeldi;
         public event Action<int, int, int, bool> SkorGeldi;
+        public event Action<Vector2, float, byte[]> OdaFotoGeldi;
+        public event Action<int, int, Vector2, float, float> AvEkleGeldi;
+        public event Action<int, int, bool> AvVurGeldi;
+        public event Action<int, int, string, int, bool> AvYakalandiGeldi;
+        public event Action<int> AvGittiGeldi;
+        public event Action<int, int, Vector2, float> OyuncakGeldi;
+        public event Action<int, int, float, float, float, float, int> ParkOlayGeldi;
+        public event Action<int, Vector2, Vector2, float, float, bool> TopDurumGeldi;
         public event Action OdayaDonuldu;
         public event Action<string> Kapandi;
 
@@ -130,6 +140,7 @@ namespace HizliOyun
         CancellationTokenSource _sunucuCts;
         readonly object _bagKilit = new object();
         readonly Dictionary<int, Baglanti> _baglar = new Dictionary<int, Baglanti>();
+        readonly List<(float ox, float oz, float yaw, string b64)> _odaFotolari = new List<(float, float, float, string)>();
         int _siradakiId = 1;
         string _odaAd = "";
         bool _odaRobotlu, _robotSahibi;
@@ -147,8 +158,8 @@ namespace HizliOyun
         IPEndPoint _hostUdp;
         readonly object _yazKilit = new object();
 
-        // arama zamanlayıcıları
-        UdpClient _araUdp;
+        // arama zamanlayıcıları (arayüz başına bağlı soket: WARP/VPN 255.255.255.255'i yutmasın)
+        readonly List<(UdpClient sok, string ip, string yayin)> _araSoket = new List<(UdpClient, string, string)>();
         CancellationTokenSource _araCts;
         float _araSay, _yayinBos, _doluSon = -99f, _saat;
         bool _unicastCalisiyor;
@@ -163,7 +174,7 @@ namespace HizliOyun
             public readonly object kilit = new object();
         }
 
-        public CokluOyun(Func<List<(string ip, bool paylasim)>> yerelAglar)
+        public CokluOyun(Func<List<(string ip, string yayin, bool paylasim)>> yerelAglar)
         {
             _yerelAglar = yerelAglar;
             int baz = 8095;
@@ -175,7 +186,7 @@ namespace HizliOyun
         void KendiIpleriYenile()
         {
             _kendiIp.Clear(); _kendiIp.Add("127.0.0.1");
-            try { foreach (var (ip, _) in _yerelAglar()) _kendiIp.Add(ip); } catch { }
+            try { foreach (var (ip, _, _) in _yerelAglar()) _kendiIp.Add(ip); } catch { }
         }
 
         // ---------------------------------------------------------------- keşif / robot sahipliği
@@ -250,24 +261,24 @@ namespace HizliOyun
             }
         }
 
-        /// <summary>Ana ekrandayken aynı Wi-Fi'daki açık odayı ve robotun başka cihazda olup olmadığını arar.</summary>
-        public void OdaAraGuncelle(float dt)
+        void AraSoketAc()
         {
-            if (Aktif) return;
-            if (_araUdp == null)
+            if (_araSoket.Count > 0) return;
+            _araCts = new CancellationTokenSource();
+            var ct = _araCts.Token;
+            void Ekle(string bindIp, string yayin)
             {
                 try
                 {
-                    _araUdp = new UdpClient(new IPEndPoint(IPAddress.Any, 0)) { EnableBroadcast = true };
-                    UdpHataSustur(_araUdp);
-                    _araCts = new CancellationTokenSource();
-                    var ct = _araCts.Token; var sok = _araUdp;
+                    var s = new UdpClient(new IPEndPoint(IPAddress.Parse(bindIp), 0)) { EnableBroadcast = true };
+                    UdpHataSustur(s);
+                    _araSoket.Add((s, bindIp, yayin));
                     Task.Run(() =>
                     {
                         while (!ct.IsCancellationRequested)
                         {
                             byte[] b; IPEndPoint kim = null;
-                            try { b = sok.Receive(ref kim); }
+                            try { b = s.Receive(ref kim); }
                             catch (SocketException) { if (ct.IsCancellationRequested) break; continue; }
                             catch (ObjectDisposedException) { break; }
                             catch { if (ct.IsCancellationRequested) break; continue; }
@@ -276,39 +287,50 @@ namespace HizliOyun
                         }
                     });
                 }
-                catch (Exception e) { Debug.LogWarning("[HizliOyun] coklu arama udp acilamadi: " + e.Message); return; }
+                catch { }
             }
+            Ekle("127.0.0.1", "127.0.0.1");
+            try { foreach (var (ip, yayin, _) in _yerelAglar()) Ekle(ip, yayin); } catch { }
+            if (_araSoket.Count == 1) Ekle("0.0.0.0", "255.255.255.255");
+        }
+
+        /// <summary>Ana ekrandayken aynı Wi-Fi'daki açık odayı ve robotun başka cihazda olup olmadığını arar.</summary>
+        public void OdaAraGuncelle(float dt)
+        {
+            if (Aktif) return;
+            if (_araSoket.Count == 0) AraSoketAc();
+            if (_araSoket.Count == 0) return;
             if ((_araSay -= dt) <= 0f)
             {
                 _araSay = 1.2f;
-                try { _araUdp.Send(_bulBytes, _bulBytes.Length, new IPEndPoint(IPAddress.Broadcast, _udpPort)); } catch { }
-                try { _araUdp.Send(_bulBytes, _bulBytes.Length, new IPEndPoint(IPAddress.Loopback, _udpPort)); } catch { }
-                try
+                foreach (var (s, ip, yayin) in _araSoket)
                 {
-                    foreach (var (ip, _) in _yerelAglar())
-                    {
-                        int son = ip.LastIndexOf('.');
-                        if (son > 0) try { _araUdp.Send(_bulBytes, _bulBytes.Length, new IPEndPoint(IPAddress.Parse(ip.Substring(0, son + 1) + "255"), _udpPort)); } catch { }
-                    }
+                    if (ip == "127.0.0.1") { try { s.Send(_bulBytes, _bulBytes.Length, new IPEndPoint(IPAddress.Loopback, _udpPort)); } catch { } continue; }
+                    try { s.Send(_bulBytes, _bulBytes.Length, new IPEndPoint(IPAddress.Broadcast, _udpPort)); } catch { }
+                    if (!string.IsNullOrEmpty(yayin) && yayin != "255.255.255.255")
+                        try { s.Send(_bulBytes, _bulBytes.Length, new IPEndPoint(IPAddress.Parse(yayin), _udpPort)); } catch { }
                 }
-                catch { }
             }
-            if (BulunanOda == null && !_robotSahibi && !BaskaCihazdaRobot && (_yayinBos += dt) > 3f && !_unicastCalisiyor)
+            if (BulunanOda == null && (_yayinBos += dt) > 3f && !_unicastCalisiyor)
             {
                 _yayinBos = 0f; _unicastCalisiyor = true;
-                var aglar = _yerelAglar(); var sok = _araUdp;
+                var liste = new List<(UdpClient, string, string)>(_araSoket);
                 Task.Run(() =>
                 {
                     try
                     {
-                        foreach (var (ip, _) in aglar)
+                        foreach (var (s, ip, yayin) in liste)
                         {
-                            int son = ip.LastIndexOf('.'); if (son <= 0) continue;
-                            string bas = ip.Substring(0, son + 1);
-                            for (int i = 1; i < 255; i++)
+                            if (ip == "127.0.0.1" || ip == "0.0.0.0" || string.IsNullOrEmpty(yayin)) continue;
+                            var ib = IPAddress.Parse(ip).GetAddressBytes();
+                            var yb = IPAddress.Parse(yayin).GetAddressBytes();
+                            for (int o3 = ib[2]; o3 <= yb[2] && o3 < ib[2] + 4; o3++)
                             {
-                                string h = bas + i; if (h == ip) continue;
-                                try { sok.Send(_bulBytes, _bulBytes.Length, h, _udpPort); } catch { }
+                                for (int o4 = 1; o4 < 255; o4++)
+                                {
+                                    if (o3 == ib[2] && o4 == ib[3]) continue;
+                                    try { s.Send(_bulBytes, _bulBytes.Length, $"{ib[0]}.{ib[1]}.{o3}.{o4}", _udpPort); } catch { }
+                                }
                             }
                         }
                     }
@@ -320,12 +342,12 @@ namespace HizliOyun
         void AraKapat()
         {
             try { _araCts?.Cancel(); } catch { }
-            try { _araUdp?.Close(); } catch { }
-            _araUdp = null; _araCts = null;
+            foreach (var (s, _, _) in _araSoket) try { s.Close(); } catch { }
+            _araSoket.Clear(); _araCts = null;
         }
 
         // ---------------------------------------------------------------- ev sahibi (host)
-        public bool OdaAc(string ad, Takili takili, Pist pist, bool gercekRobot, OdaModu mod = OdaModu.Yaris, Vector2 odaOrta = default, Vector2 odaYarim = default)
+        public bool OdaAc(string ad, Takili takili, Pist pist, bool gercekRobot, OdaModu mod = OdaModu.Yaris, Vector2 odaOrta = default, Vector2 odaYarim = default, int tema = 0)
         {
             Kapat(false);
             AraKapat();
@@ -345,7 +367,7 @@ namespace HizliOyun
             UdpDinleAc(_udpPort);
             if (!_udpAcik) { try { _sunucu.Stop(); } catch { } _sunucu = null; return false; }
 
-            EvSahibi = true; Yarista = false; BenId = 0; Mod = mod;
+            EvSahibi = true; Yarista = false; BenId = 0; Mod = mod; Tema = tema;
             _odaAd = string.IsNullOrWhiteSpace(ad) ? "Ev Sahibi" : ad.Trim();
             _odaRobotlu = gercekRobot;
             OdaOrta = odaOrta;
@@ -357,6 +379,7 @@ namespace HizliOyun
                 noktalar = new List<Vector2>(pist.Orta),
                 kol = pist.Duz != null ? new List<Vector2>(pist.Duz.Kol) : new List<Vector2>()
             } : null;
+            _odaFotolari.Clear();
             _siradakiId = 1;
             Oyuncular.Clear();
             Oyuncular.Add(new OdaOyuncu { id = 0, ad = _odaAd, takili = takili.Kopya(), gercekRobot = gercekRobot });
@@ -365,7 +388,7 @@ namespace HizliOyun
             var ct = _sunucuCts.Token; var din = _sunucu;
             Task.Run(() => SunucuKabulDongu(din, ct));
             ListeDegisti?.Invoke();
-            Debug.Log($"[HizliOyun] oda acildi: {_odaAd} (mod {mod}, udp {_udpPort}, tcp {_tcpPort}, robot {gercekRobot})");
+            Debug.Log($"[HizliOyun] oda acildi: {_odaAd} (mod {mod}, tema {tema}, udp {_udpPort}, tcp {_tcpPort}, robot {gercekRobot})");
             return true;
         }
 
@@ -377,6 +400,34 @@ namespace HizliOyun
             Mod = yeni;
             HepsineTcp(new OdaZarfi { t = "mod", mod = (int)yeni });
             ListeDegisti?.Invoke();
+        }
+
+        public void TemaSec(int yeni)
+        {
+            if (!EvSahibi) return;
+            yeni = ((yeni % 5) + 5) % 5;
+            if (Tema == yeni) return;
+            Tema = yeni;
+            HepsineTcp(new OdaZarfi { t = "tema", tema = yeni });
+            ListeDegisti?.Invoke();
+        }
+
+        public void OdaFotoEkle(Vector2 yer, float yaw, byte[] jpg)
+        {
+            if (!EvSahibi || jpg == null || jpg.Length < 64) return;
+            string b64 = Convert.ToBase64String(jpg);
+            for (int i = 0; i < _odaFotolari.Count; i++)
+            {
+                if (Vector2.Distance(new Vector2(_odaFotolari[i].ox, _odaFotolari[i].oz), yer) < 0.8f)
+                {
+                    _odaFotolari[i] = (yer.x, yer.y, yaw, b64);
+                    HepsineTcp(new OdaZarfi { t = "oda_foto", ox = yer.x, oz = yer.y, yaw = yaw, veri = b64 });
+                    return;
+                }
+            }
+            if (_odaFotolari.Count >= 8) _odaFotolari.RemoveAt(0);
+            _odaFotolari.Add((yer.x, yer.y, yaw, b64));
+            HepsineTcp(new OdaZarfi { t = "oda_foto", ox = yer.x, oz = yer.y, yaw = yaw, veri = b64 });
         }
 
         void SunucuKabulDongu(TcpListener din, CancellationToken ct)
@@ -451,8 +502,15 @@ namespace HizliOyun
         {
             if (!EvSahibi) return;
             Yarista = true;
-            HepsineTcp(new OdaZarfi { t = "basla", mod = (int)Mod, tohum = tohum, dunya = (int)dunya, tur = tur });
+            HepsineTcp(new OdaZarfi { t = "basla", mod = (int)Mod, tema = Tema, tohum = tohum, dunya = (int)dunya, tur = tur });
             OyunBasla?.Invoke(Mod, tohum, (int)dunya, tur);
+        }
+
+        public void GeriSayimBaslat()
+        {
+            if (!EvSahibi) return;
+            HepsineTcp(new OdaZarfi { t = "gerisayim" });
+            GeriSayimGeldi?.Invoke();
         }
 
         public void OdayaDon()
@@ -461,6 +519,55 @@ namespace HizliOyun
             Yarista = false;
             HepsineTcp(new OdaZarfi { t = "oda_don" });
             OdayaDonuldu?.Invoke();
+        }
+
+        // ---- Safari eşitleme ----
+        public void AvEkleGonder(int id, int turId, Vector2 yer, float y, float omur)
+        {
+            if (!EvSahibi) return;
+            HepsineTcp(new OdaZarfi { t = "av_ekle", id = id, turId = turId, ox = yer.x, oz = yer.y, y = y, omur = omur });
+        }
+
+        public void AvVurGonder(int id, bool mukemmel)
+        {
+            if (!Misafir) return;
+            HostTcp(new OdaZarfi { t = "av_vur", id = id, kim = BenId, mukemmel = mukemmel });
+        }
+
+        public void AvYakalandiGonder(int id, int kim, string kimAd, int para, bool mukemmel)
+        {
+            if (!EvSahibi) return;
+            HepsineTcp(new OdaZarfi { t = "av_yakalandi", id = id, kim = kim, ad = kimAd, para = para, mukemmel = mukemmel });
+        }
+
+        public void AvGittiGonder(int id)
+        {
+            if (!EvSahibi) return;
+            HepsineTcp(new OdaZarfi { t = "av_gitti", id = id });
+        }
+
+        // ---- Serbest park eşitleme ----
+        public void OyuncakGonder(int id, int tur, Vector2 yer, float yaw)
+        {
+            if (!EvSahibi) return;
+            HepsineTcp(new OdaZarfi { t = "oyuncak", id = id, turId = tur, ox = yer.x, oz = yer.y, yaw = yaw });
+        }
+
+        public void ParkOlayGonder(int id, int tur, float x, float z, float vx, float vz)
+        {
+            if (!Aktif) return;
+            var zf = new OdaZarfi { t = "park_olay", id = id, turId = tur, ox = x, oz = z, vx = vx, vz = vz, kim = BenId };
+            if (EvSahibi) HepsineTcp(zf);
+            else HostTcp(zf);
+        }
+
+        public void TopDurumGonder(int id, float x, float z, float vx, float vz, float y, float vy, bool gol)
+        {
+            if (!Aktif || !_udpAcik || _udp == null) return;
+            string p = string.Format(CultureInfo.InvariantCulture, "B|{0}|{1:0.000}|{2:0.000}|{3:0.00}|{4:0.00}|{5:0.000}|{6:0.00}|{7}", id, x, z, vx, vz, y, vy, gol ? 1 : 0);
+            byte[] b = Encoding.ASCII.GetBytes(p);
+            if (EvSahibi) UdpMisafirlereIlet(b, -1);
+            else if (_hostUdp != null) { try { _udp.Send(b, b.Length, _hostUdp); } catch { } }
         }
 
         // ---------------------------------------------------------------- misafir (guest)
@@ -619,6 +726,22 @@ namespace HizliOyun
                 DunyaKonumGeldi?.Invoke(id, x, zCoord, yaw, hiz, (bit & 1) != 0, (bit & 2) != 0);
                 return;
             }
+            if (msg.StartsWith("B|", StringComparison.Ordinal))
+            {
+                var p = msg.Split('|');
+                if (p.Length < 9) return;
+                if (!int.TryParse(p[1], out int id)) return;
+                if (!float.TryParse(p[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float x)) return;
+                if (!float.TryParse(p[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float zCoord)) return;
+                if (!float.TryParse(p[4], NumberStyles.Float, CultureInfo.InvariantCulture, out float vx)) return;
+                if (!float.TryParse(p[5], NumberStyles.Float, CultureInfo.InvariantCulture, out float vz)) return;
+                if (!float.TryParse(p[6], NumberStyles.Float, CultureInfo.InvariantCulture, out float y)) return;
+                if (!float.TryParse(p[7], NumberStyles.Float, CultureInfo.InvariantCulture, out float vy)) return;
+                bool gol = p[8] == "1";
+                if (EvSahibi) UdpMisafirlereIlet(Encoding.ASCII.GetBytes(msg), -1);
+                TopDurumGeldi?.Invoke(id, new Vector2(x, zCoord), new Vector2(vx, vz), y, vy, gol);
+                return;
+            }
             if (!msg.StartsWith("{", StringComparison.Ordinal)) return;
             OdaZarfi z; try { z = JsonUtility.FromJson<OdaZarfi>(msg); } catch { return; }
             if (z == null) return;
@@ -646,7 +769,8 @@ namespace HizliOyun
                     var o = new OdaOyuncu { id = bagId, ad = string.IsNullOrWhiteSpace(z.ad) ? "Misafir" : z.ad.Trim(), takili = z.takili ?? new Takili(), gercekRobot = false };
                     Oyuncular.Add(o);
                     Debug.Log($"[HizliOyun] odaya katildi: {o.ad} (id {o.id}, {ip})");
-                    BirineTcp(bagId, new OdaZarfi { t = "hosgeldin", id = bagId, mod = (int)Mod, yarista = Yarista, ox = OdaOrta.x, oz = OdaOrta.y, yx = OdaYarim.x, yz = OdaYarim.y, pist = _pistKaydi, oyuncular = new List<OdaOyuncu>(Oyuncular) });
+                    BirineTcp(bagId, new OdaZarfi { t = "hosgeldin", id = bagId, mod = (int)Mod, tema = Tema, yarista = Yarista, ox = OdaOrta.x, oz = OdaOrta.y, yx = OdaYarim.x, yz = OdaYarim.y, pist = _pistKaydi, oyuncular = new List<OdaOyuncu>(Oyuncular) });
+                    foreach (var f in _odaFotolari) BirineTcp(bagId, new OdaZarfi { t = "oda_foto", ox = f.ox, oz = f.oz, yaw = f.yaw, veri = f.b64 });
                     HepsineTcp(new OdaZarfi { t = "liste", oyuncular = new List<OdaOyuncu>(Oyuncular) }, bagId);
                     ListeDegisti?.Invoke();
                 }
@@ -660,13 +784,23 @@ namespace HizliOyun
                     HepsineTcp(z, bagId);
                     SkorGeldi?.Invoke(bagId, z.para, z.adet, z.bitti);
                 }
+                else if (z.t == "av_vur")
+                {
+                    AvVurGeldi?.Invoke(z.id, bagId, z.mukemmel);
+                }
+                else if (z.t == "park_olay")
+                {
+                    z.kim = bagId;
+                    HepsineTcp(z, bagId);
+                    ParkOlayGeldi?.Invoke(z.id, z.turId, z.ox, z.oz, z.vx, z.vz, bagId);
+                }
             }
             else if (Misafir)
             {
                 if (z.t == "red") { Kapat(false); Kapandi?.Invoke(string.IsNullOrEmpty(z.mesaj) ? "Oda dolu" : z.mesaj); }
                 else if (z.t == "hosgeldin")
                 {
-                    BenId = z.id; Mod = (OdaModu)z.mod;
+                    BenId = z.id; Mod = (OdaModu)z.mod; Tema = z.tema;
                     OdaOrta = new Vector2(z.ox, z.oz);
                     OdaYarim = z.yx > 0.1f && z.yz > 0.1f ? new Vector2(z.yx, z.yz) : new Vector2(1.9f, 1.5f);
                     if (z.pist != null && z.pist.noktalar != null && z.pist.noktalar.Count > 8)
@@ -677,20 +811,27 @@ namespace HizliOyun
                     if (z.yarista && Mod == OdaModu.Serbest) { Yarista = true; OyunBasla?.Invoke(OdaModu.Serbest, 0, 0, 0); }
                     else ListeDegisti?.Invoke();
                 }
-                else if (z.t == "mod")
-                {
-                    Mod = (OdaModu)z.mod;
-                    ListeDegisti?.Invoke();
-                }
+                else if (z.t == "mod") { Mod = (OdaModu)z.mod; ListeDegisti?.Invoke(); }
+                else if (z.t == "tema") { Tema = z.tema; ListeDegisti?.Invoke(); }
                 else if (z.t == "liste")
                 {
                     Oyuncular.Clear();
                     if (z.oyuncular != null) Oyuncular.AddRange(z.oyuncular);
                     ListeDegisti?.Invoke();
                 }
-                else if (z.t == "basla") { Mod = (OdaModu)z.mod; Yarista = true; OyunBasla?.Invoke(Mod, z.tohum, z.dunya, z.tur); }
+                else if (z.t == "oda_foto" && !string.IsNullOrEmpty(z.veri))
+                {
+                    try { OdaFotoGeldi?.Invoke(new Vector2(z.ox, z.oz), z.yaw, Convert.FromBase64String(z.veri)); } catch { }
+                }
+                else if (z.t == "basla") { Mod = (OdaModu)z.mod; Tema = z.tema; Yarista = true; OyunBasla?.Invoke(Mod, z.tohum, z.dunya, z.tur); }
+                else if (z.t == "gerisayim") GeriSayimGeldi?.Invoke();
                 else if (z.t == "bitti") BittiGeldi?.Invoke(z.id, z.sure);
                 else if (z.t == "skor") SkorGeldi?.Invoke(z.id, z.para, z.adet, z.bitti);
+                else if (z.t == "av_ekle") AvEkleGeldi?.Invoke(z.id, z.turId, new Vector2(z.ox, z.oz), z.y, z.omur);
+                else if (z.t == "av_yakalandi") AvYakalandiGeldi?.Invoke(z.id, z.kim, z.ad, z.para, z.mukemmel);
+                else if (z.t == "av_gitti") AvGittiGeldi?.Invoke(z.id);
+                else if (z.t == "oyuncak") OyuncakGeldi?.Invoke(z.id, z.turId, new Vector2(z.ox, z.oz), z.yaw);
+                else if (z.t == "park_olay") ParkOlayGeldi?.Invoke(z.id, z.turId, z.ox, z.oz, z.vx, z.vz, z.kim);
                 else if (z.t == "oda_don") { Yarista = false; OdayaDonuldu?.Invoke(); }
                 else if (z.t == "kapat") { Kapat(false); Kapandi?.Invoke("Oda kapandı"); }
             }
@@ -700,6 +841,7 @@ namespace HizliOyun
         {
             if (EvSahibi && bildir) HepsineTcp(new OdaZarfi { t = "kapat" });
             EvSahibi = false; Misafir = false; Yarista = false; BenId = -1;
+            _odaFotolari.Clear();
             try { _sunucuCts?.Cancel(); } catch { }
             try { _sunucu?.Stop(); } catch { }
             _sunucu = null; _sunucuCts = null;

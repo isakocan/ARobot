@@ -12,8 +12,20 @@ namespace HizliOyun
     {
         static readonly int IsikAdi = Shader.PropertyToID("_DunyaIsik"), KareAdi = Shader.PropertyToID("_DunyaKare"), MountAdi = Shader.PropertyToID("_DunyaMount"), Lens2Adi = Shader.PropertyToID("_DunyaLens2"), OdaAdi = Shader.PropertyToID("_DunyaOda");
         readonly RenderTexture _rt; readonly Material _m; int _kare = -2;
-        /// <summary>Canlı 360 kare var: küçük gezegen ve dikiz aynası gerçek odayı gösterebilir.</summary>
+        Texture2D _okuma;
+        /// <summary>Canlı 360 kare var: küçük gezegen ve misafir odası gerçek odayı gösterebilir.</summary>
         public bool Canli => _kare >= 0;
+
+        /// <summary>Son 360° oda görüntüsünü sıkıştırılmış JPG olarak döndürür (yoksa null).</summary>
+        public byte[] FotoJpg(int kalite = 62)
+        {
+            if (!Canli || _rt == null || !_rt.IsCreated()) return null;
+            if (_okuma == null) _okuma = new Texture2D(_rt.width, _rt.height, TextureFormat.RGB24, false);
+            var eski = RenderTexture.active; RenderTexture.active = _rt;
+            _okuma.ReadPixels(new Rect(0, 0, _rt.width, _rt.height), 0, 0, false);
+            RenderTexture.active = eski;
+            return _okuma.EncodeToJPG(kalite);
+        }
 
         public OdaIsigi(Varliklar v)
         {

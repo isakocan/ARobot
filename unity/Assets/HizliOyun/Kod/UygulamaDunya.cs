@@ -7,7 +7,7 @@ namespace HizliOyun
     /// <summary>Yarışın ve safarinin dünyası: çayır, viraj tabelaları, rampa, son turun dünyası ve küçük gezegen bitişi buradan kurulur ve her kare buradan çizilir.</summary>
     public sealed partial class Uygulama
     {
-        OdaIsigi _odaIsik; Tabela _tabela; Transform _dunyaKok; Cayir _cayir; RampaGorsel _rampa; SonDunya _son; DunyaYildizi _yildiz; Gezegen _gezegen;
+        OdaIsigi _odaIsik; Tabela _tabela; Transform _dunyaKok; Cayir _cayir; RampaGorsel _rampa; SonDunya _son; DunyaYildizi _yildiz; Gezegen _gezegen; int _safariTema;
 
         void DunyaHazirla() { DunyaOrtak.Kur(varliklar); SonDunya.Sifirla(); _odaIsik = new OdaIsigi(varliklar); _tabela = new Tabela(varliklar); }
 
@@ -21,7 +21,12 @@ namespace HizliOyun
         {
             DunyaSil(); _dunyaKok = new GameObject("Dunya").transform;
             _cayir = new Cayir(varliklar, _pist, _dunyaKok, _robot != null ? q => derinlik.Harita.KesinEngel(q.x, q.y) : (Func<Vector2, bool>)(q => SerbestZemin(q) < 0), SerbestZemin, _gorunur != null ? _gorunur.Deger : (Func<float, float>)null);
-            if (_oyun == null) return;
+            if (_oyun == null)
+            {
+                if (_yakala != null && !_yakala.Isinma && _safariTema > 0)
+                    _son = new SonDunya(varliklar, (DunyaTuru)(_safariTema - 1), _pist, _cayir, _pistAgi, () => _kaynak.Isaretler, _dunyaKok);
+                return;
+            }
             if (_oyun.Rampa >= 0f) _rampa = new RampaGorsel(varliklar, _oyun, _pist, _dunyaKok);
             _son = new SonDunya(varliklar, SiradakiDunya, _pist, _cayir, _pistAgi, () => _kaynak.Isaretler, _dunyaKok); _yildiz = new DunyaYildizi(varliklar, _son, _oyun, _pist, _cayir, _efekt, () => _kaynak.Isaretler, _dunyaKok);
         }
@@ -54,8 +59,8 @@ namespace HizliOyun
             _cayir.Guncelle(kamera.transform, Duzlem(_govde.transform.position), _goz.Konum, DunyaGecti, dt);
             _rampa?.Guncelle(_govde, _araba, kamera, _gorunur != null ? _gorunur.Deger : (Func<float, float>)null, _efekt, dt);
             if (_son == null) return;
-            _son.Guncelle(_oyun.Oyuncu.S, (_oyun.TurSayisi - 1) * _pist.Boy, kamera.transform.position, _efekt, dt);
-            if (_son.Yas >= 0f) _yildiz.Guncelle(kamera, dt);
+            _son.Guncelle(_oyun != null ? _oyun.Oyuncu.S : 99f, _oyun != null ? (_oyun.TurSayisi - 1) * _pist.Boy : 0f, kamera.transform.position, _efekt, dt);
+            if (_oyun != null && _son.Yas >= 0f) _yildiz?.Guncelle(kamera, dt);
         }
 
         /// <summary>Yarış bitti: arabalar durulunca oda küçük gezegene döner, sonra sonuç listesi gelir. Canlı 360 görüntü yoksa (sanal oda) doğrudan liste.</summary>

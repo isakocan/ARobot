@@ -36,6 +36,71 @@ namespace HizliOyun
         public int Suru { get; private set; }
         public int OyuncakSayisi => _oyuncak.Count;
         public int BitkiSayisi => _bitki.Count;
+        public bool AgMisafir;
+        public int Tema { get; private set; }
+        public event Action<int, int, Vector2, float> OyuncakCikti;      // id, tur, yer, yaw
+        public event Action<int, int, float, float, float, float> ParkOlayi;      // id, tur(1 balon,2 lobut,3 cicek), x, z, vx, vz
+        public event Action<int, Vector2, Vector2, float, float, bool> TopHareket;
+        int _sonOyuncakId = 1;
+        GameObject _temaZemin; Material _temaMat; Vector2 _orta;
+
+        public void TemaAyarla(int tema, Camera kam = null)
+        {
+            Tema = ((tema % 5) + 5) % 5;
+            if (Tema == 0)
+            {
+                if (_temaZemin != null) _temaZemin.SetActive(false);
+                SonDunya.Sifirla();
+                if (kam != null) kam.backgroundColor = Ayarlar.Renk(0xC9CDD3);
+                return;
+            }
+            var tur = (DunyaTuru)(Tema - 1);
+            if (_temaMat != null) Destroy(_temaMat);
+            _temaMat = new Material(V.dunyaZemin) { renderQueue = 2971 };
+            if (tur != DunyaTuru.Sehir) _temaMat.EnableKeyword(tur == DunyaTuru.Lav ? "LAV" : tur == DunyaTuru.Uzay ? "UZAY" : "DENIZ");
+            if (_temaZemin == null)
+            {
+                _temaZemin = Bicim.Nesne("TemaZemin", transform, Bicim.Kare(), _temaMat);
+                _temaZemin.transform.position = new Vector3(_orta.x, 0.0014f, _orta.y);
+                _temaZemin.transform.localScale = new Vector3(Cimen.N * Cimen.Hucre, 1f, Cimen.N * Cimen.Hucre);
+            }
+            else { _temaZemin.GetComponent<Renderer>().sharedMaterial = _temaMat; _temaZemin.SetActive(true); }
+            Shader.SetGlobalVector("_DunyaGecis", new Vector4(_orta.x, _orta.y, 99f, 1f));
+            Shader.SetGlobalFloat("_DunyaYas", 5f);
+            Shader.SetGlobalFloat("_DunyaYolTuru", tur == DunyaTuru.Uzay ? 1f : tur == DunyaTuru.Sehir ? 2f : 0f);
+            if (kam != null) kam.backgroundColor = tur == DunyaTuru.Lav ? new Color(0.18f, 0.07f, 0.04f) : tur == DunyaTuru.Uzay ? new Color(0.04f, 0.04f, 0.12f) : tur == DunyaTuru.Deniz ? new Color(0.05f, 0.18f, 0.28f) : new Color(0.08f, 0.07f, 0.16f);
+        }
+
+        public void AgOyuncakEkle(int id, int tur, Vector2 yer, float yaw)
+        {
+            if (_oyuncak.Exists(x => x.AgId == id)) return;
+            Oyuncak o = OyuncakKur(tur, yer, yaw);
+            o.AgId = id;
+            _oyuncak.Add(o);
+            E.Ses.Cal3B("highUp", new Vector3(yer.x, 0f, yer.y), 0.30f, 1.15f, 0.08f);
+        }
+
+        Oyuncak OyuncakKur(int tur, Vector2 q, float a)
+        {
+            Oyuncak o = tur == 0 ? new AltinYolu(this, q, a) : tur == 1 ? new Balonlar(this, q, a) : tur == 2 ? new Lobutlar(this, q, a) : tur == 3 ? new TopKale(this, q, a) : tur == 4 ? new Rampa(this, q, a) : (Oyuncak)new SurprizKutu(this, q, a);
+            if (o is Balonlar bal) bal.BalonPatladi += (id, i) => ParkOlayi?.Invoke(id, 1, i, 0f, 0f, 0f);
+            else if (o is Lobutlar lob) lob.LobutVuruldu += (id, idx, yon) => ParkOlayi?.Invoke(id, 2, idx.x, 0f, yon.x, yon.y);
+            else if (o is TopKale tk) tk.TopGuncelle += (id, y, h, yy, yh, g) => TopHareket?.Invoke(id, y, h, yy, yh, g);
+            return o;
+        }
+
+        public void AgParkOlayAl(int id, int tur, float x, float z, float vx, float vz)
+        {
+            if (tur == 1) { var o = _oyuncak.Find(k => k.AgId == id) as Balonlar; o?.AgPatlat(Mathf.RoundToInt(x)); }
+            else if (tur == 2) { var o = _oyuncak.Find(k => k.AgId == id) as Lobutlar; o?.AgVur(Mathf.RoundToInt(x), new Vector2(vx, vz)); }
+            else if (tur == 3) { DokunIc(new Vector3(x, 0f, z), false); }
+        }
+
+        public void AgTopDurumAl(int id, Vector2 yer, Vector2 hiz, float y, float yHiz, bool gol)
+        {
+            var tk = _oyuncak.Find(k => k.AgId == id) as TopKale;
+            tk?.AgDurumAl(yer, hiz, y, yHiz, gol);
+        }
 
         Material _mat; Camera _kam;
         readonly List<Bitki> _bitki = new List<Bitki>();
@@ -48,7 +113,7 @@ namespace HizliOyun
 
         public static Park Kur(Varliklar v, Efekt e, Camera kam, Govde araba, Vector2 orta, Func<Vector2, int> zemin, Func<Vector2, bool> duvar, string surucu, string top)
         {
-            var p = new GameObject("Park").AddComponent<Park>(); p.TopId = top;
+            var p = new GameObject("Park").AddComponent<Park>(); p.TopId = top; p._orta = orta;
             p.V = v; p.E = e; p._kam = kam; p.Araba = araba; p.Zemin = zemin;
             p._mat = new Material(v.toon); p._mat.SetTexture("_BaseMap", v.parkDokusu); p._mat.SetFloat("_Doygunluk", 1.08f); p._mat.SetFloat("_KonturKalinlik", 0.0016f);
             p.AltinMat = Bicim.Toon(v, Ayarlar.Altin); p.AltinMat.SetFloat("_KonturKalinlik", 0.0010f); p.AltinMat.SetFloat("_Parlama", 0.08f);
@@ -154,7 +219,8 @@ namespace HizliOyun
         }
 
         /// <summary>Oyuncu yere dokundu: oraya ağaç ya da çiçek öbeği dikilir.</summary>
-        public bool Dokun(Vector3 yer)
+        public bool Dokun(Vector3 yer) => DokunIc(yer, true);
+        bool DokunIc(Vector3 yer, bool gonder)
         {
             var q = new Vector2(yer.x, yer.z); float u = Vector2.Distance(q, new Vector2(_kam.transform.position.x, _kam.transform.position.z));
             foreach (var s in _dost) if (Vector2.Distance(s.yer, q) < 0.16f) { Sevin(s); return true; }
@@ -167,6 +233,7 @@ namespace HizliOyun
             int tur = Random.Range(1, 5);
             for (int i = 0; i < 4; i++) { float a = i * 1.57f + Random.value; Dik("cicek" + (i % 2 == 0 ? tur : tur % 4 + 1), q + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * Random.Range(0.13f, 0.20f), Random.Range(0.9f, 1.2f), false, 0.08f + i * 0.07f); }
             E.Parca.KonfetiSac(new Vector3(q.x, 0.08f, q.y), 14); E.Ses.Cal3B("pepSound" + Random.Range(1, 6), yer, 0.7f, 1f, 0.08f); Titresim.Cal(Titresim.Dokunus);
+            if (gonder) ParkOlayi?.Invoke(0, 3, q.x, q.y, 0f, 0f);
             return true;
         }
 
@@ -192,7 +259,7 @@ namespace HizliOyun
                 if (o.Guncelle(d, dt) && (Vector2.Distance(o.Yer, d.Robot) < 3f || Gorunur(o.Yer) || o.Degdi && !o.Bitti && Vector2.Distance(o.Yer, d.Robot) < 5f)) continue;
                 o.Sil(); _yerler.Remove(o); _oyuncak.RemoveAt(i);
             }
-            if (_oyuncak.Count >= 4 || (_oyuncakAra -= dt) > 0f) return;
+            if (AgMisafir || _oyuncak.Count >= 4 || (_oyuncakAra -= dt) > 0f) return;
             _oyuncakAra = 0.35f;
             if (_torba.Count == 0) for (int i = 0; i < Kapla.Length; i++) _torba.Insert(Random.Range(0, _torba.Count + 1), i);
             for (int dene = 0; dene < 10; dene++)
@@ -207,8 +274,10 @@ namespace HizliOyun
                 }
                 if (!olur) continue;
                 _torba.RemoveAt(sira);
-                Oyuncak o = tur == 0 ? new AltinYolu(this, q, a) : tur == 1 ? new Balonlar(this, q, a) : tur == 2 ? new Lobutlar(this, q, a) : tur == 3 ? new TopKale(this, q, a) : tur == 4 ? new Rampa(this, q, a) : (Oyuncak)new SurprizKutu(this, q, a);
+                Oyuncak o = OyuncakKur(tur, q, a);
+                o.AgId = _sonOyuncakId++;
                 _oyuncak.Add(o); _yerler[o] = new List<(Vector2, float)>(_dolu);
+                OyuncakCikti?.Invoke(o.AgId, tur, q, a);
                 if (tur != 0) foreach (var b in _bitki) foreach (var (p, r) in _dolu) if (Vector2.Distance(b.yer, p) < r + b.r) b.cekil = true;
                 E.Ses.Cal3B("highUp", new Vector3(q.x, 0f, q.y), 0.30f, 1.15f, 0.08f);
                 E.Parca.Sac(Parcaciklar.YildizBicim, 8, new Vector3(q.x, 0.05f, q.y), Vector3.up * 0.35f, 0.4f, Ayarlar.Altin, 0.026f, 0.5f, 0.9f);
@@ -332,7 +401,7 @@ namespace HizliOyun
         void OnDestroy()
         {
             foreach (var o in _oyuncak) o.Sil();
-            Destroy(_mat); Destroy(AltinMat);
+            Destroy(_mat); Destroy(AltinMat); if (_temaMat != null) Destroy(_temaMat);
         }
     }
 }

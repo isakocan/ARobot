@@ -10,6 +10,7 @@ namespace HizliOyun
     /// <summary>Pistin çevresinde yaşayan bir yaratık. Gerçek dünya konumu (x, z) ile tutulur.</summary>
     public sealed class Av
     {
+        public int Id;
         public AvTuru Tur;
         public AvDurumu Durum;
         public Vector2 Yer, HedefYer;
@@ -75,7 +76,42 @@ namespace HizliOyun
         /// <summary>Derinlik kontrolü: verilen dünya (x, z) noktası açık mı?</summary>
         public Func<Vector2, bool> Acik;
 
-        int _pozNo = -1, _tik = 4;
+        int _pozNo = -1, _tik = 4, _sonAvId = 1;
+        public bool AgMisafir, GeriSayimBekle;
+        public event Action GeriSayimAcildi;
+        public void GeriSayimAc() { GeriSayimBekle = false; }
+
+        public Av AgAvEkle(int id, int turIdx, Vector2 yer, float y, float omur)
+        {
+            var tur = turIdx < 0 ? AvTuru.Ejder : AvTuru.Hepsi[Mathf.Clamp(turIdx, 0, AvTuru.Hepsi.Length - 1)];
+            var av = new Av { Id = id, Tur = tur, Yer = yer, HedefYer = yer, Y = y, Omur = omur, Can = tur.Can, Faz = (float)_r.NextDouble() * 6.28f };
+            Avlar.Add(av);
+            Oldu?.Invoke(Olay.YaratikCikti, av, turIdx < 0 ? 1 : 0);
+            return av;
+        }
+
+        public void AgAvYakalandi(int id, bool benAldim, bool mukemmel)
+        {
+            var a = Avlar.Find(x => x.Id == id);
+            if (a == null || a.Durum > AvDurumu.Var) return;
+            a.TopGeliyor = 0f; a.Mukemmel |= mukemmel;
+            if (benAldim)
+            {
+                float kat = (a.Mukemmel ? 1.20f : 1f) * SeriKat;
+                int p = Mathf.RoundToInt(a.Tur.Para * kat);
+                Depo = Mathf.Min(1f, Depo + Ayarlar.YakalaNitro);
+                Para += p; Seri++; Yakalananlar.Add(a.Tur);
+                Gec(a, AvDurumu.Yakalandi);
+                Oldu?.Invoke(a.Mukemmel ? Olay.Mukemmel : Olay.Yakalandi, a, p);
+            }
+            else Gec(a, AvDurumu.Yakalandi);
+        }
+
+        public void AgAvSil(int id)
+        {
+            var a = Avlar.Find(x => x.Id == id);
+            if (a != null && a.Durum <= AvDurumu.Var) Gec(a, AvDurumu.Gidiyor);
+        }
         float _geri = Ayarlar.GeriSayim, _ara, _onKapali, _zaman, _sonPoz, _basS, _atisBekle, _bosSure, _ejderYon, _ejderBekle, _duraklaYas, _kalkisBekle;
         Vector2 _ejderOrta;
         bool _ejder, _ilk = true, _nitroBasili;
@@ -128,6 +164,7 @@ namespace HizliOyun
             if (!isler || !gaz || !_k.KonumVar) { Yanas.Birak(); _k.Durdur(); return; }
             Yanas.Sur(dt); if (!Yanas.Bitti) return;
             IlkYer(); Yanas = null; _geri = Ayarlar.GeriSayim; _tik = 4;
+            GeriSayimAcildi?.Invoke();
         }
 
         /// <summary>İşaret uzun süredir görünmüyor: oyun ve süre durdu, robot elle bir işarete götürülür.</summary>
@@ -173,7 +210,7 @@ namespace HizliOyun
             _zaman += dt;
             _k.Guncelle(dt); _bekci.Guncelle(_k, dt);
             _onKapali = _k.OnKapali && !Oto.YerindeDonuyor && Yanas == null ? _onKapali + dt : 0f;
-            Duraklama = Bitti ? null : !_k.Hazir ? "Robot bağlantısı zayıf" : _bekci.Yazi(_k) ?? (_onKapali > Ayarlar.OnKapaliSure ? (Isinma ? "Önün kapalı, yana dön" : "Önün kapalı") : null);
+            Duraklama = Bitti ? null : !_k.Hazir ? "Robot bağlantısı zayıf" : _bekci.Yazi(_k) ?? (_onKapali > Ayarlar.OnKapaliSure ? (Isinma ? "Önün kapalı, yana dön" : "Önün kapalı") : (!Basladi && GeriSayimBekle ? "Başlaması bekleniyor" : null));
             bool isler = Duraklama == null && !Bitti;
             if (Yanas != null) { if (_ilk && _k.KonumVar && _k.PozNo != _pozNo) PozAl(); if (Yanas != null) CizgiyeGir(isler, gaz, cubuk, dt); return; }
             if (!Isinma) { NitroGuncelle(isler && Basladi && gaz, nitro, dt); if (isler && Basladi && !Oto.UcDonusu) Yan.Kaydir(gaz ? cubuk : 0f, _k.Hiz, dt); }
@@ -187,8 +224,9 @@ namespace HizliOyun
             if (!isler) return;
             if (!Basladi)
             {
+                if (GeriSayimBekle) return;
                 if (GeriSayi < _tik) { _tik = GeriSayi; Oldu?.Invoke(Olay.Tik, null, _tik); }
-                if ((_geri -= dt) <= 0f) { Basladi = true; Oldu?.Invoke(Olay.Basla, null, 0); Dogur(1f); }
+                if ((_geri -= dt) <= 0f) { Basladi = true; Oldu?.Invoke(Olay.Basla, null, 0); if (!AgMisafir) Dogur(1f); }
                 return;
             }
 
@@ -198,7 +236,7 @@ namespace HizliOyun
             Kalan -= dt;
             if (!once && Cilgin) Oldu?.Invoke(Olay.SonTur, null, 0);
             if (Kalan > 0f && Kalan < 5f && Mathf.CeilToInt(Kalan) != sn) Oldu?.Invoke(Olay.Tik, null, Mathf.CeilToInt(Kalan));
-            Dogur(dt);
+            if (!AgMisafir) Dogur(dt);
             _bosSure = Avlar.Count == 0 ? _bosSure + dt : 0f;
             for (int i = Avlar.Count - 1; i >= 0; i--) Yasat(Avlar[i], dt);
             Avlar.RemoveAll(a => a.Durum == AvDurumu.Bitti);
@@ -254,10 +292,23 @@ namespace HizliOyun
             }
             float kat = (a.Mukemmel ? 1.20f : 1f) * SeriKat;
             int p = Mathf.RoundToInt(a.Tur.Para * kat);
+            if (AgMisafir) return;      // misafirde kararı ev sahibi verir
             Depo = Mathf.Min(1f, Depo + Ayarlar.YakalaNitro);
             Para += p; Seri++; Yakalananlar.Add(a.Tur);
             Gec(a, AvDurumu.Yakalandi);
             Oldu?.Invoke(a.Mukemmel ? Olay.Mukemmel : Olay.Yakalandi, a, p);
+        }
+
+        public bool AgVurIsle(int id, bool mukemmel, out int kazanilan)
+        {
+            kazanilan = 0;
+            var a = Avlar.Find(x => x.Id == id);
+            if (Bitti || a == null || a.Durum != AvDurumu.Var) return false;
+            a.Mukemmel |= mukemmel;
+            if (--a.Can > 0) { a.SersemSure = 1.2f; return false; }
+            kazanilan = Mathf.RoundToInt(a.Tur.Para * (a.Mukemmel ? 1.20f : 1f));
+            Gec(a, AvDurumu.Yakalandi);
+            return true;
         }
 
         Vector2 OdaIcinde(Vector2 h)
@@ -283,7 +334,7 @@ namespace HizliOyun
                 if (yolda && dene < 36)
                 {
                     ustunde = dene >= 24;
-                    yer = Pist.Yer(Oto.S + R(1.1f, 2.6f), ustunde ? R(-0.16f, 0.16f) : R(Ayarlar.AvYanYer, Ayarlar.AvYanYer + 0.28f) * (_r.Next(2) * 2 - 1));
+                    yer = Pist.Yer(Oto.S + R(1.1f, 2.4f), ustunde ? R(-0.16f, 0.16f) : R(Ayarlar.AvYanYer, Ayarlar.AvYanYer + 0.28f) * (_r.Next(2) * 2 - 1));
                 }
                 else yer = Yon2(R(-180f, 180f), dene % 3 < 2 ? R(1f, 2.2f) : R(0.75f, 1.2f));
                 if (!ustunde && Pist.YolaUzak(yer) < 0.08f || !Ayri(yer)) continue;
@@ -325,6 +376,7 @@ namespace HizliOyun
                 _ejder = true;
                 var ej = new Av
                 {
+                    Id = _sonAvId++,
                     Tur = AvTuru.Ejder,
                     EjderEvre = -Mathf.PI * 0.5f, EjderOrta = orta, EjderUzak = uzak,
                     Y = 0.44f,
@@ -362,6 +414,7 @@ namespace HizliOyun
             if (!YerBul(yolda, out var sec)) return false;
             var av = new Av
             {
+                Id = _sonAvId++,
                 Tur = t,
                 Yer = sec,
                 HedefYer = sec,

@@ -6,7 +6,7 @@ namespace HizliOyun
     /// <summary>Oyuncunun seçtiği iki sürüş ayarı: telefonu direksiyon gibi çevirmek ve direksiyon başından bakmak.</summary>
     public sealed partial class Uygulama
     {
-        const float EgimBos = 3f, EgimTam = 22f;
+        const float EgimBos = 2f, EgimTam = 16f;
         float _duz; bool _duzVar, _yonKilit;
 
         void YonKilidiAc()
@@ -23,7 +23,7 @@ namespace HizliOyun
             k?.EgimGoster(acik); if (!acik || !OyunEkrani) { _duzVar = false; YonKilidiAc(); return; }
             if (!_yonKilit) { _yonKilit = true; Screen.orientation = Screen.orientation == ScreenOrientation.LandscapeRight ? ScreenOrientation.LandscapeRight : ScreenOrientation.LandscapeLeft; }
             var y = g.gravity.ReadValue(); if (y.sqrMagnitude < 0.2f) return;
-            EgimUygula(Mathf.Asin(Mathf.Clamp(y.normalized.x, -1f, 1f)) * Mathf.Rad2Deg * (Ayarlar.JiroTers ? -1f : 1f), dt);
+            EgimUygula(Mathf.Asin(Mathf.Clamp(y.normalized.x, -1f, 1f)) * Mathf.Rad2Deg * (Ayarlar.JiroTers ? 1f : -1f), dt);
         }
 
         /// <param name="aci">telefonun yana yatışı, derece, sağ artı</param>
@@ -50,7 +50,7 @@ namespace HizliOyun
             {
                 _kokpit = new Kokpit(varliklar, kamera, _kisi.takili.araba); _kokpitGovde = _govde; _govde.Gizle(true);
             }
-            if (_oyun != null) { float s = _oyun.Oyuncu.S; _kokpit.Guncelle(_goz.Yaw, _oyun.Cubuk, _oyun.Yanas != null ? 0f : Mathf.DeltaAngle(_pist.YawS(s - 0.30f), _pist.YawS(s + 0.05f)), _oyun.UcusT, dt); }
+            if (_oyun != null) { float s = _oyun.Oyuncu.S; _kokpit.Guncelle(_goz.Yaw, _oyun.Cubuk, _oyun.Yanas != null ? 0f : Mathf.DeltaAngle(_pist.YawS(s - 0.30f), _pist.YawS(s + 0.05f)), _oyun.UcusT, dt, _oyun.Yan.D - _oyun.Oto.Yan); }
             else _kokpit.Guncelle(_goz.Yaw, _girdi.Cubuk, 0f, -1f, dt);
         }
     }

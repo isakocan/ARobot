@@ -49,7 +49,7 @@ namespace HizliOyun
             t.Dispose();
         }
 
-        void OnDestroy() { YonKilidiAc(); _coklu?.Kapat(); TurKaydiKapat(); }
+        void OnDestroy() { YonKilidiAc(); _coklu?.Kapat(); _odaKuresi?.Sil(); TurKaydiKapat(); }
         void OnApplicationQuit() { _kaynak?.Durdur(); _coklu?.Kapat(); TurKaydiKapat(); }
 
         static string Satir(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
@@ -75,7 +75,7 @@ namespace HizliOyun
         /// <summary>LateUpdate sonunda: konum, istenen teker, göz, oyun hâli.</summary>
         void TurKaydet(float dt)
         {
-            if (_tur == null) return;
+            if (_tur == null || _robot == null) return;
             if (_tur.Ms > KayitEnCokDk * 60000f) { Debug.LogWarning("[HizliOyun] tur kaydi sure sinirinda kapandi"); TurKaydiKapat(); return; }
             double ms = _tur.Ms;
             if (_ekran != _turEkran) { _turEkran = _ekran; _tur.Olay(Satir($"{{\"olay\":\"ekran\",\"ms\":{ms:0},\"ad\":\"{_ekran}\"}}")); }

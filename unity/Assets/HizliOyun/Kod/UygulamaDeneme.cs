@@ -275,6 +275,7 @@ namespace HizliOyun
         {
             HazirPist(Sekil);
             _kisi = _kayit.Bul("Deneme");
+            if (_tek.Contains("kokpit")) Ayarlar.GorusDene(true); else Ayarlar.GorusDene(false);
             if (int.TryParse(Arg("AROBOT_DENEME_TOHUM", "0"), out int th)) DenemeTohum = th;
             string bas0 = Arg("AROBOT_DENEME_BAS", "");      // "ileri,yan,aci": robot çizgiye göre nerede başlasın
             if (bas0 != "")

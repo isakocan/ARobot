@@ -5,17 +5,20 @@ using UnityEngine.UI;
 
 namespace HizliOyun
 {
-    /// <summary>Yerel ağ çok oyunculu akışı: Yarış, Safari ve Serbest modlarda oda açma, katılma, sanal misafir geçişi ve canlı eşitleme.</summary>
+    /// <summary>Yerel ağ çok oyunculu akışı: Yarış, Safari ve Serbest modlarda ortak dünya, ortak yaratıklar/oyuncaklar, 360° oda görüntüsü ve canlı eşitleme.</summary>
     public sealed partial class Uygulama
     {
         CokluOyun _coklu;
-        bool _cokluKatilModu, _cokluMisafirSanal, _cokluOnceRobot, _cokluKornaBekliyor;
+        bool _cokluKatilModu, _cokluMisafirSanal, _cokluOnceRobot, _cokluKornaBekliyor, _cokluGeriSayimHazir;
         int _cokluTohum;
         DunyaTuru _cokluDunya;
-        float _cokluGonderAra, _cokluSkorAra;
+        float _cokluGonderAra, _cokluSkorAra, _fotoAra;
+        Vector2 _sonFotoYer = new Vector2(-99f, -99f);
         string _cokluNot = "";
         AgYarisci[] _agRakipler;
         Takili[] _agTakili;
+        OdaKuresi _odaKuresi;
+        readonly List<(Vector2 yer, float yaw, byte[] jpg)> _odaFotoOnbellek = new List<(Vector2, float, byte[])>();
 
         readonly List<AgGezgin> _agGezgin = new List<AgGezgin>();
         readonly List<Araba> _agGezginAraba = new List<Araba>();
@@ -26,13 +29,24 @@ namespace HizliOyun
 
         void CokluHazirla()
         {
-            _coklu = new CokluOyun(YerelAglar);
+            _coklu = new CokluOyun(YerelAglarGenis);
+            _odaKuresi = new OdaKuresi(varliklar);
             _coklu.ListeDegisti += () =>
             {
                 if (_ekran == Ekran.Oda) OdaGoster();
-                else if (_ekran == Ekran.Serbest && _agGezginTuval != null) CokluGezginYenile();
+                else if (_ekran == Ekran.Serbest)
+                {
+                    if (_coklu.Misafir && _park != null && _park.Tema != _coklu.Tema) { _serbestTema = _coklu.Tema; _park.TemaAyarla(_serbestTema, _robot == null ? kamera : null); }
+                    if (_agGezginTuval != null) CokluGezginYenile();
+                }
             };
             _coklu.OyunBasla += (mod, tohum, dunya, tur) => CokluOyunBaslat(mod, tohum, (DunyaTuru)dunya);
+            _coklu.GeriSayimGeldi += () =>
+            {
+                _cokluGeriSayimHazir = true;
+                _oyun?.GeriSayimAc();
+                _yakala?.GeriSayimAc();
+            };
             _coklu.KonumGeldi += (id, s, d, hiz, nitro, yildiz, takla, ucusT) =>
             {
                 if (_oyun == null || !_oyun.Coklu) return;
@@ -63,6 +77,34 @@ namespace HizliOyun
                 foreach (var g in _agGezgin)
                     if (g.Id == id) { g.SkorPara = para; g.SkorAdet = adet; g.Bitti |= bitti; break; }
             };
+            _coklu.OdaFotoGeldi += (yer, yaw, jpg) =>
+            {
+                _odaKuresi?.KareEkle(yer, yaw, jpg);
+                if (_oda != null && _odaKuresi != null && _odaKuresi.Var) _oda.gameObject.SetActive(false);
+            };
+            _coklu.AvEkleGeldi += (id, turId, yer, y, omur) => _yakala?.AgAvEkle(id, turId, yer, y, omur);
+            _coklu.AvVurGeldi += (id, kim, mukemmel) =>
+            {
+                if (!_coklu.EvSahibi || _yakala == null) return;
+                if (!_yakala.AgVurIsle(id, mukemmel, out int kaz)) return;
+                var o = _coklu.Oyuncular.Find(x => x.id == kim);
+                _coklu.AvYakalandiGonder(id, kim, o != null ? o.ad : "Misafir", kaz, mukemmel);
+            };
+            _coklu.AvYakalandiGeldi += (id, kim, kimAd, para, mukemmel) =>
+            {
+                if (_yakala == null) return;
+                bool ben = kim == _coklu.BenId;
+                _yakala.AgAvYakalandi(id, ben, mukemmel);
+                if (!ben && _yakalaEkran != null) _yakalaEkran.Kumanda.Mesaj(kimAd.ToUpper(Hud.Tr) + " YAKALADI!", 0.9f, Ayarlar.Altin, 0.55f);
+            };
+            _coklu.AvGittiGeldi += id => _yakala?.AgAvSil(id);
+            _coklu.OyuncakGeldi += (id, tur, yer, yaw) => _park?.AgOyuncakEkle(id, tur, yer, yaw);
+            _coklu.ParkOlayGeldi += (id, tur, x, z, vx, vz, kim) =>
+            {
+                if (kim == _coklu.BenId) return;
+                _park?.AgParkOlayAl(id, tur, x, z, vx, vz);
+            };
+            _coklu.TopDurumGeldi += (id, yer, hiz, y, yHiz, gol) => _park?.AgTopDurumAl(id, yer, hiz, y, yHiz, gol);
             _coklu.OdayaDonuldu += () =>
             {
                 if (_ekran == Ekran.Yaris || _ekran == Ekran.Yakala || _ekran == Ekran.Serbest || _ekran == Ekran.Sonuc || _ekran == Ekran.Oda) Gec(OdaGoster);
@@ -75,12 +117,28 @@ namespace HizliOyun
             };
         }
 
+        void OdaFotoYakala(float dt, bool zorla = false)
+        {
+            if (_robot == null || _odaIsik == null || !_odaIsik.Canli) return;
+            if (!zorla && (_fotoAra -= dt) > 0f) return;
+            var yer = _robot.KareYer;
+            if (!zorla && Vector2.Distance(yer, _sonFotoYer) < 1.0f) return;
+            _fotoAra = 2.0f;
+            var jpg = _odaIsik.FotoJpg(60);
+            if (jpg == null) return;
+            _sonFotoYer = yer;
+            if (_odaFotoOnbellek.Count >= 8) _odaFotoOnbellek.RemoveAt(0);
+            _odaFotoOnbellek.Add((yer, _robot.KareYaw, jpg));
+            if (_coklu != null && _coklu.EvSahibi) _coklu.OdaFotoEkle(yer, _robot.KareYaw, jpg);
+        }
+
         void CokluGuncelle(float dt)
         {
             if (_coklu == null) return;
             _coklu.RobotSahibiAyarla(_robot != null && link.IsConnected && !_cokluMisafirSanal);
             if (_ekran == Ekran.Ana && !_coklu.Aktif) _coklu.OdaAraGuncelle(dt);
             _coklu.Guncelle(dt);
+            if (_coklu.EvSahibi && _robot != null && _odaIsik != null && _odaIsik.Canli) OdaFotoYakala(dt);
             if (!_coklu.Aktif || !_coklu.Yarista) return;
 
             if (_oyun != null && _oyun.Coklu && (_ekran == Ekran.Yaris || _ekran == Ekran.Sonuc))
@@ -111,6 +169,13 @@ namespace HizliOyun
             }
         }
 
+        void CokluMenuAc()
+        {
+            if (_kisi == null) _kisi = _kayit.Bul("Oyuncu");
+            if (_coklu?.BulunanOda != null && _coklu.BulunanOda.Katilabilir) OdayaKatilBas();
+            else Gec(() => OdaAcBas(_pist != null ? OdaModu.Yaris : OdaModu.Serbest));
+        }
+
         void OdaAcBas(OdaModu mod = OdaModu.Yaris)
         {
             if (_pist == null && mod != OdaModu.Serbest) return;
@@ -118,8 +183,10 @@ namespace HizliOyun
             Vector2 orta = Vector2.zero, yarim = new Vector2(2.0f, 1.6f);
             if (_sanal != null && _sanal.Oda.HasValue) { orta = _sanal.Oda.Value.center; yarim = _sanal.Oda.Value.size * 0.5f; }
             else if (_kaynak != null && _kaynak.KonumVar) orta = _kaynak.Konum;
-            bool ok = _coklu.OdaAc(_kisi.ad, _kisi.takili, _pist, _robot != null && link.IsConnected, mod, orta, yarim);
+            bool ok = _coklu.OdaAc(_kisi.ad, _kisi.takili, _pist, _robot != null && link.IsConnected, mod, orta, yarim, 0);
             if (!ok) { _cokluNot = "Oda açılamadı"; return; }
+            foreach (var f in _odaFotoOnbellek) _coklu.OdaFotoEkle(f.yer, f.yaw, f.jpg);
+            OdaFotoYakala(0f, true);
             OdaGoster();
         }
 
@@ -130,12 +197,23 @@ namespace HizliOyun
             AdSec(false);
         }
 
+        void MisafirSanalaGec()
+        {
+            if (_cokluMisafirSanal) return;
+            _cokluMisafirSanal = true;
+            TurKaydiKapat();
+            _kaynak?.Durdur();
+            if (_robot != null) { _robot.Kapat(); _robot = null; }
+            arkaPlan.gameObject.SetActive(false); derinlik.gameObject.SetActive(false); uyum.gameObject.SetActive(false); link.gameObject.SetActive(false);
+        }
+
         void OdayaKatilTamamla()
         {
             var oda = _coklu?.BulunanOda;
             _cokluKatilModu = false;
             if (oda == null) { _cokluNot = "Oda kapandı"; AnaGoster(); return; }
             _cokluOnceRobot = _robot != null;
+            if (oda.robotlu) MisafirSanalaGec();
             _coklu.Katil(oda.ip, oda.tcpPort, oda.udpPort, _kisi.ad, _kisi.takili);
             OdaGoster();
         }
@@ -146,32 +224,31 @@ namespace HizliOyun
             Ac(Ekran.Oda);
             bool sahip = _coklu != null && _coklu.EvSahibi;
             var mod = _coklu != null ? _coklu.Mod : OdaModu.Yaris;
+            int tema = _coklu != null ? _coklu.Tema : 0;
             bool pistVar = _coklu != null && _coklu.OdaPisti != null;
             var liste = _coklu != null ? new List<OdaOyuncu>(_coklu.Oyuncular) : new List<OdaOyuncu>();
             string alt = sahip
                 ? (liste.Count < 2 ? "Oyuncu bekleniyor" : $"{liste.Count} / {CokluOyun.EnCokOyuncu}")
                 : (liste.Count == 0 ? "Odaya bağlanılıyor" : $"{liste.Count} / {CokluOyun.EnCokOyuncu}");
-            _ekranlar.Oda(sahip, mod, pistVar, liste, alt, m => _coklu?.ModSec(m), () =>
-            {
-                if (!sahip || liste.Count < 1) return;
-                int tohum = UnityEngine.Random.Range(1, 100000);
-                var dunya = (DunyaTuru)(_kisi.yaris % 4);
-                _coklu.OyunBaslat(tohum, dunya, _pist != null ? YarisOyunu.TurHesapla(_pist) : 3);
-            }, () => Gec(CokluCik));
+            _ekranlar.Oda(sahip, mod, tema, pistVar, liste, alt,
+                m => _coklu?.ModSec(m),
+                t => _coklu?.TemaSec(t),
+                () =>
+                {
+                    if (!sahip || liste.Count < 1) return;
+                    int tohum = UnityEngine.Random.Range(1, 100000);
+                    var dunya = (DunyaTuru)(_kisi.yaris % 4);
+                    _coklu.OyunBaslat(tohum, dunya, _pist != null ? YarisOyunu.TurHesapla(_pist) : 3);
+                },
+                () => Gec(CokluCik));
         }
 
         void CokluOyunBaslat(OdaModu mod, int tohum, DunyaTuru dunya)
         {
-            _cokluTohum = tohum; _cokluDunya = dunya; _cokluKornaBekliyor = false; _cokluSkorAra = 0f;
+            _cokluTohum = tohum; _cokluDunya = dunya; _cokluKornaBekliyor = false; _cokluSkorAra = 0f; _cokluGeriSayimHazir = false;
             if (_coklu.Misafir)
             {
-                if (!_cokluMisafirSanal)
-                {
-                    _cokluMisafirSanal = true;
-                    _kaynak?.Durdur();
-                    if (_robot != null) { _robot.Kapat(); _robot = null; }
-                    arkaPlan.gameObject.SetActive(false); derinlik.gameObject.SetActive(false); uyum.gameObject.SetActive(false); link.gameObject.SetActive(false);
-                }
+                MisafirSanalaGec();
                 if (mod != OdaModu.Serbest && _coklu.OdaPisti != null)
                 {
                     var p = _coklu.OdaPisti;
@@ -191,6 +268,7 @@ namespace HizliOyun
                     Vector2 kay = new Vector2((_coklu.BenId % 3 - 1) * 0.45f, -0.45f);
                     SanalKur(null, orta, yarim, orta + kay, 0f);
                 }
+                if (_oda != null && _odaKuresi != null && _odaKuresi.Var) _oda.gameObject.SetActive(false);
             }
 
             if (mod == OdaModu.Yaris)

@@ -15,6 +15,7 @@ namespace HizliOyun
         protected readonly Transform Kok;
         protected float Yas;
         float _bitis;
+        public int AgId;
         public Vector2 Yer { get; protected set; }
         /// <summary>Bir kez dokunuldu mu: dokunulmayan uzaktaki oyuncak yenisine yer açar.</summary>
         public bool Degdi { get; protected set; }
@@ -56,6 +57,18 @@ namespace HizliOyun
     {
         static readonly Color[] Renk = { Ayarlar.Renk(0xE8412F), Ayarlar.Renk(0x29B6F6), Ayarlar.Renk(0xFFC933), Ayarlar.Renk(0xFF4B7A) };
         readonly Transform[] _b = new Transform[4]; int _kalan = 4;
+        public System.Action<int, int> BalonPatladi;
+
+        public void AgPatlat(int i)
+        {
+            if (i < 0 || i >= 4 || _b[i] == null) return;
+            var y = _b[i].position; var c = y + Vector3.up * 0.17f; Degdi = true;
+            P.E.Parca.Sac(Parcaciklar.KareBicim, 14, c, Vector3.up * 0.35f, 0.75f, Renk[i], 0.026f, 0.8f, 1.6f);
+            P.E.Parca.Sac(Parcaciklar.YildizBicim, 5, c, Vector3.up * 0.2f, 0.6f, Color.white, 0.024f, 0.4f, 0.6f);
+            P.E.Ses.Cal3B("pepSound" + (i % 5 + 1), y, 0.8f, 1.35f, 0.08f);
+            Object.Destroy(_b[i].gameObject); _b[i] = null; _kalan--;
+            if (_kalan == 0) Bitti = true;
+        }
 
         public Balonlar(Park p, Vector2 yer, float yaw) : base(p, "Balonlar", yer, yaw)
         {
@@ -82,6 +95,7 @@ namespace HizliOyun
                 P.E.Parca.Sac(Parcaciklar.YildizBicim, 5, c, Vector3.up * 0.2f, 0.6f, Color.white, 0.024f, 0.4f, 0.6f);
                 P.E.Ses.Cal3B("pepSound" + (i % 5 + 1), y, 0.8f, 1.35f, 0.08f); Titresim.Cal(Titresim.Doldu);
                 Object.Destroy(_b[i].gameObject); _b[i] = null; _kalan--;
+                BalonPatladi?.Invoke(AgId, i);
                 P.Kazan(10, c);
                 if (_kalan == 0) { Bitti = true; P.Oldu("HEPSİ PATLADI!", 20, c, 1); }
             }
@@ -93,6 +107,13 @@ namespace HizliOyun
     {
         sealed class L { public Transform t; public Vector3 yer, eksen = Vector3.right; public Vector2 hiz; public float aci, aciHiz, yas, y, yHiz; public bool dustu; }
         readonly L[] _l = new L[6]; int _dusen; float _son;
+        public System.Action<int, Vector2, Vector2> LobutVuruldu;
+
+        public void AgVur(int idx, Vector2 yon)
+        {
+            if (idx < 0 || idx >= _l.Length || _l[idx].dustu) return;
+            VurIc(_l[idx], yon.normalized, 0.8f, false);
+        }
 
         public Lobutlar(Park p, Vector2 yer, float yaw) : base(p, "Lobutlar", yer, yaw)
         {
@@ -107,12 +128,14 @@ namespace HizliOyun
 
         protected override float Uzak(ParkDurum d) => base.Uzak(d) + 0.10f;
 
-        void Vur(L l, Vector2 yon, float guc)
+        void Vur(L l, Vector2 yon, float guc) => VurIc(l, yon, guc, true);
+        void VurIc(L l, Vector2 yon, float guc, bool gonder)
         {
             if (l.dustu) return;
             l.dustu = true; _dusen++; _son = 0f; Degdi = true;
             yon = Quaternion.Euler(0f, 0f, Random.Range(-22f, 22f)) * yon;
             l.hiz = yon * guc; l.eksen = new Vector3(yon.y, 0f, -yon.x); l.aciHiz = 190f + 260f * guc; l.yHiz = 0.35f + 0.5f * guc;
+            if (gonder) { int idx = System.Array.IndexOf(_l, l); if (idx >= 0) LobutVuruldu?.Invoke(AgId, new Vector2(idx, 0f), yon); }
             var y = Kok.TransformPoint(l.yer);
             P.E.Ses.Cal3B("impact", y, 0.42f, 1.7f, 0.14f); Titresim.Cal(Titresim.Carpisma);
             P.E.Parca.Sac(Parcaciklar.YildizBicim, 3, y + Vector3.up * 0.06f, Vector3.up * 0.3f, 0.4f, Ayarlar.Altin, 0.022f, 0.35f, 1f);
@@ -149,7 +172,21 @@ namespace HizliOyun
     public sealed class TopKale : Oyuncak
     {
         const float R = 0.055f, Ara = 0.80f;
-        readonly Transform _top, _kale, _topKok; readonly Vector2 _bas, _g; Vector2 _yer, _hiz; float _y, _yHiz, _vur, _donus; bool _gol; readonly TopTuru _tur;
+        readonly Transform _top, _kale, _topKok; readonly Vector2 _bas, _g; Vector2 _yer, _hiz; float _y, _yHiz, _vur, _donus, _gonderAra; bool _gol; readonly TopTuru _tur;
+        public System.Action<int, Vector2, Vector2, float, float, bool> TopGuncelle;
+
+        public void AgDurumAl(Vector2 yer, Vector2 hiz, float y, float yHiz, bool gol)
+        {
+            _yer = Vector2.Lerp(_yer, yer, 0.7f);
+            _hiz = hiz; _y = y; _yHiz = yHiz;
+            if (gol && !_gol)
+            {
+                _gol = true;
+                var q = new Vector3(yer.x, 0.2f, yer.y);
+                P.E.Ses.Cal("seyirci_cosku", 0.45f, 1f, 0.05f);
+                P.Oldu("GOL!", 50, q, 3);
+            }
+        }
 
         public TopKale(Park p, Vector2 yer, float yaw) : base(p, "TopKale", yer, yaw)
         {
@@ -175,6 +212,7 @@ namespace HizliOyun
                 _hiz = yon * Mathf.Clamp(0.55f + d.Hiz * 1.9f, 0.7f, 1.5f); _yHiz = 0.75f;
                 var q = new Vector3(_yer.x, R, _yer.y); P.E.Ses.Cal3B("top_vur", q, 0.8f, 1f, 0.06f); Titresim.Cal(Titresim.Atis);
                 P.E.Parca.Sac(Parcaciklar.YildizBicim, 6, q, Vector3.up * 0.2f, 0.5f, _tur.Iz, 0.024f, 0.35f, 0.8f);
+                TopGuncelle?.Invoke(AgId, _yer, _hiz, _y, _yHiz, _gol);
             }
             _hiz *= Mathf.Exp(-(_gol ? 5f : 0.75f) * dt); var yeni = _yer + _hiz * dt;
             if (P.Zemin(yeni) < 0) { _hiz *= -0.6f; yeni = _yer; }
@@ -184,6 +222,12 @@ namespace HizliOyun
             if (!_gol && z > 0.02f && z < 0.20f && Mathf.Abs(x) < 0.255f && Vector2.Dot(_hiz, _g) > 0f && _y < 0.22f)
             {
                 _gol = true; var q = new Vector3(yeni.x, 0.2f, yeni.y); P.E.Ses.Cal("seyirci_cosku", 0.45f, 1f, 0.05f); P.Oldu("GOL!", 50, q, 3);
+                TopGuncelle?.Invoke(AgId, yeni, _hiz, _y, _yHiz, true);
+            }
+            if (_hiz.sqrMagnitude > 0.002f && (_gonderAra -= dt) <= 0f)
+            {
+                _gonderAra = 0.08f;
+                TopGuncelle?.Invoke(AgId, yeni, _hiz, _y, _yHiz, _gol);
             }
             if (_gol && z > 0.12f) { yeni -= _g * (z - 0.12f); _hiz *= 0.2f; }
             if (_gol && (_donus += dt) > 1.5f) Bitti = true;

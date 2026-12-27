@@ -1,6 +1,6 @@
 # Güncel durum (dizin)
 
-Son güncelleme: 17 Aralık 2026.
+Son güncelleme: 28 Aralık 2026 (Mini Pist çok oyunculu ve sürüş düzeltmeleri: `docs/hizli-oyun/0-once-oku.md`, dal `claude/frosty-hofstadter-16dcd7`).
 
 Yeni bir oturum önce bunu okur. Neredeyiz, ne yaptık, ne araştırdık burada. Ayrıntı parça belgelerinde.
 

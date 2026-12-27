@@ -9,11 +9,12 @@ namespace HizliOyun
     public sealed class SerbestEkrani : MonoBehaviour
     {
         public Kumanda Kumanda { get; private set; }
-        Varliklar _v; Text _para, _ip; Image[] _dost; RectTransform _bitir;
+        Varliklar _v; Text _para, _ip, _temaYazi; Image[] _dost; RectTransform _bitir, _temaBtn;
         readonly List<(Text t, float yas, Vector2 yer)> _ucan = new List<(Text, float, Vector2)>();
         float _gor, _zipla, _ipYas; int _suru;
+        static readonly string[] TemaAd = { "ÇAYIR", "ŞEHİR", "UZAY", "DENİZ", "LAV" };
 
-        public static SerbestEkrani Kur(Varliklar v, Action bitir)
+        public static SerbestEkrani Kur(Varliklar v, Action bitir, Action temaDegis = null, int tema = 0)
         {
             var k = Kumanda.Kur(v, true); var e = k.gameObject.AddComponent<SerbestEkrani>(); e.Kumanda = k; e._v = v;
             Hud.Altin(k.Oyun, Vector2.one, new Vector2(-244, -32), 40);
@@ -24,13 +25,20 @@ namespace HizliOyun
             e._dost = new Image[Park.SuruTam];
             for (int i = 0; i < Park.SuruTam; i++) e._dost[i] = Parca.Resim(h, Parca.Daire, new Color(1f, 1f, 1f, 0.20f), Parca.Orta, new Vector2((i - (Park.SuruTam - 1) * 0.5f) * 42 + 90, 0), new Vector2(32, 32));
             e._ip = Parca.Yazi(k.Oyun, v.kucukYazi, 28, "Yaratığa yaklaş, sana katılsın", TextAnchor.MiddleCenter, ust, new Vector2(0, -92), new Vector2(760, 44), 3);
-            e._bitir = Parca.Dugme(k.Oyun, v.buyukYazi, "BİTİR", Ayarlar.KoyuDugme, new Vector2(0f, 1f), new Vector2(256, -30), new Vector2(150, 60), bitir);
+            e._bitir = Parca.Dugme(k.Oyun, v.buyukYazi, "BİTİR", Ayarlar.KoyuDugme, new Vector2(0f, 1f), new Vector2(234, -30), new Vector2(134, 60), bitir);
+            if (temaDegis != null)
+            {
+                e._temaBtn = Parca.Dugme(k.Oyun, v.buyukYazi, TemaAd[Mathf.Clamp(tema, 0, 4)], Ayarlar.KartMavi, new Vector2(0f, 1f), new Vector2(380, -30), new Vector2(146, 60), temaDegis);
+                e._temaYazi = e._temaBtn.GetComponentInChildren<Text>();
+            }
             return e;
         }
 
+        public void TemaGoster(int tema) { if (_temaYazi != null) Parca.Yaz(_temaYazi, TemaAd[Mathf.Clamp(tema, 0, 4)]); }
+
         public void IpucuBitti() { _ipYas = Mathf.Max(_ipYas, 15f); }
         public void DostGeldi(int n) { _suru = n; _dost[n - 1].color = Ayarlar.Altin; _dost[n - 1].transform.localScale = Vector3.one * 1.8f; }
-        public void Finalde() { _bitir.gameObject.SetActive(false); _ip.enabled = false; }
+        public void Finalde() { _bitir.gameObject.SetActive(false); if (_temaBtn != null) _temaBtn.gameObject.SetActive(false); _ip.enabled = false; }
 
         public void Ucan(string s, Vector3 ekran, Color c)
         {

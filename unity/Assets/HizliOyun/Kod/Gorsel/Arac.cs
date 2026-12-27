@@ -51,7 +51,8 @@ namespace HizliOyun
         {
             var ornek = govde < v.govdeler.Length && v.govdeler[govde] != null ? v.govdeler[govde] : v.govdeler[0];
             var kok = new GameObject("Arac").transform; var body = new GameObject("body").transform; body.SetParent(kok, false);
-            var m = Object.Instantiate(ornek, body).transform; m.localRotation = Quaternion.Euler(0f, 180f, 0f) * m.localRotation;
+            var m = Object.Instantiate(ornek, body).transform;
+            if (govde == 0 || govde == 2) m.localRotation = Quaternion.Euler(0f, 180f, 0f) * m.localRotation;
             var cizim = m.GetComponentsInChildren<Renderer>(); var olcu = cizim[0].bounds; foreach (var r in cizim) olcu.Encapsulate(r.bounds);
             m.localScale *= En / olcu.size.x;
             var mal = new Dictionary<string, Material>();

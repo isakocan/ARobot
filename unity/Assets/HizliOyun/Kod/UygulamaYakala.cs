@@ -51,6 +51,13 @@ namespace HizliOyun
             _bakis.Sifirla();
             _bakis.SensorleriAc();
             _yakala = new YakalaOyunu(_pist, _kaynak, _donus);
+            _safariTema = _coklu != null && _coklu.Aktif ? _coklu.Tema : _kisi.yaris % 5;
+            if (_coklu != null && _coklu.Aktif)
+            {
+                if (_coklu.Misafir) { _yakala.AgMisafir = true; _yakala.GeriSayimBekle = !_cokluGeriSayimHazir; }
+                else if (_yakala.Yanas == null) _coklu.GeriSayimBaslat();
+                else _yakala.GeriSayimAcildi += () => _coklu.GeriSayimBaslat();
+            }
             if (_robot != null) _yakala.Acik = AvYeriAcik;
             else if (_sanal != null) _yakala.OdaSiniri = _sanal.Oda;
             _yakala.Oldu += AvOlayi;
@@ -100,6 +107,7 @@ namespace HizliOyun
                     k.Mesaj("BAŞLA!", 0.9f, Ayarlar.Altin);
                     _efekt.Ses.Muzik(varliklar.muzikYakala, Ayarlar.MuzikSes);
                     _efekt.Anons("av_basla", true); _cayir?.Basla(Duzlem(_govde.transform.position));
+                    if (_son != null) DunyaDegis();
                     break;
                 case Olay.SonTur:
                     k.Mesaj("SON 15 SANİYE!", 1.3f, Ayarlar.Altin, 0.7f);
@@ -107,6 +115,8 @@ namespace HizliOyun
                     _efekt.Anons("son_15", true);
                     break;
                 case Olay.YaratikCikti:
+                    if (_coklu != null && _coklu.EvSahibi && a != null)
+                        _coklu.AvEkleGonder(a.Id, a.Tur.Kisilik == AvKisilik.Ejder ? -1 : Array.IndexOf(AvTuru.Hepsi, a.Tur), a.Yer, a.Y, a.Omur);
                     if (a != null && a.Tur.Kisilik == AvKisilik.Ejder)
                     {
                         k.Mesaj("ALTIN EJDER SAHADA!", 1.4f, Ayarlar.Altin, 0.66f);
@@ -122,12 +132,14 @@ namespace HizliOyun
                     _efekt.Anons("kalkan", false, 5.2f);
                     break;
                 case Olay.Yakalandi:
+                    if (_coklu != null && _coklu.EvSahibi && a != null) _coklu.AvYakalandiGonder(a.Id, _coklu.BenId, _kisi.ad, deger, false);
                     ag?.Vurgu(true, _efekt.FlasIzin());
                     _govde?.SurucuTepki("Dance", 0.8f);
                     _yakalaEkran.Ucan("+" + deger, e, Ayarlar.Altin);
                     if (_yakala.Seri >= 3) _efekt.Anons("seri", false, 5.5f);
                     break;
                 case Olay.Mukemmel:
+                    if (_coklu != null && _coklu.EvSahibi && a != null) _coklu.AvYakalandiGonder(a.Id, _coklu.BenId, _kisi.ad, deger, true);
                     ag?.Vurgu(true, _efekt.FlasIzin());
                     _govde?.SurucuTepki("Jump", 0.85f);
                     _yakalaEkran.Ucan("MÜKEMMEL +" + deger, e, Ayarlar.RakipRengi);
@@ -139,7 +151,10 @@ namespace HizliOyun
                     ag?.Vurgu(true, _efekt.FlasIzin());
                     _yakalaEkran.Ucan("BİR DAHA!", e, Color.white);
                     break;
-                case Olay.Kacti: if (e.z > 0f && e.x > 0f && e.x < Screen.width) _yakalaEkran.Ucan("KAÇTI", e, Color.white); break;
+                case Olay.Kacti:
+                    if (_coklu != null && _coklu.EvSahibi && a != null) _coklu.AvGittiGonder(a.Id);
+                    if (e.z > 0f && e.x > 0f && e.x < Screen.width) _yakalaEkran.Ucan("KAÇTI", e, Color.white);
+                    break;
                 case Olay.Bitis:
                     k.Mesaj("SÜRE DOLDU", 1.5f, Ayarlar.Altin, 0.8f);
                     _efekt.Anons("sure_doldu", true);
@@ -239,7 +254,8 @@ namespace HizliOyun
             {
                 _efekt.Ses.Cal3B("top_vur", g.Merkez, m ? 0.95f : 0.8f, m ? 1.08f : 1f, 0.05f);
                 _efekt.Parca.Sac(Parcaciklar.YildizBicim, m ? 12 : 7, g.Merkez, Vector3.up * 0.25f, 0.55f, m ? Ayarlar.Altin : TopTuru.Bul(_kisi.takili.top).Iz, 0.026f, 0.35f, 0.8f);
-                _yakala?.Isabet(g.Av, m);
+                if (_coklu != null && _coklu.Misafir) _coklu.AvVurGonder(g.Av.Id, m);
+                else _yakala?.Isabet(g.Av, m);
             };
             top.Sekti = (yer, guc) =>
             {
