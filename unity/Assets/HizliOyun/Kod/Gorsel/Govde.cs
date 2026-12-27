@@ -154,6 +154,9 @@ namespace HizliOyun
             transform.localRotation = Quaternion.identity;
         }
 
+        /// <summary>Serbest sürüşte rampadan uçarken yerden yüksekliği (m) ve takla açısı. Gölge yerde kalır.</summary>
+        public float Ucus, UcusDon;
+
         float _uc, _ucHiz, _kirma, _kirmaHiz, _serbest = 1f, _viraj, _virajHiz;
         /// <summary>
         /// Araba yerde, robotun ArabaIleri kadar önünde durur ve etrafa bakınca yerinden kıpırdamaz (eskiden ekrana asılıydı: yana bakınca pistten çıkıyor,
@@ -257,8 +260,8 @@ namespace HizliOyun
             }
             else _varil = 0f;
             _yon = Mathf.SmoothDamp(_yon, Mathf.Clamp(yon * Ayarlar.GovdeDonusPay, -Ayarlar.GovdeDonusEnCok, Ayarlar.GovdeDonusEnCok), ref _yonHiz, 0.10f, float.MaxValue, dt);
-            _ic.localPosition = new Vector3(_yatma * 0.006f, Mathf.Clamp(_zipla, -0.01f, 0.04f), nitro ? 0.008f : 0f);
-            _ic.localRotation = Quaternion.Euler(_burun, _yon + _don, -Mathf.Clamp(_yatma + _viraj * 0.5f, -1.2f, 1.2f) * 9f + _varil);
+            _ic.localPosition = new Vector3(_yatma * 0.006f, Mathf.Clamp(_zipla, -0.01f, 0.04f) + Ucus / Ayarlar.GovdeBuyut, nitro ? 0.008f : 0f);
+            _ic.localRotation = Quaternion.Euler(_burun + UcusDon, _yon + _don, -Mathf.Clamp(_yatma + _viraj * 0.5f, -1.2f, 1.2f) * 9f + _varil);
             var teker = Quaternion.Euler(0f, Mathf.Clamp(_yatma + _viraj * 0.7f, -1f, 1f) * Ayarlar.OnTeker, 0f);
             if (_solTeker != null) _solTeker.localRotation = teker;
             if (_sagTeker != null) _sagTeker.localRotation = teker;

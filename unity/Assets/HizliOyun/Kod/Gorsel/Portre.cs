@@ -55,6 +55,21 @@ namespace HizliOyun
             return y;
         }
 
+        /// <summary>Serbest sürüş kartı: çiçek ve ağaç arasında yürüyen yaratık.</summary>
+        public YaratikModeli Bahce(int i, string ad)
+        {
+            var y = Yaratik(i, ad, "", 0.60f); y.transform.localPosition = new Vector3(0.06f, 0.08f, -0.2f); var t = _yer[i];
+            var m = new Material(_v.toon); m.SetTexture("_BaseMap", _v.parkDokusu); m.SetFloat("_Doygunluk", 1.08f);
+            void Koy(string model, Vector3 yer, float boy, float yaw)
+            {
+                var g = Instantiate(System.Array.Find(_v.park, x => x.name == model), t); g.transform.localPosition = yer; g.transform.localScale *= boy; g.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+                foreach (var r in g.GetComponentsInChildren<Renderer>()) r.sharedMaterial = m;
+            }
+            Koy("agac1", new Vector3(-0.25f, 0.08f, 0.3f), 2.7f, 0f); Koy("cicek1", new Vector3(0.40f, 0.05f, 0f), 3.6f, 0f); Koy("cicek3", new Vector3(-0.27f, 0.03f, -0.4f), 3.0f, 0f); Koy("mantar", new Vector3(0.30f, 0.03f, -0.4f), 2.6f, 0f);
+            Kontur(t, 0.012f);
+            return y;
+        }
+
         public void Araba(int i, Takili k, bool surucu = true)
         {
             var t = Bos(i);
@@ -91,7 +106,7 @@ namespace HizliOyun
             var r = HizliOyun.Parca.Bos(ust, "Portre", kose, yer, Vector2.one * boy).gameObject.AddComponent<RawImage>();
             r.texture = _kalici != null ? (Texture)_kalici : _rt; r.raycastTarget = false;
             if (_kalici == null) _resimler.Add(r);
-            r.uvRect = new Rect((float)i / _n, 0f, 1f / _n, 1f);
+            r.uvRect = new Rect((i + 0.01f) / _n, 0f, 0.98f / _n, 1f);      // komşu resmin kenarı sızmasın
             return r;
         }
 

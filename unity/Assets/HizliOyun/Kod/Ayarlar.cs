@@ -76,6 +76,7 @@ namespace HizliOyun
         public const float BayrakAralik = 0.60f, BayrakYan = 0.36f, BayrakBoy = 0.11f, BayrakKolArasi = 0.34f;
 
         public const float ElleHiz = 0.22f, ElleDonus = 1.1f, ElleDonusEnAz = 0.55f;   // işaret kaybolunca elle: ileri m/sn, yerinde dönüş rad/sn
+        public const float SerbestHiz = 0.32f, SerbestNitro = 0.42f, SerbestDolma = 0.09f, SerbestYayil = 1.55f;   // serbest sürüş: m/sn, nitronun kendi dolması (1/sn), çimenin arabanın çevresinde açıldığı yarıçap
         public const int KuralSurumu = 4;   // hız, altın, engel ya da nitro sayısı değişince artır: eski hayaletler gösterilmez
         // Yarış kuralları (docs/hizli-oyun/1-tasarim.md)
         public const float YarisHedef = 85f, YarisUst = 150f, GeriSayim = 3f, RoketPencere = 0.6f, RoketSure = 1.4f;
@@ -120,7 +121,7 @@ namespace HizliOyun
         public const float GecisSure = 0.25f, SonucBekle = 25f, AnaBekle = 40f, IsaretFark = 0.15f;
         public const int AdHarf = 10, AltinPara = 10;
         public static readonly int[] SiraOdul = { 100, 60, 30, 0, 0 };
-        public static readonly Color Panel = new Color(0.043f, 0.071f, 0.141f, 0.96f), KoyuDugme = Renk(0x2A3654), KartMavi = Renk(0x2B50D8), KartYesil = Renk(0x1E9E5A);
+        public static readonly Color Panel = new Color(0.043f, 0.071f, 0.141f, 0.96f), KoyuDugme = Renk(0x2A3654), KartMavi = Renk(0x2B50D8), KartYesil = Renk(0x1E9E5A), KartTuruncu = Renk(0xE8702A);
         public const float EkranEn = 1600f, EkranBoy = 720f;
 
         public const float ArkaNet = 1f;       // tools/bitirme_videosu/arka.py yöntemi, yumuşak büyütmeyi (CiftMercek) karşılayacak kadar güçlü

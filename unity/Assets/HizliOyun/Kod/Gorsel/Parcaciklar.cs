@@ -2,10 +2,10 @@ using UnityEngine;
 
 namespace HizliOyun
 {
-    /// <summary>Tek ağda 400 parçacığa kadar: duman, kıvılcım, yıldız, konfeti. Hepsi kameraya dönük, düz renkli.</summary>
+    /// <summary>Tek ağda 640 parçacığa kadar: duman, kıvılcım, yıldız, konfeti. Hepsi kameraya dönük, düz renkli.</summary>
     public sealed class Parcaciklar : MonoBehaviour
     {
-        const int Cok = 400;
+        const int Cok = 640;
         struct Tane { public Vector3 yer, hiz; public Color32 renk; public float boy, omur, yas, cekim, don, donHiz; public int tur; }
         readonly Tane[] _t = new Tane[Cok];
         readonly Vector3[] _v = new Vector3[Cok * 4];

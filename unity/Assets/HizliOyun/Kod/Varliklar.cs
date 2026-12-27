@@ -29,7 +29,9 @@ namespace HizliOyun
         public AudioClip[] sesler = Array.Empty<AudioClip>();
         public AudioClip muzikYaris, muzikYakala, muzikMenu;
         public Font buyukYazi, kucukYazi;
-        public Shader toon, pist, parcacik, cizgi, temasGolgesi, hayalet, arka, ciftMercek;
+        public Shader toon, pist, parcacik, cizgi, temasGolgesi, hayalet, arka, ciftMercek, cimen, cimenYaprak;
+        public GameObject[] park = Array.Empty<GameObject>();   // serbest sürüşün bitkileri ve oyuncakları, tools/hizli_oyun/park/modelle.py
+        public Texture2D parkDokusu;
 
         public YaratikVarligi Yaratik(string ad) => Array.Find(yaratiklar, y => y.ad == ad);
         public AudioClip Ses(string ad) => Array.Find(sesler, s => s != null && s.name == ad);

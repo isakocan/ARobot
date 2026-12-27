@@ -4,6 +4,7 @@
 
 Robot açılınca Claude bunları kısaca hatırlatır. Denenen satır silinir.
 
+0. **SERBEST** modu: gaz bırakınca hemen durmalı, eşyaya yaklaşınca yavaşlamalı, çimen mobilyanın üstüne taşmamalı, telefonda akıcı kalmalı. İşareti kaybedince elle dönüş artık daha güçlü.
 1. **Düz hatta gidip gelmeli pist:** 26 Ara denendi, beğenilmedi, uçları ve dönüşü yenilendi. Yeniden dene.
 2. Bir işaretin önünü kapat ya da işaretsiz yere sür: oyun durmalı, işaret gelince kaldığı yerden sürmeli.
 3. Safaride robot artık kendisi gidiyor: sağda TOP AT, solda NİTRO (yakaladıkça dolar), üstte yaratıkların yönünü gösteren pusula. Pist çizerken yerde yol çiziliyor.

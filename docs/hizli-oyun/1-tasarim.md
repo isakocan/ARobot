@@ -23,10 +23,10 @@ Bağlantı → Ana ekran → Ad ve sürücü → 3-2-1 → Oyun → Sonuç ve ö
 Ekip menüsü (sağ üst köşeye 1,5 sn basılı tut): pist çiz, ısınma turu, dönüş ayarı, tema, robot ya da sanal robot, skorları sil
 ```
 
-- **Ana ekran:** iki büyük kart, YARIŞ ve YAKALA. Altta günün en iyi üç adı. Arkada canlı robot görüntüsü ve pist görünür.
+- **Ana ekran:** üç kart, YARIŞ, SAFARI ve SERBEST. Altta günün en iyi üç adı. Arkada canlı robot görüntüsü ve pist görünür.
 - **Ad ve sürücü:** tek satır ad (en çok 10 harf, boşsa "Misafir 7"), üç sürücü yaratık arasından seçim, BAŞLA. Aynı ad yeniden yazılırsa o kişinin parası ve eşyaları gelir.
 - **Sonuç:** sıra, süre, en iyi tur, altın. Ardından **ödül sandığı**: üç kozmetik karttan biri seçilir. Sonra SIRADAKİ ve TEKRAR düğmeleri. 25 sn dokunulmazsa ana ekran.
-- Pist yoksa YARIŞ ve YAKALA yerine tek büyük düğme: **BAŞLAT**. Keşif turunu açar.
+- Pist yoksa YARIŞ kartının yerinde PİST KUR durur. SERBEST pistsiz de oynanır.
 
 ### Keşif turu (pist yokken ilk oyuncu, 40-60 sn)
 
@@ -82,6 +82,18 @@ Ekip isterse keşif turunu jüri gelmeden kendisi atar. "Yeniden çiz" ekip men�
 | Altın Ejder | Oyunun 32. saniyesinde açık olan bir yanda `1–1,65 m` uzakta 110°'lik yayda uçar (45 para, 2 top, erken atılırsa hızlanıp kaçar) |
 | Nitro | Depo boş başlar, her yakalama +%34 (üç yakalama doldurur, ~3,3 sn sürer). Basınca robot %100, yaratıklar da o kadar sık çıkar |
 | Arayüz | Süre, seri, para, ortada nişan noktası, hedefin adı, üstte yaratık yüzlerinin yönlerine göre kaydığı pusula. Sonunda en iyi dört, oyuncunun kendi satırı yeşil |
+
+## Oyun 3: Serbest (27 Ara)
+
+Pist, süre ve kaybetme yok. GAZ basılıyken robot oyuncunun çevirdiği yöne gider, bırakınca durur. Önünde bilinen eşya varsa kendiliğinden yavaşlar, nitro yalnız önü açıkken çalışır. İşaret uzun süre görünmezse öteki oyunlardaki gibi durur ve elle dönülür.
+
+| Ne | Kural |
+|---|---|
+| Çimen | Arabanın çevresindeki açık zemin yeşerir, içinden çiçek, mantar, çalı ve ağaç çıkar. Araba değince yatıp kalkarlar |
+| Oyuncaklar | Öne 1-2 m, aynı anda en çok 4: balonlar (10'ar para), 6 lobut (STRIKE 60), top ve kale (GOL 50), rampa (araba takla atar, 25), altın yolu (5'er, hepsi +20) |
+| Sürü | Yanına gidilen yaratık katılır (25), arabanın iki yanında koşar, kornada zıplar. Altısı tamam olunca havai fişek ve 200 para |
+| Dokunma | Yere dokununca ağaç ve çiçek öbeği dikilir, yaratığa dokununca sevinir |
+| Bitiş | BİTİR kısa final ve kazanılan parayı gösterir. Ayarlardan çıkılsa da para kalır |
 
 ## Para ve kozmetik
 

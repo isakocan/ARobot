@@ -78,7 +78,7 @@ namespace HizliOyun
             if (Ayarlar.Ingilizce) Dil.Eksik = new HashSet<string>();
             _bot = new DenemeOyuncusu(tek.Contains("gaz") ? DenemeOyuncusu.Tip.Gaz : tek.Contains("orta") ? DenemeOyuncusu.Tip.Orta : DenemeOyuncusu.Tip.Iyi);
             _deneme = BotKarar;
-            StartCoroutine(mod == "kesif" ? KesifDene() : mod == "hayalet" ? HayaletDene() : mod == "yakala" ? YakalaDene() : mod == "garaj" ? GarajDene() : mod == "eslesme" ? EslesmeDene() : mod == "hizlandirici" ? HizlandiriciDene() : mod == "kurulum" ? KurulumDene() : mod == "ayar" ? AyarDene() : mod == "gamepad" ? GamepadDene() : mod == "cikis" ? CikisDene() : mod == "kor" ? KorDene() : YarisDene());
+            StartCoroutine(mod == "kesif" ? KesifDene() : mod == "hayalet" ? HayaletDene() : mod == "yakala" ? YakalaDene() : mod == "garaj" ? GarajDene() : mod == "eslesme" ? EslesmeDene() : mod == "hizlandirici" ? HizlandiriciDene() : mod == "kurulum" ? KurulumDene() : mod == "ayar" ? AyarDene() : mod == "gamepad" ? GamepadDene() : mod == "cikis" ? CikisDene() : mod == "kor" ? KorDene() : mod == "serbest" ? SerbestDene() : YarisDene());
         }
 
         Girdi BotKarar()
@@ -305,6 +305,50 @@ namespace HizliOyun
         }
 
         // ---------------------------------------------------------------- yakala (safari)
+        /// <summary>Serbest sürüş: oyuncu gibi en yakın oyuncağa ya da yaratığa sürer, yere dokunur, işaret kaybolur, yarıda biter.</summary>
+        IEnumerator SerbestDene()
+        {
+            if (_tek.Contains("pistsiz")) SanalKur(null, Vector2.zero, new Vector2(2.1f, 1.8f), new Vector2(-1.6f, -1.4f), 35f); else HazirPist(Sekil);
+            _kisi = _kayit.Bul("Gezgin"); int para0 = _kisi.para;
+            AnaGoster(); yield return new WaitForSeconds(0.8f); Cek("s00_ana"); yield return null;
+            Gec(SerbestBaslat); yield return Ekranda(Ekran.Serbest);
+            float bas = Time.time, enYakin = 9f, yol = 0f; Vector2 y0 = _sanal.GercekKonum; int kare = 0, cek = 0; var olay = new Dictionary<string, int>(); var sureler = new List<float>();
+            _deneme = () => SerbestBot();
+            while (_park == null) yield return null;
+            var eski = _park.Kazandi; string bekleyen = null; float cekAn = 0f;
+            _park.Kazandi = (p, yer, yazi, f) => { eski(p, yer, yazi, f); if (string.IsNullOrEmpty(yazi)) return; olay.TryGetValue(yazi, out int n); olay[yazi] = n + 1; if (n == 0 && bekleyen == null) { bekleyen = "s2_" + yazi.Trim('!').Replace(' ', '_').Replace("İ", "I").Replace("Ü", "U"); cekAn = Time.time + 0.45f; } };
+            var an = new[] { 0.7f, 1.5f, 3f, 5f, 8f, 12f, 17f, 23f, 30f, 38f, 47f, 57f, 68f, 80f };
+            while (Time.time - bas < 85f)
+            {
+                yield return null; kare++; sureler.Add(Time.unscaledDeltaTime);
+                yol += Vector2.Distance(y0, _sanal.GercekKonum); y0 = _sanal.GercekKonum; var o = _sanal.Oda.Value;
+                enYakin = Mathf.Min(enYakin, Mathf.Min(Mathf.Min(y0.x - o.xMin, o.xMax - y0.x), Mathf.Min(y0.y - o.yMin, o.yMax - y0.y)));
+                if (bekleyen != null && Time.time > cekAn) { Cek(bekleyen); bekleyen = null; }
+                else if (cek < an.Length && Time.time - bas > an[cek]) Cek($"s1_{an[cek++]:00}");
+                if (cek == 6 && Time.time - bas > 13f && olay.Count < 90) { cek++; for (int i = 0; i < 3; i++) _park.Dokun(new Vector3(_goz.Konum.x, 0f, _goz.Konum.y) + Quaternion.Euler(0f, _goz.Yaw - 25f + i * 25f, 0f) * Vector3.forward * (0.95f + 0.1f * i)); yield return new WaitForSeconds(0.7f); Cek("s3_dokun"); }
+            }
+            sureler.Sort(); var l = new List<string>(); foreach (var kv in olay) l.Add(kv.Key + " x" + kv.Value);
+            Debug.Log($"[HizliOyun] serbest: yol {yol:0.0} m, duvara en yakin {enYakin * 100f:0} cm, cimen {_park.Cimen.Alan * 0.01f:0.0} m2, bitki {_park.BitkiSayisi}, suru {_park.Suru}, para {_serbestPara}, olaylar [{string.Join(", ", l)}], kare {sureler[sureler.Count / 2] * 1000f:0.0} ms, en yavas %5 {sureler[(int)(sureler.Count * 0.95f)] * 1000f:0.0} ms");
+            // gaz bırakılınca robot durur
+            _deneme = () => default; yield return new WaitForSeconds(1.2f); Vector2 d0 = _sanal.GercekKonum; yield return new WaitForSeconds(1f); Debug.Log($"[HizliOyun] serbest gaz birakildi: 1 sn'de {Vector2.Distance(d0, _sanal.GercekKonum) * 100f:0.0} cm");
+            _bakis.Ayarla(100f); yield return null; yield return null; Cek("s4_yana"); yield return null; _bakis.Ayarla(0f);
+            _sanal.IsaretYok = true; yield return new WaitForSeconds(5f); Debug.Log($"[HizliOyun] serbest kor: park {(_park.gameObject.activeSelf ? "GORUNUYOR" : "gizli")}, pist {(_pistAgi != null && _pistAgi.gameObject.activeSelf ? "GORUNUYOR" : "gizli")}"); Cek("s5_kor");
+            _sanal.IsaretYok = false; yield return new WaitForSeconds(2f); Debug.Log($"[HizliOyun] serbest isaret gelince: park {(_park.gameObject.activeSelf ? "gorunuyor" : "GIZLI")}");
+            int kazanc = _serbestPara; SerbestBitir(); yield return new WaitForSeconds(1.1f); Cek("s6_final"); yield return Ekranda(Ekran.Ana);
+            Debug.Log($"[HizliOyun] serbest bitti: {para0} + {kazanc} = {_kayit.Bul("Gezgin").para}, robot {_kaynak.Hiz:0.00}, park {(_park == null ? "silindi" : "KALDI")}, pist {(_pistAgi == null ? "yok" : _pistAgi.gameObject.activeSelf ? "gorunuyor" : "GIZLI")}");
+            yield return new WaitForSecondsRealtime(0.5f); Cik();
+        }
+
+        Girdi SerbestBot()
+        {
+            if (_park == null || _serbest == null) return new Girdi { Gaz = true };
+            var h = _park.DenemeHedefi(_goz.Konum, _goz.Yaw); var f = h - _goz.Konum;
+            var o = _sanal.Oda.Value; if (!h.Equals(Vector2.zero) && f.magnitude < 0.05f) f = o.center - _goz.Konum;
+            if (h == Vector2.zero || _kaynak.OnKapali) f = o.center - _goz.Konum + new Vector2(0.4f, 0.2f);
+            float a = Mathf.DeltaAngle(_serbest.YonVar ? _serbest.Yon : _goz.Yaw, Mathf.Atan2(f.x, f.y) * Mathf.Rad2Deg);
+            return new Girdi { Gaz = true, Cubuk = Mathf.Clamp(a / 30f, -1f, 1f), Nitro = Mathf.Repeat(Time.time, 9f) > 7f };
+        }
+
         IEnumerator YakalaDene()
         {
             HazirPist(Sekil);
@@ -629,6 +673,7 @@ namespace HizliOyun
                 yield break;
             }
             if (Ayar.Ortam("DENEME_SAFARI") == "1") { yield return SafariKayitta(); yield break; }
+            if (Ayar.Ortam("DENEME_SERBEST") == "1") { yield return SerbestKayitta(); yield break; }
             KesifBaslat(false);
             yield return new WaitForSecondsRealtime(0.5f);
             var kareler = new List<float>(); float son = -9f; n = 0; bool kuruldu = false; string ek = ""; float haritaSon = 0f;
@@ -685,6 +730,22 @@ namespace HizliOyun
                 yield return null;
             }
             Debug.Log($"[HizliOyun] kayitta safari: {_yakala?.Yakalananlar.Count} yaratik, cikis yeri on {on}, yan {yan}, arka {arka}, cevre karesi {_robot.CevreKare}, derinlik {midas.SaniyedeSonuc:0.0}/sn, son sure {midas.SonSureMs:0} ms, yol {_yakala?.Oto.S:0.0} m, isaretler {string.Join(" ", _kaynak.Isaretler.ConvertAll(i => i.id + (i.taze ? "*" : "")))}");
+            yield return new WaitForSecondsRealtime(0.3f); Cik();
+        }
+
+        /// <summary>Gerçek görüntüde serbest sürüş: çimen yalnız açık zeminde mi, yanıp sönüyor mu, oyuncaklar nereye çıkıyor.</summary>
+        IEnumerator SerbestKayitta()
+        {
+            _kisi = _kayit.Bul("Gezgin"); _deneme = () => new Girdi { Gaz = true }; SerbestBaslat();
+            float bas = Time.unscaledTime, son = 0f; int n = 0; long giz = 0, top = 0;
+            while (_serbest != null && Time.unscaledTime - bas < 75f)
+            {
+                if (Application.isBatchMode && Time.frameCount % 4 == 0) YanKameralar();
+                if (_park != null) { giz += _park.Cimen.YakinGizli(_goz.Konum, out int h); top += h; }
+                if ((son += Time.unscaledDeltaTime) > 2.5f) { son = 0f; _bakis.Ayarla(n % 6 == 3 ? 85f : n % 6 == 5 ? -85f : 0f); yield return null; yield return null; Cek($"p{n++:00}"); }
+                yield return null;
+            }
+            Debug.Log($"[HizliOyun] kayitta serbest: cimen {_park?.Cimen.Alan * 0.01f:0.0} m2, 2 m icinde gizli %{100f * giz / System.Math.Max(1, top):0.0}, yanip sonen hucre {_park?.Cimen.YanipSonen}, bitki {_park?.BitkiSayisi}, oyuncak {_park?.OyuncakSayisi}, suru {_park?.Suru}, para {_serbestPara}, derinlik {midas.SaniyedeSonuc:0.0}/sn");
             yield return new WaitForSecondsRealtime(0.3f); Cik();
         }
 

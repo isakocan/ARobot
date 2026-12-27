@@ -103,6 +103,24 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 5. **360° serbest bakış ve VR tarzı jiroskop (BakisKontrol.cs):** dokunma, sağ çubuk, jiroskop (Kapalı / VR Pencere / Yola Hizalı), hassasiyet ve yön ayarı. Aşağı bakış kapalı, dinamik ufuk korumasıyla gerçek robot gövdesi hiçbir yönde kadraja girmez.
 6. **Doğal ve net kamera hattı (Arka.shader):** soluk/karanlık görünüm kaldırıldı, yerine YCbCr bilateral chroma + hafif H.264 blok temizleme, halosuz AMD CAS ve loş odada gölge açma (Net Doğal / Canlı Kontrast / Ham).
 
+## 27 Ara: serbest sürüş modu ve yarışta canlılık
+
+Bunlar aşağıdaki eski satırlarla çelişirse geçerlidir. Kullanıcı: "sağ sol mekaniği güzel oldu" (sürüşe dokunulmadı), "daha görsel, efekt, hissiyat, canlılık", "sandbox gibi normal serbest sürüş modu, orayı sana bırakıyorum". Sanal robotta ve üç gerçek kayıtta denendi, gerçek robotla denenecek.
+
+| Ne | Nasıl |
+|---|---|
+| **SERBEST** (ana ekranda üçüncü kart) | Pist gerekmez. Kurallar `1-tasarim.md` "Oyun 3" |
+| Çimen | `Serbest/Cimen.cs`, `Cimen.shader`, `CimenYaprak.shader`. Yalnız açık zeminde ve bitişikten yayılır, dikilen silinmez. Önünde kesin duvar varsa öbek hâlinde gizlenir (kurallar `docs/2-ar-sabitlik.md` 2.5b) |
+| Modeller | `tools/hizli_oyun/park/modelle.py` (Blender, hepsi kendi yapımımız, tek palet dokusu) |
+| Yarış | Başlangıç, tur, nitro ve hızlandırıcıda arabadan yayılan ışık dalgası kenar taşlarını sırayla zıplatır (`Pist.shader` `_HizliIsikDalga`). Son turda ve bitişte havai fişek (`HavaiFisek.cs`), sonuç listesinde herkesin sürücüsü dans eder |
+| İşaretsiz dönüş | Güç tam çubukta %16 yerine ~%47 |
+| Pist çizme | İşarete çok yakın geçen yol o yerde işaretten uzağa açılır |
+| Hızlandırıcı | 1,5 yerine 2,6 sn, mavi ışık |
+| Her yarışta yeni diziliş | Altın, engel ve hızlandırıcı yerleri değişir |
+| "Arada takılıyor" | 23:34 kaydında telefon 60 kare/sn akıcı, robotun görüntüsü 29 kez 200 ms'den uzun kesilmiş (en uzunu 4,6 sn). Neden robot ile telefon arasındaki okul Wi-Fi'ı |
+
+Gerçek kayıtta serbest sürüş ölçümü: `AROBOT_DENEME_SERBEST=1 CIKTI_AD=x bash tools/hizli_oyun/gizli_dene.sh kayit <tur> 110 <baş kare>`. 75 sn'de 2 m içinde gizli çimen %0 / %3,0 / %0,7, 3 sn içinde yanıp sönen hücre 1 / 299 / 112 (ilk hâli 299 / 2627). Sanal robotta `gizli_dene.sh serbest`.
+
 ## 26 Ara gece: arkadaşlar telefonda oynadıktan sonra
 
 Aşağıdaki "26 Ara akşam" satırlarıyla çelişirse bunlar geçerlidir. Kayıt: `veri_setleri/turlar/2026-12-26_22-33-13_hizli` (git dışı). Sanal robotta ve üç gerçek kayıtta denendi (safari `AROBOT_DENEME_SAFARI=1`, pist dosyası vererek). Gerçek robotla denenecek.

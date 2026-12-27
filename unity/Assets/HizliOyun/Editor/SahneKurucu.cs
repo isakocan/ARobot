@@ -147,6 +147,9 @@ namespace HizliOyun.EditorTools
             v.hayalet = Golge("HizliOyun/Hayalet");
             v.arka = Golge("HizliOyun/Arka");
             v.ciftMercek = Golge("HizliOyun/CiftMercek");
+            v.cimen = Golge("HizliOyun/Cimen"); v.cimenYaprak = Golge("HizliOyun/CimenYaprak");
+            v.park = Directory.GetFiles(Varlik + "Park", "*.fbx").Select(y => y.Replace('\\', '/')).OrderBy(y => y, System.StringComparer.Ordinal).Select(Yukle<GameObject>).ToArray();
+            v.parkDokusu = Yukle<Texture2D>(Varlik + "Park/park.png");
             v.temasGolgesi = Golge("ARaki/TemasGolgesi");
         }
 

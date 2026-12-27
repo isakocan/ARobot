@@ -35,6 +35,7 @@ Yazı tipi: büyük yazı ve sayı `Kanit BlackItalic`, küçük yazı `Kanit Ex
 | `HizliOyun/Pist` | Köşe rengi + köşe saydamlığı, saydam kuyruk, derinliğe yazmaz. Oyuncuya doğru akan hafif ışık dalgası (aşağıda "Hız hissi") |
 | `HizliOyun/Toon` | Doku × renk, üç kademeli gölge, doygunluk ×1,3, kenar ışığı, parlama, saydamlıkla çözülme. İkinci geçiş: 3 mm şişirilmiş, ters yüzlü koyu kontur `#1A1D2B` |
 | `HizliOyun/Hayalet` | Kenarı parlak saydam, önce derinlik geçişi (iç yüzler üst üste binmesin) |
+| `HizliOyun/Cimen`, `HizliOyun/CimenYaprak` | Serbest sürüşün çimeni: zemin tek düzlem ve 10 cm'lik harita dokusu, yapraklar kameranın önünde tek sabit ağ, yeri dünyadaki hücreden bulunur (kamera gezince kaymaz) |
 | `HizliOyun/Parcacik` | Köşe rengi × doku, toplama ya da normal karışım |
 | `HizliOyun/Cizgi` | Tam ekran hız çizgileri, yalnız nitroda, ortası boş. Saniyede 14 yerine 8 kez değişir, saydamlık en çok 0,45, 0,3 sn'de gelir gider. Nitro dışında kapalı |
 

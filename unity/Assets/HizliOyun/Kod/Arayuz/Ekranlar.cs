@@ -63,7 +63,7 @@ namespace HizliOyun
         RectTransform Dugme(Transform ust, string s, Color renk, Vector2 yer, Vector2 boy, Action f) => Parca.Dugme(ust, _v.buyukYazi, s, renk, Orta, yer, boy, f);
 
         // ---------------------------------------------------------------- ana ekran
-        public void Ana(bool pistVar, List<(string ad, float sure)> skor, Func<string> durum, Action yaris, Action yakala, Action kesif, Action garaj, Func<bool> robotSorunlu = null, Action robotAyar = null, Action<bool> dil = null)
+        public void Ana(bool pistVar, List<(string ad, float sure)> skor, Func<string> durum, Action yaris, Action yakala, Action kesif, Action garaj, Func<bool> robotSorunlu = null, Action robotAyar = null, Action<bool> dil = null, Action serbest = null)
         {
             var k = Yeni("AnaEkran", 0.38f);
             Yaz(k, true, 92, "MİNİ PİST", TextAnchor.MiddleLeft, SolUst, new Vector2(70, -26), new Vector2(700, 110), 6);
@@ -76,18 +76,18 @@ namespace HizliOyun
             if (robotAyar != null)
                 Parca.Dugme(k, _v.buyukYazi, "AYARLAR", Ayarlar.KoyuDugme, SagUst, new Vector2(garaj != null ? -385 : -130, -40), new Vector2(240, 76), robotAyar);
             if (dil != null) DilDugmesi(k, new Vector2(robotAyar == null ? -216 : garaj != null ? -731 : -476, -78), dil);
-            _portre = Portre.Kur(_v, 2, 420);
+            _portre = Portre.Kur(_v, 3, 400);
             _portre.Araba(0, new Takili());
             var y = _portre.Yaratik(1, "Alien"); y.Oynat("Dance");
+            _portre.Bahce(2, "Chicken").Oynat("Walk");
+            Kart(k, 0, pistVar ? "YARIŞ" : "PİST KUR", Ayarlar.KartMavi, -486, pistVar ? yaris : kesif, pistVar ? "Rakipleri ve pist rekorunu geç" : "Odada bir tur at, pistin çıksın");
+            Kart(k, 1, "SAFARI", Ayarlar.KartYesil, 0, yakala, "Topu at, yakaladığın senin olsun");
+            Kart(k, 2, "SERBEST", Ayarlar.KartTuruncu, 486, serbest, "Gez, odan parka dönsün");
             if (!pistVar)
             {
-                Kart(k, 0, "PİST KUR", Ayarlar.KartMavi, -365, kesif, "Odayı turla, pistin yerden yükselsin");
-                Kart(k, 1, "SAFARI", Ayarlar.KartYesil, 365, yakala, "Topu at, yakaladığın sürücün olsun");
                 if (garaj != null) Parca.Dugme(k, _v.buyukYazi, "GARAJ", Ayarlar.KoyuDugme, SagUst, new Vector2(-130, -40), new Vector2(230, 76), garaj);
                 return;
             }
-            Kart(k, 0, "YARIŞ", Ayarlar.KartMavi, -365, yaris, "Rakipleri ve pist rekorunu geç");
-            Kart(k, 1, "SAFARI", Ayarlar.KartYesil, 365, yakala, "Topu at, yakaladığın sürücün olsun");
             if (garaj != null) Parca.Dugme(k, _v.buyukYazi, "GARAJ", Ayarlar.KoyuDugme, SagUst, new Vector2(-130, -40), new Vector2(230, 76), garaj);
 
             var s = Kutu(k, Ayarlar.Panel, OrtaAlt, new Vector2(0, 50), new Vector2(1420, 84));
@@ -116,13 +116,13 @@ namespace HizliOyun
 
         void Kart(Transform k, int portre, string ad, Color renk, float x, Action f, string alt = null)
         {
-            Kutu(k, new Color(0f, 0f, 0f, 0.35f), Orta, new Vector2(x, 2), new Vector2(690, 380), 44f);
-            var i = Kutu(k, renk, Orta, new Vector2(x, 12), new Vector2(690, 380), 44f);
+            Kutu(k, new Color(0f, 0f, 0f, 0.35f), Orta, new Vector2(x, 2), new Vector2(462, 380), 44f);
+            var i = Kutu(k, renk, Orta, new Vector2(x, 12), new Vector2(462, 380), 44f);
             Basilir(i, f);
-            _portre.Resim(i.transform, portre, Orta, new Vector2(180, 16), 384);
-            Yaz(i.transform, true, ad.Length > 7 ? 70 : 88, ad, TextAnchor.LowerLeft, SolAlt, new Vector2(38, alt != null ? 54 : 22), new Vector2(540, 110), 6);
+            _portre.Resim(i.transform, portre, Orta, new Vector2(0, 58), 300);
+            Yaz(i.transform, true, 68, ad, TextAnchor.LowerCenter, OrtaAlt, new Vector2(0, alt != null ? 46 : 22), new Vector2(450, 90), 6);
             if (!string.IsNullOrEmpty(alt))
-                Yaz(i.transform, false, 24, alt, TextAnchor.LowerLeft, SolAlt, new Vector2(42, 22), new Vector2(500, 34), 2).color = new Color(1, 1, 1, 0.85f);
+                Yaz(i.transform, false, 23, alt, TextAnchor.LowerCenter, OrtaAlt, new Vector2(0, 20), new Vector2(450, 34), 2).color = new Color(1, 1, 1, 0.85f);
         }
 
         // ---------------------------------------------------------------- ad ve sürücü
@@ -217,7 +217,7 @@ namespace HizliOyun
         }
 
         // ---------------------------------------------------------------- yarış sonucu
-        public void Sonuc(int sira, List<(string ad, float sn, bool ben, bool hayalet)> l, float sure, float enIyiTur, int altin, int para, bool rekor, Action devam)
+        public void Sonuc(int sira, List<(string ad, float sn, bool ben, bool hayalet)> l, float sure, float enIyiTur, int altin, int para, bool rekor, Action devam, Takili[] kim = null)
         {
             var k = Yeni("SonucEkrani", 0.5f);
             var sol = Kutu(k, Ayarlar.Panel, Orta, new Vector2(-400, 46), new Vector2(660, 520));
@@ -237,12 +237,18 @@ namespace HizliOyun
 
             var sag = Kutu(k, Ayarlar.Panel, Orta, new Vector2(350, 46), new Vector2(760, 520));
             float h = l.Count > 4 ? 92f : 106f, bas = (l.Count - 1) * h * 0.5f;
+            if (kim != null) _portre = Portre.Kur(_v, l.Count, 192);
             for (int i = 0; i < l.Count; i++)
             {
                 var s = Kutu(sag.transform, l[i].ben ? Ayarlar.AnaDugme : Satir, Orta, new Vector2(0, bas - i * h), new Vector2(700, h - 12f), 24f);
                 Yaz(s.transform, true, 40, (i + 1).ToString(), TextAnchor.MiddleCenter, new Vector2(0, 0.5f), new Vector2(18, 0), new Vector2(60, 60));
-                Yaz(s.transform, false, 34, l[i].ad, TextAnchor.MiddleLeft, new Vector2(0, 0.5f), new Vector2(96, 0), new Vector2(300, 60));
-                if (l[i].hayalet) Yaz(s.transform, false, 22, "kayıt", TextAnchor.MiddleLeft, new Vector2(0, 0.5f), new Vector2(400, 0), new Vector2(100, 60)).color = Soluk;
+                Yaz(s.transform, false, 34, l[i].ad, TextAnchor.MiddleLeft, new Vector2(0, 0.5f), new Vector2(kim != null ? 176 : 96, 0), new Vector2(300, 60));
+                if (kim != null && kim[i] != null)      // herkesin sürücüsü yanında, ilk üç dans eder
+                {
+                    _portre.Yaratik(i, kim[i].surucu, kim[i].sapka, kim[i].sapka != "" ? 0.70f : 0.86f).Oynat(i < 3 ? "Dance" : "Idle");
+                    _portre.Resim(s.transform, i, new Vector2(0, 0.5f), new Vector2(78, 2), h - 8f);
+                }
+                if (l[i].hayalet) Yaz(s.transform, false, 22, "kayıt", TextAnchor.MiddleLeft, new Vector2(0, 0.5f), new Vector2(430, 0), new Vector2(100, 60)).color = Soluk;
                 Yaz(s.transform, true, 36, Hud.Sure(l[i].sn), TextAnchor.MiddleRight, new Vector2(1, 0.5f), new Vector2(-28, 0), new Vector2(200, 60));
             }
             Dugme(k, "DEVAM", Ayarlar.AnaDugme, new Vector2(0, -284), new Vector2(420, 108), devam);
