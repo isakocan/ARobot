@@ -82,6 +82,7 @@ namespace HizliOyun
         int _yonu = 1;
 
         public float Kalan { get; private set; } = Ayarlar.YakalaSure;
+        internal void DenemeBitir() { Kalan = 0.05f; }
         public bool Basladi { get; private set; }
         public bool Bitti { get; private set; }
         public int Para { get; private set; }

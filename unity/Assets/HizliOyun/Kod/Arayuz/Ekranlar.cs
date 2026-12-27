@@ -91,7 +91,7 @@ namespace HizliOyun
                 {
                     if (dy != null) Parca.Yaz(dy, durum());
                     if (katilBtn == null) return;
-                    var o = bulunanOda(); bool goster = o != null && !o.yarista;
+                    var o = bulunanOda(); bool goster = o != null && o.Katilabilir;
                     if (katilBtn.gameObject.activeSelf != goster) katilBtn.gameObject.SetActive(goster);
                     if (goster && katilYazi != null) Parca.Yaz(katilYazi, "KATIL · " + o.ad);
                 };
@@ -282,11 +282,25 @@ namespace HizliOyun
         }
 
         // ---------------------------------------------------------------- çok oyunculu oda
-        public void Oda(bool sahip, List<OdaOyuncu> oyuncular, string altBilgi, Action baslat, Action geri)
+        public void Oda(bool sahip, OdaModu mod, bool pistVar, List<OdaOyuncu> oyuncular, string altBilgi, Action<OdaModu> modSec, Action baslat, Action geri)
         {
             var k = Yeni("OdaEkrani", 0.55f);
-            Yaz(k, true, 64, "ÇOKLU YARIŞ", TextAnchor.MiddleLeft, SolUst, new Vector2(70, -34), new Vector2(600, 84), 5);
-            Yaz(k, false, 30, altBilgi, TextAnchor.MiddleRight, SagUst, new Vector2(-70, -52), new Vector2(520, 48), 3).color = Soluk;
+            string baslik = mod == OdaModu.Safari ? "ÇOKLU SAFARI" : mod == OdaModu.Serbest ? "ÇOKLU SERBEST" : "ÇOKLU YARIŞ";
+            var bYazi = Yaz(k, true, 54, baslik, TextAnchor.MiddleLeft, SolUst, new Vector2(70, -34), new Vector2(440, 76), 5);
+            bYazi.horizontalOverflow = HorizontalWrapMode.Wrap; bYazi.resizeTextForBestFit = true; bYazi.resizeTextMinSize = 30; bYazi.resizeTextMaxSize = 54;
+            if (sahip && pistVar && modSec != null)
+            {
+                var cubuk = Kutu(k, Ayarlar.KoyuDugme, new Vector2(0.5f, 1f), new Vector2(0, -38), new Vector2(540, 68), 34f);
+                var modlar = new[] { (OdaModu.Yaris, "YARIŞ", Ayarlar.KartMavi), (OdaModu.Safari, "SAFARI", Ayarlar.KartYesil), (OdaModu.Serbest, "SERBEST", Ayarlar.KartTuruncu) };
+                for (int i = 0; i < 3; i++)
+                {
+                    var (m, ad, renk) = modlar[i];
+                    var seg = Kutu(cubuk.transform, m == mod ? renk : Color.clear, Orta, new Vector2((i - 1) * 176f, 0), new Vector2(170, 56), 28f);
+                    Yaz(seg.transform, true, 26, ad, TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(162, 52), 2).color = m == mod ? Color.white : Soluk;
+                    Basilir(seg, () => modSec(m));
+                }
+            }
+            Yaz(k, false, 30, altBilgi, TextAnchor.MiddleRight, SagUst, new Vector2(-70, -52), new Vector2(360, 48), 3).color = Soluk;
             int n = Mathf.Max(1, oyuncular.Count);
             _portre = Portre.Kur(_v, n, 360);
             const float en = 330f, ara = 24f, boy = 360f;
@@ -307,7 +321,7 @@ namespace HizliOyun
                 adY.resizeTextForBestFit = true; adY.resizeTextMinSize = 20; adY.resizeTextMaxSize = 34;
                 Yaz(kart.transform, false, 22, oyuncular[i].gercekRobot ? "Gerçek robot" : "Sanal araba", TextAnchor.MiddleCenter, OrtaAlt, new Vector2(0, 22), new Vector2(en - 24, 34), 2).color = oyuncular[i].gercekRobot ? Ayarlar.Altin : Soluk;
             }
-            if (sahip) Dugme(k, "YARIŞI BAŞLAT", Ayarlar.AnaDugme, new Vector2(0, -242), new Vector2(460, 108), baslat);
+            if (sahip) Dugme(k, mod == OdaModu.Yaris ? "YARIŞI BAŞLAT" : "BAŞLAT", Ayarlar.AnaDugme, new Vector2(0, -242), new Vector2(460, 108), baslat);
             else Yaz(k, false, 32, "Başlaması bekleniyor", TextAnchor.MiddleCenter, Orta, new Vector2(0, -242), new Vector2(600, 60), 3).color = Soluk;
             Parca.Dugme(k, _v.buyukYazi, "GERİ", Ayarlar.KoyuDugme, SolAlt, new Vector2(60, 34), new Vector2(190, 70), geri);
         }

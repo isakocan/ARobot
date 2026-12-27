@@ -61,6 +61,7 @@ namespace HizliOyun
             _efekt.Korna = _kisi.takili.korna;
             _efekt.Ses.Muzik(varliklar.muzikYakala, Ayarlar.MuzikKisik);
             _yakalaSon = 0f; _giris = GirisGorsel.Kur(varliklar, _pist); DunyaKur();
+            if (_coklu != null && _coklu.Aktif && !_yakala.Isinma) CokluGezginKur(_yakalaEkran.Kumanda.Tuval);
         }
 
         /// <summary>Ekip için yavaş tek tur: robot pisti gezer, işaretler yeniden öğrenilir.</summary>
@@ -274,6 +275,7 @@ namespace HizliOyun
             if (_yakala.Isinma) _yakalaEkran.Kumanda.BakisGoster(_bakis.EkYaw);
             else _yakalaEkran.Pusula(_av, AvAcisi, _yakala.Basladi && !_yakala.Bitti && _yakala.Duraklama == null, dt);
             _yakalaEkran.Guncelle(_yakala, _girdi, kamera, kilitliGorsel, dt);
+            if (_coklu != null && _coklu.Aktif && !_yakala.Isinma) CokluGezginCiz(dt);
         }
 
         void YakalaSonucu()
@@ -281,12 +283,27 @@ namespace HizliOyun
             Ac(Ekran.Sonuc);
             _kisi.para += _yakala.Para; _kisi.yaris++;
             foreach (var t in _yakala.Yakalananlar) if (!_kisi.yakalanan.Contains(t.Model)) _kisi.yakalanan.Add(t.Model);
-            int sen = _kayit.YakalaEkle(_kisi.ad, _yakala.Para, _yakala.Yakalananlar.Count);
+            bool coklu = _coklu != null && _coklu.Aktif;
+            int sen;
+            List<YakalaSkoru> skorlar;
+            if (coklu)
+            {
+                _coklu.SkorGonder(_yakala.Para, _yakala.Yakalananlar.Count, true);
+                skorlar = CokluSafariSkorlari(_yakala.Para, _yakala.Yakalananlar.Count, out sen);
+            }
+            else
+            {
+                sen = _kayit.YakalaEkle(_kisi.ad, _yakala.Para, _yakala.Yakalananlar.Count);
+                skorlar = _kayit.YakalaSkorlari(20);
+            }
             _kayit.KisileriYaz();
             _efekt.Ses.Muzik(varliklar.muzikMenu, Ayarlar.MuzikSes);
             var l = new List<AvTuru>(_yakala.Yakalananlar); int para = _yakala.Para;
             DunyaTemizle();
-            _ekranlar.YakalaSonuc(l, para, _kayit.YakalaSkorlari(20), sen, _ => _efekt.Ver(Olay.Altin, Vector3.down * 5f), () => Gec(() => OdulGoster(YakalaBaslat)));
+            Action devam = coklu
+                ? (Action)(() => { if (_coklu.EvSahibi) _coklu.OdayaDon(); else Gec(OdaGoster); })
+                : () => Gec(() => OdulGoster(YakalaBaslat));
+            _ekranlar.YakalaSonuc(l, para, skorlar, sen, _ => _efekt.Ver(Olay.Altin, Vector3.down * 5f), devam);
         }
     }
 }

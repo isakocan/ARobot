@@ -169,7 +169,7 @@ namespace HizliOyun
         }
 
         /// <summary>Oyunun ortasından ana ekrana. Robot durur, yarım kalan yarış kaydedilmez.</summary>
-        void OyundanCik() { if (!_karartma.Suruyor) { _kaynak.Durdur(); Gec(AnaGoster); } }
+        void OyundanCik() { if (!_karartma.Suruyor) { _kaynak.Durdur(); if (_coklu != null && _coklu.Aktif) Gec(CokluCik); else Gec(AnaGoster); } }
 
         string EkipDurum() => (_robot == null ? "Sanal robot. Gerçek robot aranmıyor." : _robot.Durum + ". Pil 15,0 V altındaysa değiştir.")
             + "\n" + (_ekipNot != "" ? _ekipNot : _pist == null ? "Pist yok." : $"Pist {_pist.Boy.ToString("0.0", Hud.Tr)} m, {YarisOyunu.TurHesapla(_pist)} tur.");

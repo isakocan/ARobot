@@ -37,6 +37,7 @@ namespace HizliOyun
             _efekt.Korna = _kisi.takili.korna;
             _efekt.Ses.Muzik(varliklar.muzikYakala, Ayarlar.MuzikSes);
             _serbestPara = 0; _serbestBitis = 0f; _serbestSurdu = false; _kor = false;
+            if (_coklu != null && _coklu.Aktif) CokluGezginKur(_serbestEkran.Kumanda.Tuval);
         }
 
         /// <summary>1 açık, -1 dolu, 0 bilinmiyor.</summary>
@@ -81,7 +82,12 @@ namespace HizliOyun
         {
             _serbest.Guncelle(dt, _girdi);
             _serbestSurdu |= _serbest.Suruyor && _kaynak.Hiz > 0.05f;
-            if (_serbest.Bitti && (_serbestBitis += dt) > 2.8f && !_karartma.Suruyor) { Gec(AnaGoster); return; }
+            if (_serbest.Bitti && (_serbestBitis += dt) > 2.8f && !_karartma.Suruyor)
+            {
+                if (_coklu != null && _coklu.Aktif) { if (_coklu.EvSahibi) _coklu.OdayaDon(); else Gec(OdaGoster); }
+                else Gec(AnaGoster);
+                return;
+            }
             if (_park == null || _serbest.Bitti || _serbest.Kor) return;
             foreach (var p in _serbestEkran.Kumanda.Dokunus)
             {
@@ -116,6 +122,7 @@ namespace HizliOyun
             }
             _serbestEkran.Guncelle(_serbest, _girdi, _serbestPara, _serbestSurdu, dt);
             _serbestEkran.Kumanda.BakisGoster(_bakis.EkYaw);
+            if (_coklu != null && _coklu.Aktif) CokluGezginCiz(dt);
         }
     }
 }

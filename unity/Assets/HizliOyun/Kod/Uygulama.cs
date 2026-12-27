@@ -193,7 +193,7 @@ namespace HizliOyun
             if (_kesifGorsel != null) _kesifGorsel.Sil();
             if (_oyunAyar) { _oyunAyar = false; _ekranlar.Kapat(); }
             _oyunAyarIste = _oyunAyarKapat = false;
-            DunyaSil(); YakalaTemizle(); SerbestTemizle(); AyarTemizle(); GosteriTemizle();
+            DunyaSil(); YakalaTemizle(); SerbestTemizle(); AyarTemizle(); GosteriTemizle(); CokluGezginTemizle();
             _govde = null; _araba = null; _kesifGorsel = null; _kesif = null; _oyun = null;
             _efekt.Ses.Motor(false, 0f, false, 0f);
         }
@@ -229,10 +229,10 @@ namespace HizliOyun
         void AdCiz(bool serbest, string ilkAd, Takili taslak)
         {
             Ac(Ekran.Ad);
-            Action<string, Takili> odaAc = !serbest && !_yakalaSecildi && !_cokluKatilModu && _pist != null ? (ad, t) => Gec(() =>
+            Action<string, Takili> odaAc = !_cokluKatilModu && (serbest || _pist != null) ? (ad, t) => Gec(() =>
             {
                 _kisi = _kayit.Bul(ad); _kisi.takili = t; _kisi.son = DateTimeOffset.UtcNow.ToUnixTimeSeconds(); _yeniOyuncu = false;
-                _kayit.KisileriYaz(); OdaAcBas();
+                _kayit.KisileriYaz(); OdaAcBas(serbest ? OdaModu.Serbest : _yakalaSecildi ? OdaModu.Safari : OdaModu.Yaris);
             }) : (Action<string, Takili>)null;
             _ekranlar.Ad(ilkAd, taslak, _kayit.SonOynayanlar(3), _kayit.Varsa, (ad, t) => Gec(() =>
             {
@@ -526,6 +526,7 @@ namespace HizliOyun
             if (_robot != null) _robot.GazBasili = _girdi.Gaz && Application.isFocused;
             if (_girdi.KornaBasti && OyunEkrani && !_karartma.Suruyor)
             {
+                _cokluKornaBekliyor = true;
                 _efekt.KornaCal();
                 _govde?.SurucuTepki("Jump", 0.55f);
             }
@@ -557,7 +558,7 @@ namespace HizliOyun
             if ((p != null && p.press.isPressed) || (k != null && k.anyKey.isPressed) || kol) _bos = 0f;
             if (_deneme != null || OyunEkrani || _karartma.Suruyor) return;
             _bos += dt;
-            if ((_ekran == Ekran.Sonuc || _ekran == Ekran.Odul) && _bos > Ayarlar.SonucBekle && !(_oyun != null && _oyun.Coklu)) Gec(AnaGoster);
+            if ((_ekran == Ekran.Sonuc || _ekran == Ekran.Odul) && _bos > Ayarlar.SonucBekle && !(_coklu != null && _coklu.Aktif)) Gec(AnaGoster);
             else if ((_ekran == Ekran.Ad || _ekran == Ekran.Garaj) && _bos > 60f) Gec(AnaGoster);
             else if (_ekran == Ekran.Ana && _pist != null && _bos > Ayarlar.AnaBekle && (_coklu == null || _coklu.BulunanOda == null)) Gec(GosteriBaslat);
         }

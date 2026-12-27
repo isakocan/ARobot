@@ -145,16 +145,48 @@ namespace HizliOyun
         // ---------------------------------------------------------------- çok oyunculu
         IEnumerator CokluEvDene()
         {
-            HazirPist(Sekil);
+            OdaModu mod = _tek.Contains("safari") ? OdaModu.Safari : _tek.Contains("serbest") ? OdaModu.Serbest : OdaModu.Yaris;
+            if (mod != OdaModu.Serbest) HazirPist(Sekil);
+            else SanalKur(null, Vector2.zero, new Vector2(1.9f, 1.5f), new Vector2(-0.4f, -0.3f), 0f);
             _kisi = _kayit.Bul("EvSahibi");
             _kisi.takili = new Takili { araba = 0, surucu = "Alien", iz = "yildiz" };
             _bot = new DenemeOyuncusu(DenemeOyuncusu.Tip.Iyi);
-            OdaAcBas();
+            if (mod == OdaModu.Serbest) _deneme = () => new Girdi { Gaz = true, Cubuk = Mathf.Sin(Time.time * 0.8f) * 0.4f };
+            OdaAcBas(mod);
             float t0 = Time.realtimeSinceStartup;
             while (_coklu.Oyuncular.Count < 2 && Time.realtimeSinceStartup - t0 < 25f) yield return null;
             if (_coklu.Oyuncular.Count < 2) { Debug.LogError("[HizliOyun] coklu_ev: misafir gelmedi"); Cik(); yield break; }
-            yield return new WaitForSecondsRealtime(0.8f); Cek("e_oda");
-            _coklu.YarisiBaslat(4242, DunyaTuru.Sehir, YarisOyunu.TurHesapla(_pist));
+            yield return new WaitForSecondsRealtime(0.8f);
+            Cek(mod == OdaModu.Safari ? "e_oda_safari" : mod == OdaModu.Serbest ? "e_oda_serbest" : "e_oda");
+            _coklu.OyunBaslat(4242, DunyaTuru.Sehir, _pist != null ? YarisOyunu.TurHesapla(_pist) : 3);
+            if (mod == OdaModu.Safari)
+            {
+                yield return Ekranda(Ekran.Yakala, 10f);
+                t0 = Time.realtimeSinceStartup;
+                while (_yakala != null && !_yakala.Basladi && Time.realtimeSinceStartup - t0 < 15f) yield return null;
+                yield return new WaitForSeconds(10f);
+                Cek("e_safari");
+                _yakala?.DenemeBitir();
+                yield return Ekranda(Ekran.Sonuc, 12f);
+                yield return new WaitForSecondsRealtime(2.0f);
+                Cek("e_safari_sonuc");
+                var g = _agGezgin.Count > 0 ? _agGezgin[0] : null;
+                Debug.Log($"[HizliOyun] coklu_ev safari: rakip {g?.Ad} (para {g?.SkorPara}, adet {g?.SkorAdet}, ilk {g?.Ilk})");
+                yield return new WaitForSecondsRealtime(1.5f); Cik(); yield break;
+            }
+            if (mod == OdaModu.Serbest)
+            {
+                yield return Ekranda(Ekran.Serbest, 10f);
+                yield return new WaitForSeconds(6f);
+                Cek("e_serbest");
+                var g = _agGezgin.Count > 0 ? _agGezgin[0] : null;
+                Debug.Log($"[HizliOyun] coklu_ev serbest: rakip {g?.Ad} ({g?.Yer.x:0.00},{g?.Yer.y:0.00}, ilk {g?.Ilk})");
+                SerbestBitir();
+                yield return Ekranda(Ekran.Oda, 10f);
+                yield return new WaitForSecondsRealtime(0.8f);
+                Debug.Log("[HizliOyun] coklu_ev serbest: odaya donuldu " + _ekran);
+                Cik(); yield break;
+            }
             yield return Ekranda(Ekran.Yaris, 10f);
             foreach (int sn in new[] { 5, 15 })
             {
@@ -174,9 +206,11 @@ namespace HizliOyun
 
         IEnumerator CokluMisafirDene()
         {
+            OdaModu mod = _tek.Contains("safari") ? OdaModu.Safari : _tek.Contains("serbest") ? OdaModu.Serbest : OdaModu.Yaris;
             _kisi = _kayit.Bul("Misafir2");
             _kisi.takili = new Takili { araba = 2, surucu = "Panda", iz = "gokkusagi" };
             _bot = new DenemeOyuncusu(DenemeOyuncusu.Tip.Orta);
+            if (mod == OdaModu.Serbest) _deneme = () => new Girdi { Gaz = true, Cubuk = -0.35f * Mathf.Sin(Time.time * 0.7f) };
             AnaGoster();
             float t0 = Time.realtimeSinceStartup;
             while (_coklu.BulunanOda == null && Time.realtimeSinceStartup - t0 < 20f) yield return null;
@@ -187,12 +221,42 @@ namespace HizliOyun
             OdaGoster();
             t0 = Time.realtimeSinceStartup;
             bool mOdaCekildi = false;
-            while (_ekran != Ekran.Yaris && Time.realtimeSinceStartup - t0 < 20f)
+            Ekran hedef = mod == OdaModu.Safari ? Ekran.Yakala : mod == OdaModu.Serbest ? Ekran.Serbest : Ekran.Yaris;
+            while (_ekran != hedef && Time.realtimeSinceStartup - t0 < 20f)
             {
-                if (!mOdaCekildi && _coklu.Oyuncular.Count >= 2 && _ekran == Ekran.Oda && Time.realtimeSinceStartup - t0 > 0.35f) { mOdaCekildi = true; Cek("m_oda"); }
+                if (!mOdaCekildi && _coklu.Oyuncular.Count >= 2 && _ekran == Ekran.Oda && Time.realtimeSinceStartup - t0 > 0.35f)
+                {
+                    mOdaCekildi = true;
+                    Cek(mod == OdaModu.Safari ? "m_oda_safari" : mod == OdaModu.Serbest ? "m_oda_serbest" : "m_oda");
+                }
                 yield return null;
             }
-            if (_ekran != Ekran.Yaris) { Debug.LogError("[HizliOyun] coklu_misafir: yaris baslamadi"); Cik(); yield break; }
+            if (_ekran != hedef) { Debug.LogError("[HizliOyun] coklu_misafir: oyun baslamadi (" + hedef + " != " + _ekran + ")"); Cik(); yield break; }
+            if (mod == OdaModu.Safari)
+            {
+                t0 = Time.realtimeSinceStartup;
+                while (_yakala != null && !_yakala.Basladi && Time.realtimeSinceStartup - t0 < 15f) yield return null;
+                yield return new WaitForSeconds(10f);
+                Cek("m_safari");
+                _yakala?.DenemeBitir();
+                yield return Ekranda(Ekran.Sonuc, 12f);
+                yield return new WaitForSecondsRealtime(1.0f);
+                Cek("m_safari_sonuc");
+                var g = _agGezgin.Count > 0 ? _agGezgin[0] : null;
+                Debug.Log($"[HizliOyun] coklu_misafir safari: rakip {g?.Ad} (para {g?.SkorPara}, adet {g?.SkorAdet}, ilk {g?.Ilk})");
+                Cik(); yield break;
+            }
+            if (mod == OdaModu.Serbest)
+            {
+                yield return new WaitForSeconds(6f);
+                Cek("m_serbest");
+                var g = _agGezgin.Count > 0 ? _agGezgin[0] : null;
+                Debug.Log($"[HizliOyun] coklu_misafir serbest: rakip {g?.Ad} ({g?.Yer.x:0.00},{g?.Yer.y:0.00}, ilk {g?.Ilk})");
+                t0 = Time.realtimeSinceStartup;
+                while (_ekran != Ekran.Oda && Time.realtimeSinceStartup - t0 < 15f) yield return null;
+                Debug.Log("[HizliOyun] coklu_misafir serbest: odaya donuldu " + _ekran);
+                Cik(); yield break;
+            }
             foreach (int sn in new[] { 5, 15 })
             {
                 while (_oyun != null && _oyun.Saat < sn && _oyun.Durum != YarisDurumu.Bitti) yield return null;
