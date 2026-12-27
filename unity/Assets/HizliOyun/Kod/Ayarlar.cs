@@ -23,7 +23,7 @@ namespace HizliOyun
         public const float DuzUcHiz = 0.24f, DuzUcYavas = 0.40f, DuzUcErken = 0.09f, DuzUcFren = 0.70f, DuzDonusBitis = 25f, DuzUcYaricap = 0.45f, DuzAlan = 0.58f, DuzAgiz = 0.5f, DuzUcDonus = 1.35f, DuzUcRakip = 0.54f;   // DuzAlan: dönüş yuvarlağının yarıçapı, araba (yarıçap ArabaIleri) kenar taşına değmeden döner. DuzAgiz: yol yuvarlağa bu yarıçapla genişler. Dönüş yaklaşık 2 saniye
 
         public enum KameraModu { NetDogal = 0, CanliKontrast = 1, Ham = 2 }
-        public enum JiroModu { Kapali = 0, VrPencere = 1, YolaHizali = 2 }
+        public enum JiroModu { Kapali = 0, Bak = 1, Direksiyon = 2 }
         public enum ZorlukModu { Kolay = 0, Orta = 1, Zor = 2 }
 
         // 360 bakış, jiroskop ve zorluk ayarları (PlayerPrefs kalıcı)
@@ -71,9 +71,8 @@ namespace HizliOyun
         public const int TasAdim = 2;        // 10 cm'de bir renk değişir, sık şerit hızlı görünür
         public const float SolmaBas = 90f, SolmaSon = 100f;   // uzaklık yolu soldurmaz (kullanıcı, 25 Ara), gizlemeye Gorunurluk karar verir
 
-        // Hız hissi: yolda oyuncuya akan ışık ve kenar bayrakları
+        // Hız hissi: yolda oyuncuya akan ışık
         public const float AkisHiz = 0.5f, AkisNitro = 1.6f, AkisParlak = 0.10f, AkisNitroParlak = 0.28f;
-        public const float BayrakAralik = 0.60f, BayrakYan = 0.36f, BayrakBoy = 0.11f, BayrakKolArasi = 0.34f;
 
         public const float ElleHiz = 0.22f, ElleDonus = 1.1f, ElleDonusEnAz = 0.55f;   // işaret kaybolunca elle: ileri m/sn, yerinde dönüş rad/sn
         public const float SerbestHiz = 0.32f, SerbestNitro = 0.42f, SerbestDolma = 0.09f, SerbestYayil = 1.55f;   // serbest sürüş: m/sn, nitronun kendi dolması (1/sn), çimenin arabanın çevresinde açıldığı yarıçap
@@ -87,13 +86,9 @@ namespace HizliOyun
         public const float EngelAralik = 2.4f, EngelBoyuna = 0.09f, EngelYana = 0.09f, EngelBasBosluk = 0.9f, EngelSure = 1.8f, EngelBagisik = 1.5f;
         public const int EngelAltin = 3, AltinDolu = 5;   // 5 altında en hızlı, çarpınca sıfırlanır
         public const float NitroAltin = 0.12f, NitroEnAz = 0.25f, NitroTuketim = 0.30f, SeritNitro = 2.6f, SeritBoy = 0.34f, SeritEn = 0.17f;
-        public const float YengecSure = 7f, YengecYan = 0.17f, CekilisSure = 0.85f, TopUcus = 0.6f, RakipDalgin = 0.22f;      // yengecin gidip gelmesi, kutudaki simgelerin dönmesi, topun rakibe uçuşu (sn), rakibin engele çarpma olasılığı
+        public const float YengecSure = 7f, YengecYan = 0.17f, RakipDalgin = 0.22f;      // yengecin gidip gelmesi (sn), rakibin engele çarpma olasılığı
         public const float BaslaYan = 0.16f, BaslaAci = 18f;      // geri sayım ancak robot pistin ortasına bu kadar yakın ve düzken başlar
         public const float KivilcimYaricap = 0.70f, KivilcimCubuk = 0.5f, KivilcimDolma = 0.65f, KivilcimSuperDolma = 1.25f, KivilcimNitro = 1.0f, KivilcimSuperNitro = 1.6f, KivilcimAra = 0.25f;
-        public const float KuleSarjNitro = 0.20f, KuleSarjMenzil = 1.45f;
-        public const float RuzgarArkaEnAz = 0.22f, RuzgarArkaEnCok = 0.95f, RuzgarYana = 0.15f, RuzgarDolma = 1.0f, RuzgarNitro = 0.75f;
-        public const int HalkaKapiSayisi = 3, HalkaKapiAltin = 2;
-        public const float HalkaKapiBoyuna = 0.12f, HalkaKapiYana = 0.13f, HalkaKapiNitro = 1.2f;
         /// <summary>İşaret ZayifPozYasi kadar görünmezse robot yavaşlar, KorDur kadar görünmezse oyun ve süre durur, pist gizlenir (kullanıcı, 26 Ara: "kötü oynatacağına oynatmasın").</summary>
         public const float ZayifPozYasi = 1.5f, KorDur = 4f, KorDevam = 0.6f;
         public const float BitisHiz = 0.22f, ZayifPozHiz = 0.16f, OnKapaliSure = 1f;
@@ -138,7 +133,7 @@ namespace HizliOyun
         public static void TercihleriYukle()
         {
             Kamera = (KameraModu)Mathf.Clamp(PlayerPrefs.GetInt("hizli_kamera2", (int)KameraModu.Ham), 0, 2);
-            Jiro = PlayerPrefs.GetInt("hizli_jiroskop", 0) == 1 ? JiroModu.YolaHizali : JiroModu.Kapali;
+            Jiro = (JiroModu)Mathf.Clamp(PlayerPrefs.GetInt("hizli_jiroskop", 0), 0, 2); Direksiyonda = PlayerPrefs.GetInt("hizli_gorus", 0) == 1;
             JiroHizIndex = Mathf.Clamp(PlayerPrefs.GetInt("hizli_jiro_hiz", 1), 0, HassasiyetDegerleri.Length - 1);
             DokunHizIndex = Mathf.Clamp(PlayerPrefs.GetInt("hizli_dokun_hiz", 1), 0, 2);
             JiroTers = PlayerPrefs.GetInt("hizli_jiro_ters", 0) == 1;
@@ -171,9 +166,15 @@ namespace HizliOyun
         public static void JiroModuSec(JiroModu m)
         {
             Jiro = m;
-            PlayerPrefs.SetInt("hizli_jiroskop", m == JiroModu.Kapali ? 0 : 1);
+            PlayerPrefs.SetInt("hizli_jiroskop", (int)m);
             PlayerPrefs.Save();
         }
+
+        /// <summary>Görüş: araba önde ya da direksiyon başında.</summary>
+        public static bool Direksiyonda { get; private set; }
+        public static void GorusSec(bool direksiyon) { Direksiyonda = direksiyon; PlayerPrefs.SetInt("hizli_gorus", direksiyon ? 1 : 0); PlayerPrefs.Save(); }
+        /// <summary>Yalnız denemede: seçimi kaydetmeden değiştirir.</summary>
+        public static void GorusDene(bool direksiyon) => Direksiyonda = direksiyon;
 
         public static void JiroHizSec(int i)
         {

@@ -98,7 +98,8 @@ namespace HizliOyun
             bool jiro = Ayarlar.Jiro != Ayarlar.JiroModu.Kapali;
             var l = new List<AyarSatiri>
             {
-                AyarSatiri.AcKapa("Telefonu çevirerek bak", jiro, () => { Ayarlar.JiroModuSec(jiro ? Ayarlar.JiroModu.Kapali : Ayarlar.JiroModu.YolaHizali); if (!jiro) _bakis.SensorleriAc(); EkipCiz(); }),
+                AyarSatiri.Secmeli("Telefonu çevirince", new[] { "Etrafa bak", "Direksiyon", "Kapalı" }, Ayarlar.Jiro == Ayarlar.JiroModu.Bak ? 0 : Ayarlar.Jiro == Ayarlar.JiroModu.Direksiyon ? 1 : 2, i => { Ayarlar.JiroModuSec(i == 0 ? Ayarlar.JiroModu.Bak : i == 1 ? Ayarlar.JiroModu.Direksiyon : Ayarlar.JiroModu.Kapali); if (i < 2) _bakis.SensorleriAc(); EkipCiz(); }),
+                AyarSatiri.Secmeli("Görüş", new[] { "Araba önde", "Direksiyon başında" }, Ayarlar.Direksiyonda ? 1 : 0, i => { Ayarlar.GorusSec(i == 1); EkipCiz(); }),
                 AyarSatiri.AcKapa("Titreşim", Ayarlar.TitresimAcik, () => { Ayarlar.TitresimSec(!Ayarlar.TitresimAcik); Titresim.Cal(Titresim.Nitro); EkipCiz(); }),
                 AyarSatiri.Secmeli("Çevirme hızı", Ayarlar.HassasiyetAdlari, Ayarlar.JiroHizIndex, i => { Ayarlar.JiroHizSec(i); EkipCiz(); }, jiro),
                 AyarSatiri.Secmeli("Kaydırma hızı", new[] { Ayarlar.HassasiyetAdlari[0], Ayarlar.HassasiyetAdlari[1], Ayarlar.HassasiyetAdlari[2] }, Ayarlar.DokunHizIndex, i => { Ayarlar.DokunHizSec(i); EkipCiz(); }),

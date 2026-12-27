@@ -20,7 +20,7 @@ namespace HizliOyun
             var p = new GameObject("Portre").AddComponent<Portre>();
             p._v = v; p._n = adet; p._yer = new Transform[adet];
             p.transform.position = new Vector3(0f, Derin, 0f);
-            p._rt = new RenderTexture(piksel * adet, piksel, 16, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            p._rt = new RenderTexture(piksel * adet, piksel, 16, RenderTextureFormat.ARGB32) { antiAliasing = Application.isMobilePlatform ? 1 : 4 };
             var k = new GameObject("PortreKamera").AddComponent<Camera>();
             k.transform.SetParent(p.transform, false);
             k.transform.localPosition = new Vector3((adet - 1) * Ara * 0.5f, 0.5f, -3f);
@@ -75,11 +75,11 @@ namespace HizliOyun
             var t = Bos(i);
             var a = HizliOyun.Araba.Kur(_v, k, surucu);
             a.transform.SetParent(t, false);
-            a.transform.localScale = Vector3.one * (surucu && Arac.Yuksek(k.araba) ? 3.5f : 4.4f);      // sürücü tavanda ya da tahtaların üstünde
+            a.transform.localScale = Vector3.one * 4.4f;
             a.transform.localPosition = new Vector3(0f, surucu ? 0.16f : 0.24f, 0f);
             a.transform.localRotation = Quaternion.Euler(0f, 145f, 0f) ;
             t.localRotation = Quaternion.Euler(-14f, 0f, 0f);
-            a.Saydam(0f); a.GolgeYok(); a.EgzozYok();
+            a.Saydam(0f); a.GolgeYok();
             Kontur(t, 0.012f);
         }
 

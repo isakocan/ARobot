@@ -23,6 +23,7 @@ Shader "HizliOyun/Pist"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+            #include "DunyaOda.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
@@ -35,6 +36,8 @@ Shader "HizliOyun/Pist"
             TEXTURE2D(_HizliGorunur); SAMPLER(sampler_HizliGorunur);   // her kesitin görünürlüğü
             float4 _HizliAkis;    // x: ileri akan okların yolu (m), y: parlaklığı, z: gidiş yönü (düz pistte dönüş −1)
             float _HizliRitim;    // müzik ritim zarfı 0..1
+            float _DunyaYolTuru;      // son turun yolu: 0 aynı, 1 uzayda gökkuşağı, 2 şehirde ıslak asfalt
+            float4 _DunyaGecis;
             float4 _HizliIsikDalga;   // xy: çıktığı yer, z: yarıçapı (m), w: gücü
             float Dalga(float2 xz) { float u = (distance(xz, _HizliIsikDalga.xy) - _HizliIsikDalga.z) / 0.22; return _HizliIsikDalga.w * exp(-u * u); }
             struct Giris { float4 yer : POSITION; half4 renk : COLOR; float2 uv : TEXCOORD0; float2 yol : TEXCOORD1; };
@@ -94,7 +97,25 @@ Shader "HizliOyun/Pist"
                         c.rgb *= lerp(1.0, 0.88, merkezUzak * merkezUzak);
                     }
                 }
-                if (_Serbest < 0.5) c.rgb = lerp(c.rgb, half3(1.0, 0.95, 0.62), Dalga(i.xz) * (i.yol.y > 0.5 ? 0.42 : 0.75));
+                bool yeniYol = _DunyaYolTuru > 0.5 && _Serbest < 0.5 && (_DunyaGecis.w < 0.5 || distance(i.xz, _DunyaGecis.xy) < _DunyaGecis.z);
+                if (yeniYol && _DunyaYolTuru > 1.5 && _Dalga > 0.5)      // şehir: ıslak asfalt yol, ince neon kenar
+                {
+                    float3 dd = float3(i.xz.x, 0, i.xz.y), VV = normalize(dd - _WorldSpaceCameraPos); float mu = abs(i.uv.x - 0.5) * 2, yak = saturate(1.35 - distance(dd, _WorldSpaceCameraPos) * 0.55), ters = 1 - saturate(-VV.y); ters *= ters;
+                    float puz = Gur(i.xz * 210) * 0.6 + Gur(i.xz * 90 + 7) * 0.4 - 0.5, fr = 0.05 + 0.95 * ters * ters; float3 ne = lerp(float3(0.05, 0.75, 1.0), float3(1.0, 0.10, 0.62), smoothstep(-0.3, 0.3, sin(i.yol.x * 1.1)));
+                    float3 od = Isilti(Oda(dd, reflect(VV, normalize(float3(puz * 0.045 * yak, 1, (Gur(i.xz * 150 + 11) - 0.5) * 0.045 * yak))), 0.6));
+                    if (i.yol.y > 0.5)
+                    {
+                        float ic = saturate((mu - 0.45) / 0.55); c.rgb = float3(0.030, 0.032, 0.040) * (1 + puz * 1.1 * yak) + od * fr * 0.62 + ne * (0.30 * ic * ic * ic); c.rgb = lerp(c.rgb, float3(0.90, 0.90, 0.94), smoothstep(0.85, 0.87, mu) * (1 - smoothstep(0.905, 0.925, mu)) * 0.80); c.a = 0.985;
+                    }
+                    else if (c.a > 0.6) { float cek = exp(-mu * mu * 9); c.rgb = float3(0.020, 0.021, 0.028) + od * fr * 0.25 + ne * (cek * 1.7 + 0.10) + cek * cek * 0.35; }
+                    else { c.rgb = ne; c.a *= 1.3; }
+                }
+                else if (yeniYol && _DunyaYolTuru < 1.5)      // uzay: gökkuşağı yol, mor-mavi kenar
+                {
+                    if (i.yol.y > 0.5) { float3 gk = saturate(abs(frac(i.yol.x * 0.55 - _Time.y * 0.12 + float3(0, 0.667, 0.333)) * 6 - 3) - 1); c.rgb = lerp(gk * gk, 1, 0.10) * (0.72 + 0.28 * step(0.5, frac(i.uv.x * 6))); c.a = 0.90; }
+                    else if (c.a > 0.6) { float mu = abs(i.uv.x - 0.5) * 2, cek = exp(-mu * mu * 9); float3 ne = lerp(float3(0.62, 0.22, 1.0), float3(0.15, 0.80, 1.0), smoothstep(-0.4, 0.4, sin(i.yol.x * 1.3))); c.rgb = float3(0.05, 0.02, 0.10) + ne * (cek * 1.6 + 0.16) + cek * cek * 0.30; }
+                }
+                if (_Serbest < 0.5) { if (yeniYol) c.rgb += half3(0.10, 0.45, 0.60) * Dalga(i.xz) * 0.35; else c.rgb = lerp(c.rgb, half3(1.0, 0.95, 0.62), Dalga(i.xz) * (i.yol.y > 0.5 ? 0.42 : 0.75)); }
                 c.a *= i.gor;
                 c.a *= 1 - smoothstep(_HizliSolma.x, _HizliSolma.y, distance(i.xz, _WorldSpaceCameraPos.xz));
                 return c;

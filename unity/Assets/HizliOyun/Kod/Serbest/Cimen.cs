@@ -29,17 +29,25 @@ namespace HizliOyun
         /// <summary>Kesin duvar mı. Boşsa (sanal oda) hiçbir şey gizlenmez.</summary>
         public Func<Vector2, bool> Duvar;
         public int Alan => _liste.Count;
+        /// <summary>Hücrenin çim boyu, 0..1 (yol kenarında kısa). Boşsa hep 1.</summary>
+        public Func<Vector2, float> HucreBoy; float[] _ust;
+        /// <summary>Yarışta çayır pistle birlikte görünür: hücrenin görünürlüğü, 0..1. Boşsa hücre kendi önündeki duvara bakar.</summary>
+        public Func<int, float> HucreGor; float[] _gizT;
+        public Vector2 Kose => _kose;
+        public int No(Vector2 p) => Sira(p);
+        public Vector2 Yer(int i) => Orta(i);
+        public bool Ekili(int i) => _ekili[i];
         /// <summary>Yalnız ölçüm: gizlenip 3 sn içinde geri gelen hücre sayısı ve o an 2 m içinde gizli olan.</summary>
         public int YanipSonen { get; private set; }
         public int YakinGizli(Vector2 k, out int hepsi) { int g = 0; hepsi = 0; foreach (int i in _liste) if (Vector2.Distance(Orta(i), k) < 2f) { hepsi++; if (_gor[i] < 0.5f) g++; } return g; }
 
-        public static Cimen Kur(Varliklar v, Transform ust, Vector2 orta)
+        public static Cimen Kur(Varliklar v, Transform ust, Vector2 orta, int sira = 2985)
         {
             var c = new GameObject("Cimen").AddComponent<Cimen>();
             c.transform.SetParent(ust, false);
             c._kose = orta - Vector2.one * (N * Hucre * 0.5f);
             c._t = new Texture2D(N, N, TextureFormat.RG16, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            var y = Bicim.Nesne("Yer", c.transform, Bicim.Kare(), new Material(v.cimen) { renderQueue = 2985 });
+            var y = Bicim.Nesne("Yer", c.transform, Bicim.Kare(), new Material(v.cimen) { renderQueue = sira });
             y.transform.position = new Vector3(orta.x, 0.001f, orta.y); y.transform.localScale = new Vector3(N * Hucre, 1f, N * Hucre);
             c._yaprak = Bicim.Nesne("Yaprak", c.transform, YaprakAgi(), new Material(v.cimenYaprak)).transform;
             Shader.SetGlobalVector(KoseAdi, new Vector4(c._kose.x, c._kose.y, 1f / (N * Hucre), Hucre));
@@ -90,14 +98,33 @@ namespace HizliOyun
                     int i = z * N + x; var q = Orta(i);
                     if ((q - p).sqrMagnitude > yaricap * yaricap) continue;
                     if (gecti) _yol[i] = true;
-                    if (_ekili[i] || !gecti && !Uygun(i, q)) continue;
-                    _ekili[i] = true; _gor[i] = 1f; _bakis[i] = Time.time; _liste.Add(i); yeni?.Add(q);
+                    if (_ekili[i] || !gecti && !Uygun(i, q, p)) continue;
+                    Ek(i); yeni?.Add(q);
                 }
         }
 
-        bool Uygun(int i, Vector2 q)
+        /// <summary>Tek hücreyi yeşertir.</summary>
+        public void Ek(int i)
+        {
+            if (_ekili[i]) return;
+            _ekili[i] = true; _gor[i] = 1f; _bakis[i] = Time.time; _liste.Add(i); if (HucreBoy != null) { _ust ??= new float[N * N]; _ust[i] = HucreBoy(Orta(i)); }
+        }
+
+        /// <summary>Çevresinde kaç yeşil hücre var, 0..8.</summary>
+        public int Komsu(int i) { int n = 0; for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) if ((a != 0 || b != 0) && _ekili[i + a * N + b]) n++; return n; }
+
+        bool Uygun(int i, Vector2 q, Vector2 robot)
         {
             int z = Zemin(q), n = 0;
+            if (Duvar != null)      // gerçek oda: engel olduğu kesin değilse zemindir, robottan o yere bakınca önünde kesin eşya varsa boş kalır (çayırla aynı kural, 27 Ara)
+            {
+                for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) if (_ekili[i + a * N + b]) n++;
+                if (n < 2) return false;
+                for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) if (Duvar(q + new Vector2(a, b) * 0.10f)) return false;
+                var f = q - robot; float u = f.magnitude; f /= Mathf.Max(u, 0.01f); int ard = 0;
+                for (float t = 0.3f; t < u; t += 0.04f) { var y = robot + f * t; int j = Sira(y); if (Duvar(y) && (j < 0 || !_yol[j])) { if (++ard >= 2) return false; } else ard = 0; }
+                return true;
+            }
             if (z < 0) return false;
             for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) if (_ekili[i + a * N + b]) n++;
             if (n < 2 || z == 0 && n < 5) return false;      // yalnız bitişikten yayılır, kopuk leke olmaz. Haritanın küçük deliği çevresi yeşilse dolar
@@ -107,7 +134,8 @@ namespace HizliOyun
 
         public void Guncelle(Transform kam, Vector2 araba, float dt)
         {
-            if (Duvar != null)
+            if (HucreGor != null) { _gizT ??= new float[N * N]; foreach (int i in _liste) { float y = HucreGor(i); if (_gor[i] >= 0.5f && y < 0.5f) _gizT[i] = Time.time; else if (_gor[i] < 0.5f && y >= 0.5f && Time.time - _gizT[i] < 3f) YanipSonen++; _gor[i] = y; } }
+            else if (Duvar != null)
             {
                 var k = new Vector2(kam.position.x, kam.position.z);
                 for (int n = _liste.Count / 12 + 1; n > 0 && _liste.Count > 0; n--) { _sira = (_sira + 1) % _liste.Count; Bak(_liste[_sira], k); }
@@ -115,7 +143,7 @@ namespace HizliOyun
             foreach (int i in _liste)
             {
                 _boy[i] = Mathf.MoveTowards(_boy[i], 1f, dt / 0.55f);
-                _gor[i] = Mathf.MoveTowards(_gor[i], _gizli[i] ? 0f : 1f, dt / Ayarlar.GorunurSure);
+                if (HucreGor == null) _gor[i] = Mathf.MoveTowards(_gor[i], _gizli[i] ? 0f : 1f, dt / Ayarlar.GorunurSure);
             }
             Yaz();
             var ileri = kam.forward; ileri.y = 0f; var o = kam.position + ileri.normalized * 1.25f;
@@ -126,7 +154,7 @@ namespace HizliOyun
 
         void Yaz()
         {
-            foreach (int i in _liste) { _b[i * 2] = (byte)(_boy[i] * 255f); _b[i * 2 + 1] = (byte)(_gor[i] * 255f); }
+            foreach (int i in _liste) { _b[i * 2] = (byte)(_boy[i] * (_ust != null ? _ust[i] : 1f) * 255f); _b[i * 2 + 1] = (byte)(_gor[i] * 255f); }
             _t.LoadRawTextureData(_b); _t.Apply(false);
             Shader.SetGlobalTexture(DokuAdi, _t);
         }

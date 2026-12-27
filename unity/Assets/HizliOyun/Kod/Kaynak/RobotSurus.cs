@@ -38,6 +38,10 @@ namespace HizliOyun
         /// <summary>Safari her karede yazar: robot dururken derinlik modeli bakılmayan yönleri de sırayla görür, yaratık arkadaki duvarın içine konmaz.</summary>
         public bool CevreTara;
         public int CevreKare { get; private set; }
+        /// <summary>Ekrandaki 360 karenin çekildiği yer ve yön, ekrana kaçıncı kare kondu. Odanın ışığı ve dikiz aynası kullanır.</summary>
+        public Vector2 KareYer => _kareYer; public float KareYaw => _kareYaw; public int KareSay { get; private set; }
+        /// <summary>360 görüntüyü ekrana çeken kamera: telefon yatınca yalnız son çizimde birlikte yatar.</summary>
+        public Transform Yakalama => _yakalama;
         Camera _tara; int _taraYon; float _taraAra;
         /// <summary>Son istenen teker (denemede duruş koşulları bununla sınanır).</summary>
         public Vector2 SonTeker { get; private set; }
@@ -147,7 +151,7 @@ namespace HizliOyun
         {
             var kare = (KareSonuc)gelen; var sonuc = kare.konum;
             _dikis.Uygula(kare.dikis);
-            _sonKare = Time.unscaledTime;
+            _sonKare = Time.unscaledTime; KareSay++;
             if (sonuc == null) return;
             float t = Time.unscaledTime;
             if (_aruco.SonucUygula(sonuc))

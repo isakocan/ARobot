@@ -3,40 +3,40 @@ using UnityEngine;
 
 namespace HizliOyun
 {
-    /// <summary>Çizilen araba: yatma, burun, dönen tekerler, takla ve kasadaki sürücü.</summary>
+    /// <summary>Rakibin, hayaletin ve menünün arabası: yatma, burun, dönen tekerler, takla, rampadan uçuş ve koltuktaki sürücü.</summary>
     public sealed class Araba : MonoBehaviour
     {
-        Transform _ic, _govde, _golge;
-        Transform[] _egzoz;
+        Transform _ic, _govde, _golge; Transform[] _alev; Material _alevMat, _hayalet;
         Renderer[] _cizim;
-        Material _hayalet, _egzozMat;
+        readonly List<Renderer> _toon = new List<Renderer>(); readonly List<Material> _boya = new List<Material>();      // sürücü ve motosiklet çizgi film, arabalar parlak boya
         bool _hayaletMi;
-        static Mesh _egzozMesh;
         readonly List<(Transform t, bool on, Quaternion bas)> _teker = new List<(Transform, bool, Quaternion)>();
-        float _yatma, _yatmaHiz, _burun, _burunHiz, _hiz, _teker360, _yay, _yayHiz, _uzama;
+        float _yatma, _yatmaHiz, _burun, _burunHiz, _hiz, _teker360, _yay, _yayHiz, _uzama, _alevGuc, _ucBurun, _ucTakla;
         Vector3 _surucuBazYer;
         public YaratikModeli Surucu { get; private set; }
-        public Material Malzeme { get; private set; }
+        /// <summary>Rampadaki yükseklik (m). Adı da onunla havalanır.</summary>
+        public float Yuk { get; private set; }
 
         public static Araba Kur(Varliklar v, Takili k, bool surucuVar = true)
         {
             var a = new GameObject("Araba").AddComponent<Araba>();
             a._ic = new GameObject("Ic").transform;
             a._ic.SetParent(a.transform, false);
-            var g = Arac.Kur(v, k.araba, a._ic);
+            var g = Arac.Kur(v, k.araba, a._ic, a._boya);
             g.transform.localScale = Vector3.one * Ayarlar.ArabaOlcek;
-            a.Malzeme = g.GetComponentInChildren<Renderer>().sharedMaterial;
             foreach (var t in g.GetComponentsInChildren<Transform>())
             {
                 if (t.name == "body") a._govde = t;
-                else if (t.name.StartsWith("wheel-")) a._teker.Add((t, t.name.Contains("front"), t.localRotation));
+                else if (t.name.StartsWith("wheel-", System.StringComparison.Ordinal)) a._teker.Add((t, t.name.Contains("front"), t.localRotation));
             }
-            a.Surucu = YaratikModeli.Kur(v, k.surucu, a._govde, Ayarlar.SurucuBoy / Ayarlar.ArabaOlcek);
-            Sapka.Tak(v, a.Surucu, k.sapka, Ayarlar.SurucuBoy / Ayarlar.ArabaOlcek);
+            float boy = Arac.SurucuBoy(k.araba) * Ayarlar.SurucuBoy / Ayarlar.ArabaOlcek;
+            a.Surucu = YaratikModeli.Kur(v, k.surucu, a._govde, boy);
+            Sapka.Tak(v, a.Surucu, k.sapka, boy);
             if (!surucuVar) a.Surucu.gameObject.SetActive(false);
             a._surucuBazYer = Arac.Koltuk(k.araba) - a._govde.localPosition;
             a.Surucu.transform.localPosition = a._surucuBazYer;
             a._cizim = a._ic.GetComponentsInChildren<Renderer>();
+            foreach (var r in a._cizim) if (r.sharedMaterial.HasProperty("_KonturKalinlik")) a._toon.Add(r);
             a._golge = Bicim.Golge(v, a.transform, 0.19f, 0.30f);
             if (k.neon != "")
             {
@@ -46,28 +46,15 @@ namespace HizliOyun
                 a._neonIsik.localPosition = new Vector3(0f, 0.006f, 0f); a._neonIsik.localScale = new Vector3(0.30f, 1f, 0.42f);
                 a.NeonCiz(1f);
             }
-
-            // Rakip arabalar için çift arka egzoz parıltı konisi
-            if (_egzozMesh == null)
-                _egzozMesh = Bicim.Dondur(new[] { new Vector2(0.001f, 0.85f), new Vector2(0.24f, 0.0f) }, 10);
-            a._egzozMat = new Material(v.parcacik) { renderQueue = 3003 };
-            a._egzozMat.SetColor("_Renk", new Color(1f, 0.62f, 0.16f, 0.65f));
-            a._egzoz = new Transform[2];
-            for (int i = 0; i < 2; i++)
-            {
-                var eg = Bicim.Nesne("RakipEgzoz_" + i, g.transform, _egzozMesh, a._egzozMat).transform;
-                eg.localPosition = new Vector3(i == 0 ? -0.50f : 0.50f, 0.34f, -1.60f);
-                eg.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-                a._egzoz[i] = eg;
-            }
+            a._alev = Arac.AlevKur(v, a._govde, k.araba, out a._alevMat); a.AlevKapat(true);
             return a;
         }
 
         string _neon = ""; Material _neonMat; Transform _neonIsik;
         void NeonCiz(float guc) { if (_neonMat == null) return; var c = Arac.Neon(_neon); c.a = (_hayaletMi ? 0.45f : 0.85f) * guc; _neonMat.SetColor("_Renk", c); }
-
-        /// <summary>Menüdeki duran araba: egzoz alevi çizilmez.</summary>
-        public void EgzozYok() { foreach (var e in _egzoz) e.gameObject.SetActive(false); }
+        bool _alevKapali;
+        /// <summary>Alev yalnız yarışan arabada çizilir. Menüdeki araba ve hayalet alevsizdir.</summary>
+        void AlevKapat(bool kapat) { _alevKapali = kapat; foreach (var a in _alev) a.gameObject.SetActive(!kapat); }
 
         /// <summary>Bütün araba yarı saydam ve tek renk olur.</summary>
         public void HayaletYap(Varliklar v)
@@ -81,7 +68,6 @@ namespace HizliOyun
                 for (int i = 0; i < d.Length; i++) d[i] = _hayalet;
                 r.sharedMaterials = d;
             }
-            if (_egzoz != null) foreach (var e in _egzoz) if (e != null) e.gameObject.SetActive(false);
             _golge.localScale *= 0.8f;
         }
 
@@ -89,10 +75,11 @@ namespace HizliOyun
         /// <summary>Rakip araba oyuncunun içinden geçerken kendi renkleriyle yarı saydam olur, çarpışma yok (kullanıcı, 26 Ara: "GTA'daki gibi").</summary>
         public void GecisKur(Varliklar v)
         {
-            _dolu = new Material[_cizim.Length]; _gecis = new Material[_cizim.Length];
-            for (int i = 0; i < _cizim.Length; i++)
+            AlevKapat(false);
+            _dolu = new Material[_toon.Count]; _gecis = new Material[_toon.Count];
+            for (int i = 0; i < _toon.Count; i++)
             {
-                _dolu[i] = _cizim[i].sharedMaterial;
+                _dolu[i] = _toon[i].sharedMaterial;
                 _gecis[i] = new Material(v.hayalet); _gecis[i].SetColor("_Renk", _dolu[i].GetColor("_Renk")); _gecis[i].SetTexture("_BaseMap", _dolu[i].GetTexture("_BaseMap"));
             }
         }
@@ -103,20 +90,29 @@ namespace HizliOyun
             _icinden = Mathf.MoveTowards(_icinden, u, dt * 6f);
             if (_gecis == null) return;
             bool acik = _icinden > 0.02f;
-            if (acik != _gecisAcik) { _gecisAcik = acik; for (int i = 0; i < _cizim.Length; i++) _cizim[i].sharedMaterial = acik ? _gecis[i] : _dolu[i]; }
+            if (acik != _gecisAcik) { _gecisAcik = acik; for (int i = 0; i < _toon.Count; i++) _toon[i].sharedMaterial = acik ? _gecis[i] : _dolu[i]; }
         }
 
         public void GolgeYok() => _golge.gameObject.SetActive(false);
+        /// <summary>Islak yolda baş aşağı görüntüsü çizilir.</summary>
+        public void AynaAc() { if (!_hayaletMi) Arac.AynaKur(_ic, _boya); }
 
         /// <summary>0 görünür, 1 yok.</summary>
+        float _sonSaydam, _aynaOnce;
+        /// <summary>Dikiz aynası çizilirken yanından geçilip ekrandan silinen araba da görünür, sonra eski hâline döner.</summary>
+        public void AynaIcin(bool ac, float u) { if (ac) { _aynaOnce = _sonSaydam; Saydam(u); } else Saydam(_aynaOnce); }
         public void Saydam(float u)
         {
-            _ic.gameObject.SetActive(u < 0.99f); NeonCiz(1f - u);
-            if (_hayalet != null) { _hayalet.SetFloat("_Guc", Ayarlar.HayaletGuc * (1f - u) * (1f - 0.45f * _icinden)); _golge.gameObject.SetActive(u < 0.5f); return; }
+            _sonSaydam = u;
+            _ic.gameObject.SetActive(u < 0.99f); NeonCiz(1f - u); _golge.gameObject.SetActive(u < 0.5f && Yuk < 0.12f);
+            if (_hayalet != null) { _hayalet.SetFloat("_Guc", Ayarlar.HayaletGuc * (1f - u) * (1f - 0.45f * _icinden)); return; }
+            float sil = Mathf.Max(u, 0.55f * _icinden); foreach (var m in _boya) m.SetFloat("_Sil", sil);
             if (_gecisAcik) foreach (var m in _gecis) m.SetFloat("_Guc", (1f - u) * Mathf.Lerp(0.9f, 0.38f, _icinden));
-            else foreach (var r in _cizim) r.sharedMaterial.SetFloat("_Cozulme", u);
-            _golge.gameObject.SetActive(u < 0.5f);
+            else foreach (var r in _toon) r.sharedMaterial.SetFloat("_Cozulme", u);
         }
+
+        /// <summary>Rampadaki yükseklik, burun ve takla açısı. Bir sonraki <see cref="Guncelle"/> çizer.</summary>
+        public void Ucus(float yuk, float burun, float takla) { Yuk = yuk; _ucBurun = burun; _ucTakla = takla; }
 
         /// <param name="yan">−1..1, sağa artı</param>
         /// <param name="takla">kalan takla süresi</param>
@@ -138,25 +134,25 @@ namespace HizliOyun
             _ic.localPosition = new Vector3(0f, zipla + Mathf.Max(-0.012f, _yay), 0f);
             _ic.localRotation = Quaternion.Euler(0f, done, 0f);
             _ic.localScale = new Vector3(1f - _uzama * 0.4f, 1f, 1f + _uzama);
+            Arac.Ucur(_ic, Yuk, _ucBurun, _ucTakla);
             _govde.localRotation = Quaternion.Euler(_burun, 0f, _yatma);
             _teker360 = Mathf.Repeat(_teker360 + hiz * dt / (0.3f * Ayarlar.ArabaOlcek) * Mathf.Rad2Deg, 360f);
             foreach (var (t, on, bas) in _teker) t.localRotation = bas * Quaternion.Euler(0f, on ? yan * Ayarlar.OnTeker : 0f, 0f) * Quaternion.Euler(_teker360, 0f, 0f);
             if (Surucu != null && Surucu.gameObject.activeSelf)
             {
                 float faz = transform.GetInstanceID() * 0.37f;
-                float zip = Mathf.Abs(Mathf.Sin(Time.time * (nitro ? 10.5f : 6.5f) + faz)) * (hiz > 0.05f ? 0.075f : 0.025f);
+                float zip = Mathf.Abs(Mathf.Sin(Time.time * (nitro ? 10.5f : 6.5f) + faz)) * (hiz > 0.05f ? 0.060f : 0.020f);
                 Surucu.transform.localPosition = _surucuBazYer + Vector3.up * zip;
                 Surucu.transform.localRotation = Quaternion.Euler(0f, yan * 14f, Mathf.Sin(Time.time * 4f + faz) * 6f);
             }
-            if (!_hayaletMi && _egzoz != null && _egzozMat != null)
-            {
-                float tit = 0.5f + 0.5f * Mathf.Sin(Time.time * 36f + transform.GetInstanceID());
-                float uz = nitro ? Mathf.Lerp(1.35f, 1.95f, tit) : hiz > 0.08f ? Mathf.Lerp(0.55f, 0.95f, tit) : 0.20f;
-                Color ec = nitro ? Ayarlar.Nitro : Color.Lerp(Ayarlar.Kivilcim, Ayarlar.Altin, tit * 0.5f);
-                ec.a = nitro ? 0.82f : hiz > 0.08f ? 0.62f : 0.25f;
-                _egzozMat.SetColor("_Renk", ec);
-                for (int i = 0; i < _egzoz.Length; i++) _egzoz[i].localScale = new Vector3(0.85f, uz, 0.85f);
-            }
+            if (_alevKapali) return;
+            _alevGuc = Mathf.MoveTowards(_alevGuc, nitro || hiz > 0.42f ? 1f : hiz > 0.08f ? 0.16f : 0.05f, dt * 5f); Arac.AlevCiz(_alev, _alevMat, _alevGuc);
+        }
+
+        void OnDestroy()
+        {
+            foreach (var m in _boya) Destroy(m); Destroy(_alevMat); if (_neonMat != null) Destroy(_neonMat); if (_hayalet != null) Destroy(_hayalet);
+            if (_gecis != null) foreach (var m in _gecis) Destroy(m);
         }
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace HizliOyun
@@ -54,7 +55,7 @@ namespace HizliOyun
             var k = _v.Ses(ad);
             if (k == null) { Debug.LogWarning("[HizliOyun] ses yok: " + ad); return; }
             _sira = (_sira + 1) % _kisa.Length;
-            float p = sapma > 0f ? perde * (1f + Random.Range(-sapma, sapma)) : perde;
+            float p = sapma > 0f ? perde * (1f + UnityEngine.Random.Range(-sapma, sapma)) : perde;
             _kisa[_sira].pitch = Mathf.Clamp(p, 0.4f, 3f);
             _kisa[_sira].PlayOneShot(k, guc);
         }
@@ -67,7 +68,7 @@ namespace HizliOyun
             _uzaySira = (_uzaySira + 1) % _uzay.Length;
             var a = _uzay[_uzaySira];
             a.transform.position = yer;
-            float p = sapma > 0f ? perde * (1f + Random.Range(-sapma, sapma)) : perde;
+            float p = sapma > 0f ? perde * (1f + UnityEngine.Random.Range(-sapma, sapma)) : perde;
             a.pitch = Mathf.Clamp(p, 0.4f, 3f);
             a.PlayOneShot(k, guc);
         }

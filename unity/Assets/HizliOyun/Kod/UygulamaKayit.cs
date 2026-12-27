@@ -49,7 +49,7 @@ namespace HizliOyun
             t.Dispose();
         }
 
-        void OnDestroy() => TurKaydiKapat();
+        void OnDestroy() { YonKilidiAc(); TurKaydiKapat(); }
         void OnApplicationQuit() { _kaynak?.Durdur(); TurKaydiKapat(); }
 
         static string Satir(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
@@ -93,9 +93,12 @@ namespace HizliOyun
             }
             if ((_turAra -= dt) > 0f) return;
             _turAra = 0.1f;
+            FrameTimingManager.CaptureFrameTimings();
+            float gpuMs = FrameTimingManager.GetLatestTimings(1, _olcum) > 0 && _olcum[0].gpuFrameTime > 0.0 ? (float)_olcum[0].gpuFrameTime : 0f;
+            string gpuEk = gpuMs > 0f ? Satir($",\"gpu\":{gpuMs:0.0}") : "";
             var o = _oyun; var t = _robot.SonTeker;
             string oyun = o != null ? Satir($",\"hal\":\"{o.Durum}\",\"s\":{o.Oto.S:0.00},\"d\":{o.Oto.Yan:0.000},\"hiz\":{o.OyuncuHizi:0.00},\"altin\":{o.ToplananAltin}") : _kesif != null ? Satir($",\"hal\":\"{_kesif.Durum}\",\"yol\":{_kesif.Boy:0.00}") : "";
-            _tur.Olay(Satir($"{{\"olay\":\"kare\",\"ms\":{ms:0},\"gaz\":{(_girdi.Gaz ? 1 : 0)},\"cubuk\":{_girdi.Cubuk:0.00},\"nitro\":{(_girdi.Nitro ? 1 : 0)},\"sol\":{t.x:0.000},\"sag\":{t.y:0.000},\"yas\":{Mathf.Min(99f, _kaynak.KonumYasi):0.00},\"on\":{(_kaynak.OnKapali ? 1 : 0)},\"gx\":{_goz.Konum.x:0.000},\"gz\":{_goz.Konum.y:0.000},\"gyaw\":{_goz.Yaw:0.0},\"isaret\":{_kaynak.Isaretler.Count},\"dt\":{Time.unscaledDeltaTime * 1000f:0.0}{oyun}}}"));
+            _tur.Olay(Satir($"{{\"olay\":\"kare\",\"ms\":{ms:0},\"gaz\":{(_girdi.Gaz ? 1 : 0)},\"cubuk\":{_girdi.Cubuk:0.00},\"nitro\":{(_girdi.Nitro ? 1 : 0)},\"sol\":{t.x:0.000},\"sag\":{t.y:0.000},\"yas\":{Mathf.Min(99f, _kaynak.KonumYasi):0.00},\"on\":{(_kaynak.OnKapali ? 1 : 0)},\"gx\":{_goz.Konum.x:0.000},\"gz\":{_goz.Konum.y:0.000},\"gyaw\":{_goz.Yaw:0.0},\"isaret\":{_kaynak.Isaretler.Count},\"dt\":{Time.unscaledDeltaTime * 1000f:0.0}{gpuEk}{oyun}}}"));
         }
     }
 }

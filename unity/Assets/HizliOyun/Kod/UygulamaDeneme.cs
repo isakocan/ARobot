@@ -208,32 +208,31 @@ namespace HizliOyun
 
         int DenemeTohum;
 
-        /// <summary>Her engel türüne ve kutuya yaklaşırken bir kare, her güç çıkınca bir kare.</summary>
+        /// <summary>Her engel türüne yaklaşırken bir kare, rampada, yıldızda ve çarpmada bir kare.</summary>
         IEnumerator EngelCek()
         {
             var gorulen = new HashSet<string>(); string iste = null; float an = 0f; var say = new Dictionary<string, int>();
             _oyun.Oldu += (o, v) =>
             {
-                string ad = o == Olay.GucGeldi ? "guc_" + (GucTuru)(int)v : o == Olay.RakipVuruldu || o == Olay.KalkanKorudu || o == Olay.RakipKaydi || o == Olay.Kutu ? o.ToString() : o == Olay.Engel ? "vur_" + _oyun.Turler[(int)v] : null; if (ad == null) return;
-                say.TryGetValue(ad, out int n); say[ad] = n + 1; if (iste == null && gorulen.Add(ad)) { iste = ad; an = Time.time + (o == Olay.GucGeldi ? 0.55f : 0.22f); }
+                string ad = o == Olay.Kalkis || o == Olay.Yildiz || o == Olay.YildizCarpti || o == Olay.RakipKaydi || o == Olay.YagmurAltin ? o.ToString() : o == Olay.Engel ? "vur_" + _oyun.Turler[(int)v] : null; if (ad == null) return;
+                say.TryGetValue(ad, out int n); say[ad] = n + 1; if (iste == null && gorulen.Add(ad)) { iste = ad; an = Time.time + (o == Olay.Kalkis ? 0.45f : 0.22f); }
             };
             while (_oyun != null && _oyun.Durum != YarisDurumu.Bitti)
             {
                 yield return null;
                 if (iste != null && Time.time > an) { Cek("k_" + iste); iste = null; continue; }
                 if (iste != null || _oyun.Durum != YarisDurumu.Yaris) continue;
-                if (_oyun.Saat > 22f && _oyun.Cekilis <= 0f && _oyun.GucTur == GucTuru.Yok && gorulen.Add("zorla")) _oyun.GucVer(GucTuru.Kalkan);
                 for (int i = 0; i < _oyun.Engeller.Length; i++) { float f = Mathf.Repeat(_oyun.Engeller[i].s - _oyun.Oyuncu.S, _pist.Boy); if (f > 0.35f && f < 0.6f && gorulen.Add("n_" + _oyun.Turler[i])) { Cek("n_" + _oyun.Turler[i]); break; } }
-                foreach (var (s, _) in _oyun.Kutular) { float f = Mathf.Repeat(s - _oyun.Oyuncu.S, _pist.Boy); if (f > 0.15f && f < 0.32f && gorulen.Add("n_Kutu")) { Cek("n_Kutu"); break; } }
+                if (_oyun.Rampa >= 0f) { float f = Mathf.Repeat(_oyun.Rampa - _oyun.Oyuncu.S, _pist.Boy); if (f > 0.35f && f < 0.6f && gorulen.Add("n_Rampa")) Cek("n_Rampa"); }
             }
-            var l = new List<string>(); foreach (var kv in say) l.Add(kv.Key + " x" + kv.Value); Debug.Log("[HizliOyun] olaylar: " + string.Join(", ", l) + " | turler " + string.Join(" ", _oyun.Turler) + $" | kutu {_oyun.Kutular.Length / 3} sira");
+            var l = new List<string>(); foreach (var kv in say) l.Add(kv.Key + " x" + kv.Value); Debug.Log("[HizliOyun] olaylar: " + string.Join(", ", l) + " | turler " + string.Join(" ", _oyun.Turler) + $" | rampa {_oyun.Rampa:0.0} m");
         }
 
         void YarisYaz(string ad)
         {
             var fark = new List<string>();
             foreach (var h in _oyun.Hayaletler) fark.Add($"{h.Ad} {h.Kayit.sure:0.0}");
-            Debug.Log($"[HizliOyun] {ad}: {_kisi.ad} sure {_oyun.Saat:0.0}, tur {_oyun.TurSayisi}, sira {_oyun.Sira}, altin {_oyun.ToplananAltin}, carpma {_oyun.CarpmaSayisi}, tamam {_oyun.Tamamladi}, hayalet [{string.Join(", ", fark)}], yazida {_oyun.YakinFark().ad} {_oyun.YakinFark().sn:0.0}, kasa {_kisi.para}");
+            Debug.Log($"[HizliOyun] {ad}: {_kisi.ad} sure {_oyun.Saat:0.0}, tur {_oyun.TurSayisi}, sira {_oyun.Sira}, altin {_oyun.ToplananAltin}, carpma {_oyun.CarpmaSayisi}, tamam {_oyun.Tamamladi}, hayalet [{string.Join(", ", fark)}], kasa {_kisi.para}");
         }
 
         /// <summary>Saniyede 60 kare jpg. Akıcılık tools/hizli_oyun/video_akis.py ile ölçülür.</summary>
@@ -733,6 +732,17 @@ namespace HizliOyun
         IEnumerator KayitDene()
         {
             AnaGoster();
+            if (Ayar.Ortam("DENEME_ON") == "1")      // sahte robot önce oda turunu hızlı veriyor (sinyal -31), işaretler gerçekteki gibi öğrenilmiş başlansın
+            {
+                float bitti = 0f;
+                while (_robot.Sinyal != -31) yield return null;
+                while (bitti == 0f || Time.unscaledTime - bitti < 3.1f)
+                {
+                    if (bitti == 0f && _robot.Sinyal != -31) bitti = Time.unscaledTime;
+                    if (Application.isBatchMode && Time.frameCount % 4 == 0) YanKameralar();      // derinlik o anki görüntüye baksın, yoksa haritaya sahte engel yazar
+                    yield return null;
+                }
+            }
             float bas = Time.unscaledTime, log = 0f; int n = 0;
             while (!_kaynak.KonumVar) { if ((log += Time.unscaledDeltaTime) > 3f) { log = 0f; Debug.Log($"[HizliOyun] kayit: {_robot.Durum}"); Cek($"r_bekle{n++}"); } yield return null; }
             yield return new WaitForSecondsRealtime(1f);
@@ -745,6 +755,7 @@ namespace HizliOyun
             }
             if (Ayar.Ortam("DENEME_SAFARI") == "1") { yield return SafariKayitta(); yield break; }
             if (Ayar.Ortam("DENEME_SERBEST") == "1") { yield return SerbestKayitta(); yield break; }
+            if (Ayar.Ortam("DENEME_YARIS") == "1") { yield return YarisKayitta(); yield break; }
             KesifBaslat(false);
             yield return new WaitForSecondsRealtime(0.5f);
             var kareler = new List<float>(); float son = -9f; n = 0; bool kuruldu = false; string ek = ""; float haritaSon = 0f;
@@ -787,6 +798,36 @@ namespace HizliOyun
                 }
                 yield return null;
             }
+        }
+
+        /// <summary>Gerçek görüntüde baştan sona yarış: çayır, rampa, son turun dünyası ve gezegen bitişi. AROBOT_DENEME_DUNYA=Sehir|Uzay|Deniz|Lav, DENEME_ARALIK kareler arası saniye, DENEME_ARABA garaj sırası.</summary>
+        IEnumerator YarisKayitta()
+        {
+            UnityEngine.Random.InitState(7); float Say(string ad, float yok) => float.TryParse(Ayar.Ortam(ad), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float x) ? x : yok;
+            _kisi = _kayit.Bul("Mert"); _kisi.yaris = 4; _kisi.takili = new Takili { araba = (int)Say("DENEME_ARABA", 0f), surucu = "Alien", iz = "duman" }; _tekDizilis = true; Ayarlar.GorusDene(Ayar.Ortam("DENEME_KOKPIT") == "1");
+            string dosya = Ayar.Ortam("DENEME_PIST"); DenemePisti(File.Exists(dosya) ? dosya : null); var bot = new DenemeOyuncusu(DenemeOyuncusu.Tip.Iyi); _deneme = () => { var g = bot.Karar(_oyun, Time.deltaTime); g.Gaz = true; return g; };
+            YarisBaslat(); yield return null; _oyun.DenemeBasla(); float bas = Time.time, son = -9f, aralik = Say("DENEME_ARALIK", 2.5f), sure = Say("DENEME_SN", 110f), gecis = -1f, bitis = -1f; int n = 0; var olay = new Dictionary<Olay, int>(); _oyun.Oldu += (o, _) => { olay.TryGetValue(o, out int k); olay[o] = k + 1; };
+            while (_oyun != null && Time.time - bas < sure)
+            {
+                float g = Time.time - bas; HizYaz(_gezegen != null ? 3 : _son.Yas >= 0f ? 2 : _cayir.Alan > 1f ? 1 : 0); if (Application.isBatchMode && Time.frameCount % 4 == 0) YanKameralar();
+                if (gecis < 0f && _son.Yas >= 0f) gecis = g; if (bitis < 0f && _oyun.Durum == YarisDurumu.Bitti) bitis = g;
+                if (aralik < 100f && g - son > (_oyun.Durum == YarisDurumu.Bitti || gecis > 0f && g - gecis < 4f ? Mathf.Min(aralik, 0.9f) : aralik)) { son = g; Cek($"t{n++:000}_{g:00.0}"); }
+                if (bitis > 0f && g - bitis > 11f) break;
+                yield return null;
+            }
+            var l = new List<string>(); foreach (var kv in olay) l.Add(kv.Key + " x" + kv.Value);
+            Debug.Log($"[HizliOyun] kayitta yaris: {_son?.Tur}, kare {n}, sira {_oyun?.Sira}, gecis {gecis:0.0} sn, bitis {bitis:0.0} sn, cayir {_cayir?.Alan:0.0} m2, yanip sonen {_cayir?.YanipSonen}, isaret {_kaynak.Isaretler.Count} | {string.Join(", ", l)}");
+            string[] ad = { "bos", "cayir", "son dunya", "gezegen" };
+            for (int i = 0; i < 4; i++) if (_hizlar[i] != null && _hizlar[i].Count > 20) { var k = _hizlar[i]; k.Sort(); var p = _gpular[i]; p.Sort(); Debug.Log($"[HizliOyun] hiz {ad[i]}: {k.Count} kare, ortanca {k[k.Count / 2]:0.0} ms, en kotu %10 {k[k.Count * 9 / 10]:0.0}, en kotu %1 {k[k.Count * 99 / 100]:0.0}, ekran karti ortanca {(p.Count > 0 ? p[p.Count / 2] : 0f):0.0}, %90 {(p.Count > 0 ? p[p.Count * 9 / 10] : 0f):0.0}"); }
+            yield return new WaitForSecondsRealtime(0.3f); Cik();
+        }
+
+        readonly List<float>[] _hizlar = new List<float>[4], _gpular = new List<float>[4]; readonly FrameTiming[] _olcum = new FrameTiming[1];
+        /// <summary>Kare süresi ve ekran kartı süresi, yarışın bölümlerine göre.</summary>
+        void HizYaz(int bolum)
+        {
+            _hizlar[bolum] ??= new List<float>(); _gpular[bolum] ??= new List<float>(); _hizlar[bolum].Add(Time.unscaledDeltaTime * 1000f);
+            FrameTimingManager.CaptureFrameTimings(); if (FrameTimingManager.GetLatestTimings(1, _olcum) > 0 && _olcum[0].gpuFrameTime > 0.0) _gpular[bolum].Add((float)_olcum[0].gpuFrameTime);
         }
 
         /// <summary>Gerçek görüntüde safari: bot her yöne dönüp avlar. Yaratık açık zeminde mi, dönünce çizimler yerinde mi buradan bakılır.</summary>
@@ -848,5 +889,11 @@ namespace HizliOyun
             var p = PistCikarici.Cikar(Deneme.CizTuru(new[] { o, o + ileri * 3f, o + ileri * 3f + sag * 1.2f, o + sag * 1.2f }, false), out string hata);
             if (p == null) Debug.LogError("[HizliOyun] deneme pisti yok: " + hata); else PistKur(p, true);
         }
+    }
+
+    public sealed partial class YarisOyunu
+    {
+        /// <summary>Yalnız deneme: çizgiye giriş ve geri sayım atlanır.</summary>
+        internal void DenemeBasla() { CizgiyeGirdi(); _geri = 0.05f; }
     }
 }

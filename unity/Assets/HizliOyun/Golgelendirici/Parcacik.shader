@@ -8,7 +8,7 @@ Shader "HizliOyun/Parcacik"
         Pass
         {
             Tags { "LightMode" = "UniversalForward" }
-            Blend SrcAlpha OneMinusSrcAlpha
+            Blend One OneMinusSrcAlpha
             ZWrite Off
             Cull Off
             HLSLPROGRAM
@@ -29,10 +29,18 @@ Shader "HizliOyun/Parcacik"
                 Ara o;
                 o.yer = TransformObjectToHClip(i.yer.xyz);
                 o.renk = half4(SRGBToLinear(i.renk.rgb), i.renk.a); o.uv = TRANSFORM_TEX(i.uv, _BaseMap);
+                o.renk.a *= smoothstep(0.16, 0.34, distance(TransformObjectToWorld(i.yer.xyz), _WorldSpaceCameraPos));      // kameraya yapışan parçacık erir
                 if (_HizliUzak.y > 0) o.renk.a *= 1 - smoothstep(_HizliUzak.x, _HizliUzak.y, distance(TransformObjectToWorld(i.yer.xyz).xz, _WorldSpaceCameraPos.xz));
                 return o;
             }
-            half4 frag(Ara i) : SV_Target { return SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * i.renk * _Renk; }
+            float4 _BaseMap_TexelSize;
+            half4 frag(Ara i) : SV_Target
+            {
+                half4 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * i.renk * _Renk;
+                if (_BaseMap_TexelSize.z > _BaseMap_TexelSize.w * 7.5 && i.uv.x < 0.125) { float r = length(float2(i.uv.x * 16 - 1, i.uv.y * 2 - 1)); float a = saturate(1 - r); a = a * a * i.renk.a * _Renk.a; half3 p = lerp(i.renk.rgb, 1, a * 0.7) * _Renk.rgb; return half4(p * a * 1.35, a * 0.35); }      // yumuşak ışık: koyulaştırmaz, parlar
+                c.rgb *= c.a;
+                return c;
+            }
             ENDHLSL
         }
     }

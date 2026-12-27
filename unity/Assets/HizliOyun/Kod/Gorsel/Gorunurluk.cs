@@ -13,7 +13,7 @@ namespace HizliOyun
     /// </summary>
     public sealed class Gorunurluk
     {
-        const float Yakin = 1.5f, Adim = 0.04f, Koridor = Ayarlar.PistYarim, GizleSure = 1f, GosterSure = 0.4f;
+        const float Yakin = 1.5f, Adim = 0.04f, Koridor = Ayarlar.PistYarim, GizleSure = 1.5f, GosterSure = 1.5f, UzakSure = 2f;
         const int EnKisa = 5;      // bundan kısa delik ya da ada olmaz (kesit, 5 cm)
         static readonly int Ad = Shader.PropertyToID("_HizliGorunur");
         readonly Pist _p;
@@ -58,7 +58,7 @@ namespace HizliOyun
                     bool duvar = Duvar(d, k, q, u);
                     _neden[i] = duvar ? 'w' : 'h';
                     if (kadrajda) _cevap[i] = (byte)(duvar ? 0 : 1);
-                    _kanit[i] = Mathf.Clamp01(_kanit[i] + (duvar ? 0.1f / GizleSure : -0.1f / GosterSure));
+                    _kanit[i] = Mathf.Clamp01(_kanit[i] + (duvar ? 0.1f / (u > 2.5f ? UzakSure : GizleSure) : -0.1f / GosterSure));
                     if (_kanit[i] >= 1f) _kapali[i] = true; else if (_kanit[i] <= 0f) _kapali[i] = false;
                 }
                 for (int i = 0; i < _p.N; i++) _hedef[i] = _kapali[i] ? 0f : 1f;

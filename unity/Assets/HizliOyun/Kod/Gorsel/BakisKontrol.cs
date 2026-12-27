@@ -124,7 +124,7 @@ namespace HizliOyun
             }
 
             // 3) Jiroskop yalnız sağa sola: telefonun yerçekimi ekseni etrafında dönüşü. Öne arkaya eğmek hiçbir şeyi değiştirmez (kullanıcı, 26 Ara)
-            if (Ayarlar.Jiro != Ayarlar.JiroModu.Kapali)
+            if (Ayarlar.Jiro == Ayarlar.JiroModu.Bak || Ayarlar.Jiro == Ayarlar.JiroModu.Direksiyon && serbest)      // safaride sürüş yok, telefon hep etrafa baktırır
             {
                 var gyro = UnityEngine.InputSystem.Gyroscope.current;
                 if (gyro != null && gyro.enabled)

@@ -28,12 +28,11 @@ namespace HizliOyun
             foreach (var t in _toplar) if (t != null) Destroy(t.gameObject);
             _toplar.Clear(); _atisTampon = 0f;
             if (_giris != null) { Destroy(_giris.gameObject); _giris = null; }
-            if (_guc != null) { Destroy(_guc.gameObject); _guc = null; }
             if (_pistAgi != null) _pistAgi.gameObject.SetActive(true);
             if (_nesneler != null) _nesneler.gameObject.SetActive(true);
         }
 
-        GirisGorsel _giris; GucGorsel _guc;
+        GirisGorsel _giris;
         /// <summary>Robot başlangıç çizgisine giriyorsa onu götüren, yoksa null.</summary>
         Yanasma Giren => _oyun != null ? _oyun.Yanas : _yakala?.Yanas;
         void GirisCiz(float dt)
@@ -54,10 +53,6 @@ namespace HizliOyun
             _yakala = new YakalaOyunu(_pist, _kaynak, _donus);
             if (_robot != null) _yakala.Acik = AvYeriAcik;
             else if (_sanal != null) _yakala.OdaSiniri = _sanal.Oda;
-            if (_isaretSahnesi != null)
-            {
-                _isaretSahnesi.ModAyarla(SahneModu.Yakala);
-            }
             _yakala.Oldu += AvOlayi;
             _yakalaEkran = YakalaEkrani.Kur(varliklar, false);
             _yakalaEkran.Kumanda.MerkezleBas = () => _bakis.Merkezle();
@@ -65,7 +60,7 @@ namespace HizliOyun
             _govde = Govde.Kur(varliklar, kamera, _kisi.takili, true);
             _efekt.Korna = _kisi.takili.korna;
             _efekt.Ses.Muzik(varliklar.muzikYakala, Ayarlar.MuzikKisik);
-            _yakalaSon = 0f; _giris = GirisGorsel.Kur(varliklar, _pist);
+            _yakalaSon = 0f; _giris = GirisGorsel.Kur(varliklar, _pist); DunyaKur();
         }
 
         /// <summary>Ekip için yavaş tek tur: robot pisti gezer, işaretler yeniden öğrenilir.</summary>
@@ -103,7 +98,7 @@ namespace HizliOyun
                 case Olay.Basla:
                     k.Mesaj("BAŞLA!", 0.9f, Ayarlar.Altin);
                     _efekt.Ses.Muzik(varliklar.muzikYakala, Ayarlar.MuzikSes);
-                    _efekt.Anons("av_basla", true);
+                    _efekt.Anons("av_basla", true); _cayir?.Basla(Duzlem(_govde.transform.position));
                     break;
                 case Olay.SonTur:
                     k.Mesaj("SON 15 SANİYE!", 1.3f, Ayarlar.Altin, 0.7f);
@@ -138,7 +133,7 @@ namespace HizliOyun
                     _efekt.Anons(_yakala.Seri >= 3 ? "seri" : "yakalandi", false, 5.2f);
                     break;
                 case Olay.Atis: _govde?.SurucuTepki("Jump", 0.45f); break;
-                case Olay.Nitro: _govde?.VurguEzil(0.14f); _govde?.SurucuTepki("Dance", 0.85f); _govde?.TepkiGoster("nitro", 0.85f); break;
+                case Olay.Nitro: _govde?.VurguEzil(0.14f); _govde?.SurucuTepki("Dance", 0.85f); break;
                 case Olay.Carpisma:
                     ag?.Vurgu(true, _efekt.FlasIzin());
                     _yakalaEkran.Ucan("BİR DAHA!", e, Color.white);
@@ -274,7 +269,7 @@ namespace HizliOyun
                 Color pRenk = UnityEngine.Random.value < 0.33f ? Ayarlar.Altin : UnityEngine.Random.value < 0.5f ? Ayarlar.Nitro : Ayarlar.Renk(0xC69CFF);
                 _efekt.Parca.Sac(Parcaciklar.Daire, 1, py, Vector3.up * 0.07f + UnityEngine.Random.insideUnitSphere * 0.04f, 0.04f, pRenk, 0.022f, 1.8f, 0f);
             }
-            _govde.Guncelle(_girdi.Gaz ? _girdi.Cubuk : 0f, 0f, _kaynak.Hiz, _yakala.NitroAcik, 0f, dt, 0f, 0f, _yakala.AtisDoluluk);
+            _govde.Guncelle(_girdi.Gaz ? _girdi.Cubuk : 0f, 0f, _kaynak.Hiz, _yakala.NitroAcik, 0f, dt, 0f, _yakala.AtisDoluluk);
             _efekt.Ses.Motor(_yakala.Basladi && !_yakala.Bitti && !_oyunAyar, Mathf.Clamp01(_kaynak.Hiz / Ayarlar.HizNormal), _yakala.NitroAcik, 0f);
             if (_yakala.Isinma) _yakalaEkran.Kumanda.BakisGoster(_bakis.EkYaw);
             else _yakalaEkran.Pusula(_av, AvAcisi, _yakala.Basladi && !_yakala.Bitti && _yakala.Duraklama == null, dt);

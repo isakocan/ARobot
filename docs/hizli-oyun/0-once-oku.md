@@ -14,6 +14,7 @@ Düşünme işi bitti. Burada yazanları sırayla uygula, tasarımı yeniden tar
 | [`4-yapim-adimlari.md`](4-yapim-adimlari.md) | Dosya listesi, aşamalar, her aşamanın bitti sayılma ölçüsü. **İş sırası burada** |
 | [`5-robotla-denenecekler.md`](5-robotla-denenecekler.md) | Yalnız kullanıcı robot başındayken |
 | [`6-kaynaklar.md`](6-kaynaklar.md) | Modeller, sesler, repolar, skill'ler, lisanslar, araştırma bulguları |
+| [`7-seviye-atlama-plani.md`](7-seviye-atlama-plani.md) | 27 Ara 2026 seviye atlama planı: dönüşen oda, rampa ve yıldız, küçük gezegen, direksiyon başı, eğerek sürme. **Yapıldı, telefona kuruldu** |
 
 Hazır araçlar: `tools/hizli_oyun/denge/denge.sh` (Unity açmadan 5 saniyede 108 yarış, oyunun kendi koduyla), `tools/hizli_oyun/video_akis.py` (ekran videosu akıcı mı), `tools/hizli_oyun/yansitma_dene.py` (kamera görüntüsünü ara karelere taşımanın çalışan örneği), `tools/hizli_oyun/pist_dene.py` (pist ve sürüş kurallarının çalışan örneği, C# bunun aynısı olacak), `tools/hizli_oyun/varlik_indir.py` (bütün modeller, sesler, yazı tipi), `tools/hizli_oyun/onizleme/` (hedef görünüm sayfası, sunucu adı `hizli-onizleme`).
 
@@ -102,6 +103,10 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 4. **Canlı ve etkileşimli dünya + Türkçe spiker:** iki kademeli drift kıvılcımı, rüzgâr tüneli (slipstream), fırlayan koniler, 360° balonlar, çift aero iz şeridi, Squash & Stretch, ritim zarflı ışıklar, 3B mekânsal ses ve önceden üretilmiş 21 spiker repliği.
 5. **360° serbest bakış ve VR tarzı jiroskop (BakisKontrol.cs):** dokunma, sağ çubuk, jiroskop (Kapalı / VR Pencere / Yola Hizalı), hassasiyet ve yön ayarı. Aşağı bakış kapalı, dinamik ufuk korumasıyla gerçek robot gövdesi hiçbir yönde kadraja girmez.
 6. **Doğal ve net kamera hattı (Arka.shader):** soluk/karanlık görünüm kaldırıldı, yerine YCbCr bilateral chroma + hafif H.264 blok temizleme, halosuz AMD CAS ve loş odada gölge açma (Net Doğal / Canlı Kontrast / Ham).
+
+## 27 Ara akşam: seviye atlama tamamlandı (gerçek robotla denenecek)
+
+Ayrıntı [`7-seviye-atlama-plani.md`](7-seviye-atlama-plani.md). Özet: çayır ve yeni zemin kuralı (serbest sürüşe de), her işarete oturan viraj tabelaları, dört üstü açık araba gövdesi, rampa/takla/yıldız (beş güç ve kutular kalktı), hep yakın rakipler ve üç şerit, son turda dünya değişimi (gece şehri, uzay, deniz, lav) + helikopter/uçan daire/dost dev, küçük gezegen bitişi, AYARLAR'da "Görüş: Araba önde / Direksiyon başında" (dikiz aynası kullanıcı isteğiyle kaldırıldı) ve "Telefonu çevirince: Etrafa bak / Direksiyon / Kapalı" (ekran yönü kilitli). `Gorunurluk.cs` (1,5 sn gizleme / 1,5 sn geri gelme / 2,5 m ötesi 2 sn) üç ayrı gerçek turda (`12-19`, `12-26`, `12-27`) `pist_olc.py` ile sınandı: üçünde de %0,0 gizli, 0 yanıp sönme. S21+ telefonda gerçek kayıt hız ölçümü: çayır ve gece şehri ortanca 16,7 ms, en kötü %10 25,0 ms, GPU ortanca 11,4–12,7 ms. `juri-1` etiketi önceki jüri sürümünü saklar.
 
 ## 27 Ara öğleden sonra: engeller, başlangıca giriş, sürpriz kutuları (gerçek robotla denenecek)
 

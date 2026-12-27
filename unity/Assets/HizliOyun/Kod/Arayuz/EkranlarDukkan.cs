@@ -260,7 +260,13 @@ namespace HizliOyun
             {
                 var a = satir[i]; var sag = new Vector2(1f, 0.5f);
                 var s = Kutu(k, a.Emin ? Ayarlar.Renk(0xB3261E) : a.Acik ? Ayarlar.KoyuDugme : new Color(0.13f, 0.16f, 0.24f, 0.88f), Orta, new Vector2(i % 2 == 0 ? -370 : 370, 174 - i / 2 * 116), new Vector2(710, 96), 30f);
-                Yaz(s.transform, false, 28, a.Ad, TextAnchor.MiddleLeft, Orta, new Vector2(0, 0), new Vector2(646, 60)).color = a.Acik ? Color.white : new Color(1, 1, 1, 0.35f);
+                int n = a.Secenek == null ? 0 : a.Secenek.Length, enUzun = 0;
+                if (a.Secenek != null) foreach (var metin in a.Secenek) enUzun = Math.Max(enUzun, Parca.Cevir(metin).Length);
+                float en = n == 4 ? 102f : n == 3 ? (enUzun > 9 ? Mathf.Min(144f, enUzun * 11f + 22f) : 122f) : (enUzun > 10 ? Mathf.Min(232f, Mathf.Max(142f, enUzun * 12f + 16f)) : 142f);
+                float yuvaEn = n > 0 ? en * n + 10f : 0f, adEn = n > 0 ? Mathf.Max(180f, 710f - yuvaEn - 66f) : 646f;
+                var adYazi = Yaz(s.transform, false, 28, a.Ad, TextAnchor.MiddleLeft, new Vector2(0f, 0.5f), new Vector2(32f, 0f), new Vector2(adEn, 64));
+                adYazi.color = a.Acik ? Color.white : new Color(1, 1, 1, 0.35f);
+                adYazi.resizeTextForBestFit = true; adYazi.resizeTextMinSize = 20; adYazi.resizeTextMaxSize = 28;
                 if (a.Secenek == null)
                 {
                     if (a.Anahtar)      // aç kapa anahtarı
@@ -273,13 +279,14 @@ namespace HizliOyun
                     continue;
                 }
                 // bütün seçenekler yan yana, seçili olan dolu
-                int n = a.Secenek.Length; float en = n == 4 ? 102f : n == 3 ? 122f : 142f;
-                var yuva = Parca.Resim(s.transform, Parca.Hap, new Color(0f, 0f, 0f, a.Acik ? 0.36f : 0.18f), sag, new Vector2(-20, 0), new Vector2(en * n + 10f, 64));
+                var yuva = Parca.Resim(s.transform, Parca.Hap, new Color(0f, 0f, 0f, a.Acik ? 0.36f : 0.18f), sag, new Vector2(-20, 0), new Vector2(yuvaEn, 64));
                 for (int j = 0; j < n; j++)
                 {
                     int no = j; bool sec = j == a.Secili;
                     var b = Parca.Resim(yuva.transform, Parca.Hap, sec ? (a.Acik ? Ayarlar.KartMavi : new Color(1f, 1f, 1f, 0.12f)) : new Color(0f, 0f, 0f, 0f), Orta, new Vector2((j - (n - 1) * 0.5f) * en, 0), new Vector2(en, 54));
-                    Yaz(b.transform, false, 22, a.Secenek[j], TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(en, 50), sec ? 2 : 0).color = !a.Acik ? new Color(1f, 1f, 1f, 0.35f) : sec ? Color.white : Soluk;
+                    var secYazi = Yaz(b.transform, false, 22, a.Secenek[j], TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(en - 8f, 50), sec ? 2 : 0);
+                    secYazi.color = !a.Acik ? new Color(1f, 1f, 1f, 0.35f) : sec ? Color.white : Soluk;
+                    secYazi.resizeTextForBestFit = true; secYazi.resizeTextMinSize = 16; secYazi.resizeTextMaxSize = 22;
                     if (a.Acik) { b.raycastTarget = true; b.gameObject.AddComponent<BasmaTepkisi>().Basildi = () => { if (!sec) a.Sec(no); }; }
                 }
             }

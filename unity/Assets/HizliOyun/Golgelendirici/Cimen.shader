@@ -1,4 +1,4 @@
-// Serbest sürüşte odanın zemininde büyüyen çimen: maske dokusunun r'si büyüme, g'si görünürlük. Kenarı düz değil öbek öbek, kalın oyuncak halı gibi.
+// Odanın zemininde büyüyen çimen (serbest sürüş, yarış, safari): maske dokusunun r'si büyüme, g'si görünürlük. Kenarı düz değil öbek öbek, kalın oyuncak halı gibi.
 Shader "HizliOyun/Cimen"
 {
     SubShader
@@ -13,23 +13,17 @@ Shader "HizliOyun/Cimen"
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            TEXTURE2D(_HizliCimen); SAMPLER(sampler_HizliCimen);
-            float4 _HizliCimenKose;      // xy: haritanın köşesi (m), z: 1 / boyu
+            #include "DunyaOda.hlsl"
+            #include "DunyaMaske.hlsl"
             struct Giris { float4 yer : POSITION; };
             struct Ara { float4 yer : SV_POSITION; float2 xz : TEXCOORD0; };
             Ara vert(Giris i) { Ara o; float3 d = TransformObjectToWorld(i.yer.xyz); o.yer = TransformWorldToHClip(d); o.xz = d.xz; return o; }
-            float Kar(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
-            float Gur(float2 p)
-            {
-                float2 a = floor(p), f = frac(p); f = f * f * (3 - 2 * f);
-                return lerp(lerp(Kar(a), Kar(a + float2(1, 0)), f.x), lerp(Kar(a + float2(0, 1)), Kar(a + 1), f.x), f.y);
-            }
             half4 frag(Ara i) : SV_Target
             {
                 float2 m = SAMPLE_TEXTURE2D(_HizliCimen, sampler_HizliCimen, (i.xz - _HizliCimenKose.xy) * _HizliCimenKose.z).rg;
                 if (m.r * m.g < 0.02) discard;      // çimensiz yerde gerisi hesaplanmaz
-                float obek = Gur(i.xz * 15) * 0.6 + Gur(i.xz * 37 + 9) * 0.4;
-                float g = m.r * 1.35 - obek * 0.62;
+                float obek = Obek(i.xz);
+                float g = m.r * 1.35 - obek * 0.62, rr = GecisUzak(i.xz, obek); if (_DunyaGecis.w > 0.5) clip(rr - _DunyaGecis.z);      // dünya değişince halka halka yerini bırakır
                 float2 w = fwidth(i.xz); float ince = max(w.x, w.y);
                 float yum = clamp(ince * 5, 0.02, 0.25);
                 half a = smoothstep(0.20 - yum, 0.20 + yum, g) * m.g;
@@ -41,6 +35,7 @@ Shader "HizliOyun/Cimen"
                 half ayrinti = saturate(1 - ince * 90);
                 c *= 1 + (Gur(i.xz * float2(210, 150)) - 0.5) * 0.45 * ayrinti;
                 c = lerp(c * 0.42, c, smoothstep(0.24, 0.36 + yum, g));      // koyu kenar: halının kalınlığı
+                if (_DunyaGecis.w > 0.5) { half ke = saturate(1 - (rr - _DunyaGecis.z) / 0.35); c += half3(0.9, 0.75, 0.35) * ke * ke * 0.8; }
                 return half4(c, a * 0.97);
             }
             ENDHLSL

@@ -8,8 +8,8 @@ namespace HizliOyun
 
     public enum YarisDurumu { Donus, GeriSayim, Yaris, Bitti }
 
-    public enum Olay { Tik, Basla, Roket, Altin, Nitro, HizSeridi, KivilcimDoldu, SuperKivilcim, KivilcimNitro, RuzgarNitro, HalkaKapi, KuleSarj, Engel, Carpisma, Gecti, Gecildi, Tur, SonTur, Bitis,
-        Dugme, Isaret, PistHazir, YaratikCikti, Atis, Yakalandi, Mukemmel, Kacti, Sonar, KalkanKirildi, Odul, Kutu, GucGeldi, TopAtildi, RakipVuruldu, RakipKaydi, KalkanKorudu, YagmurAltin }
+    public enum Olay { Tik, Basla, Roket, Altin, Nitro, HizSeridi, KivilcimDoldu, SuperKivilcim, KivilcimNitro, Engel, Carpisma, Gecti, Gecildi, Tur, SonTur, Bitis,
+        Dugme, Isaret, PistHazir, YaratikCikti, Atis, Yakalandi, Mukemmel, Kacti, Sonar, KalkanKirildi, Odul, Kutu, RakipKaydi, YagmurAltin, Kalkis, Inis, Yildiz, YildizCarpti }
 
     /// <summary>
     /// Yarışın bütün kuralları. Ekran bilmez, zamanı dışarıdan alır, bu yüzden denemede hızlandırılabilir.
@@ -26,10 +26,10 @@ namespace HizliOyun
         public readonly Hayalet[] Hayaletler;
         public readonly Yarisci[] Herkes;                        // oyuncu dışındakiler: önce rakipler, sonra hayaletler
         public readonly Kosu Kayit = new Kosu();
-        public readonly (float s, float d)[] Altinlar, Engeller, Seritler, HalkaKapilar;
+        public readonly (float s, float d)[] Altinlar, Engeller, Seritler;
 
         readonly ISurusKaynagi _kaynak;
-        readonly int[] _altinTur, _seritTur, _halkaTur;
+        readonly int[] _altinTur, _seritTur;
         readonly bool[] _ondeydi;
         float _geri = Ayarlar.GeriSayim, _bedava, _bagisik, _kivilcimAra, _onKapali, _sonPozZamani, _zaman, _verimS;
         int _pozNo = -1, _tik = 4;
@@ -47,8 +47,8 @@ namespace HizliOyun
             Oto.Basla(kaynak.Konum, kaynak.YawDerece);
             TurSayisi = TurHesapla(pist);
             Toplam = pist.Boy * TurSayisi;
-            (Altinlar, Engeller, Seritler, HalkaKapilar) = Diz(pist, tohum); SurprizDiz(tohum);
-            _altinTur = Dolu(Altinlar.Length); _seritTur = Dolu(Seritler.Length); _halkaTur = Dolu(HalkaKapilar.Length);
+            (Altinlar, Engeller, Seritler) = Diz(pist, tohum); SurprizDiz(tohum);
+            _altinTur = Dolu(Altinlar.Length); _seritTur = Dolu(Seritler.Length);
             Oyuncu.S = Oto.S + Ayarlar.ArabaIleri;
             float b = Oyuncu.S + Ayarlar.RakipIleri;
             Rakipler = new[] { new Rakip("Turbo", Ayarlar.TurboKisilik, 0.6f, b, -Ayarlar.RakipYan), new Rakip("Fıstık", Ayarlar.FistikKisilik, 2.9f, b - 0.04f, Ayarlar.RakipYan) };
@@ -115,7 +115,6 @@ namespace HizliOyun
         public float SeritIsik => Mathf.Clamp01(_serit / 0.5f);
         public float Takla { get; private set; }                 // kalan süre, 0 ise yok
         public float Kivilcim { get; private set; }              // 0..1 (0.52 = kademe 1, 1.0 = süper)
-        public float Ruzgar { get; private set; }                // 0..1 rüzgâr tüneli dolumu
         public float Verim { get; private set; } = Ayarlar.VerimIlk;
         public float Cubuk { get; private set; }
         public readonly SeritTutus Yan = new SeritTutus();
@@ -127,12 +126,12 @@ namespace HizliOyun
         float _turBas;
 
         // ---- pistin üstündekiler: her yarışta yeni diziliş (kullanıcı, 27 Ara: "yarış pisti hep aynı"). Hayaletler çarpmaz, kendi yarışındaki yolu izler ----
-        static ((float, float)[], (float, float)[], (float, float)[], (float, float)[]) Diz(Pist p, int tohum)
+        static ((float, float)[], (float, float)[], (float, float)[]) Diz(Pist p, int tohum)
         {
             var r = new System.Random(unchecked((int)Convert.ToUInt32(p.Id, 16) ^ tohum * 7919));
             float Oyna(float en) => ((float)r.NextDouble() * 2f - 1f) * en;
             if (p.Duz != null) return DizDuz(p, r);
-            var altin = new List<(float, float)>(); var engel = new List<(float s, float d)>(); var serit = new List<(float, float)>(); var halka = new List<(float, float)>();
+            var altin = new List<(float, float)>(); var engel = new List<(float s, float d)>(); var serit = new List<(float, float)>();
             int n = Mathf.Max(1, Mathf.FloorToInt(p.Boy / Ayarlar.AltinDiziAralik));
             var dizi = new (float bas, int yan)[n];
             int onceki = 0;
@@ -177,12 +176,11 @@ namespace HizliOyun
                 }
                 if (iyiS >= 0f) serit.Add((iyiS, (r.Next(3) - 1) * Ayarlar.SeritYan));
             }
-            // Hava enerji halka kapıları kullanıcı isteğiyle kaldırıldı
-            return (altin.ToArray(), engel.ToArray(), serit.ToArray(), halka.ToArray());
+            return (altin.ToArray(), engel.ToArray(), serit.ToArray());
         }
 
         /// <summary>Düz pist: gidişte ve dönüşte ayrı altın, engel ve hız şeridi. Dönüş alanında altınlar arabanın çizdiği yayın üstündedir.</summary>
-        static ((float, float)[], (float, float)[], (float, float)[], (float, float)[]) DizDuz(Pist p, System.Random r)
+        static ((float, float)[], (float, float)[], (float, float)[]) DizDuz(Pist p, System.Random r)
         {
             var altin = new List<(float, float)>(); var engel = new List<(float, float)>(); var serit = new List<(float, float)>();
             int yan = r.Next(2) == 0 ? -1 : 1;
@@ -206,7 +204,7 @@ namespace HizliOyun
                 float uc = son + 0.35f;
                 for (int k = 1; k <= 4; k++) altin.Add((uc + p.Duz.UcBoy * k / 5f, 0f));
             }
-            return (altin.ToArray(), engel.ToArray(), serit.ToArray(), new (float, float)[0]);
+            return (altin.ToArray(), engel.ToArray(), serit.ToArray());
         }
 
         /// <summary>s'deki nesnenin, verilen yolun hemen önündeki kopyası kaçıncı turda.</summary>
@@ -217,16 +215,6 @@ namespace HizliOyun
         {
             int k = KopyaTur(Altinlar[i].s, Oyuncu.S - 0.3f);
             return _altinTur[i] < k && k * Pist.Boy + Altinlar[i].s < Toplam;
-        }
-
-        public void KuleSarjVer(int kuleId)
-        {
-            if (Durum != YarisDurumu.Yaris) return;
-            Depo = Mathf.Min(1f, Depo + Ayarlar.KuleSarjNitro);
-            Altin++;
-            ToplananAltin++;
-            AltinHizi = Mathf.Clamp01((float)Altin / Ayarlar.AltinDolu);
-            Oldu?.Invoke(Olay.KuleSarj, kuleId);
         }
 
         public void Guncelle(float dt, Girdi g)
@@ -252,15 +240,12 @@ namespace HizliOyun
                 Saat += dt;
                 VerimOlc(dt, g.Gaz);
                 Takla = Mathf.Max(0f, Takla - dt); _bagisik -= dt;
-                foreach (var r in Rakipler)
-                {
-                    if (r.Bitirdi && r.S > Toplam + 0.8f) continue;       // bitiren biraz ileride durur
-                    r.Guncelle(this, dt);
-                    if (!r.Bitirdi && r.S >= Toplam) r.BitisSuresi = Saat;
-                }
+                if (Pist.Duz == null) Duello(dt);
+                else foreach (var r in Rakipler) if (!r.Bitirdi || r.S <= Toplam + 0.8f) r.Guncelle(this, dt);       // bitiren biraz ileride durur
+                foreach (var r in Rakipler) if (!r.Bitirdi && r.S >= Toplam) r.BitisSuresi = Saat;
             }
             if (Durum > YarisDurumu.GeriSayim) foreach (var h in Hayaletler) h.Guncelle(Saat);
-            if (Durum == YarisDurumu.Yaris) { GucGuncelle(dt); Topla(); Carpis(dt); Kaydet(false); SiraVeTur(); }
+            if (Durum == YarisDurumu.Yaris) { SurprizGuncelle(dt); Topla(); Carpis(dt); Kaydet(false); SiraVeTur(); }
         }
 
         void Kaydet(bool son)
@@ -308,13 +293,10 @@ namespace HizliOyun
                 Kivilcim = 0f; _kivilcimBildi = _superBildi = false;
             }
 
-            // Rüzgâr tüneli kullanıcı isteğiyle kaldırıldı
-            Ruzgar = 0f;
-
             if (!g.Nitro || Depo <= 0f) _nitroBasili = false;
             else if (!_nitroBasili && Depo >= Ayarlar.NitroEnAz && g.Gaz) { _nitroBasili = true; Oldu?.Invoke(Olay.Nitro, 0f); }
-            bool bedava = _bedava > 0f;
-            if (g.Gaz && bedava) { _bedava -= dt; _serit = Mathf.Min(_serit - dt, _bedava); }
+            bool bedava = _bedava > 0f || Yildiz > 0f;
+            if (g.Gaz && _bedava > 0f) { _bedava -= dt; _serit = Mathf.Min(_serit - dt, _bedava); }
             if (g.Gaz && _nitroBasili) Depo = Mathf.Max(0f, Depo - Ayarlar.NitroTuketim * dt);
             Guc = g.Gaz && Takla <= 0f ? (bedava ? 1 : 0) + (_nitroBasili ? 1 : 0) : 0;
         }
@@ -389,7 +371,7 @@ namespace HizliOyun
                 var (s, d) = Altinlar[i];
                 int k = Mathf.RoundToInt((Oyuncu.S - s) / Pist.Boy);
                 float f = k * Pist.Boy + s - Oyuncu.S;
-                if (_altinTur[i] >= k || f < -Ayarlar.AltinYari || f > (MiknatisAcik ? 0.24f : Ayarlar.AltinYari) || !MiknatisAcik && Mathf.Abs(d - Oyuncu.D) > Ayarlar.AltinYana) continue;      // mıknatıs bütün şeritlerden çeker
+                if (_altinTur[i] >= k || f < -Ayarlar.AltinYari || f > AltinOn || Yildiz <= 0f && Mathf.Abs(d - Oyuncu.D) > Ayarlar.AltinYana) continue;      // yıldız bütün şeritlerden çeker
                 _altinTur[i] = k;
                 AltinAl(Ayarlar.NitroAltin);
                 Oldu?.Invoke(Olay.Altin, i);
@@ -403,30 +385,17 @@ namespace HizliOyun
                 _bedava = Mathf.Max(_bedava, Ayarlar.SeritNitro); _serit = Ayarlar.SeritNitro;
                 Oldu?.Invoke(Olay.HizSeridi, i);
             }
-            for (int i = 0; i < HalkaKapilar.Length; i++)
-            {
-                var (s, d) = HalkaKapilar[i];
-                int k = Mathf.RoundToInt((Oyuncu.S - s) / Pist.Boy);
-                if (_halkaTur[i] >= k || Mathf.Abs(k * Pist.Boy + s - Oyuncu.S) > Ayarlar.HalkaKapiBoyuna || Mathf.Abs(d - Oyuncu.D) > Ayarlar.HalkaKapiYana) continue;
-                _halkaTur[i] = k;
-                Altin += Ayarlar.HalkaKapiAltin;
-                ToplananAltin += Ayarlar.HalkaKapiAltin;
-                AltinHizi = Mathf.Min(1f, AltinHizi + (float)Ayarlar.HalkaKapiAltin / Ayarlar.AltinDolu);
-                Depo = Mathf.Min(1f, Depo + Ayarlar.NitroAltin * Ayarlar.HalkaKapiAltin);
-                _bedava = Mathf.Max(_bedava, Ayarlar.HalkaKapiNitro);
-                Oldu?.Invoke(Olay.HalkaKapi, i);
-            }
         }
 
         void Carpis(float dt)
         {
-            if (_bagisik <= 0f)
+            if (_bagisik <= 0f && !Havada)
                 for (int i = 0; i < Engeller.Length; i++)
                 {
                     float s = Engeller[i].s, d = EngelD(i);
                     float f = Mathf.Repeat(Oyuncu.S - s + Pist.Boy * 0.5f, Pist.Boy) - Pist.Boy * 0.5f;
                     if (Mathf.Abs(f) > Ayarlar.EngelBoyuna || Mathf.Abs(d - Oyuncu.D) > Ayarlar.EngelYana) continue;
-                    if (KalkanAcik) { GucTur = GucTuru.Yok; GucKalan = 0f; _bagisik = 1f; Oldu?.Invoke(Olay.KalkanKorudu, i); break; }      // kalkan bir çarpmayı karşılar, robot durmaz
+                    if (Yildiz > 0f) { _bagisik = 0.6f; Oldu?.Invoke(Olay.YildizCarpti, i); break; }      // yıldızlıyken engel devrilir, robot durmaz
                     Takla = Ayarlar.EngelSure; _bagisik = Ayarlar.EngelSure + Ayarlar.EngelBagisik; _bedava = _serit = 0f;
                     CarpmaSayisi++; AltinHizi = 0f;
                     int dusen = Mathf.Min(Ayarlar.EngelAltin, Altin);
@@ -457,17 +426,6 @@ namespace HizliOyun
             Durum = YarisDurumu.Bitti;
             Guc = 0; Takla = _serit = 0f;
             Oldu?.Invoke(Olay.Bitis, Sira);
-        }
-
-        /// <summary>En yakın hayaletle, hayalet yoksa en yakın rakiple fark, saniye. Artı: o önde.</summary>
-        public (string ad, float sn) YakinFark()
-        {
-            Hayalet en = null;
-            foreach (var h in Hayaletler) if (en == null || Mathf.Abs(h.S - Oyuncu.S) < Mathf.Abs(en.S - Oyuncu.S)) en = h;
-            if (en != null) return (en.Ad, Saat - en.AnBul(Oyuncu.S));
-            Yarisci y = null; float f = float.MaxValue;
-            foreach (var r in Rakipler) { float m = Mathf.Abs(r.S - Oyuncu.S); if (m < f) { f = m; y = r; } }
-            return (y.Ad, (y.S - Oyuncu.S) / Mathf.Max(0.15f, Pist.Boy / (Pist.TahminiTur(Ayarlar.HizNormal))));
         }
 
         /// <summary>Bitmemiş rakibin tahmini bitiş süresi.</summary>

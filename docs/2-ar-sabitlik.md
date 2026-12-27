@@ -48,11 +48,12 @@ Parça 1'de kanıtlanan hattı (15 fps ArUco + boşlukta ucuz CPU odometri + mes
 ### 2.5b Çizim silinmesin, titremesin: iki oyunda da geçerli kurallar (26 Ara 2026)
 Aynı hata Stillhouse'ta (9 ve 16 Ara) ve Mini Pist'te (18, 25, 26 Ara) yeniden çıktı: anlık derinliğe güvenen kod çizimi siliyor. Yeni bir AR nesnesi yazarken önce buraya bakılır.
 1. **Çizim varsayılan olarak görünür.** Gizlemek için kanıt gerekir, göstermek için gerekmez.
-2. **Anlık derinlik çizim gizleyemez.** Dik yüzeylerde 0,4–8 kat yanılır, üst üste 1 sn yanıldığı da ölçüldü. Yalnız birçok karenin biriktiği oda haritasındaki kesin duvar gizler, o da ~1 sn sürmeli. Geri gelmek 0,4 sn.
+2. **Anlık derinlik çizim gizleyemez.** Dik yüzeylerde 0,4–8 kat yanılır, üst üste 1 sn yanıldığı da ölçüldü. Yalnız birçok karenin biriktiği oda haritasındaki kesin duvar gizler, o da 1,5 sn sürmeli (2,5 m ötesinde 2 sn). Geri gelmek 1,5 sn (`Gorunurluk.cs`).
 3. **Robotun geçtiği yer duvar sayılmaz**, harita orada duvar dese de.
 4. **Bütün parça birlikte görünür ya da gizlenir**, delik ve ada bırakılmaz, geçiş yumuşaktır.
 5. **Bakılmayan yön bilinmez:** derinlik yalnız bakılan yönü görür. Arkaya bir şey koymadan önce orası da taranır (`RobotSurus.Tara`, robot dururken).
 6. **Tek kayıtta denemek yetmez.** Bu koda dokununca en az üç ayrı gerçek turda `tools/hizli_oyun/pist_olc.py` çalıştırılır, KALDI yazmamalı.
+7. **Yere serilen kaplama (çim, su, asfalt) "kesin boş zemin" kanıtı beklemez** (27 Ara, kullanıcı "bazı sahnelerde çim tam çizilmemiş" dedi). Derinlik modeli zemini ancak yaklaşınca tanıdığı için kanıt bekleyen çim görünen zeminin yalnız %0-39'unu kaplıyordu. Doğrusu: yolun çevresi baştan dolu sayılır, yalnız yoldan oraya giderken üst üste iki hücrede kesin engel varsa boş bırakılır (%93-99 kaplıyor, eşyanın ön yüzünde bitiyor). Karar bir kez verilir, görünürlük en yakın yol kesitine bağlanır. Sonradan silmek ya da kaplamaya ayrı gizleme hesabı yapmak denendi, 26-83 kez yanıp söndü. Boyu olan nesne (ağaç, bina) ise yalnız kesin boş zemine konur.
 
 ### 2.6 Açık zemin örtme, temas gölgesi ve çarpışma freni (karar, 9–10 Ara 2026)
 - **Karar:** AR nesneleri zor yerlere (koltuk altı, sandalye bacakları, 2 m ötesi) sokulmaz. Piksel piksel kesme yapılmaz. Bir eşyanın arkasında kalınca nesne altındaki temas gölgesiyle birlikte **0,4 sn'de yumuşak duman çözülmesiyle** komple kaybolur, açığa çıkınca geri belirir.

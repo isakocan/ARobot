@@ -27,6 +27,8 @@ p.add_argument("--dbm", type=int, default=-52, help="bildirilen Wi-Fi gücü")
 p.add_argument("--hiz", type=float, default=1.0, help="oynatma hızı çarpanı (1.0 = gerçek zaman)")
 p.add_argument("--duz", action="store_true", help="ağ takılmalarını atla, sabit 15 fps ver")
 p.add_argument("--ip", default="0.0.0.0", help="aynı anda iki kayıt oynatmak için 127.0.0.2 gibi (oyunda AROBOT_ROBOT aynı adres)")
+p.add_argument("--on", default="", help="önce bu kare aralıklarını hızlı ver (542-1664,4351-4811 gibi): işaretler gerçekteki gibi öğrenilmiş olsun. O sırada sinyal -31 bildirilir")
+p.add_argument("--onhiz", type=float, default=3.5, help="ön turun hız çarpanı")
 p.add_argument("--cik", action="store_true", help="kayıt bitince çık")
 a = p.parse_args()
 
@@ -73,10 +75,23 @@ def hazirla():
     return cik
 
 
-KARELER = hazirla()[a.bas:a.son]
-while KARELER and not KARELER[0][2]: KARELER.pop(0)
+def dilim(k, bas, son):
+    k = k[bas:son]
+    while k and not k[0][2]: k.pop(0)
+    return k
+
+
+_hepsi = hazirla()
+KARELER = dilim(_hepsi, a.bas, a.son)
+ZAMAN = [((t - KARELER[0][1]) / 1000.0 if not a.duz else i / 15.0) / max(a.hiz, 0.1) for i, (_, t, _) in enumerate(KARELER)]
+ON = 0
+if a.on:
+    on, z, t0 = [], [], 0.0
+    for d in a.on.split(","):
+        k = dilim(_hepsi, *map(int, d.split("-"))); on += k; z += [t0 + (x[1] - k[0][1]) / 1000.0 / a.onhiz for x in k]; t0 = z[-1] + 0.07
+    ON = len(on); KARELER = on + KARELER; ZAMAN = z + [t0 + x for x in ZAMAN]
 MOTOR = motorlar(os.path.join(a.kayit, "durum.csv"))
-simdiki = {"i": 0, "motor": (0, 0), "komut": (0, 0)}
+simdiki = {"i": -1 if ON else 0, "motor": (0, 0), "komut": (0, 0)}
 print("hazır: %d kare, %.0f sn" % (len(KARELER), (KARELER[-1][1] - KARELER[0][1]) / 1000), flush=True)
 
 
@@ -92,11 +107,12 @@ class Istek(BaseHTTPRequestHandler):
         self.connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         print("izleyici bağlandı", flush=True)
         sayac = "sayac=1" in self.path
-        t0, k0 = time.perf_counter(), KARELER[0][1]
+        t0 = time.perf_counter()
         hat = 0.0
         try:
             for i, (au, t, anahtar) in enumerate(KARELER):
-                hedef = (i / 15.0 if a.duz else (t - k0) / 1000.0) / max(a.hiz, 0.1) + random.random() * a.dalga / 1000
+                hedef = ZAMAN[i] + random.random() * a.dalga / 1000
+                if ON and i == ON: t0 = time.perf_counter() - ZAMAN[i]; hedef = ZAMAN[i]      # ön tur geride kaldıysa asıl bölüm yine kendi hızında başlasın
                 if a.bant: hat = max(hat, hedef) + len(au) * 8 / (a.bant * 1000); hedef = hat
                 bekle = hedef - (time.perf_counter() - t0)
                 if bekle > 0: time.sleep(bekle)
@@ -120,7 +136,7 @@ def udp():
         simdiki["komut"] = (m.get("sol", 0), m.get("sag", 0))
         sol, sag = simdiki["motor"]
         s.sendto(json.dumps({"t": "s", "n": m.get("n", 0), "z": m.get("z"), "arduino": True, "kamera": "aktif", "fps": 15.0, "h264": True,
-                             "sinyal": a.dbm, "sicaklik": 45, "veri_kbps": 4000, "hedef_kbps": 4000,
+                             "sinyal": -31 if simdiki["i"] < ON else a.dbm, "sicaklik": 45, "veri_kbps": 4000, "hedef_kbps": 4000,
                              "motor": {"sol": sol, "sag": sag, "led": bool(m.get("led"))}}).encode(), adres)
 
 

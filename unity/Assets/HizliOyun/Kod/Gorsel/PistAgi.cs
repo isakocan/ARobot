@@ -6,12 +6,19 @@ namespace HizliOyun
     /// <summary>Pistin görüntüsü: yol, kenar taşı ve orta çizgi tek ağda, viraj okları ikinci ağda, başlangıç kemeri ayrı nesne.</summary>
     public sealed class PistAgi : MonoBehaviour
     {
-        static readonly int Solma = Shader.PropertyToID("_HizliSolma"), Kalkis = Shader.PropertyToID("_HizliKalkis"), Gorunur = Shader.PropertyToID("_HizliGorunur"), RitimId = Shader.PropertyToID("_HizliRitim");
-        Transform _kemer;
+        static readonly int Solma = Shader.PropertyToID("_HizliSolma"), Kalkis = Shader.PropertyToID("_HizliKalkis"), Gorunur = Shader.PropertyToID("_HizliGorunur");
+        Transform _kemer; Renderer[] _kemerCizim; bool _kemerGizli;
+        /// <summary>Başlangıç kapısı.</summary>
+        public Transform Kemer => _kemer;
+        /// <summary>Kapı kameranın dibindeyken çizilmez, ekranı kapatıyordu.</summary>
+        public void KemerYakin(Vector3 kamera, float esik)
+        {
+            var f = _kemer.position - kamera; f.y = 0f; bool gizli = f.magnitude < (_kemerGizli ? esik + 0.06f : esik); if (gizli == _kemerGizli) return;
+            _kemerGizli = gizli; _kemerCizim ??= _kemer.GetComponentsInChildren<Renderer>(); foreach (var r in _kemerCizim) r.enabled = !gizli;
+        }
         float _boy, _kalkMetre = 999f;
         /// <summary>Pist kesitinin görünürlüğü, 0..1. Boşsa hep 1.</summary>
         public System.Func<float, float> KesitGorunur;
-        readonly List<(Transform t, Material mat, float s)> _isikKemer = new List<(Transform, Material, float)>();
         readonly List<Vector3> _v = new List<Vector3>();
         readonly List<Color32> _c = new List<Color32>();
         readonly List<Vector2> _uv = new List<Vector2>(), _yol = new List<Vector2>();
@@ -23,8 +30,6 @@ namespace HizliOyun
             SolmaAyarla(Ayarlar.SolmaBas, Ayarlar.SolmaSon);
             a.Yol(p, v);
             a.Oklar(p, v);
-            a.Bayraklar(p, v);
-            a.IsikKemerleri(p, v);
             a._kemer = KemerKur(p.Orta[0], p.YawS(0f), v, a.transform);
             a._boy = p.Boy;
             Shader.SetGlobalTexture(Gorunur, Texture2D.whiteTexture);
@@ -38,30 +43,11 @@ namespace HizliOyun
             _kalkMetre = metre;
             Shader.SetGlobalVector(Kalkis, new Vector4(metre, _boy));
             _kemer.localScale = new Vector3(1f, Mathf.Clamp(metre * 1.5f, 0.001f, 1f), 1f);
-            for (int i = 0; i < _isikKemer.Count; i++)
-            {
-                var k = _isikKemer[i];
-                float o = Mathf.Clamp((metre - k.s) * 1.4f, 0.001f, 1f);
-                k.t.localScale = new Vector3(1f, o, 1f);
-            }
         }
 
         void Update()
         {
             _kemer.localScale = new Vector3(1f, Mathf.Clamp(_kalkMetre * 1.5f, 0.001f, 1f), 1f) * Mathf.Max(0.001f, KesitGorunur != null ? KesitGorunur(0f) : 1f);
-            if (_isikKemer.Count == 0) return;
-            float ritim = Shader.GetGlobalFloat(RitimId);
-            float t = Time.time;
-            for (int i = 0; i < _isikKemer.Count; i++)
-            {
-                var k = _isikKemer[i];
-                float faz = Mathf.Repeat(k.s * 0.45f - t * (1.5f + ritim * 0.6f), 1f);
-                float dalga = Mathf.Pow(Mathf.Clamp01(Mathf.Sin(faz * Mathf.PI)), 2.5f);
-                float gor = Mathf.Clamp01((_kalkMetre - k.s) * 1.5f) * (KesitGorunur != null ? KesitGorunur(k.s) : 1f);
-                Color c = Color.Lerp(i % 2 == 0 ? Ayarlar.KenarTasi : Ayarlar.Altin, Color.white, dalga * 0.35f);
-                c.a = Mathf.Lerp(0.68f, 0.96f, dalga) * gor;
-                k.mat.SetColor("_Renk", c);
-            }
         }
 
         public static void SolmaAyarla(float bas, float son) => Shader.SetGlobalVector(Solma, new Vector4(bas, son));
@@ -232,78 +218,6 @@ namespace HizliOyun
                 if (yon < 0) _ucgen.Reverse(ilk, 6);      // aynalanınca yüzü ters döner
             }
             if (_v.Count > 0) Bitir("Oklar", v, OkDokusu(), 0f, true);      // arkadan bakınca ters yönü gösteriyordu
-        }
-
-        /// <summary>Yol kenarından sık geçen küçük bayraklar: hız hissini en çok bu verir.</summary>
-        void Bayraklar(Pist p, Varliklar v)
-        {
-            Color[] renk = { Ayarlar.KenarTasi, Ayarlar.Altin, Color.white };
-            int n = Mathf.FloorToInt(p.Boy / Ayarlar.BayrakAralik), sira = 0;
-            const float h = Ayarlar.BayrakBoy, e = 0.003f;
-            for (int k = 0; k < n; k++)
-            {
-                float s = (k + 0.5f) * p.Boy / n;
-                int i = p.Sar(Mathf.RoundToInt(s / p.Adim));
-                if (p.Duz != null && (p.Duz.Parca(s) != 0 || Vector2.Distance(p.Orta[i], p.Duz.A) < 0.65f || Vector2.Distance(p.Orta[i], p.Duz.B) < 0.65f)) continue;
-                foreach (int yan in new[] { -1, 1 })
-                {
-                    if (p.Yaricap[i] < Ayarlar.OkYaricap && yan == -p.Yon[i]) continue;      // orada viraj oku var
-                    var yer = p.Orta[i] + p.Normal[i] * (yan * Ayarlar.BayrakYan);
-                    if (Vector2.Distance(yer, p.Orta[p.EnYakin(yer)]) < Ayarlar.BayrakKolArasi) continue;
-                    Vector2 d = p.Normal[i] * yan, t = p.Teget[i];
-                    foreach (var y in new[] { d * e, t * e })
-                        Dortgen(new Vector3(yer.x - y.x, 0f, yer.y - y.y), new Vector3(yer.x + y.x, 0f, yer.y + y.y), new Vector3(yer.x - y.x, h, yer.y - y.y), new Vector3(yer.x + y.x, h, yer.y + y.y), Ayarlar.Renk(0xE9ECF2), s, s);
-                    var uc = new Vector3(yer.x + d.x * 0.065f, h - 0.025f, yer.y + d.y * 0.065f);
-                    Dortgen(new Vector3(yer.x, h - 0.05f, yer.y), uc, new Vector3(yer.x, h, yer.y), uc, renk[sira++ % 3], s, s);
-                }
-            }
-            if (_v.Count > 0) Bitir("Bayraklar", v, null, 0f);
-        }
-
-        /// <summary>Pist boyunca sıralı akan neon enerji kemerleri.</summary>
-        void IsikKemerleri(Pist p, Varliklar v)
-        {
-            const int dilim = 20;
-            const float xYari = 0.34f, yuk = 0.34f, en = 0.015f;
-            var verts = new List<Vector3>((dilim + 1) * 2);
-            var cols = new List<Color>((dilim + 1) * 2);
-            var uvs = new List<Vector2>((dilim + 1) * 2);
-            var tris = new List<int>(dilim * 6);
-            for (int i = 0; i <= dilim; i++)
-            {
-                float u = i / (float)dilim;
-                float a = u * Mathf.PI;
-                Vector3 merkez = new Vector3(Mathf.Cos(a) * xYari, Mathf.Sin(a) * yuk, 0f);
-                verts.Add(merkez + Vector3.back * (en * 0.5f));
-                verts.Add(merkez + Vector3.forward * (en * 0.5f));
-                cols.Add(Color.white); cols.Add(Color.white);
-                uvs.Add(new Vector2(u, 0f)); uvs.Add(new Vector2(u, 1f));
-                if (i == dilim) break;
-                int q = i * 2;
-                tris.Add(q); tris.Add(q + 1); tris.Add(q + 2);
-                tris.Add(q + 2); tris.Add(q + 1); tris.Add(q + 3);
-            }
-            var mesh = new Mesh { name = "NeonKemerMesh" };
-            mesh.SetVertices(verts); mesh.SetColors(cols); mesh.SetUVs(0, uvs); mesh.SetTriangles(tris, 0);
-
-            int adet = Mathf.Max(2, Mathf.FloorToInt(p.Boy / 2.4f));
-            for (int i = 0; i < adet; i++)
-            {
-                float s = (i + 0.5f) * (p.Boy / adet);
-                if (p.Duz != null)
-                {
-                    float kol = p.Duz.KolAralik(true).son - 0.8f;      // kemerler yalnız gidiş kolunda, uçlara girmez
-                    adet = Mathf.Max(1, Mathf.FloorToInt(kol / 1.2f)); if (i >= adet) break;
-                    s = Mathf.Lerp(0.55f, kol, (i + 0.5f) / adet);
-                }
-                else if (s < 0.85f || s > p.Boy - 0.85f) continue;
-                var mat = new Material(v.parcacik) { renderQueue = 3003 };
-                mat.SetColor("_Renk", new Color(Ayarlar.Nitro.r, Ayarlar.Nitro.g, Ayarlar.Nitro.b, 0.35f));
-                var yer = p.OrtaS(s);
-                var go = Bicim.Nesne("IsikKemer_" + i, transform, mesh, mat);
-                go.transform.SetPositionAndRotation(new Vector3(yer.x, 0f, yer.y), Quaternion.Euler(0f, p.YawS(s), 0f));
-                _isikKemer.Add((go.transform, mat, s));
-            }
         }
 
         /// <summary>Damalı kemer: başlangıç çizgisi ve keşif turunun kapısı. Üstünde dönen altın elmas, F1 ışıkları ve flamalar.</summary>

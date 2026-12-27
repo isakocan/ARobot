@@ -42,6 +42,14 @@ namespace HizliOyun
             return k;
         }
 
+        Transform _cubukKutu; bool _egim;
+        /// <summary>Telefon direksiyonken çubuk ekrandan kalkar, yeri etrafa bakmaya kalır.</summary>
+        public void EgimGoster(bool egim)
+        {
+            if (egim == _egim) return;
+            _egim = egim; _cubukParmak = -1; _cubukKutu.gameObject.SetActive(!egim); Parca.Yaz(_ipCubuk, egim ? "TELEFONU SAĞA SOLA ÇEVİR" : "SAĞA SOLA KAYDIR");
+        }
+
         public void Sil() { gameObject.SetActive(false); Destroy(gameObject); }
 
         void Yap(bool nitroVar, bool yakalaModu)
@@ -52,7 +60,7 @@ namespace HizliOyun
             // bütün oyunlarda aynı tutuş: sol başparmak çubukta, sağ başparmak GAZ'da. Safaride robot kendisi gider: solda NİTRO, sağda TOP AT, çubuk ve GAZ yalnız işaret kaybolunca çıkar
             _elle = Parca.Bos(Oyun, "Elle", Orta, Vector2.zero, Vector2.zero); Parca.Yay(_elle);
             _oto = Parca.Bos(Oyun, "Oto", Orta, Vector2.zero, Vector2.zero); Parca.Yay(_oto);
-            var cubuk = Parca.Resim(_elle, Parca.Hap, new Color(0, 0, 0, 0.42f), SolAlt, new Vector2(44, 38), new Vector2(330, 120)).transform;
+            var cubuk = _cubukKutu = Parca.Resim(_elle, Parca.Hap, new Color(0, 0, 0, 0.42f), SolAlt, new Vector2(44, 38), new Vector2(330, 120)).transform;
             foreach (int y in new[] { -1, 1 })
                 Parca.Yazi(cubuk, b, 44, y < 0 ? "<" : ">", TextAnchor.MiddleCenter, Orta, new Vector2(y * 128, 2), new Vector2(40, 60), 0).color = new Color(1, 1, 1, 0.45f);
             _top = Parca.Resim(cubuk, Parca.Daire, Color.white, Orta, Vector2.zero, new Vector2(98, 98)).rectTransform;
@@ -168,7 +176,7 @@ namespace HizliOyun
                         else if (oto && _nitroParmak == -1 && Icinde(_nitro, yer, 1.2f)) _nitroParmak = id;
                         else if (!oto && _gazParmak == -1 && ((_nitro != null && !_yakalaModu && Icinde(_nitro, yer, 1.1f)) || Icinde(_gaz, yer, 1.25f))) _gazParmak = id;
                         else if (_korna != null && _kornaParmak == -1 && Icinde(_korna, yer, 1.05f)) _kornaParmak = id;
-                        else if (!oto && _cubukParmak == -1 && yer.x < Screen.width * 0.45f && yer.y < Screen.height * 0.56f) { _cubukParmak = id; _cubukBas = yer.x; }
+                        else if (!oto && !_egim && _cubukParmak == -1 && yer.x < Screen.width * 0.45f && yer.y < Screen.height * 0.56f) { _cubukParmak = id; _cubukBas = yer.x; }
                         else
                         {
                             _bakisParmak[id] = (yer, yer, false);

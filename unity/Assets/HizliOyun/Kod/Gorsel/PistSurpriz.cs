@@ -4,19 +4,18 @@ using UnityEngine;
 namespace HizliOyun
 {
     /// <summary>
-    /// Pistin engelleri ve sürprizleri: koni öbeği, benzin birikintisi, lastik yığını, yolu geçen yengeç, sürpriz kutuları ve altın yağmuru.
+    /// Pistin engelleri: koni öbeği, benzin birikintisi, lastik yığını, yolu geçen yengeç. Bir de gökten atılan altınlar.
     /// Her engel kendi türüyle çizilir ve büyütülür. Eskiden boyu sırasına bakılarak seçiliyordu, bazı dizilişlerde benzin kocaman, koni incecik oluyordu.
     /// </summary>
     public sealed partial class PistNesneleri
     {
-        sealed class Parcasi { public Transform T; public Vector3 Baz, Hiz, DonHiz; public Quaternion BazDon; public bool Uctu; }
+        sealed class Parcasi { public Transform T; public Vector3 Baz, Hiz, DonHiz; public Quaternion BazDon, Yat; public bool Uctu, Yerde; }
         sealed class EngelGorsel
         {
             public Transform Kok; public EngelTur Tur; public readonly List<Parcasi> Parcalar = new List<Parcasi>(); public readonly List<Transform> Golgeler = new List<Transform>();
             public YaratikModeli Yengec; public float Yas, Zip, ZipHiz; public bool Vuruldu;
         }
         EngelGorsel[] _engel;
-        Transform[] _kutu, _kutuGolge; float[] _kutuBoy;
         readonly Dictionary<YarisOyunu.EkAltin, (Transform t, Transform g)> _yagmur = new Dictionary<YarisOyunu.EkAltin, (Transform, Transform)>();
         readonly List<YarisOyunu.EkAltin> _yagmurSil = new List<YarisOyunu.EkAltin>();
         Mesh _altinAg, _altinIcAg; Material _altinIcMat; Varliklar _vv;
@@ -26,12 +25,6 @@ namespace HizliOyun
         {
             _vv = v; _engel = new EngelGorsel[_y.Engeller.Length];
             for (int i = 0; i < _engel.Length; i++) _engel[i] = EngelKur(v, i);
-            int n = _y.Kutular.Length; _kutu = new Transform[n]; _kutuGolge = new Transform[n]; _kutuBoy = new float[n];
-            for (int i = 0; i < n; i++)
-            {
-                _kutu[i] = KutuKur(v, transform, 0.082f); _kutu[i].position = Yer(_y.Pist, _y.Kutular[i], 0.075f);
-                _kutuGolge[i] = Bicim.Golge(v, transform, 0.10f, 0.10f); _kutuGolge[i].position = Yer(_y.Pist, _y.Kutular[i], 0.004f);
-            }
         }
 
         // ---------------------------------------------------------------- kurulum
@@ -86,6 +79,8 @@ namespace HizliOyun
             var taban = PistAgi.Parca(kok, PrimitiveType.Cube, v, Color.white, null, Vector3.zero, Vector3.one);
             taban.GetComponent<MeshFilter>().sharedMesh = Bicim.YuvarlakKutu(0.28f); taban.transform.localPosition = new Vector3(0f, 0.0060f, 0f); taban.transform.localScale = new Vector3(0.082f, 0.012f, 0.082f); taban.GetComponent<Renderer>().sharedMaterial = turuncu;
             Bicim.Nesne("Govde", kok, Bicim.Dondur(new[] { new Vector2(0.034f, 0.011f), C(0f, 0f), C(0f, 0f), C(0.96f, 0f), C(0.96f, 0f), new Vector2(0.004f, h + 0.002f), new Vector2(0f, h + 0.002f) }, 28), turuncu);
+            var alt = Bicim.Toon(v, Ayarlar.Renk(0x2A2E38)); alt.SetFloat("_KonturKalinlik", 0f);      // devrilince görünen içi boş alt yüz
+            Bicim.Nesne("Alt", kok, Bicim.Dondur(new[] { new Vector2(0f, -0.0008f), new Vector2(0.027f, -0.0008f), new Vector2(0.027f, 0.001f) }, 24), alt);
             Bicim.Nesne("Serit1", kok, Bicim.Dondur(new[] { C(0.20f, 0.0008f), C(0.42f, 0.0008f) }, 28), beyaz);
             Bicim.Nesne("Serit2", kok, Bicim.Dondur(new[] { C(0.60f, 0.0008f), C(0.76f, 0.0008f) }, 28), beyaz);
             return kok;
@@ -152,7 +147,17 @@ namespace HizliOyun
             return d;
         }
 
-        /// <summary>Üstünde soru işareti olan sürpriz kutusu. Serbest sürüşte de aynısı çıkar.</summary>
+        static float Cizgi(Vector2 p, Vector2 a, Vector2 b) { var d = b - a; return Vector2.Distance(p, a + d * Mathf.Clamp01(Vector2.Dot(p - a, d) / d.sqrMagnitude)); }
+        /// <summary>128'lik karede soru işaretine uzaklık (içerisi eksi).</summary>
+        static float Soru(Vector2 p)
+        {
+            var o = new Vector2(64f, 80f); var f = p - o; float a = Mathf.Atan2(f.y, f.x) * Mathf.Rad2Deg;      // yay: soldan üstten sağ alta
+            float yay = a >= -50f && a <= 180f || a < -170f ? Mathf.Abs(f.magnitude - 17f) : Mathf.Min(Vector2.Distance(p, o + new Vector2(-17f, 0f)), Vector2.Distance(p, o + new Vector2(10.9f, -13f)));
+            float sap = Mathf.Min(Cizgi(p, o + new Vector2(10.9f, -13f), new Vector2(64f, 57f)), Cizgi(p, new Vector2(64f, 57f), new Vector2(64f, 49f)));
+            return Mathf.Min(Mathf.Min(yay, sap) - 6.8f, Vector2.Distance(p, new Vector2(64f, 32f)) - 8f);
+        }
+
+        /// <summary>Serbest sürüşün sürpriz kutusu, üstünde soru işareti var.</summary>
         public static Transform KutuKur(Varliklar v, Transform ust, float boy)
         {
             if (_kutuAg == null) _kutuAg = Bicim.YuvarlakKutu(0.17f);
@@ -166,8 +171,8 @@ namespace HizliOyun
                         var r = Color.Lerp(Ayarlar.Renk(0x7A3CFF), Ayarlar.Renk(0xFF4FA3), Mathf.SmoothStep(0f, 1f, u));
                         float kx = Mathf.Max(0f, Mathf.Abs(px - 64f) - 34f), ky = Mathf.Max(0f, Mathf.Abs(py - 64f) - 34f), cerceve = Mathf.Abs(new Vector2(kx, ky).magnitude - 15f);
                         r = Color.Lerp(r, Ayarlar.Altin, Mathf.Clamp01(4.2f - cerceve));
-                        float s = GucSimge.Soru(new Vector2(px, py));
-                        r = Color.Lerp(r, Ayarlar.Renk(0x3B1470), Mathf.Clamp01(3.5f - GucSimge.Soru(new Vector2(px - 2.5f, py + 3f))) * 0.55f);
+                        float s = Soru(new Vector2(px, py));
+                        r = Color.Lerp(r, Ayarlar.Renk(0x3B1470), Mathf.Clamp01(3.5f - Soru(new Vector2(px - 2.5f, py + 3f))) * 0.55f);
                         c[y * b + x] = Color.Lerp(r, Color.white, Mathf.Clamp01(1f - s));
                     }
                 _kutuDoku.SetPixels(c); _kutuDoku.Apply();
@@ -186,14 +191,13 @@ namespace HizliOyun
             var y = e.Kok.InverseTransformDirection(yon.sqrMagnitude > 0.01f ? yon.normalized : Vector3.right);
             foreach (var p in e.Parcalar)
             {
-                p.Uctu = true; var r = Random.insideUnitSphere;
+                p.Uctu = true; p.Yerde = false; var r = Random.insideUnitSphere;
                 p.Hiz = y * Random.Range(0.65f, 1.15f) + new Vector3(r.x * 0.55f, Random.Range(1.0f, 1.55f), r.z * 0.4f);
                 p.DonHiz = new Vector3(Random.Range(-560f, 560f), Random.Range(-260f, 260f), Random.Range(-560f, 560f));
             }
         }
 
         public Vector3 EngelYeri(int i) => _engel != null && i >= 0 && i < _engel.Length ? _engel[i].Kok.position : Vector3.zero;
-        public Vector3 KutuYeri(int i) => _kutu != null && i >= 0 && i < _kutu.Length ? _kutu[i].position : Vector3.zero;
 
         // ---------------------------------------------------------------- her kare
         void SurprizGuncelle(Vector3 kamera, float dt)
@@ -201,7 +205,7 @@ namespace HizliOyun
             for (int i = 0; i < _engel.Length; i++)
             {
                 var e = _engel[i]; var (s, d) = _y.Engeller[i]; e.Yas += dt;
-                e.Kok.localScale = Vector3.one * Mathf.Max(0.001f, Var(s) * Uzak(e.Kok.position, kamera));
+                e.Kok.localScale = Vector3.one * Mathf.Max(0.001f, Var(s) * Uzak(e.Kok.position, kamera) * Yakin(e.Kok.position, kamera));
                 if (e.Yengec != null)
                 {
                     e.Kok.position = Yer(_y.Pist, (s, _y.EngelD(i)), 0f);
@@ -217,23 +221,21 @@ namespace HizliOyun
                     if (!p.Uctu) continue;
                     if (don) { p.Uctu = false; p.T.localPosition = p.Baz; p.T.localRotation = p.BazDon; continue; }
                     p.Hiz.y -= 4.8f * dt; var q = p.T.localPosition + p.Hiz * dt;
-                    if (q.y < 0.022f && p.Hiz.y < 0f) { q.y = 0.022f; p.Hiz = new Vector3(p.Hiz.x * 0.6f, -p.Hiz.y * 0.38f, p.Hiz.z * 0.6f); p.DonHiz *= 0.55f; if (p.Hiz.y < 0.12f) { p.Hiz = Vector3.zero; p.DonHiz = Vector3.zero; } }
-                    p.T.localPosition = q; p.T.localRotation = Quaternion.Euler(p.DonHiz * dt) * p.T.localRotation;
+                    float dip = e.Tur == EngelTur.Koni ? 0.0385f * p.T.localScale.x : e.Tur == EngelTur.Lastik ? 0.0175f : 0.021f;
+                    if (q.y < dip && p.Hiz.y < 0f)
+                    {
+                        q.y = dip; p.Hiz = new Vector3(p.Hiz.x * 0.6f, -p.Hiz.y * 0.38f, p.Hiz.z * 0.6f); if (p.Hiz.y < 0.12f) p.Hiz = Vector3.zero;
+                        if (!p.Yerde)      // yere değince düzgün yatar: koni yan, lastik ve bidon düz. Eskiden rastgele açıda kalıyor, koninin altı düz turuncu görünüyordu
+                        {
+                            var eksen = p.T.localRotation * (e.Tur == EngelTur.Benzin ? Vector3.forward : Vector3.up); var hedef = eksen.y >= 0f ? Vector3.up : Vector3.down;
+                            if (e.Tur == EngelTur.Koni) { hedef = new Vector3(eksen.x, 0f, eksen.z); hedef = (hedef.sqrMagnitude > 0.01f ? hedef.normalized : Vector3.right) * 0.94f + Vector3.down * 0.34f; }
+                            p.Yerde = true; p.Yat = Quaternion.FromToRotation(eksen, hedef) * p.T.localRotation;
+                        }
+                    }
+                    p.T.localPosition = q; p.T.localRotation = p.Yerde ? Quaternion.Slerp(p.T.localRotation, p.Yat, 1f - Mathf.Exp(-14f * dt)) : Quaternion.Euler(p.DonHiz * dt) * p.T.localRotation;
                 }
                 if (don) e.Vuruldu = false;
                 foreach (var g in e.Golgeler) if (g.gameObject.activeSelf == e.Vuruldu) g.gameObject.SetActive(!e.Vuruldu);
-            }
-            for (int i = 0; i < _kutu.Length; i++)
-            {
-                var k = _y.Kutular[i]; float gor = Var(k.s); bool goster = _y.KutuVar(i) && gor > 0.3f;
-                _kutuBoy[i] = Mathf.MoveTowards(_kutuBoy[i], goster ? 1f : 0f, dt * (goster ? 3f : 14f));
-                bool acik = _kutuBoy[i] > 0.01f; if (_kutu[i].gameObject.activeSelf != acik) { _kutu[i].gameObject.SetActive(acik); _kutuGolge[i].gameObject.SetActive(acik); }
-                if (!acik) continue;
-                float faz = Time.time * 2.6f + i * 0.9f;
-                _kutu[i].position = Yer(_y.Pist, k, 0.078f + 0.010f * Mathf.Sin(faz));
-                _kutu[i].rotation = Quaternion.Euler(0f, _y.Pist.YawS(k.s) + 180f + 32f * Mathf.Sin(faz * 0.45f), 0f) * Quaternion.Euler(-12f, 0f, 5f * Mathf.Sin(faz * 0.7f));      // sallanır ama soru işareti hep oyuncuya bakar
-                _kutu[i].localScale = Vector3.one * (0.082f * Oyuncak.Tas(_kutuBoy[i]));
-                _kutuGolge[i].localScale = new Vector3(0.10f, 1f, 0.10f) * _kutuBoy[i];
             }
             YagmurCiz();
         }
@@ -247,7 +249,7 @@ namespace HizliOyun
                     var t = Bicim.Nesne("YagmurAltini", transform, _altinAg, _altinMat); Bicim.Nesne("ParlakIc", t.transform, _altinIcAg, _altinIcMat);
                     _yagmur[a] = g = (t.transform, Bicim.Golge(_vv, transform, 0.06f, 0.06f));
                 }
-                float u = a.Yas, y = Ayarlar.AltinYukseklik; bool var = u > 0f;
+                float u = a.Yas, y = Ayarlar.AltinYukseklik + _y.RampaYuksek(a.S); bool var = u > 0f;
                 if (u < 0.36f) y += 0.9f * (1f - u / 0.36f * (u / 0.36f)); else if (u < 0.72f) y += 0.05f * Mathf.Sin((u - 0.36f) / 0.36f * Mathf.PI);
                 g.t.gameObject.SetActive(var); g.g.gameObject.SetActive(var); if (!var) continue;
                 g.t.position = Yer(_y.Pist, (a.S, a.D), y); g.t.rotation = Quaternion.Euler(0f, Time.time * 190f + a.S * 140f, 0f) * Quaternion.Euler(90f, 0f, 0f);
@@ -258,10 +260,13 @@ namespace HizliOyun
         }
         public Vector3 YagmurYeri(int i) => i >= 0 && i < _y.Yagmur.Count ? Yer(_y.Pist, (_y.Yagmur[i].S, _y.Yagmur[i].D), Ayarlar.AltinYukseklik) : Vector3.zero;
 
-        /// <summary>Mıknatıs açıkken yaklaşan altın yerinden kalkıp arabaya süzülür.</summary>
+        /// <summary>Kameranın dibine giren engel küçülür, ekranı kaplamaz.</summary>
+        static float Yakin(Vector3 a, Vector3 b) { a.y = b.y; return Mathf.InverseLerp(0.27f, 0.40f, Vector3.Distance(a, b)); }
+
+        /// <summary>Yıldız parlarken yaklaşan altın yerinden kalkıp arabaya süzülür.</summary>
         Vector3 Cekilen(int i, Vector3 yer)
         {
-            if (!_y.MiknatisAcik) return yer;
+            if (_y.Yildiz <= 0f) return yer;
             float f = Mathf.Repeat(_y.Altinlar[i].s - _y.Oyuncu.S + 0.1f, _y.Pist.Boy) - 0.1f; if (f > 0.62f) return yer;
             var q = _y.Pist.Yer(_y.Oyuncu.S + 0.06f, _y.Oyuncu.D); return Vector3.Lerp(yer, new Vector3(q.x, 0.08f, q.y), Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.62f, 0.24f, f)) * 0.85f);
         }

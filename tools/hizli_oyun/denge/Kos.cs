@@ -18,9 +18,9 @@ static class Kos {
         string s = $"{tip,-5} {ad,-12} {k.Durum} {k.Hata} {t:0} sn, yol {k.Boy:0.0} m";
         if (k.Pist != null) {
           var y = new YarisOyunu(k.Pist, ro, new DonusTablosu()); s += $" | pist {k.Pist.Boy:0.0} m, baslangic {y.Durum}"; var b = new DenemeOyuncusu(DenemeOyuncusu.Tip.Gaz); for (int i = 0; i < 200*60 && y.Durum != YarisDurumu.Bitti; i++) y.Guncelle(dt, b.Karar(y, dt));
-          var y2 = new YarisOyunu(k.Pist, ro, new DonusTablosu(), new List<(Kosu, string)> { (y.Kayit, "Ahmet") }); s += $" | 1. yaris {y.Oyuncu.BitisSuresi:0.0} tamam {y.Tamamladi} kayit {y.Kayit.t.Count} | 2. baslangic {y2.Durum}"; var b2 = new DenemeOyuncusu(DenemeOyuncusu.Tip.Iyi); float sonFark = 0f;
-          for (int i = 0; i < 200*60 && y2.Durum != YarisDurumu.Bitti; i++) { if (y2.Durum == YarisDurumu.Yaris) sonFark = y2.YakinFark().sn; y2.Guncelle(dt, b2.Karar(y2, dt)); }
-          s += $" {y2.Oyuncu.BitisSuresi:0.0} sira {y2.Sira}/{y2.Herkes.Length + 1}, son fark {sonFark:0.0}, sure farki {y2.Oyuncu.BitisSuresi - y.Oyuncu.BitisSuresi:0.0}";
+          var y2 = new YarisOyunu(k.Pist, ro, new DonusTablosu(), new List<(Kosu, string)> { (y.Kayit, "Ahmet") }); s += $" | 1. yaris {y.Oyuncu.BitisSuresi:0.0} tamam {y.Tamamladi} kayit {y.Kayit.t.Count} | 2. baslangic {y2.Durum}"; var b2 = new DenemeOyuncusu(DenemeOyuncusu.Tip.Iyi);
+          for (int i = 0; i < 200*60 && y2.Durum != YarisDurumu.Bitti; i++) y2.Guncelle(dt, b2.Karar(y2, dt));
+          s += $" {y2.Oyuncu.BitisSuresi:0.0} sira {y2.Sira}/{y2.Herkes.Length + 1}, sure farki {y2.Oyuncu.BitisSuresi - y.Oyuncu.BitisSuresi:0.0}";
         }
         Console.WriteLine(s);
       }
