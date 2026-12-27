@@ -348,8 +348,8 @@ namespace HizliOyun
                     _balonSure -= dt;
                     float uB = 1f - Mathf.Clamp01(_balonSure / Mathf.Max(0.1f, _balonOmur));
                     float olcekB = (1.35f + 0.65f * Mathf.Exp(-uB * 14f)) * (1f - uB * 0.15f);
-                    _tepkiBalon.localPosition = _surucuBazYer + new Vector3(0f, 2.35f + uB * 0.85f, 0.1f);
-                    _tepkiBalon.localScale = Vector3.one * olcekB;
+                    _tepkiBalon.localPosition = _surucuBazYer + new Vector3(0f, 1.9f + uB * 0.35f, 0.1f);
+                    _tepkiBalon.localScale = Vector3.one * (olcekB * 0.55f);
                     var kam = Camera.main;
                     if (kam != null) _tepkiBalon.rotation = Quaternion.LookRotation(_tepkiBalon.position - kam.transform.position);
                     Color bc = Color.white;

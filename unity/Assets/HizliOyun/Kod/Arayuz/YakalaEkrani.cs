@@ -140,19 +140,20 @@ namespace HizliOyun
         public void Guncelle(YakalaOyunu y, Girdi g, Camera kam, AvGorsel kilitli, float dt)
         {
             if (y.Isinma) { Goster(g, y.Duraklama, $"Isınma turu, GAZ'ı basılı tut. %{Mathf.RoundToInt(y.TurOrani * 100f)}", dt); return; }
-            Kumanda.Guncelle(g, y.Depo, y.Duraklama, y.Basladi, dt);
+            Kumanda.Guncelle(g, y.Depo, y.Duraklama, y.Basladi || y.Yanas != null, dt);
             bool oyunda = y.Basladi && !y.Bitti && y.Duraklama == null;
             if (_nokta.gameObject.activeSelf != (oyunda && kilitli == null)) _nokta.gameObject.SetActive(oyunda && kilitli == null);      // hedefteyken yaratığın halkası yeter
             Kumanda.SafariGoster(dt);
 
             Parca.Yaz(_sure, Mathf.CeilToInt(y.Kalan).ToString());
+            if (y.Yanas != null) Hud.GirisYazi(_ip, y.Yanas); else Parca.Yaz(_ip, "HALKA KÜÇÜLÜNCE TOPU AT");
             _sure.color = y.Cilgin ? Ayarlar.Altin : Color.white;
             Parca.Yaz(_seri, y.Seri > 0 ? "x" + y.SeriKat.ToString("0.##", Hud.Tr) : "");
             if (Mathf.RoundToInt(_paraGor) != y.Para) _zipla = 1f;
             _paraGor = Mathf.MoveTowards(_paraGor, y.Para, dt * 400f);
             _zipla = Mathf.MoveTowards(_zipla, 0f, dt * 5f);
             Parca.Yaz(_para, Mathf.RoundToInt(_paraGor).ToString()); _para.transform.localScale = Vector3.one * (1f + 0.15f * _zipla);
-            _yakaladi |= y.Yakalananlar.Count > 0; _ip.enabled = !_yakaladi && y.Basladi && y.Duraklama == null && !Kumanda.MesajVar;
+            _yakaladi |= y.Yakalananlar.Count > 0; _ip.enabled = y.Yanas != null || !_yakaladi && y.Basladi && y.Duraklama == null && !Kumanda.MesajVar;
 
             // Seçili yaratığın adı
             bool hedefVar = kilitli != null && kilitli.Av.Durum == AvDurumu.Var;

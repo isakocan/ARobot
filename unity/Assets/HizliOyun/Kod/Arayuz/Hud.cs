@@ -31,11 +31,11 @@ namespace HizliOyun
 
         public Kumanda Kumanda { get; private set; }
 
-        public static Hud Kur(Varliklar v, Camera kam, YarisOyunu y)
+        public static Hud Kur(Varliklar v, Camera kam, YarisOyunu y, string top)
         {
             var k = Kumanda.Kur(v, true);
             var h = k.gameObject.AddComponent<Hud>();
-            h._v = v; h._kam = kam; h._pist = y.Pist; h.Kumanda = k; h._oyun = k.Oyun;
+            h._v = v; h._kam = kam; h._pist = y.Pist; h.Kumanda = k; h._oyun = k.Oyun; h._top = top;
             h.Yap(y);
             return h;
         }
@@ -74,9 +74,47 @@ namespace HizliOyun
 
             _altin = Parca.Yazi(_oyun, b, 40, "0", TextAnchor.MiddleLeft, SagUst, new Vector2(-205, -20), new Vector2(70, 50));
             _altinSimge = Altin(_oyun, SagUst, new Vector2(-283, -28), 36);
+            GucKur();
             Harita(y);
             for (int i = 0; i < _ucan.Length; i++) { var a = Altin(tuval, SolAlt, Vector2.zero, 30); a.rectTransform.pivot = Orta; a.gameObject.SetActive(false); _ucan[i] = (a.rectTransform, 9f, Vector2.zero); }
         }
+
+        // ---------------------------------------------------------------- sürpriz yuvası: hep aynı yerde, boşken soluk soru işareti
+        string _top; Image _gucSimge, _gucDolu; GucTuru _gucEski = (GucTuru)(-1); float _gucZipla; int _cekTik = -1;
+        static readonly GucTuru[] Cekilenler = { GucTuru.Miknatis, GucTuru.Turbo, GucTuru.Kalkan, GucTuru.Yagmur, GucTuru.Top };
+        void GucKur()
+        {
+            var kok = Parca.Resim(_oyun, Parca.Daire, new Color(0f, 0f, 0f, 0.42f), SolUst, new Vector2(196, -18), Vector2.one * 104f).transform;
+            Parca.Resim(kok, Parca.Halka, new Color(1f, 1f, 1f, 0.35f), Orta, Vector2.zero, Vector2.one * 104f);
+            _gucDolu = Parca.Resim(kok, KalinHalka(), Ayarlar.Altin, Orta, Vector2.zero, Vector2.one * 104f);
+            _gucDolu.type = Image.Type.Filled; _gucDolu.fillMethod = Image.FillMethod.Radial360; _gucDolu.fillOrigin = (int)Image.Origin360.Top; _gucDolu.fillAmount = 0f;
+            _gucSimge = Parca.Resim(kok, GucSimge.Al(GucTuru.Yok, _top), Color.white, Orta, Vector2.zero, Vector2.one * 66f);
+            foreach (var g in Cekilenler) GucSimge.Al(g, _top);      // ilk kutuda takılma olmasın
+        }
+        static Sprite _kalinHalka;
+        static Sprite KalinHalka()
+        {
+            if (_kalinHalka != null) return _kalinHalka; const int b = 192; var t = new Texture2D(b, b, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < b; y++) for (int x = 0; x < b; x++) { float r = new Vector2(x - 95.5f, y - 95.5f).magnitude; t.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(95f - r) * Mathf.Clamp01(r - 81f))); }
+            t.Apply(); return _kalinHalka = Sprite.Create(t, new Rect(0, 0, b, b), Orta, 100f, 0, SpriteMeshType.FullRect);
+        }
+        void GucGoster(YarisOyunu y, float dt)
+        {
+            var g = y.GucTur;
+            if (y.Cekilis > 0f)
+            {
+                float u = 1f - y.Cekilis / Ayarlar.CekilisSure; int n = Mathf.FloorToInt((1f - (1f - u) * (1f - u)) * 12f);      // hızlı başlar, yavaşlayıp durur
+                g = Cekilenler[n % Cekilenler.Length]; if (n != _cekTik) { _cekTik = n; _gucZipla = 0.45f; CekilisTik?.Invoke(); }
+            }
+            else _cekTik = -1;
+            if (g != _gucEski) { _gucEski = g; _gucSimge.sprite = GucSimge.Al(g, _top); if (y.Cekilis <= 0f && g != GucTuru.Yok) _gucZipla = 1f; }
+            _gucZipla = Mathf.MoveTowards(_gucZipla, 0f, dt * 3.5f); _gucSimge.transform.localScale = Vector3.one * (1f + 0.35f * _gucZipla);
+            _gucDolu.fillAmount = y.Cekilis > 0f || y.GucTur == GucTuru.Yok ? 0f : y.GucKalan / y.GucSure;
+        }
+        public System.Action CekilisTik;
+
+        /// <summary>Başlangıç çizgisine girerken ne yapılacağı.</summary>
+        public static void GirisYazi(Text t, Yanasma y) => Parca.Yaz(t, y.Kapali ? "Önün kapalı, robotun önünü aç" : "GAZ'ı basılı tut, robot çizgiye giriyor");
 
         public static Image Altin(Transform ust, Vector2 kose, Vector2 yer, float boy)
         {
@@ -153,7 +191,8 @@ namespace HizliOyun
                 _farkSaat = 0.5f;
                 bool yaris = y.Durum == YarisDurumu.Yaris && y.Saat > 1f;
                 _farkHap.SetActive(yaris || y.Durum == YarisDurumu.Donus);
-                if (y.Durum == YarisDurumu.Donus) Parca.Yaz(_fark, $"Başlangıç çizgisine {Mathf.CeilToInt(y.CizgiyeKalan)} m");
+                float en = y.Yanas != null ? 500f : 290f; var hap = (RectTransform)_farkHap.transform; if (hap.sizeDelta.x != en) hap.sizeDelta = new Vector2(en, 38f);
+                if (y.Yanas != null) GirisYazi(_fark, y.Yanas);
                 else { var (ad, sn) = y.YakinFark(); Parca.Yaz(_fark, $"{ad} {Mathf.Abs(sn).ToString("0.0", Tr)} sn {(sn >= 0f ? "önde" : "geride")}"); }
             }
             string altin = y.Altin.ToString();
@@ -173,6 +212,7 @@ namespace HizliOyun
                 t.r.localScale = Vector3.one * Mathf.Lerp(1.3f, 0.7f, u);
             }
 
+            GucGoster(y, dt);
             CubukIpucu(y, g);
             Kumanda.Guncelle(g, y.Depo, y.Duraklama, y.Durum == YarisDurumu.Yaris || y.Durum == YarisDurumu.Donus, dt);
             NoktaKoy(0, y.Oyuncu.S);

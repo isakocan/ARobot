@@ -103,6 +103,24 @@ Klasör `C:/Users/PC/Desktop/ARobot/.claude/worktrees/game-racing-pokemon-mode-0
 5. **360° serbest bakış ve VR tarzı jiroskop (BakisKontrol.cs):** dokunma, sağ çubuk, jiroskop (Kapalı / VR Pencere / Yola Hizalı), hassasiyet ve yön ayarı. Aşağı bakış kapalı, dinamik ufuk korumasıyla gerçek robot gövdesi hiçbir yönde kadraja girmez.
 6. **Doğal ve net kamera hattı (Arka.shader):** soluk/karanlık görünüm kaldırıldı, yerine YCbCr bilateral chroma + hafif H.264 blok temizleme, halosuz AMD CAS ve loş odada gölge açma (Net Doğal / Canlı Kontrast / Ham).
 
+## 27 Ara öğleden sonra: engeller, başlangıca giriş, sürpriz kutuları (gerçek robotla denenecek)
+
+Bunlar aşağıdaki eski satırlarla çelişirse geçerlidir.
+
+| Kullanıcı ne gördü | Neden | Ne yapıldı |
+|---|---|---|
+| Koni ve benzin bozuk görünüyor | Rastgele diziliş gelince çizim hâlâ sıraya göre koni ya da benzin sayıyordu | Çizim engelin türüne göre, dört tür yeniden çizildi: koni öbeği, benzin, lastik yığını, yürüyen yengeç (`PistSurpriz.cs`) |
+| Serbestte sağ sol gaz verip bırakınca oturamıyor | Gaz bırakılınca bakış robotun yönüne 10-48 derece savruluyordu (kayıtta ölçüldü) | `YonSurus.Birak`: bakış bırakılan yerde kalır. Sanal robotta en çok 1,5 derece |
+| Pistin dışından yarış başladı | Robot çizgiden 44 cm yandaydı, oyun yine de saydı | `Yanasma.cs`: GAZ basılıyken robot kendi düzgün girer, yerde oklar yolu gösterir, çizgiye düz oturmadan geri sayım başlamaz. GAZ bırakılınca durur. Yarışta ve safaride |
+
+Eklenen: "?" kutuları ve beş güç (mıknatıs, kalkan, turbo, rakibe top, altın yağmuru, `YarisGuc.cs`), engele takılan rakipler, serbest sürüşte sürpriz kutusu. Yeni güçlerde robotun gerçek farı da yanıp söner (Stillhouse'taki "aynı olay ekranda, seste, elde ve robotta" fikri).
+
+Denemek için: `AROBOT_DENEME_TOHUM=<n>` dizilişi, `AROBOT_DENEME_BAS="ileri,yan,açı"` robotun başladığı yeri seçer, `yaris hizli0giris` yalnız girişi dener.
+
+Ölçüm (sanal robot): dört ayrı yerden giriş, en çok 3 cm yan ve 6,3 derece hata. Gerçek tur (27 Ara, tek kaydın iki bölümü, `pist_olc.py`): 2 m içinde silinen %0,1 ve %0. İlk bölümde bir kez, 3 m uzakta 17 parça 1 sn gizlenip geri geldi (dakikada 19, sınır 10, KALDI). Görünürlük koduna dokunulmadı, üçüncü ayrı tur ölçülmedi.
+
+Bağlantı (27 Ara, okul ağı, 2,4 GHz): gecikme çoğunlukla 10 ms, ama görüntü dakikada birkaç kez yarım saniyeden uzun kesiliyor. Bir Stillhouse turunda 22 sn kesildi.
+
 ## 27 Ara: serbest sürüş modu ve yarışta canlılık
 
 Bunlar aşağıdaki eski satırlarla çelişirse geçerlidir. Kullanıcı: "sağ sol mekaniği güzel oldu" (sürüşe dokunulmadı), "daha görsel, efekt, hissiyat, canlılık", "sandbox gibi normal serbest sürüş modu, orayı sana bırakıyorum". Sanal robotta ve üç gerçek kayıtta denendi, gerçek robotla denenecek.

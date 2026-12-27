@@ -179,6 +179,7 @@ namespace HizliOyun
             new[] { new Vector2(0.05f, 0.26f), new Vector2(0.35f, 0.18f) },
             new[] { new Vector2(0f, 0.16f), new Vector2(0.45f, 0.18f), new Vector2(0.86f, 0.33f) },
             new[] { new Vector2(0f, 0.22f), new Vector2(0.45f, 0.16f) },
+            new[] { new Vector2(0f, 0.20f) },
         };
         readonly List<(Vector2 q, float r)> _dolu = new List<(Vector2, float)>();
         readonly Dictionary<Oyuncak, List<(Vector2 q, float r)>> _yerler = new Dictionary<Oyuncak, List<(Vector2, float)>>();
@@ -206,7 +207,7 @@ namespace HizliOyun
                 }
                 if (!olur) continue;
                 _torba.RemoveAt(sira);
-                Oyuncak o = tur == 0 ? new AltinYolu(this, q, a) : tur == 1 ? new Balonlar(this, q, a) : tur == 2 ? new Lobutlar(this, q, a) : tur == 3 ? new TopKale(this, q, a) : (Oyuncak)new Rampa(this, q, a);
+                Oyuncak o = tur == 0 ? new AltinYolu(this, q, a) : tur == 1 ? new Balonlar(this, q, a) : tur == 2 ? new Lobutlar(this, q, a) : tur == 3 ? new TopKale(this, q, a) : tur == 4 ? new Rampa(this, q, a) : (Oyuncak)new SurprizKutu(this, q, a);
                 _oyuncak.Add(o); _yerler[o] = new List<(Vector2, float)>(_dolu);
                 if (tur != 0) foreach (var b in _bitki) foreach (var (p, r) in _dolu) if (Vector2.Distance(b.yer, p) < r + b.r) b.cekil = true;
                 E.Ses.Cal3B("highUp", new Vector3(q.x, 0f, q.y), 0.30f, 1.15f, 0.08f);

@@ -60,7 +60,7 @@ namespace HizliOyun
         public const float GovdeBuyut = 1.6f, GovdeKirma = 24f, GovdeViraj = 0.18f, GovdeUcYan = 68f;      // araba pistin üstünde gerçek yerinde. GovdeViraj: burun yolun bu kadar ilerisine bakar, virajı alıyor görünür. GovdeKirma: şerit değiştirirken en çok bu kadar döner, GovdeUcYan: düz pistin ucunda yayı çizerken
         public const float KameraGorus = 88f;
         public const float GozKonum = 0.12f, GozBakis = 0.30f, GozIleri = 0.60f, GozYan = 0.7f, GozAyrilma = 35f;   // Goz.cs, 35 büyütülmez: fren burnu da görmeli
-        public const float GovdeDonusPay = 0.6f, GovdeDonusEnCok = 18f;
+        public const float GovdeDonusPay = 0.6f, GovdeDonusEnCok = 18f, GovdeCubukBurun = 24f;      // keşif ve serbest sürüşte burun çubuğun yanına döner (eskiden robotun gecikmesi yüzünden ters yana dönüyordu)
 
         // Keşif turu
         public const float KapiUzak = 0.60f, KesifHiz = 0.34f, KesifDarHiz = 0.20f, KesifDonus = 0.9f, KesifDonusIvme = 5f, KesifCubuk = 50f, KesifYonEnCok = 45f, KesifYonGuc = 2f, KesifGecikme = 0.24f, KapiCekim = 1.8f;   // yavaş ve yön tutan sürüş (26 Ara)
@@ -87,6 +87,8 @@ namespace HizliOyun
         public const float EngelAralik = 2.4f, EngelBoyuna = 0.09f, EngelYana = 0.09f, EngelBasBosluk = 0.9f, EngelSure = 1.8f, EngelBagisik = 1.5f;
         public const int EngelAltin = 3, AltinDolu = 5;   // 5 altında en hızlı, çarpınca sıfırlanır
         public const float NitroAltin = 0.12f, NitroEnAz = 0.25f, NitroTuketim = 0.30f, SeritNitro = 2.6f, SeritBoy = 0.34f, SeritEn = 0.17f;
+        public const float YengecSure = 7f, YengecYan = 0.17f, CekilisSure = 0.85f, TopUcus = 0.6f, RakipDalgin = 0.22f;      // yengecin gidip gelmesi, kutudaki simgelerin dönmesi, topun rakibe uçuşu (sn), rakibin engele çarpma olasılığı
+        public const float BaslaYan = 0.16f, BaslaAci = 18f;      // geri sayım ancak robot pistin ortasına bu kadar yakın ve düzken başlar
         public const float KivilcimYaricap = 0.70f, KivilcimCubuk = 0.5f, KivilcimDolma = 0.65f, KivilcimSuperDolma = 1.25f, KivilcimNitro = 1.0f, KivilcimSuperNitro = 1.6f, KivilcimAra = 0.25f;
         public const float KuleSarjNitro = 0.20f, KuleSarjMenzil = 1.45f;
         public const float RuzgarArkaEnAz = 0.22f, RuzgarArkaEnCok = 0.95f, RuzgarYana = 0.15f, RuzgarDolma = 1.0f, RuzgarNitro = 0.75f;

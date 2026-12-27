@@ -107,7 +107,7 @@ namespace HizliOyun
                 }
             }
             float cubuk = _serbest.Suruyor ? _girdi.Cubuk : 0f;
-            _govde.Guncelle(cubuk, Mathf.DeltaAngle(_goz.Yaw, _goz.RobotYaw), _kaynak.Hiz, _serbest.NitroAcik, 0f, dt);
+            _govde.Guncelle(cubuk, cubuk * Ayarlar.GovdeCubukBurun, _kaynak.Hiz, _serbest.NitroAcik, 0f, dt);
             _efekt.Ses.Motor(!_oyunAyar && !_serbest.Bitti, Mathf.Clamp01(_kaynak.Hiz / Ayarlar.HizNormal), _serbest.NitroAcik, 0f);
             _tozAra -= dt;
             if (_tozAra <= 0f && _kaynak.Hiz > 0.08f && _govde.Ucus <= 0.01f && !_serbest.Kor)

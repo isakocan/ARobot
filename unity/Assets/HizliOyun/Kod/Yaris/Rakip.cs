@@ -18,14 +18,18 @@ namespace HizliOyun
         readonly float _serit;
         float _hedefD;
         public float Hiz { get; private set; }
+        /// <summary>Top yedi ya da engele çarptı: kalan süre boyunca döner ve durur.</summary>
+        public float Takla;
+        int _engelNo = -1; bool _dalgin; readonly System.Random _sans;
 
         public Rakip(string ad, float kisilik, float faz, float s, float d)
         {
-            Ad = ad; _kisilik = kisilik; _faz = faz; S = s; D = _hedefD = d; _serit = Mathf.Sign(d);
+            Ad = ad; _kisilik = kisilik; _faz = faz; S = s; D = _hedefD = d; _serit = Mathf.Sign(d); _sans = new System.Random(System.Environment.TickCount ^ ad.GetHashCode());
         }
 
         public void Guncelle(YarisOyunu y, float dt)
         {
+            if (Takla > 0f) { Takla = Mathf.Max(0f, Takla - dt); Hiz = 0f; return; }
             float fark = S - y.Oyuncu.S, uzak = Mathf.Clamp01((Mathf.Abs(fark) - Ayarlar.DengeUzak) / Ayarlar.DengeGecis);
             float denge = y.Toplam - S < Ayarlar.DengeSonYol ? 1f : 1f - Mathf.Sign(fark) * uzak * Ayarlar.DengeCarpan;
             // robot takılıp geride kalan oyuncudan kopup gitmez, hep yetişilecek uzaklıkta bekler (25 Ara kaydında rakipler 5-19 sn öndeydi)
@@ -38,10 +42,13 @@ namespace HizliOyun
             // herkes kendi çizgisinde gider, kimse kimseyi itmez ve kimse kaçmaz: üst üste gelen araba saydamlaşıp içinden geçer (kullanıcı, 26 Ara)
             float salin = 0.06f * Mathf.Sin(y.Saat * 0.45f);
             _hedefD = y.Pist.Duz != null ? 0.10f + _serit * 0.05f : _serit * 0.09f + salin;      // düz pistte sağdan gider, karşıdan gelenle iç içe geçmez
-            foreach (var e in y.Engeller)
+            for (int i = 0; i < y.Engeller.Length; i++)
             {
-                float ileri = Mathf.Repeat(e.s - S, y.Pist.Boy);
-                if (ileri < 0.6f && Mathf.Abs(e.d - _hedefD) < 0.15f) _hedefD = e.d > 0.01f ? e.d - 0.2f : e.d < -0.01f ? e.d + 0.2f : _hedefD >= 0f ? 0.17f : -0.17f;
+                float ileri = Mathf.Repeat(y.Engeller[i].s - S, y.Pist.Boy), ed = y.EngelD(i);
+                if (ileri > 0.6f) { if (_engelNo == i) _engelNo = -1; continue; }
+                if (_engelNo != i) { _engelNo = i; _dalgin = _sans.NextDouble() < Ayarlar.RakipDalgin; }      // rakip de insan gibi arada engele dalar
+                if (_dalgin) { _hedefD = ed; if (ileri < 0.07f && Mathf.Abs(ed - D) < 0.10f) { _dalgin = false; Takla = Ayarlar.EngelSure; y.RakipKaydi(i); return; } }
+                else if (Mathf.Abs(ed - _hedefD) < 0.15f) _hedefD = ed > 0.01f ? ed - 0.2f : ed < -0.01f ? ed + 0.2f : _hedefD >= 0f ? 0.17f : -0.17f;
             }
             D = Mathf.MoveTowards(D, Mathf.Clamp(_hedefD, -0.17f, 0.17f), 0.22f * dt);
         }

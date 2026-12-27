@@ -27,8 +27,20 @@ namespace HizliOyun
             _av.Clear(); _yakala = null; _yakalaEkran = null; _kilitliAv = null;
             foreach (var t in _toplar) if (t != null) Destroy(t.gameObject);
             _toplar.Clear(); _atisTampon = 0f;
+            if (_giris != null) { Destroy(_giris.gameObject); _giris = null; }
+            if (_guc != null) { Destroy(_guc.gameObject); _guc = null; }
             if (_pistAgi != null) _pistAgi.gameObject.SetActive(true);
             if (_nesneler != null) _nesneler.gameObject.SetActive(true);
+        }
+
+        GirisGorsel _giris; GucGorsel _guc;
+        /// <summary>Robot başlangıç çizgisine giriyorsa onu götüren, yoksa null.</summary>
+        Yanasma Giren => _oyun != null ? _oyun.Yanas : _yakala?.Yanas;
+        void GirisCiz(float dt)
+        {
+            if (_giris == null) return; var y = _kor ? null : Giren;
+            if (_giris.gameObject.activeSelf != (y != null)) _giris.gameObject.SetActive(y != null);
+            if (y != null) _giris.Guncelle(y, dt);
         }
 
         void YakalaBaslat()
@@ -53,7 +65,7 @@ namespace HizliOyun
             _govde = Govde.Kur(varliklar, kamera, _kisi.takili, true);
             _efekt.Korna = _kisi.takili.korna;
             _efekt.Ses.Muzik(varliklar.muzikYakala, Ayarlar.MuzikKisik);
-            _yakalaSon = 0f;
+            _yakalaSon = 0f; _giris = GirisGorsel.Kur(varliklar, _pist);
         }
 
         /// <summary>Ekip için yavaş tek tur: robot pisti gezer, işaretler yeniden öğrenilir.</summary>

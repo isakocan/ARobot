@@ -158,6 +158,22 @@ namespace HizliOyun
                 case Olay.Kacti:
                     Parca.Sac(D, 8, yer, Vector3.up * 0.15f, 0.3f, Color.white, 0.04f, 0.45f, 0f);
                     Ses.Cal3B("phaserDown2", yer, 0.45f, 1f, 0.05f); Titresim.Cal(Titresim.Kacti); break;
+                case Olay.Kutu:
+                    Parca.KonfetiSac(yer, 14); Parca.Sac(Y, 12, yer, Vector3.up * 0.45f, 0.55f, Ayarlar.Altin, 0.030f, 0.6f, 1.2f);
+                    Ses.Cal("powerUp10", 0.50f, 1.1f, 0.03f); Titresim.Cal(Titresim.Halka); break;
+                case Olay.GucGeldi:
+                    Halka(yer, deger == (int)GucTuru.Miknatis ? Ayarlar.Renk(0xFF4B55) : deger == (int)GucTuru.Kalkan ? Ayarlar.Nitro : Ayarlar.Altin, 16, 0.6f);
+                    Ses.Cal("powerUp7", 0.55f, 1.15f); Ses.Cal("maskot_sevin", 0.30f, 1.1f, 0.08f); Titresim.Cal(Titresim.Hazir); Robot?.Selektor(); break;
+                case Olay.TopAtildi: Ses.Cal("top_at", 0.6f, 1f, 0.05f); Titresim.Cal(Titresim.Atis); break;
+                case Olay.RakipVuruldu:
+                    Parca.Sac(Y, 18, yer + Vector3.up * 0.06f, Vector3.up * 0.5f, 0.6f, Ayarlar.Altin, 0.032f, 0.65f, 1.4f); Parca.Sac(D, 8, yer + Vector3.up * 0.04f, Vector3.up * 0.1f, 0.35f, Color.white, 0.045f, 0.5f, 0f);
+                    Ses.Cal3B("impact", yer, 0.65f, 1.2f, 0.05f); Ses.Cal("powerUp11", 0.45f); Titresim.Cal(Titresim.Mukemmel); Robot?.Selektor(); break;
+                case Olay.RakipKaydi:
+                    Parca.Sac(D, 9, yer + Vector3.up * 0.04f, Vector3.up * 0.1f, 0.32f, Color.white, 0.045f, 0.5f, 0f); Ses.Cal3B("impact", yer, 0.5f, 1.1f, 0.06f); break;
+                case Olay.KalkanKorudu:
+                    Halka(yer, Ayarlar.Nitro, 18, 0.75f); Parca.Sac(Parcaciklar.BaloncukBicim, 14, yer + Vector3.up * 0.05f, Vector3.up * 0.35f, 0.5f, Ayarlar.Renk(0xA8EEFF), 0.034f, 0.8f, 0f);
+                    Ses.Cal("impact", 0.45f, 1.5f, 0.04f); Ses.Cal("laser6", 0.40f, 1.2f); Titresim.Cal(Titresim.Mukemmel); Robot?.Selektor(); break;
+                case Olay.YagmurAltin: Ver(Olay.Altin, yer); break;
                 case Olay.Odul: Ses.Cal("jingles_PIZZA07", 0.7f); Titresim.Cal(Titresim.Hazir); break;
             }
         }

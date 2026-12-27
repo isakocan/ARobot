@@ -70,23 +70,50 @@ namespace HizliOyun
 
         public void Sifirla() { _donus = 0f; YonVar = false; _verilen.Clear(); }
 
+        /// <summary>
+        /// GAZ bırakıldı: robot durur ama oyuncunun baktığı yön kalır, yeniden basınca robot o yöne tamamlar. Eskiden yön siliniyor ve ekran robotun burnuna
+        /// geri savruluyordu (27 Ara telefon kaydı: 16 bırakışın çoğunda 10-48 derece, "titreme, yerine oturamama").
+        /// </summary>
+        public void Birak() { _donus = 0f; }
+
+        /// <summary>Yönü oyun verir (başlangıç çizgisine giriş): önce o yöne döner, yöne geldikçe ilerler.</summary>
+        public void YonVer(float yon, float dt, float hiz)
+        {
+            float simdi = Simdi(); if (!YonVar) { YonVar = true; Yon = simdi; }
+            Yon = Mathf.MoveTowardsAngle(Yon, yon, 80f * dt); float e = Mathf.Clamp(Mathf.DeltaAngle(simdi, Yon), -Ayarlar.KesifYonEnCok, Ayarlar.KesifYonEnCok); Yon = simdi + e;
+            _donus = Mathf.MoveTowards(_donus, Mathf.Abs(e) < 1.5f ? 0f : Mathf.Clamp(e * Mathf.Deg2Rad * Ayarlar.KesifYonGuc, -Ayarlar.KesifDonus, Ayarlar.KesifDonus), Ayarlar.KesifDonusIvme * dt);
+            if (_k.KonumYasi > Ayarlar.ZayifPozYasi) hiz = Mathf.Min(hiz, Ayarlar.ZayifPozHiz);
+            Ver(hiz * Mathf.InverseLerp(42f, 14f, Mathf.Abs(Mathf.DeltaAngle(simdi, yon))), dt);
+        }
+
         /// <param name="cekim">çubuk ortadayken yavaşça dönülecek yön (keşifte kapı)</param>
         public void Sur(float cubuk, float dt, float hiz, float darHiz, float? cekim = null)
         {
             _donus = Mathf.MoveTowards(_donus, Iste(Mathf.Clamp(cubuk, -1f, 1f), dt, cekim), Ayarlar.KesifDonusIvme * dt);
-            _verilen.Enqueue((_zaman, _donus * dt));
             float v = _k.KonumYasi > Ayarlar.ZayifPozYasi ? Mathf.Min(hiz, Ayarlar.ZayifPozHiz) : hiz;
             v = Mathf.Lerp(v, Mathf.Min(v, darHiz), Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.1f, 0.9f, Mathf.Abs(_donus) / Ayarlar.KesifDonus)));
+            Ver(v, dt);
+        }
+
+        void Ver(float v, float dt)
+        {
+            _verilen.Enqueue((_zaman, _donus * dt));
             if (_k.OnKapali) v = 0f;
             float d = _tablo.Fark(_donus), sol = v + d * 0.5f, sag = v - d * 0.5f, f = Mathf.Max(0f, Mathf.Max(sol, sag) - Ayarlar.TekerEnCok);
             _k.Teker(sol - f, sag - f);
         }
 
-        float Iste(float c, float dt, float? cekim)
+        /// <summary>Robotun yolda olan dönüşü de sayılmış yönü.</summary>
+        float Simdi()
         {
             while (_verilen.Count > 0 && _zaman - _verilen.Peek().t > Ayarlar.KesifGecikme) _verilen.Dequeue();
             float yolda = 0f; foreach (var q in _verilen) yolda += q.a;
-            float simdi = _k.YawDerece + yolda * Mathf.Rad2Deg;
+            return _k.YawDerece + yolda * Mathf.Rad2Deg;
+        }
+
+        float Iste(float c, float dt, float? cekim)
+        {
+            float simdi = Simdi();
             if (!YonVar) { YonVar = true; Yon = simdi; }
             if (Mathf.Abs(c) > 0.06f) Yon += c * Ayarlar.KesifCubuk * dt;
             else if (cekim.HasValue && Mathf.Abs(Mathf.DeltaAngle(Yon, cekim.Value)) < 75f) Yon = Mathf.MoveTowardsAngle(Yon, cekim.Value, 40f * dt);

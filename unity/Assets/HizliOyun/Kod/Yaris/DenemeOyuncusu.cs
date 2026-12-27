@@ -55,8 +55,9 @@ namespace HizliOyun
                     float f = Mathf.Repeat(u - s, y.Pist.Boy);
                     if (f < 0.9f && f < en) { en = f; hedef = d; }
                 }
-            foreach (var (u, d) in y.Engeller)
+            for (int i = 0; i < y.Engeller.Length; i++)
             {
+                float u = y.Engeller[i].s, d = y.EngelD(i);
                 float f = Mathf.Repeat(u - s + 0.1f, y.Pist.Boy);
                 if (f < 0.95f && Mathf.Abs(d - hedef) < 0.15f) hedef = d > 0.01f ? -0.03f : d < -0.01f ? 0.03f : hedef >= 0f ? 0.16f : -0.16f;
             }

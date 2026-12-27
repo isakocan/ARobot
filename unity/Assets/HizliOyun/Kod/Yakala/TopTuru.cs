@@ -29,6 +29,9 @@ namespace HizliOyun
         };
         public static TopTuru Bul(string id) => Hepsi.Find(t => t.Id == id) ?? Hepsi[0];
 
+        /// <summary>Topun yüzünde o yöndeki renk (simge çizerken).</summary>
+        public Color Renk(Vector3 yon) => _boya(yon.normalized);
+
         public Texture2D Doku()
         {
             if (_doku != null) return _doku;

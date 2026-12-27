@@ -114,6 +114,19 @@ namespace HizliOyun
         {
             Oto.Basla(_k.Konum, _k.YawDerece); _basS = Oto.S; Yan.Sifirla(Oto.Yan); _yonu = Oto.Yonu;
             _ejderOrta = _k.Konum; _ejderYon = _k.YawDerece;
+            Yanas = !Isinma && !Basladi && _k.KonumVar && !Yanasma.Yerinde(Pist, _k.Konum, _k.YawDerece) ? new Yanasma(Pist, _k, Oto.Tablo) : null;
+        }
+
+        /// <summary>Robot başlangıç çizgisine giriyor (GAZ basılıyken), yoksa null. Safari ancak girince kendiliğinden başlar.</summary>
+        public Yanasma Yanas { get; private set; }
+
+        void CizgiyeGir(bool isler, bool gaz, float cubuk, float dt)
+        {
+            Yanas.Izle(dt); _surdu = false;
+            if (_k.Hazir && _bekci.Kor && gaz) { Yanas.Sifirla(); ElleSurus.Sur(_k, cubuk, Oto.Tablo); return; }
+            if (!isler || !gaz || !_k.KonumVar) { Yanas.Birak(); _k.Durdur(); return; }
+            Yanas.Sur(dt); if (!Yanas.Bitti) return;
+            IlkYer(); Yanas = null; _geri = Ayarlar.GeriSayim; _tik = 4;
         }
 
         /// <summary>İşaret uzun süredir görünmüyor: oyun ve süre durdu, robot elle bir işarete götürülür.</summary>
@@ -158,9 +171,10 @@ namespace HizliOyun
         {
             _zaman += dt;
             _k.Guncelle(dt); _bekci.Guncelle(_k, dt);
-            _onKapali = _k.OnKapali && !Oto.YerindeDonuyor ? _onKapali + dt : 0f;
+            _onKapali = _k.OnKapali && !Oto.YerindeDonuyor && Yanas == null ? _onKapali + dt : 0f;
             Duraklama = Bitti ? null : !_k.Hazir ? "Robot bağlantısı zayıf" : _bekci.Yazi(_k) ?? (_onKapali > Ayarlar.OnKapaliSure ? (Isinma ? "Önün kapalı, yana dön" : "Önün kapalı") : null);
             bool isler = Duraklama == null && !Bitti;
+            if (Yanas != null) { if (_ilk && _k.KonumVar && _k.PozNo != _pozNo) PozAl(); if (Yanas != null) CizgiyeGir(isler, gaz, cubuk, dt); return; }
             if (!Isinma) { NitroGuncelle(isler && Basladi && gaz, nitro, dt); if (isler && Basladi && !Oto.UcDonusu) Yan.Kaydir(gaz ? cubuk : 0f, _k.Hiz, dt); }
             PozAl();
             if (isler) Yan.Guncelle(dt);

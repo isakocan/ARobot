@@ -275,4 +275,43 @@ namespace HizliOyun
             if (Degdi && enUzak < -0.1f) Bitti = true;      // geçip gitti
         }
     }
+
+    /// <summary>Sürpriz kutusu: araba değince açılır, içinden her seferinde başka bir şey çıkar.</summary>
+    public sealed class SurprizKutu : Oyuncak
+    {
+        readonly Transform _k; readonly List<(Transform t, Vector3 hiz)> _cikan = new List<(Transform, Vector3)>(); float _acik = -1f; static int _son = -1;
+
+        public SurprizKutu(Park p, Vector2 yer, float yaw) : base(p, "SurprizKutu", yer, yaw)
+        {
+            _k = PistNesneleri.KutuKur(p.V, Kok, 0.12f); Bicim.Golge(p.V, Kok, 0.14f, 0.14f);
+        }
+
+        protected override void Ilerle(ParkDurum d, float dt)
+        {
+            if (_acik < 0f)
+            {
+                _k.localPosition = new Vector3(0f, 0.10f + 0.012f * Mathf.Sin(Time.time * 2.6f), 0f); var f = d.Kamera - Kok.position;
+                _k.rotation = Quaternion.Euler(-10f, Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg + 28f * Mathf.Sin(Time.time * 1.2f), 0f);
+                if (Vector2.Distance(Yer, d.Araba) < 0.15f) Ac(); return;
+            }
+            _acik += dt; _k.localScale = Vector3.one * Mathf.Max(0.0001f, 0.12f * (1f - Mathf.Clamp01(_acik / 0.12f)));
+            for (int i = 0; i < _cikan.Count; i++) { var (t, h) = _cikan[i]; h.x += 0.25f * Mathf.Sin(Time.time * 2f + i * 1.7f) * dt; t.localPosition += h * dt; _cikan[i] = (t, h); t.localScale = Vector3.one * (Mathf.Clamp01(_acik * 4f) * Mathf.Clamp01((3f - _acik) * 2f) + 0.001f); }
+            if (_acik > 3f) Bitti = true;
+        }
+        protected override float Uzak(ParkDurum d) => _acik >= 0f ? 9f : base.Uzak(d);      // açıldıktan sonra balonlar yanından geçerken kaybolmaz
+
+        void Ac()
+        {
+            _acik = 0f; Degdi = true; var y = Kok.position + Vector3.up * 0.12f; P.E.Ver(Olay.Kutu, y);
+            int n; do n = Random.Range(0, 4); while (n == _son); _son = n;
+            if (n == 0) P.Oldu("HAVAİ FİŞEK!", 25, y, 6);
+            else if (n == 1) { for (int i = 0; i < 3; i++) P.E.Parca.Sac(Parcaciklar.Daire, 14, y, Vector3.up * (0.7f + 0.25f * i), 0.55f, i == 1 ? Ayarlar.Renk(0xFFF099) : Ayarlar.Altin, 0.042f, 1.3f, 1.6f); P.Oldu("ALTIN PATLAMASI!", 75, y, 1); }
+            else if (n == 2) { P.HepsiSevin(5f); P.E.Parca.Sac(Parcaciklar.NotaBicim, 18, y, Vector3.up * 0.35f, 0.4f, Ayarlar.Renk(0xFF7AD9), 0.045f, 1.8f, 0f); P.E.Ses.Cal("maskot_sevin", 0.5f, 1.05f, 0.05f); P.Oldu("DANS ZAMANI!", 30, y, 2); }
+            else
+            {
+                for (int i = 0; i < 10; i++) { var t = P.Model("balon" + (1 + i % 4), Kok); t.localPosition = new Vector3(Random.Range(-0.16f, 0.16f), 0.05f, Random.Range(-0.12f, 0.12f)); t.localScale = Vector3.one * 0.001f; _cikan.Add((t, new Vector3(Random.Range(-0.05f, 0.05f), Random.Range(0.26f, 0.48f), Random.Range(-0.05f, 0.05f)))); }
+                P.Oldu("BALONLAR!", 35, y, 1);
+            }
+        }
+    }
 }

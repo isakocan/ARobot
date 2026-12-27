@@ -51,7 +51,7 @@ namespace HizliOyun
             Duraklama = Bitti ? null : !_k.Hazir ? "Robot bağlantısı zayıf" : _bekci.Yazi(_k) ?? (_onKapali > Ayarlar.OnKapaliSure ? "Önün kapalı, yana dön" : null);
             bool onceki = NitroAcik; NitroAcik = false; Suruyor = false;
             if (_k.Hazir && _bekci.Kor && g.Gaz && !Bitti) { _surus.Sifirla(); ElleSurus.Sur(_k, g.Cubuk, _tablo); return; }
-            if (!_k.Hazir || !_k.KonumVar || _bekci.Durdu || !g.Gaz || Bitti) { _surus.Sifirla(); _k.Durdur(); Depo = Mathf.Min(1f, Depo + Ayarlar.SerbestDolma * dt); return; }
+            if (!_k.Hazir || !_k.KonumVar || _bekci.Durdu || !g.Gaz || Bitti) { if (!_k.Hazir || !_k.KonumVar || _bekci.Durdu) _surus.Sifirla(); else _surus.Birak(); _k.Durdur(); Depo = Mathf.Min(1f, Depo + Ayarlar.SerbestDolma * dt); return; }
             Suruyor = true;
             float acik = OnAcik();
             NitroAcik = g.Nitro && acik > 1.1f && (onceki ? Depo > 0f : Depo >= Ayarlar.NitroEnAz);

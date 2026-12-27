@@ -93,7 +93,7 @@ namespace HizliOyun
 
             if (_k.Hazir && _bekci.Kor && g.Gaz) { _surus.Sifirla(); ElleSurus.Sur(_k, g.Cubuk, _tablo); return; }      // işareti bulana kadar elle çevir
             bool surer = Durum == KesifDurumu.Surus || (Durum == KesifDurumu.Kapi && !_secildi);
-            if (kopuk || !g.Gaz || !surer) { _surus.Sifirla(); _k.Durdur(); return; }
+            if (kopuk || !g.Gaz || !surer) { if (kopuk || !surer) _surus.Sifirla(); else _surus.Birak(); _k.Durdur(); return; }
             float? cekim = null;      // kapıya yaklaşınca elini çeken oyuncuyu kapıya götürür
             if (KapiyaDon && !_uzaklas)
             {

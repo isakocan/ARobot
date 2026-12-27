@@ -147,7 +147,23 @@ namespace HizliOyun
         {
             HazirPist(Sekil);
             _kisi = _kayit.Bul("Deneme");
+            if (int.TryParse(Arg("AROBOT_DENEME_TOHUM", "0"), out int th)) DenemeTohum = th;
+            string bas0 = Arg("AROBOT_DENEME_BAS", "");      // "ileri,yan,aci": robot çizgiye göre nerede başlasın
+            if (bas0 != "")
+            {
+                var q0 = Array.ConvertAll(bas0.Split(','), z => float.Parse(z, System.Globalization.CultureInfo.InvariantCulture)); var tg = _pist.TegetS(0f);
+                _sanal.Yerlestir(Mathf.Abs(q0[0]) > 1.2f ? _pist.Yer(q0[0], q0[1]) : _pist.Orta[0] + tg * q0[0] + new Vector2(tg.y, -tg.x) * q0[1], _pist.YawS(Mathf.Abs(q0[0]) > 1.2f ? q0[0] : 0f) + q0[2]); _goz.Sifirla(); yield return new WaitForSeconds(0.3f);
+            }
             YarisBaslat();
+            if (bas0 != "")
+            {
+                float t0 = Time.time, enYan = 0f; int kn = 0; yield return null; yield return null;
+                while (_oyun.Yanas != null && Time.time - t0 < 60f) { if (Time.time - t0 > 0.6f + kn * 2.2f && kn < 8) Cek($"g{kn++}_giris"); enYan = Mathf.Max(enYan, Vector2.Distance(_sanal.GercekKonum, _pist.Orta[_pist.EnYakin(_sanal.GercekKonum)])); yield return null; }
+                var fr = _sanal.GercekKonum - _pist.Orta[0]; var t1 = _pist.TegetS(0f);
+                Debug.Log($"[HizliOyun] giris {bas0}: {(_oyun.Yanas == null ? "tamam" : "OLMADI")} {Time.time - t0:0.0} sn, ileri {Vector2.Dot(fr, t1) * 100f:0} cm, yan {Vector2.Dot(fr, new Vector2(t1.y, -t1.x)) * 100f:0} cm, aci {Mathf.DeltaAngle(_pist.YawS(0f), _kaynak.YawDerece):0.0}, pistten en cok {enYan * 100f:0} cm");
+                yield return new WaitForSeconds(0.4f); Cek("g9_cizgide"); if (_tek.Contains("giris")) { yield return new WaitForSeconds(0.5f); Cik(); yield break; }
+            }
+            StartCoroutine(EngelCek());
             bool video = _tek.Contains("video");
             bool nitro = false, engel = false, gecti = false, kivilcim = false;
             StartCoroutine(BurunSay());
@@ -188,6 +204,29 @@ namespace HizliOyun
             yield return new WaitForSecondsRealtime(0.5f); Cek("z5_ana");
             yield return new WaitForSecondsRealtime(0.4f);
             Cik();
+        }
+
+        int DenemeTohum;
+
+        /// <summary>Her engel türüne ve kutuya yaklaşırken bir kare, her güç çıkınca bir kare.</summary>
+        IEnumerator EngelCek()
+        {
+            var gorulen = new HashSet<string>(); string iste = null; float an = 0f; var say = new Dictionary<string, int>();
+            _oyun.Oldu += (o, v) =>
+            {
+                string ad = o == Olay.GucGeldi ? "guc_" + (GucTuru)(int)v : o == Olay.RakipVuruldu || o == Olay.KalkanKorudu || o == Olay.RakipKaydi || o == Olay.Kutu ? o.ToString() : o == Olay.Engel ? "vur_" + _oyun.Turler[(int)v] : null; if (ad == null) return;
+                say.TryGetValue(ad, out int n); say[ad] = n + 1; if (iste == null && gorulen.Add(ad)) { iste = ad; an = Time.time + (o == Olay.GucGeldi ? 0.55f : 0.22f); }
+            };
+            while (_oyun != null && _oyun.Durum != YarisDurumu.Bitti)
+            {
+                yield return null;
+                if (iste != null && Time.time > an) { Cek("k_" + iste); iste = null; continue; }
+                if (iste != null || _oyun.Durum != YarisDurumu.Yaris) continue;
+                if (_oyun.Saat > 22f && _oyun.Cekilis <= 0f && _oyun.GucTur == GucTuru.Yok && gorulen.Add("zorla")) _oyun.GucVer(GucTuru.Kalkan);
+                for (int i = 0; i < _oyun.Engeller.Length; i++) { float f = Mathf.Repeat(_oyun.Engeller[i].s - _oyun.Oyuncu.S, _pist.Boy); if (f > 0.35f && f < 0.6f && gorulen.Add("n_" + _oyun.Turler[i])) { Cek("n_" + _oyun.Turler[i]); break; } }
+                foreach (var (s, _) in _oyun.Kutular) { float f = Mathf.Repeat(s - _oyun.Oyuncu.S, _pist.Boy); if (f > 0.15f && f < 0.32f && gorulen.Add("n_Kutu")) { Cek("n_Kutu"); break; } }
+            }
+            var l = new List<string>(); foreach (var kv in say) l.Add(kv.Key + " x" + kv.Value); Debug.Log("[HizliOyun] olaylar: " + string.Join(", ", l) + " | turler " + string.Join(" ", _oyun.Turler) + $" | kutu {_oyun.Kutular.Length / 3} sira");
         }
 
         void YarisYaz(string ad)
@@ -331,6 +370,13 @@ namespace HizliOyun
             }
             sureler.Sort(); var l = new List<string>(); foreach (var kv in olay) l.Add(kv.Key + " x" + kv.Value);
             Debug.Log($"[HizliOyun] serbest: yol {yol:0.0} m, duvara en yakin {enYakin * 100f:0} cm, cimen {_park.Cimen.Alan * 0.01f:0.0} m2, bitki {_park.BitkiSayisi}, suru {_park.Suru}, para {_serbestPara}, olaylar [{string.Join(", ", l)}], kare {sureler[sureler.Count / 2] * 1000f:0.0} ms, en yavas %5 {sureler[(int)(sureler.Count * 0.95f)] * 1000f:0.0} ms");
+            // sağa dönerken GAZ bırakılınca bakış yerinde kalır
+            for (int tek = 0; tek < 2; tek++)
+            {
+                float yn = tek == 0 ? 1f : -1f; _deneme = () => new Girdi { Gaz = true, Cubuk = yn }; yield return new WaitForSeconds(1.2f); _deneme = () => default; yield return null; yield return null;
+                float b0 = _goz.Yaw, az = 0f, cok = 0f, z0 = Time.time; while (Time.time - z0 < 1.5f) { float e = Mathf.DeltaAngle(b0, _goz.Yaw); az = Mathf.Min(az, e); cok = Mathf.Max(cok, e); yield return null; }
+                Debug.Log($"[HizliOyun] serbest birakinca bakis: {az:0.0} .. {cok:0.0} derece (cubuk {yn:0})");
+            }
             // gaz bırakılınca robot durur
             _deneme = () => default; yield return new WaitForSeconds(1.2f); Vector2 d0 = _sanal.GercekKonum; yield return new WaitForSeconds(1f); Debug.Log($"[HizliOyun] serbest gaz birakildi: 1 sn'de {Vector2.Distance(d0, _sanal.GercekKonum) * 100f:0.0} cm");
             _bakis.Ayarla(100f); yield return null; yield return null; Cek("s4_yana"); yield return null; _bakis.Ayarla(0f);
