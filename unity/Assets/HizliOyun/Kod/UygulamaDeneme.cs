@@ -235,8 +235,10 @@ namespace HizliOyun
             if (_tek.Contains("kayitoda"))
             {
                 t0 = Time.realtimeSinceStartup;
-                while ((_oyun == null || _oyun.Durum < YarisDurumu.Yaris || _odaKuresi == null || !_odaKuresi.Var) && Time.realtimeSinceStartup - t0 < 15f) yield return null;
+                while ((_oyun == null || _oyun.Durum < YarisDurumu.Yaris) && Time.realtimeSinceStartup - t0 < 15f) yield return null;
                 yield return new WaitForSeconds(0.5f);
+                var dtList = new List<float>();
+                for (int w = 0; w < 20; w++) { yield return null; dtList.Add(Time.unscaledDeltaTime * 1000f); }
                 for (int i = 0; i < 150; i++)
                 {
                     if (_oyun == null) break;
@@ -250,7 +252,10 @@ namespace HizliOyun
                     Cek($"m_v{i:000}");
                 }
                 _bakis.Ayarla(0f);
-                Debug.Log($"[HizliOyun] kayitoda misafir: odaKuresi={_odaKuresi != null && _odaKuresi.Var}, kare={_odaKuresi?.Adet ?? 0}");
+                dtList.Sort();
+                float med = dtList.Count > 0 ? dtList[dtList.Count / 2] : 0f;
+                float p90 = dtList.Count > 0 ? dtList[dtList.Count * 9 / 10] : 0f;
+                Debug.Log($"[HizliOyun] salon fps: ortanca {med:0.0} ms ({(med > 0f ? 1000f / med : 0f):0} fps), %90 {p90:0.0} ms, isaret {_sanal?.Isaretler.Count ?? 0}");
                 Cik(); yield break;
             }
             if (mod == OdaModu.Safari)
@@ -890,7 +895,6 @@ namespace HizliOyun
                 {
                     if (bitti == 0f && _robot.Sinyal != -31) bitti = Time.unscaledTime;
                     if (Application.isBatchMode && Time.frameCount % 4 == 0) YanKameralar();      // derinlik o anki görüntüye baksın, yoksa haritaya sahte engel yazar
-                    if (_odaIsik != null && _odaIsik.Canli) OdaFotoYakala(Time.unscaledDeltaTime, false, true);
                     yield return null;
                 }
             }
@@ -969,7 +973,7 @@ namespace HizliOyun
                 var p = pk.kol != null && pk.kol.Count > 8 ? DuzPist.Kur(pk.kol) : new Pist(pk.noktalar.ToArray());
                 PistKur(p, false);
                 ekIsaret = pk.isaretler;
-                Debug.Log($"[HizliOyun] kayitoda gercek pist yuklendi: {p.Id}, {p.Boy:0.0} m, isaret {ekIsaret?.Count ?? 0}, onbellek {_odaFotoOnbellek.Count}");
+                Debug.Log($"[HizliOyun] kayitoda gercek pist yuklendi: {p.Id}, {p.Boy:0.0} m, isaret {ekIsaret?.Count ?? 0}");
             }
             else DenemePisti(null);
             OdaAcBas(OdaModu.Yaris, ekIsaret);
@@ -1000,7 +1004,7 @@ namespace HizliOyun
                 Cek($"e_v{i:000}");
             }
             yield return BekleCiz(28.0f);
-            Debug.Log($"[HizliOyun] kayitoda ev: tamam, canli={_odaIsik != null && _odaIsik.Canli}, foto={_odaFotoOnbellek.Count}");
+            Debug.Log($"[HizliOyun] kayitoda ev: tamam, canli={_odaIsik != null && _odaIsik.Canli}");
             Cik();
         }
 

@@ -49,7 +49,7 @@ namespace HizliOyun
             t.Dispose();
         }
 
-        void OnDestroy() { YonKilidiAc(); _coklu?.Kapat(); _odaKuresi?.Sil(); TurKaydiKapat(); }
+        void OnDestroy() { YonKilidiAc(); _coklu?.Kapat(); TurKaydiKapat(); }
         void OnApplicationQuit() { _kaynak?.Durdur(); _coklu?.Kapat(); TurKaydiKapat(); }
 
         static string Satir(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);

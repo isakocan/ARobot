@@ -776,7 +776,6 @@ namespace HizliOyun
                     Oyuncular.Add(o);
                     Debug.Log($"[HizliOyun] odaya katildi: {o.ad} (id {o.id}, {ip})");
                     BirineTcp(bagId, new OdaZarfi { t = "hosgeldin", id = bagId, mod = (int)Mod, tema = Tema, yarista = Yarista, ox = OdaOrta.x, oz = OdaOrta.y, yx = OdaYarim.x, yz = OdaYarim.y, pist = _pistKaydi, isaretler = new List<IsaretYeri>(OdaIsaretler), oyuncular = new List<OdaOyuncu>(Oyuncular) });
-                    foreach (var f in _odaFotolari) BirineTcp(bagId, new OdaZarfi { t = "oda_foto", ox = f.ox, oz = f.oz, yaw = f.yaw, veri = f.b64 });
                     HepsineTcp(new OdaZarfi { t = "liste", oyuncular = new List<OdaOyuncu>(Oyuncular) }, bagId);
                     ListeDegisti?.Invoke();
                 }
