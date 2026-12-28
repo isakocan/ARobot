@@ -16,21 +16,22 @@ namespace HizliOyun
         /// <summary>Canlı 360 kare var: küçük gezegen ve misafir odası gerçek odayı gösterebilir.</summary>
         public bool Canli => _kare >= 0;
 
-        /// <summary>Son 360° oda görüntüsünü sıkıştırılmış 1024x1024 JPG olarak döndürür (yoksa null).</summary>
-        public byte[] FotoJpg(int kalite = 72)
+        /// <summary>Son 360° oda görüntüsünü sıkıştırılmış 1536x1536 JPG olarak döndürür (yoksa null).</summary>
+        public byte[] FotoJpg(int kalite = 85)
         {
             if (!Canli) return null;
-            var buyuk = new RenderTexture(1024, 1024, 0, GraphicsFormat.R8G8B8A8_SRGB) { name = "OdaFotoTmp", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            const int Boy = 1536;
+            var buyuk = new RenderTexture(Boy, Boy, 0, GraphicsFormat.R8G8B8A8_SRGB) { name = "OdaFotoTmp", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             buyuk.Create();
             _m.SetFloat("_Var", 1f);
             Graphics.Blit(Texture2D.blackTexture, buyuk, _m);
-            if (_okuma == null || _okuma.width != 1024)
+            if (_okuma == null || _okuma.width != Boy)
             {
                 if (_okuma != null) Object.Destroy(_okuma);
-                _okuma = new Texture2D(1024, 1024, TextureFormat.RGB24, false);
+                _okuma = new Texture2D(Boy, Boy, TextureFormat.RGB24, false);
             }
             var eski = RenderTexture.active; RenderTexture.active = buyuk;
-            _okuma.ReadPixels(new Rect(0, 0, 1024, 1024), 0, 0, false);
+            _okuma.ReadPixels(new Rect(0, 0, Boy, Boy), 0, 0, false);
             RenderTexture.active = eski;
             buyuk.Release(); Object.Destroy(buyuk);
             return _okuma.EncodeToJPG(kalite);

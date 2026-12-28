@@ -236,15 +236,20 @@ namespace HizliOyun
             {
                 t0 = Time.realtimeSinceStartup;
                 while ((_oyun == null || _oyun.Durum < YarisDurumu.Yaris || _odaKuresi == null || !_odaKuresi.Var) && Time.realtimeSinceStartup - t0 < 15f) yield return null;
-                yield return new WaitForSecondsRealtime(1.5f);
-                _bakis.Ayarla(0f); yield return null; yield return null; Cek("m_on");
-                yield return new WaitForSecondsRealtime(0.2f);
-                _bakis.Ayarla(-85f); yield return null; yield return null; Cek("m_sol");
-                yield return new WaitForSecondsRealtime(0.2f);
-                _bakis.Ayarla(85f); yield return null; yield return null; Cek("m_sag");
+                yield return new WaitForSeconds(0.5f);
+                for (int i = 0; i < 150; i++)
+                {
+                    if (_oyun == null) break;
+                    float yaw = 0f;
+                    if (i >= 45 && i < 75) yaw = -75f * Mathf.Sin((i - 45) / 29f * Mathf.PI);
+                    else if (i >= 75 && i < 105) yaw = 75f * Mathf.Sin((i - 75) / 29f * Mathf.PI);
+                    _bakis.Ayarla(yaw);
+                    yield return new WaitForSeconds(0.067f);
+                    _bakis.Ayarla(yaw);
+                    yield return null;
+                    Cek($"m_v{i:000}");
+                }
                 _bakis.Ayarla(0f);
-                yield return new WaitForSecondsRealtime(3.5f);
-                _bakis.Ayarla(0f); yield return null; yield return null; Cek("m_ileri");
                 Debug.Log("[HizliOyun] kayitoda misafir: odaKuresi=" + (_odaKuresi != null && _odaKuresi.Var));
                 Cik(); yield break;
             }
@@ -974,13 +979,16 @@ namespace HizliOyun
                 float b = Time.realtimeSinceStartup;
                 while (Time.realtimeSinceStartup - b < sn)
                 {
-                    if (Application.isBatchMode && Time.frameCount % 2 == 0) YanKameralar();
+                    if (Application.isBatchMode) YanKameralar();
                     yield return null;
                 }
             }
-            yield return BekleCiz(2.0f); Cek("e_on");
-            yield return BekleCiz(3.0f); Cek("e_ileri");
-            yield return BekleCiz(12.0f);
+            for (int i = 0; i < 30; i++)
+            {
+                yield return BekleCiz(0.10f);
+                Cek($"e_v{i:000}");
+            }
+            yield return BekleCiz(30.0f);
             Debug.Log("[HizliOyun] kayitoda ev: tamam, canli=" + (_odaIsik != null && _odaIsik.Canli));
             Cik();
         }

@@ -21,7 +21,7 @@ namespace HizliOyun
 
         public OdaKuresi(Varliklar v)
         {
-            _ag = SekizYuzOdaAgi(32, 2.6f, 2.15f, CanliOnKamera.KameraYukseklik);
+            _ag = SekizYuzOdaAgi(64, 2.6f, 2.15f, CanliOnKamera.KameraYukseklik);
             _mat = new Material(v.arka) { name = "MisafirOdaKuresi" };
             _kok = Bicim.Nesne("OdaKuresi", null, _ag, _mat);
             _kok.SetActive(false);
@@ -30,7 +30,7 @@ namespace HizliOyun
         public void KareEkle(Vector2 yer, float yaw, byte[] jpg)
         {
             if (jpg == null || jpg.Length < 64) return;
-            var doku = new Texture2D(2, 2, TextureFormat.RGB24, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var doku = new Texture2D(2, 2, TextureFormat.RGB24, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, anisoLevel = 4 };
             if (!doku.LoadImage(jpg, true)) { Object.Destroy(doku); return; }
             for (int i = 0; i < _kareler.Count; i++)
             {

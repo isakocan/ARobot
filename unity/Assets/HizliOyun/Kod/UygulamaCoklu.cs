@@ -126,7 +126,7 @@ namespace HizliOyun
             var yer = _robot.KareYer;
             if (!zorla && Vector2.Distance(yer, _sonFotoYer) < 1.0f) return;
             _fotoAra = 2.0f;
-            var jpg = _odaIsik.FotoJpg(72);
+            var jpg = _odaIsik.FotoJpg(85);
             if (jpg == null) return;
             _sonFotoYer = yer;
             if (_odaFotoOnbellek.Count >= 8) _odaFotoOnbellek.RemoveAt(0);
