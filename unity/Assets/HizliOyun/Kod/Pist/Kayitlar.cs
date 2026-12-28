@@ -8,6 +8,8 @@ using UnityEngine;
 namespace HizliOyun
 {
     [Serializable] public sealed class PistKaydi { public int surum = 1; public string pistId, tarih; public List<Vector2> noktalar = new List<Vector2>(), kol = new List<Vector2>(); public List<IsaretYeri> isaretler = new List<IsaretYeri>(); public int kok; }
+    [Serializable] public sealed class OdaFotoKaydi { public float x, z, yaw; public string dosya; }
+    [Serializable] sealed class OdaFotoListesi { public List<OdaFotoKaydi> liste = new List<OdaFotoKaydi>(); }
     [Serializable] public sealed class DonusKaydi { public float k, e; public string tarih; }
     [Serializable] public sealed class YakalaSkoru { public string ad, tarih; public int para, adet; }
 
@@ -67,6 +69,45 @@ namespace HizliOyun
         public void PistYaz(Pist p, List<IsaretYeri> isaretler, int kok = 0) =>
             Yaz(PistDosyasi, new PistKaydi { pistId = p.Id, tarih = Simdi, noktalar = new List<Vector2>(p.Orta), kol = p.Duz != null ? new List<Vector2>(p.Duz.Kol) : new List<Vector2>(), isaretler = isaretler ?? new List<IsaretYeri>(), kok = kok });
         public void PistSil() { string y = Path.Combine(_kok, PistDosyasi); if (File.Exists(y)) File.Delete(y); }
+
+        // ---- oda fotoğrafları ----
+        public void OdaFotoKaydet(string pistId, List<(Vector2 yer, float yaw, byte[] jpg)> fotolar)
+        {
+            if (Sanal || string.IsNullOrEmpty(pistId) || fotolar == null || fotolar.Count == 0) return;
+            string dir = Path.Combine(_kok, "oda_foto", pistId);
+            try
+            {
+                if (Directory.Exists(dir)) Directory.Delete(dir, true);
+                Directory.CreateDirectory(dir);
+                var list = new OdaFotoListesi();
+                for (int i = 0; i < fotolar.Count; i++)
+                {
+                    var f = fotolar[i];
+                    if (f.jpg == null || f.jpg.Length < 64) continue;
+                    string ad = $"f{i:00}.jpg";
+                    File.WriteAllBytes(Path.Combine(dir, ad), f.jpg);
+                    list.liste.Add(new OdaFotoKaydi { x = f.yer.x, z = f.yer.y, yaw = f.yaw, dosya = ad });
+                }
+                Yaz(Path.Combine("oda_foto", pistId, "index.json"), list);
+            }
+            catch (Exception e) { Debug.LogWarning("[HizliOyun] oda foto kaydedilemedi: " + e.Message); }
+        }
+
+        public List<(Vector2 yer, float yaw, byte[] jpg)> OdaFotoOku(string pistId)
+        {
+            var sonuc = new List<(Vector2, float, byte[])>();
+            if (string.IsNullOrEmpty(pistId)) return sonuc;
+            var list = Oku<OdaFotoListesi>(Path.Combine("oda_foto", pistId, "index.json"));
+            if (list == null || list.liste == null) return sonuc;
+            string dir = Path.Combine(_kok, "oda_foto", pistId);
+            foreach (var k in list.liste)
+            {
+                string yol = Path.Combine(dir, k.dosya);
+                if (!File.Exists(yol)) continue;
+                try { var b = File.ReadAllBytes(yol); if (b != null && b.Length >= 64) sonuc.Add((new Vector2(k.x, k.z), k.yaw, b)); } catch { }
+            }
+            return sonuc;
+        }
 
         public DonusTablosu Donus() { var d = Oku<DonusKaydi>("donus.json"); return d != null && d.k > 1f ? new DonusTablosu { K = d.k, E = d.e } : new DonusTablosu(); }
         public void DonusYaz(float k, float e) => Yaz("donus.json", new DonusKaydi { k = k, e = e, tarih = Simdi });

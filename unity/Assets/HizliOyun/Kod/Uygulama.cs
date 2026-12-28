@@ -133,6 +133,8 @@ namespace HizliOyun
                 _robot = new RobotSurus(varliklar, link, video, kure, kamera, arkaPlan, uyum, midas, derinlik, _goz);
                 _kaynak = _robot; _efekt.Robot = _robot;
                 _robot.KokIste(kayitli != null ? kayitli.kok : -1);      // kayıtlı pist hangi işarete göre çizildiyse konum ondan başlar
+                _odaFotoOnbellek.Clear();
+                if (pist != null) _odaFotoOnbellek.AddRange(_kayit.OdaFotoOku(pist.Id));
                 TurKaydiAc();
             }
             else SanalKur(pist, Vector2.zero, new Vector2(1.9f, 1.5f), new Vector2(-1.3f, -1f), 0f);
@@ -258,6 +260,7 @@ namespace HizliOyun
             _kesifGorsel.BastanBas = KesifTamBastan;
             _kesifGorsel.Kumanda.AyarKur(-30f, OyunAyarIste);
             _govde = Govde.Kur(varliklar, kamera, new Takili());
+            _odaFotoOnbellek.Clear(); _sonFotoYer = new Vector2(-99f, -99f);
             _isaretSayisi = 1; _redYas = 0f; _tik = 4; _kesifUyari = 0;
             _efekt.Ses.Muzik(varliklar.muzikMenu, Ayarlar.MuzikKisik);
         }
@@ -266,7 +269,7 @@ namespace HizliOyun
         KesifDurumu _kesifEski;
 
         /// <summary>Keşif baştan: işaretler de yeniden öğrenilir.</summary>
-        void KesifTamBastan() { _kesif.TamBastan(); _kesifGorsel.Sifirla(); _tik = 4; _isaretSayisi = 1; _kesifGorsel.Kumanda.Mesaj("Baştan", 1f, Color.white, 0.5f); }
+        void KesifTamBastan() { _kesif.TamBastan(); _kesifGorsel.Sifirla(); _odaFotoOnbellek.Clear(); _sonFotoYer = new Vector2(-99f, -99f); _tik = 4; _isaretSayisi = 1; _kesifGorsel.Kumanda.Mesaj("Baştan", 1f, Color.white, 0.5f); }
 
         void KesifGuncelle(float dt)
         {
@@ -285,7 +288,7 @@ namespace HizliOyun
             }
             if (_kesif.Durum == KesifDurumu.Surus)
             {
-                if (_odaIsik != null && _odaIsik.Canli) OdaFotoYakala(dt);
+                if (_odaIsik != null && _odaIsik.Canli) OdaFotoYakala(dt, false, true);
                 int n = _kaynak.Isaretler.Count;
                 if (n > _isaretSayisi) { k.Mesaj($"İşaret {_kaynak.Isaretler[n - 1].id} bulundu", 1.1f, Color.white, 0.4f); _efekt.Ver(Olay.Isaret); }
                 _isaretSayisi = Mathf.Max(1, n);
@@ -303,6 +306,7 @@ namespace HizliOyun
                 if (_kesif.Durum == KesifDurumu.Hazir)
                 {
                     _kayit.PistYaz(_kesif.Pist, new List<IsaretYeri>(_kaynak.Isaretler), _robot != null ? Mathf.Max(0, _robot.Kok) : 0);
+                    _kayit.OdaFotoKaydet(_kesif.Pist.Id, _odaFotoOnbellek);
                     PistKur(_kesif.Pist, true);
                     k.OyunGoster(false);
                     k.Mesaj("PİST HAZIR", 2f, Ayarlar.Altin);

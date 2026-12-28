@@ -241,8 +241,8 @@ namespace HizliOyun
                 {
                     if (_oyun == null) break;
                     float yaw = 0f;
-                    if (i >= 45 && i < 75) yaw = -75f * Mathf.Sin((i - 45) / 29f * Mathf.PI);
-                    else if (i >= 75 && i < 105) yaw = 75f * Mathf.Sin((i - 75) / 29f * Mathf.PI);
+                    if (i >= 50 && i < 75) yaw = -70f * Mathf.Sin((i - 50) / 24f * Mathf.PI);
+                    else if (i >= 75 && i < 100) yaw = 70f * Mathf.Sin((i - 75) / 24f * Mathf.PI);
                     _bakis.Ayarla(yaw);
                     yield return new WaitForSeconds(0.067f);
                     _bakis.Ayarla(yaw);
@@ -250,7 +250,7 @@ namespace HizliOyun
                     Cek($"m_v{i:000}");
                 }
                 _bakis.Ayarla(0f);
-                Debug.Log("[HizliOyun] kayitoda misafir: odaKuresi=" + (_odaKuresi != null && _odaKuresi.Var));
+                Debug.Log($"[HizliOyun] kayitoda misafir: odaKuresi={_odaKuresi != null && _odaKuresi.Var}, kare={_odaKuresi?.Adet ?? 0}");
                 Cik(); yield break;
             }
             if (mod == OdaModu.Safari)
@@ -890,6 +890,7 @@ namespace HizliOyun
                 {
                     if (bitti == 0f && _robot.Sinyal != -31) bitti = Time.unscaledTime;
                     if (Application.isBatchMode && Time.frameCount % 4 == 0) YanKameralar();      // derinlik o anki görüntüye baksın, yoksa haritaya sahte engel yazar
+                    if (_odaIsik != null && _odaIsik.Canli) OdaFotoYakala(Time.unscaledDeltaTime, false, true);
                     yield return null;
                 }
             }
@@ -960,8 +961,18 @@ namespace HizliOyun
                 yield return null;
             }
             _kisi = _kayit.Bul("EvSahibi");
-            DenemePisti(null);
-            OdaAcBas(OdaModu.Yaris);
+            List<IsaretYeri> ekIsaret = null;
+            string pistJsonYol = Ayar.Ortam("DENEME_PIST_JSON");
+            if (!string.IsNullOrEmpty(pistJsonYol) && File.Exists(pistJsonYol))
+            {
+                var pk = JsonUtility.FromJson<PistKaydi>(File.ReadAllText(pistJsonYol));
+                var p = pk.kol != null && pk.kol.Count > 8 ? DuzPist.Kur(pk.kol) : new Pist(pk.noktalar.ToArray());
+                PistKur(p, false);
+                ekIsaret = pk.isaretler;
+                Debug.Log($"[HizliOyun] kayitoda gercek pist yuklendi: {p.Id}, {p.Boy:0.0} m, isaret {ekIsaret?.Count ?? 0}, onbellek {_odaFotoOnbellek.Count}");
+            }
+            else DenemePisti(null);
+            OdaAcBas(OdaModu.Yaris, ekIsaret);
             t0 = Time.realtimeSinceStartup;
             while (_coklu.Oyuncular.Count < 2 && Time.realtimeSinceStartup - t0 < 25f)
             {
@@ -969,7 +980,7 @@ namespace HizliOyun
                 yield return null;
             }
             if (_coklu.Oyuncular.Count < 2) { Debug.LogError("[HizliOyun] kayitoda ev: misafir gelmedi"); Cik(); yield break; }
-            OdaFotoYakala(0f, true);
+            yield return new WaitForSecondsRealtime(1.5f);
             _coklu.OyunBaslat(4242, DunyaTuru.Sehir, 3);
             yield return Ekranda(Ekran.Yaris, 10f);
             _oyun.DenemeBasla();
@@ -983,13 +994,13 @@ namespace HizliOyun
                     yield return null;
                 }
             }
-            for (int i = 0; i < 30; i++)
+            for (int i = 0; i < 45; i++)
             {
                 yield return BekleCiz(0.10f);
                 Cek($"e_v{i:000}");
             }
-            yield return BekleCiz(30.0f);
-            Debug.Log("[HizliOyun] kayitoda ev: tamam, canli=" + (_odaIsik != null && _odaIsik.Canli));
+            yield return BekleCiz(28.0f);
+            Debug.Log($"[HizliOyun] kayitoda ev: tamam, canli={_odaIsik != null && _odaIsik.Canli}, foto={_odaFotoOnbellek.Count}");
             Cik();
         }
 

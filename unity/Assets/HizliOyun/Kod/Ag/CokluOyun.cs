@@ -80,6 +80,7 @@ namespace HizliOyun
         public bool robot, yarista, bitti, mukemmel, gol;
         public Takili takili;
         public PistKaydi pist;
+        public List<IsaretYeri> isaretler;
         public List<OdaOyuncu> oyuncular;
     }
 
@@ -106,6 +107,7 @@ namespace HizliOyun
         public Vector2 OdaOrta { get; private set; }
         public Vector2 OdaYarim { get; private set; } = new Vector2(1.9f, 1.5f);
         public Pist OdaPisti { get; private set; }
+        public readonly List<IsaretYeri> OdaIsaretler = new List<IsaretYeri>();
         public readonly List<OdaOyuncu> Oyuncular = new List<OdaOyuncu>();
         public OdaBilgisi BulunanOda { get; private set; }
         public bool BaskaCihazdaRobot { get; private set; }
@@ -347,7 +349,7 @@ namespace HizliOyun
         }
 
         // ---------------------------------------------------------------- ev sahibi (host)
-        public bool OdaAc(string ad, Takili takili, Pist pist, bool gercekRobot, OdaModu mod = OdaModu.Yaris, Vector2 odaOrta = default, Vector2 odaYarim = default, int tema = 0)
+        public bool OdaAc(string ad, Takili takili, Pist pist, bool gercekRobot, OdaModu mod = OdaModu.Yaris, Vector2 odaOrta = default, Vector2 odaYarim = default, int tema = 0, List<IsaretYeri> isaretler = null)
         {
             Kapat(false);
             AraKapat();
@@ -373,13 +375,17 @@ namespace HizliOyun
             OdaOrta = odaOrta;
             OdaYarim = odaYarim.sqrMagnitude > 0.01f ? odaYarim : new Vector2(1.9f, 1.5f);
             OdaPisti = pist;
+            OdaIsaretler.Clear();
+            if (isaretler != null) OdaIsaretler.AddRange(isaretler);
             _pistKaydi = pist != null ? new PistKaydi
             {
                 pistId = pist.Id,
                 noktalar = new List<Vector2>(pist.Orta),
-                kol = pist.Duz != null ? new List<Vector2>(pist.Duz.Kol) : new List<Vector2>()
+                kol = pist.Duz != null ? new List<Vector2>(pist.Duz.Kol) : new List<Vector2>(),
+                isaretler = new List<IsaretYeri>(OdaIsaretler)
             } : null;
             _odaFotolari.Clear();
+            OdaIsaretler.Clear();
             _siradakiId = 1;
             Oyuncular.Clear();
             Oyuncular.Add(new OdaOyuncu { id = 0, ad = _odaAd, takili = takili.Kopya(), gercekRobot = gercekRobot });
@@ -418,14 +424,14 @@ namespace HizliOyun
             string b64 = Convert.ToBase64String(jpg);
             for (int i = 0; i < _odaFotolari.Count; i++)
             {
-                if (Vector2.Distance(new Vector2(_odaFotolari[i].ox, _odaFotolari[i].oz), yer) < 0.8f)
+                if (Vector2.Distance(new Vector2(_odaFotolari[i].ox, _odaFotolari[i].oz), yer) < 0.35f)
                 {
                     _odaFotolari[i] = (yer.x, yer.y, yaw, b64);
                     HepsineTcp(new OdaZarfi { t = "oda_foto", ox = yer.x, oz = yer.y, yaw = yaw, veri = b64 });
                     return;
                 }
             }
-            if (_odaFotolari.Count >= 8) _odaFotolari.RemoveAt(0);
+            if (_odaFotolari.Count >= 36) _odaFotolari.RemoveAt(0);
             _odaFotolari.Add((yer.x, yer.y, yaw, b64));
             HepsineTcp(new OdaZarfi { t = "oda_foto", ox = yer.x, oz = yer.y, yaw = yaw, veri = b64 });
         }
@@ -769,7 +775,7 @@ namespace HizliOyun
                     var o = new OdaOyuncu { id = bagId, ad = string.IsNullOrWhiteSpace(z.ad) ? "Misafir" : z.ad.Trim(), takili = z.takili ?? new Takili(), gercekRobot = false };
                     Oyuncular.Add(o);
                     Debug.Log($"[HizliOyun] odaya katildi: {o.ad} (id {o.id}, {ip})");
-                    BirineTcp(bagId, new OdaZarfi { t = "hosgeldin", id = bagId, mod = (int)Mod, tema = Tema, yarista = Yarista, ox = OdaOrta.x, oz = OdaOrta.y, yx = OdaYarim.x, yz = OdaYarim.y, pist = _pistKaydi, oyuncular = new List<OdaOyuncu>(Oyuncular) });
+                    BirineTcp(bagId, new OdaZarfi { t = "hosgeldin", id = bagId, mod = (int)Mod, tema = Tema, yarista = Yarista, ox = OdaOrta.x, oz = OdaOrta.y, yx = OdaYarim.x, yz = OdaYarim.y, pist = _pistKaydi, isaretler = new List<IsaretYeri>(OdaIsaretler), oyuncular = new List<OdaOyuncu>(Oyuncular) });
                     foreach (var f in _odaFotolari) BirineTcp(bagId, new OdaZarfi { t = "oda_foto", ox = f.ox, oz = f.oz, yaw = f.yaw, veri = f.b64 });
                     HepsineTcp(new OdaZarfi { t = "liste", oyuncular = new List<OdaOyuncu>(Oyuncular) }, bagId);
                     ListeDegisti?.Invoke();
@@ -806,6 +812,10 @@ namespace HizliOyun
                     if (z.pist != null && z.pist.noktalar != null && z.pist.noktalar.Count > 8)
                         OdaPisti = z.pist.kol != null && z.pist.kol.Count > 8 ? DuzPist.Kur(z.pist.kol) : new Pist(z.pist.noktalar.ToArray());
                     else OdaPisti = null;
+                    OdaIsaretler.Clear();
+                    if (z.isaretler != null && z.isaretler.Count > 0) OdaIsaretler.AddRange(z.isaretler);
+                    else if (z.pist != null && z.pist.isaretler != null) OdaIsaretler.AddRange(z.pist.isaretler);
+                    Debug.Log($"[HizliOyun] misafir isaret aldi: {OdaIsaretler.Count}");
                     Oyuncular.Clear();
                     if (z.oyuncular != null) Oyuncular.AddRange(z.oyuncular);
                     if (z.yarista && Mod == OdaModu.Serbest) { Yarista = true; OyunBasla?.Invoke(OdaModu.Serbest, 0, 0, 0); }
@@ -842,6 +852,7 @@ namespace HizliOyun
             if (EvSahibi && bildir) HepsineTcp(new OdaZarfi { t = "kapat" });
             EvSahibi = false; Misafir = false; Yarista = false; BenId = -1;
             _odaFotolari.Clear();
+            OdaIsaretler.Clear();
             try { _sunucuCts?.Cancel(); } catch { }
             try { _sunucu?.Stop(); } catch { }
             _sunucu = null; _sunucuCts = null;

@@ -4,12 +4,13 @@
 // 3) Loş ortamda canlı gölge açma ve doğal kontrast
 Shader "HizliOyun/Arka"
 {
-    Properties { _MainTex ("Kamera görüntüsü", 2D) = "black" {} }
+    Properties { _MainTex ("Kamera görüntüsü", 2D) = "black" {} _Saydam ("Saydamlık", Range(0, 1)) = 1 }
     SubShader
     {
         Tags { "RenderType" = "Opaque" "Queue" = "Background" "RenderPipeline" = "UniversalPipeline" }
         Cull Off
         ZWrite Off
+        Blend SrcAlpha OneMinusSrcAlpha
         Pass
         {
             HLSLPROGRAM
@@ -19,6 +20,7 @@ Shader "HizliOyun/Arka"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
                 float4 _MainTex_ST;
+                float _Saydam;
             CBUFFER_END
             float4 _HizliArka;      // x doygunluk, y parlaklık, z vinyet, w CAS keskinlik
             float4 _HizliArka2;     // x deblock/chroma temizlik, y kontrast, z gölge açma, w iki kademeli netlik (arka.py: 0,55)
@@ -118,7 +120,7 @@ Shader "HizliOyun/Arka"
                 c = max(0, lerp(gri.xxx, c, _HizliArka.x) * _HizliTon.rgb * _HizliArka.y);
                 float2 u = i.yer.xy / max(_ScreenParams.xy, float2(1.0, 1.0)) - 0.5;
                 c *= 1.0 - _HizliArka.z * smoothstep(0.32, 0.80, length(u * float2(1.05, 1.0)));
-                return half4(c, 1);
+                return half4(c, saturate(_Saydam));
             }
             ENDHLSL
         }

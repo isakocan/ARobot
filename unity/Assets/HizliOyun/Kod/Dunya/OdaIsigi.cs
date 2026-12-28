@@ -16,11 +16,11 @@ namespace HizliOyun
         /// <summary>Canlı 360 kare var: küçük gezegen ve misafir odası gerçek odayı gösterebilir.</summary>
         public bool Canli => _kare >= 0;
 
-        /// <summary>Son 360° oda görüntüsünü sıkıştırılmış 1536x1536 JPG olarak döndürür (yoksa null).</summary>
-        public byte[] FotoJpg(int kalite = 85)
+        /// <summary>Son 360° oda görüntüsünü sıkıştırılmış 1280x1280 JPG olarak döndürür (yoksa null).</summary>
+        public byte[] FotoJpg(int kalite = 84)
         {
             if (!Canli) return null;
-            const int Boy = 1536;
+            const int Boy = 1280;
             var buyuk = new RenderTexture(Boy, Boy, 0, GraphicsFormat.R8G8B8A8_SRGB) { name = "OdaFotoTmp", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             buyuk.Create();
             _m.SetFloat("_Var", 1f);

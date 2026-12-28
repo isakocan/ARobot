@@ -119,18 +119,32 @@ namespace HizliOyun
             };
         }
 
-        void OdaFotoYakala(float dt, bool zorla = false)
+        void OdaFotoYakala(float dt, bool zorla = false, bool kesif = false)
         {
             if (_robot == null || _odaIsik == null || !_odaIsik.Canli) return;
             if (!zorla && (_fotoAra -= dt) > 0f) return;
             var yer = _robot.KareYer;
-            if (!zorla && Vector2.Distance(yer, _sonFotoYer) < 1.0f) return;
-            _fotoAra = 2.0f;
-            var jpg = _odaIsik.FotoJpg(85);
+            float enAzMesafe = kesif ? 0.40f : 0.55f;
+            if (!zorla && Vector2.Distance(yer, _sonFotoYer) < enAzMesafe) return;
+            _fotoAra = kesif ? 0.25f : 0.6f;
+            var jpg = _odaIsik.FotoJpg(84);
             if (jpg == null) return;
             _sonFotoYer = yer;
-            if (_odaFotoOnbellek.Count >= 8) _odaFotoOnbellek.RemoveAt(0);
-            _odaFotoOnbellek.Add((yer, _robot.KareYaw, jpg));
+            bool degisti = false;
+            for (int i = 0; i < _odaFotoOnbellek.Count; i++)
+            {
+                if (Vector2.Distance(_odaFotoOnbellek[i].yer, yer) < 0.35f)
+                {
+                    _odaFotoOnbellek[i] = (yer, _robot.KareYaw, jpg);
+                    degisti = true;
+                    break;
+                }
+            }
+            if (!degisti)
+            {
+                if (_odaFotoOnbellek.Count >= 36) _odaFotoOnbellek.RemoveAt(0);
+                _odaFotoOnbellek.Add((yer, _robot.KareYaw, jpg));
+            }
             if (_coklu != null && _coklu.EvSahibi)
             {
                 Debug.Log($"[HizliOyun] oda foto yollandi: {jpg.Length} B");
@@ -182,14 +196,19 @@ namespace HizliOyun
             else Gec(() => OdaAcBas(_pist != null ? OdaModu.Yaris : OdaModu.Serbest));
         }
 
-        void OdaAcBas(OdaModu mod = OdaModu.Yaris)
+        void OdaAcBas(OdaModu mod = OdaModu.Yaris, List<IsaretYeri> ekstraIsaret = null)
         {
             if (_pist == null && mod != OdaModu.Serbest) return;
             _cokluKatilModu = false; _cokluNot = "";
             Vector2 orta = Vector2.zero, yarim = new Vector2(2.0f, 1.6f);
             if (_sanal != null && _sanal.Oda.HasValue) { orta = _sanal.Oda.Value.center; yarim = _sanal.Oda.Value.size * 0.5f; }
             else if (_kaynak != null && _kaynak.KonumVar) orta = _kaynak.Konum;
-            bool ok = _coklu.OdaAc(_kisi.ad, _kisi.takili, _pist, _robot != null && link.IsConnected, mod, orta, yarim, 0);
+            var isr = new List<IsaretYeri>();
+            if (_kaynak != null && _kaynak.Isaretler != null) isr.AddRange(_kaynak.Isaretler);
+            if (ekstraIsaret != null)
+                foreach (var e in ekstraIsaret)
+                    if (!isr.Exists(x => x.id == e.id)) isr.Add(e);
+            bool ok = _coklu.OdaAc(_kisi.ad, _kisi.takili, _pist, _robot != null && link.IsConnected, mod, orta, yarim, 0, isr);
             if (!ok) { _cokluNot = "Oda açılamadı"; return; }
             foreach (var f in _odaFotoOnbellek) _coklu.OdaFotoEkle(f.yer, f.yaw, f.jpg);
             OdaFotoYakala(0f, true);
@@ -273,6 +292,11 @@ namespace HizliOyun
                     }
                     Vector2 kay = new Vector2((_coklu.BenId % 3 - 1) * 0.45f, -0.45f);
                     SanalKur(null, orta, yarim, orta + kay, 0f);
+                }
+                if (_sanal != null && _coklu.OdaIsaretler.Count > 0)
+                {
+                    _sanal.Isaretler.Clear();
+                    _sanal.Isaretler.AddRange(_coklu.OdaIsaretler);
                 }
                 if (_oda != null && _odaKuresi != null && _odaKuresi.Var) _oda.gameObject.SetActive(false);
             }
