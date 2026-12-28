@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ARaki.Stillhouse;
 using UnityEngine;
 
 namespace HizliOyun
@@ -20,7 +21,7 @@ namespace HizliOyun
 
         public OdaKuresi(Varliklar v)
         {
-            _ag = KureAgi(24, 16, 8f);
+            _ag = SekizYuzOdaAgi(32, 2.6f, 2.15f, CanliOnKamera.KameraYukseklik);
             _mat = new Material(v.arka) { name = "MisafirOdaKuresi" };
             _kok = Bicim.Nesne("OdaKuresi", null, _ag, _mat);
             _kok.SetActive(false);
@@ -60,53 +61,86 @@ namespace HizliOyun
                 if (d < en) { en = d; iyi = i; }
             }
             if (iyi != _aktif) { _aktif = iyi; _mat.SetTexture("_MainTex", _kareler[iyi].doku); }
-            _kok.transform.SetPositionAndRotation(kam.transform.position, Quaternion.Euler(0f, _kareler[iyi].yaw, 0f));
+            Vector2 merkez = konum + Vector2.ClampMagnitude(_kareler[iyi].yer - konum, 2.0f);
+            _kok.transform.SetPositionAndRotation(new Vector3(merkez.x, CanliOnKamera.KameraYukseklik, merkez.y), Quaternion.Euler(0f, _kareler[iyi].yaw, 0f));
             if (!_kok.activeSelf) _kok.SetActive(true);
+        }
+
+        public void Temizle()
+        {
+            foreach (var k in _kareler) if (k.doku != null) Object.Destroy(k.doku);
+            _kareler.Clear(); _aktif = -1;
+            if (_kok != null && _kok.activeSelf) _kok.SetActive(false);
         }
 
         public void Sil()
         {
-            foreach (var k in _kareler) if (k.doku != null) Object.Destroy(k.doku);
-            _kareler.Clear(); _aktif = -1;
+            Temizle();
             if (_kok != null) Object.Destroy(_kok);
             if (_mat != null) Object.Destroy(_mat);
             if (_ag != null) Object.Destroy(_ag);
         }
 
-        static Mesh KureAgi(int en, int boy, float r)
+        /// <summary>
+        /// DunyaIsik.shader'daki sekizyüzlü eşlemenin birebir ileri ağı:
+        /// px = 0, pz = 0 ve |px| + |pz| = 1 kıvrım çizgileri tam kenara düşer, zemin dikişsizdir.
+        /// Işınlar oda hacmine (R yarıçap, H tavan, F taban) izdüşürülerek gerçek zemin y=0'a oturur.
+        /// </summary>
+        static Mesh SekizYuzOdaAgi(int n, float r, float tavan, float taban)
         {
-            var v = new List<Vector3>();
-            var uv = new List<Vector2>();
-            var tri = new List<int>();
-            for (int iy = 0; iy <= boy; iy++)
+            int s = n + 1;
+            var v = new Vector3[s * s];
+            var uv = new Vector2[s * s];
+            var tri = new int[n * n * 6];
+
+            for (int iy = 0; iy <= n; iy++)
             {
-                float phi = (iy / (float)boy - 0.5f) * Mathf.PI;
-                float cp = Mathf.Cos(phi), sp = Mathf.Sin(phi);
-                for (int ix = 0; ix <= en; ix++)
+                float tv = iy / (float)n;
+                float pz = tv * 2f - 1f;
+                for (int ix = 0; ix <= n; ix++)
                 {
-                    float th = ix / (float)en * Mathf.PI * 2f;
-                    var dir = new Vector3(Mathf.Sin(th) * cp, sp, Mathf.Cos(th) * cp);
-                    v.Add(dir * r);
-                    float sum = Mathf.Abs(dir.x) + Mathf.Abs(dir.y) + Mathf.Abs(dir.z);
-                    float ox = dir.x / sum, oz = dir.z / sum;
-                    if (dir.y < 0f)
+                    float tu = ix / (float)n;
+                    float px = tu * 2f - 1f;
+                    float rx = px, rz = pz;
+                    float ry = 1f - Mathf.Abs(px) - Mathf.Abs(pz);
+                    if (ry < 0f)
                     {
-                        float tx = (1f - Mathf.Abs(oz)) * (ox >= 0f ? 1f : -1f);
-                        float tz = (1f - Mathf.Abs(ox)) * (oz >= 0f ? 1f : -1f);
-                        ox = tx; oz = tz;
+                        rx = (1f - Mathf.Abs(pz)) * (px >= 0f ? 1f : -1f);
+                        rz = (1f - Mathf.Abs(px)) * (pz >= 0f ? 1f : -1f);
                     }
-                    uv.Add(new Vector2(ox * 0.5f + 0.5f, oz * 0.5f + 0.5f));
+                    var dir = new Vector3(rx, ry, rz).normalized;
+                    float horiz = Mathf.Sqrt(dir.x * dir.x + dir.z * dir.z);
+                    float t = horiz > 1e-4f ? r / horiz : 100f;
+                    if (dir.y > 1e-4f) t = Mathf.Min(t, tavan / dir.y);
+                    else if (dir.y < -1e-4f) t = Mathf.Min(t, taban / -dir.y);
+                    int idx = iy * s + ix;
+                    v[idx] = dir * t;
+                    uv[idx] = new Vector2(tu, tv);
                 }
             }
-            int s = en + 1;
-            for (int iy = 0; iy < boy; iy++)
-                for (int ix = 0; ix < en; ix++)
+
+            int ti = 0;
+            for (int iy = 0; iy < n; iy++)
+            {
+                float pzc = (iy + 0.5f) / n * 2f - 1f;
+                for (int ix = 0; ix < n; ix++)
                 {
+                    float pxc = (ix + 0.5f) / n * 2f - 1f;
                     int a = iy * s + ix, b = a + 1, c = a + s, d = c + 1;
-                    tri.Add(a); tri.Add(b); tri.Add(d);
-                    tri.Add(a); tri.Add(d); tri.Add(c);
+                    if ((pxc > 0f) == (pzc > 0f))
+                    {
+                        tri[ti++] = a; tri[ti++] = c; tri[ti++] = b;
+                        tri[ti++] = b; tri[ti++] = c; tri[ti++] = d;
+                    }
+                    else
+                    {
+                        tri[ti++] = a; tri[ti++] = d; tri[ti++] = b;
+                        tri[ti++] = a; tri[ti++] = c; tri[ti++] = d;
+                    }
                 }
-            return new Mesh { name = "OdaKuresi", vertices = v.ToArray(), uv = uv.ToArray(), triangles = tri.ToArray() };
+            }
+
+            return new Mesh { name = "OdaKuresi", vertices = v, uv = uv, triangles = tri };
         }
     }
 }

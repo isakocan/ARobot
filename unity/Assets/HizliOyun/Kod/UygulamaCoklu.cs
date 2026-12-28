@@ -79,6 +79,7 @@ namespace HizliOyun
             };
             _coklu.OdaFotoGeldi += (yer, yaw, jpg) =>
             {
+                Debug.Log($"[HizliOyun] oda foto alindi: {jpg.Length} B");
                 _odaKuresi?.KareEkle(yer, yaw, jpg);
                 if (_oda != null && _odaKuresi != null && _odaKuresi.Var) _oda.gameObject.SetActive(false);
             };
@@ -112,6 +113,7 @@ namespace HizliOyun
             _coklu.Kapandi += sebep =>
             {
                 _cokluNot = sebep;
+                _odaKuresi?.Temizle();
                 if (_cokluMisafirSanal) { _cokluMisafirSanal = false; if (_cokluOnceRobot) KaynakKur(true); }
                 if (_ekran == Ekran.Oda || _ekran == Ekran.Yaris || _ekran == Ekran.Yakala || _ekran == Ekran.Serbest || _ekran == Ekran.Sonuc) Gec(AnaGoster);
             };
@@ -124,12 +126,16 @@ namespace HizliOyun
             var yer = _robot.KareYer;
             if (!zorla && Vector2.Distance(yer, _sonFotoYer) < 1.0f) return;
             _fotoAra = 2.0f;
-            var jpg = _odaIsik.FotoJpg(60);
+            var jpg = _odaIsik.FotoJpg(72);
             if (jpg == null) return;
             _sonFotoYer = yer;
             if (_odaFotoOnbellek.Count >= 8) _odaFotoOnbellek.RemoveAt(0);
             _odaFotoOnbellek.Add((yer, _robot.KareYaw, jpg));
-            if (_coklu != null && _coklu.EvSahibi) _coklu.OdaFotoEkle(yer, _robot.KareYaw, jpg);
+            if (_coklu != null && _coklu.EvSahibi)
+            {
+                Debug.Log($"[HizliOyun] oda foto yollandi: {jpg.Length} B");
+                _coklu.OdaFotoEkle(yer, _robot.KareYaw, jpg);
+            }
         }
 
         void CokluGuncelle(float dt)
@@ -421,6 +427,7 @@ namespace HizliOyun
         void CokluCik()
         {
             _cokluKatilModu = false; _agRakipler = null; _agTakili = null;
+            _odaKuresi?.Temizle();
             CokluGezginTemizle(); _agGezgin.Clear();
             _coklu?.Kapat();
             if (_cokluMisafirSanal)

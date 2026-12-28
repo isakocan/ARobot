@@ -232,6 +232,22 @@ namespace HizliOyun
                 yield return null;
             }
             if (_ekran != hedef) { Debug.LogError("[HizliOyun] coklu_misafir: oyun baslamadi (" + hedef + " != " + _ekran + ")"); Cik(); yield break; }
+            if (_tek.Contains("kayitoda"))
+            {
+                t0 = Time.realtimeSinceStartup;
+                while ((_oyun == null || _oyun.Durum < YarisDurumu.Yaris || _odaKuresi == null || !_odaKuresi.Var) && Time.realtimeSinceStartup - t0 < 15f) yield return null;
+                yield return new WaitForSecondsRealtime(1.5f);
+                _bakis.Ayarla(0f); yield return null; yield return null; Cek("m_on");
+                yield return new WaitForSecondsRealtime(0.2f);
+                _bakis.Ayarla(-85f); yield return null; yield return null; Cek("m_sol");
+                yield return new WaitForSecondsRealtime(0.2f);
+                _bakis.Ayarla(85f); yield return null; yield return null; Cek("m_sag");
+                _bakis.Ayarla(0f);
+                yield return new WaitForSecondsRealtime(3.5f);
+                _bakis.Ayarla(0f); yield return null; yield return null; Cek("m_ileri");
+                Debug.Log("[HizliOyun] kayitoda misafir: odaKuresi=" + (_odaKuresi != null && _odaKuresi.Var));
+                Cik(); yield break;
+            }
             if (mod == OdaModu.Safari)
             {
                 t0 = Time.realtimeSinceStartup;
@@ -882,6 +898,7 @@ namespace HizliOyun
                 _ekranlar.WifiSec(1, "deneme123"); yield return new WaitForSecondsRealtime(1f); Cek("w1");
                 yield break;
             }
+            if (Ayar.Ortam("DENEME_COKLU_EV") == "1") { yield return CokluKayittaEv(); yield break; }
             if (Ayar.Ortam("DENEME_SAFARI") == "1") { yield return SafariKayitta(); yield break; }
             if (Ayar.Ortam("DENEME_SERBEST") == "1") { yield return SerbestKayitta(); yield break; }
             if (Ayar.Ortam("DENEME_YARIS") == "1") { yield return YarisKayitta(); yield break; }
@@ -927,6 +944,45 @@ namespace HizliOyun
                 }
                 yield return null;
             }
+        }
+
+        IEnumerator CokluKayittaEv()
+        {
+            float t0 = Time.unscaledTime;
+            while ((_odaIsik == null || !_odaIsik.Canli) && Time.unscaledTime - t0 < 8f)
+            {
+                if (Application.isBatchMode && Time.frameCount % 2 == 0) YanKameralar();
+                yield return null;
+            }
+            _kisi = _kayit.Bul("EvSahibi");
+            DenemePisti(null);
+            OdaAcBas(OdaModu.Yaris);
+            t0 = Time.realtimeSinceStartup;
+            while (_coklu.Oyuncular.Count < 2 && Time.realtimeSinceStartup - t0 < 25f)
+            {
+                if (Application.isBatchMode && Time.frameCount % 2 == 0) YanKameralar();
+                yield return null;
+            }
+            if (_coklu.Oyuncular.Count < 2) { Debug.LogError("[HizliOyun] kayitoda ev: misafir gelmedi"); Cik(); yield break; }
+            OdaFotoYakala(0f, true);
+            _coklu.OyunBaslat(4242, DunyaTuru.Sehir, 3);
+            yield return Ekranda(Ekran.Yaris, 10f);
+            _oyun.DenemeBasla();
+            _coklu.GeriSayimBaslat();
+            IEnumerator BekleCiz(float sn)
+            {
+                float b = Time.realtimeSinceStartup;
+                while (Time.realtimeSinceStartup - b < sn)
+                {
+                    if (Application.isBatchMode && Time.frameCount % 2 == 0) YanKameralar();
+                    yield return null;
+                }
+            }
+            yield return BekleCiz(2.0f); Cek("e_on");
+            yield return BekleCiz(3.0f); Cek("e_ileri");
+            yield return BekleCiz(12.0f);
+            Debug.Log("[HizliOyun] kayitoda ev: tamam, canli=" + (_odaIsik != null && _odaIsik.Canli));
+            Cik();
         }
 
         /// <summary>Gerçek görüntüde baştan sona yarış: çayır, rampa, son turun dünyası ve gezegen bitişi. AROBOT_DENEME_DUNYA=Sehir|Uzay|Deniz|Lav, DENEME_ARALIK kareler arası saniye, DENEME_ARABA garaj sırası.</summary>
