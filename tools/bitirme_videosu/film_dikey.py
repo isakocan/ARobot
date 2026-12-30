@@ -7,8 +7,10 @@ from film import *
 import metin_dikey
 from plan_dikey import FOV, egim as egimi
 DW, DH = 1080, 1920; YAZI_Y = 440            # altyazı üst üçte birde: telefonda alttaki ve sağdaki düğmelerin altında kalmaz
-DSIRA = ['acilis', 'surus', 'kamera', 'isaret', 'derin', 'yaris', 'kapanis']
-SON = dict(acilis=1.7, surus=.6, kamera=.9, isaret=.7, derin=2., kapanis=2.); K1 = 8.; SABIT = dict(yaris=K1 + 6.2); YER = {'d_yaris2': K1 + .35}; GEC = .3      # GEC: sahneler arası yumuşak geçiş (sn)
+DSIRA = ['acilis', 'surus', 'isaret', 'derin', 'yaris', 'kapanis']
+SON = dict(acilis=1.7, surus=.7, isaret=.7, derin=.17, yaris=2.3, kapanis=5.); GEC = .4      # GEC: sahneler arası yumuşak geçiş (sn)
+TEK0 = 34.77                  # derinlik, yarış ve kapanış kayıtta bu andan başlayan tek çekimdir, aralarında kesme yoktur
+def tek_bas(ad): Z = dzaman(); return TEK0 + sum(Z[s][0] for s in ('derin', 'yaris', 'kapanis')[:('derin', 'yaris', 'kapanis').index(ad)])
 KEL = json.load(open(SESK + '/kelime.json')) if os.path.exists(SESK + '/kelime.json') else {}
 def dzaman():
     "sahne süreleri, cümle yerleri ve altyazı parçalarının söylendiği anlar"
@@ -18,11 +20,11 @@ def dzaman():
         for ad, sah, m, bos in metin_dikey.METIN:
             if sah != s: continue
             with wave.open(f'{SESK}/parca/{ad}.wav') as w: u = w.getnframes() / w.getframerate()
-            b = YER.get(ad, t + bos); P = [p.strip() for p in m.split('|')]; k = [x for x in KEL[ad] if x[0][0] not in ".'"]; n = np.cumsum([0] + [len(p.split()) for p in P]); C[ad] = (b, b + u, [(p, b + (k[min(len(k) - 1, round(n[j] * len(k) / n[-1]))][1] if j else 0.)) for j, p in enumerate(P)]); t = b + u
+            b = t + bos; P = [p.strip() for p in m.split('|')]; k = [x for x in KEL[ad] if x[0][0] not in ".'"]; n = np.cumsum([0] + [len(p.split()) for p in P]); C[ad] = (b, b + u, [(p, b + (k[min(len(k) - 1, round(n[j] * len(k) / n[-1]))][1] if j else 0.)) for j, p in enumerate(P)]); t = b + u
         L = list(C.items())                             # kısa susmalarda yazı yanıp sönmez, ilk sahnede yazı ilk karede vardır
         for (a, (b, e, P)), (_, (b2, _, _)) in zip(L, L[1:]): C[a] = (b, b2 - .3 if b2 - e < .9 else e, P)
         if s == 'acilis': a, (b, e, P) = L[0]; C[a] = (b, C[a][1], [(P[0][0], 0.)] + P[1:])
-        Z[s] = (SABIT.get(s, round((t + SON.get(s, .5)) * FPS) / FPS), C)
+        Z[s] = (round((t + SON[s]) * FPS) / FPS, C)
     return Z
 def altyazi(im, C, t, y=YAZI_Y):
     for ad, (b, s, P) in C.items():
@@ -31,7 +33,7 @@ def altyazi(im, C, t, y=YAZI_Y):
                 d = ImageDraw.Draw(im); L = bol(d, p, 84, 860); w = max(d.textlength(x, font=font(84)) for x in L); h = 47 * len(L) + 16; kutu(im, (DW / 2 - w / 2 - 36, y - h, DW / 2 + w / 2 + 36, y + h), a=.78, k=18); d = ImageDraw.Draw(im)
                 for q, x in enumerate(L): yaz(d, (DW / 2, y - 2 + 94 * (q - (len(L) - 1) / 2)), x, 84, BEYAZ, 'SemiBold', 'mm')
                 return
-def kayit_notu(im): m = 'Recorded drive, replayed in the app'; w = ImageDraw.Draw(im).textlength(m, font=font(36, 'Medium')); kutu(im, (DW / 2 - w / 2 - 20, 282, DW / 2 + w / 2 + 20, 340), a=.6, k=10); yaz(ImageDraw.Draw(im), (DW / 2, 310), m, 36, BEYAZ, 'Medium', 'mm')
+def kayit_notu(im): m = 'Recorded drive, replayed in the app'; w = ImageDraw.Draw(im).textlength(m, font=font(36, 'Medium')); kutu(im, (DW / 2 - w / 2 - 20, 246, DW / 2 + w / 2 + 20, 304), a=.6, k=10); yaz(ImageDraw.Draw(im), (DW / 2, 274), m, 36, BEYAZ, 'Medium', 'mm')
 def bos(): return Image.new('RGB', (DW, DH), ZEMIN)
 class Dikey(Birlestir):
     def __init__(s, t0, sure, yer='dikey'): super().__init__(ARA, t0, t0 + sure + GEC + .1); s.d = f'{ARA}/{yer}'; s.p = np.genfromtxt(s.d + '/plan.csv', delimiter=',', names=True)
@@ -53,16 +55,6 @@ def s_surus(sure, C):
     t0 = 76.5; g = Dikey(t0, sure); r = Gor(t0, sure + GEC); Y = 790
     def f(i, t):
         im = bos(); im.paste(pil(kusbak(r, t0 + t, DW, Y, 1.35, .6)), (0, 0)); im.paste(pil(g.kare(g.no(t0 + t), hud=0)[Y + 8:]), (0, Y + 8)); altyazi(im, C, t, Y + 4); return im
-    return f
-def s_kamera(sure, C):
-    t0 = 117.; b = C['d_kamera'][2][2][1] - .15; g = Gor(t0, sure + GEC); B = 940; m = Image.new('L', (B, B), 0); ImageDraw.Draw(m).ellipse((4, 4, B - 5, B - 5), fill=255)
-    def f(i, t):
-        if t < b:                                      # iki mercek alt alta, dik çevrilmiş
-            im = bos(); a = g.A.R[g.no(t0 + t)][1]; u = np.zeros((640, 1280, 3), np.uint8); u[:] = a[:640]; k = float(yum(t / .5))
-            for j, (p, don) in enumerate(((u[:, :640], cv2.ROTATE_90_CLOCKWISE), (u[:, 640:], cv2.ROTATE_90_COUNTERCLOCKWISE))): im.paste(pil(cv2.resize(cv2.rotate(p, don), (B, B), interpolation=cv2.INTER_CUBIC)), ((DW - B) // 2, 14 + j * (DH - B - 28)), m)
-            altyazi(im, C, t, DH // 2); return im
-        ek_ = 185 * float(yum((t - b - .2) / (sure - b - .4))); im = pil(g.duz(t0 + t, ek=ek_, egim=-9., fov=FOV, w=DW, h=DH)); pw, ph, x0, y0 = 960, 170, 60, 250; im.paste(pil(np_(g.pano(t0 + t, pw, ph, 34, -30, ek=92))), (x0, y0)); d = ImageDraw.Draw(im); d.rectangle((x0 - 3, y0 - 3, x0 + pw + 2, y0 + ph + 2), outline=BEYAZ, width=3)
-        xm = x0 + pw / 2 + (ek_ - 92) / 360 * pw; e = FOV / 720 * pw; d.rectangle((max(x0, xm - e), y0 + 6, min(x0 + pw, xm + e), y0 + ph - 7), outline=VURGU, width=6); altyazi(im, C, t, 540); return im
     return f
 ISARET_T = 97.4               # önde duran işaretin yaklaşıp yandan geçtiği an
 def s_isaret(sure, C):
@@ -109,14 +101,13 @@ class Zemin:
         for P, o in ((X, r['x']), (Z, r['z'])):         # çizgi her yönde aynı kalınlıkta: bir pikselin yerde kaç metre ettiğine bölünür
             g_ = torch.hypot(torch.diff(P, dim=1, append=P[:, -1:]), torch.diff(P, dim=0, append=P[-1:])).clamp(min=1e-4); f = ((P + o) / .25 + .5) % 1 - .5; c = torch.maximum(c, (2.1 - f.abs() * .25 / g_).clamp(0, 1) * (.045 / g_).clamp(0, 1))
         halka_ = (1 - ((m - yari).abs() / (.05 + .03 * m))).clamp(0, 1) * ((v - y[None]) / 10).clamp(0, 1); a = ((.26 * alan + .5 * alan * c + .7 * halka_) * guc).clamp(0, .9)[..., None]; t = torch.from_numpy(im).to(D).float(); return (t * (1 - a) + torch.tensor([120., 225., 90.], device=D) * a).clamp(0, 255).byte().cpu().numpy(), ((yari - m) / .12).clamp(0, 1).cpu().numpy()
-DERIN_T = 54.6
 def s_derin(sure, C):
     "derinlik modelinin işi: açık zemini bulmak ve pisti oraya çizmek. Model kare bir görünümde çalışır, ortasından dikey pay alınır"
     from derinlik import ters
-    t0 = DERIN_T; g = Dikey(t0, sure); st = {}; P1, P2 = C['d_derin1'][2], C['d_derin2'][2]; b1, b2, b4 = P1[2][1] - .1, P2[1][1] - .35, P2[2][1] + .15; X = (DH - DW) // 2; KF = float(np.degrees(2 * np.arctan(np.tan(np.radians(FOV / 2)) * DH / DW))); zem = Zemin(g, t0 + b2 - 2., sure - b2 + 2., KF)
+    t0 = tek_bas('derin'); g = Dikey(t0, sure, 'dikey_son'); st = {}; P1, P2 = C['d_derin1'][2], C['d_derin2'][2]; b1, b2, b4 = P1[2][1] - .1, P2[1][1] - .35, P2[2][1] + .15; X = (DH - DW) // 2; KF = float(np.degrees(2 * np.arctan(np.tan(np.radians(FOV / 2)) * DH / DW))); zem = Zemin(g, t0 + b2 - 2., sure - b2 + 2., KF)
     def f(i, t):
-        tt = t0 + t; n = g.no(tt); r = g.p[n]; a = g.arka(n); y1 = int(DH * (1 - yum((t - b1) / 1.1))); u = float(np.clip((t - b2) / 1.9, 0, 1)); u = u * u * (3 - 2 * u); yari = .3 + 6. * u ** 1.6; s4 = float(yum((t - b4) / .8)); o = a
-        if s4 > 0: o = g.koy(a, (g.oku('ar', n), s4))
+        tt = t0 + t; n = g.no(tt); r = g.p[n].copy(); r['t'] = tt if tt < g.p['t'][0] else r['t']; a = g.A.cek(r['t'], r['x'], r['z'], r['bak'] + r['ek'], r['egim'], r['fov'], w=DW, h=DH, net=g.net); y1 = int(DH * (1 - yum((t - b1) / 1.1))); u = float(np.clip((t - b2) / 1.9, 0, 1)); u = u * u * (3 - 2 * u); yari = .3 + 6. * u ** 1.6; s4 = float(yum((t - b4) / .8)); o = a
+        if s4 > 0: o = g.koy(a, (g.oku('ar', n), s4), (g.oku('hud', n), s4))
         ic = None
         if t > b2 and s4 < 1: o, ic = zem.ciz(o, r, yari, 1 - s4)
         if y1 < DH and u < 1:
@@ -128,19 +119,23 @@ def s_derin(sure, C):
         im = pil(o); altyazi(im, C, t); return im
     return f
 def s_yaris(sure, C):
-    a, b = 45.7, 113.2; q = Dikey(a, K1); r = Dikey(b, sure - K1)
+    t0 = tek_bas('yaris'); g = Dikey(t0, sure, 'dikey_son')
     def f(i, t):
-        im = pil(q.kare(q.no(a + t)) if t < K1 else r.kare(r.no(b + t - K1)))
-        if t < 4.5: kayit_notu(im)
+        im = pil(g.kare(g.no(t0 + t))); k = float(np.clip(min(t - 1.2, 6.2 - t) / .3, 0, 1))
+        if k > 0: a = im.copy(); kayit_notu(a); im = Image.blend(im, a, k)
         altyazi(im, C, t); return im
     return f
 def s_kapanis(sure, C):
-    t0 = 125.93 - sure; g = Dikey(t0, sure, 'dikey_son'); Y = 760            # yazılar üstte, oyun altta: araba bütün görünür, sonda bitişten geçer
+    "yarış sürerken son cümle, sonra görüntü yumuşakça bulanır ve künye üstünde belirir"
+    t0 = tek_bas('kapanis'); g = Dikey(t0, sure, 'dikey_son'); b = C['d_kapanis'][1] + .1; K = Image.new('RGBA', (DW, DH), (0, 0, 0, 0)); logo = Image.new('RGB', (150, 150)); logo_koy(logo, 0, 0, 150); d = ImageDraw.Draw(K); yaz(d, (DW / 2, 700), 'Augmented Reality-Supported', 91, BEYAZ, 'SemiBold', 'mm'); yaz(d, (DW / 2, 802), 'Mobile Robot Game', 91, VURGU, 'SemiBold', 'mm')
+    m = Image.new('L', (600, 600), 0); ImageDraw.Draw(m).ellipse((6, 6, 593, 593), fill=255); K.paste(logo, (DW // 2 - 75, 910), m.resize((150, 150), Image.LANCZOS)); d = ImageDraw.Draw(K); yaz(d, (DW / 2, 1112), 'Yıldız Technical University', 52, BEYAZ, 'SemiBold', 'mm'); yaz(d, (DW / 2, 1170), 'Department of Computer Engineering', 42, GRI, 'Medium', 'mm')
+    for x, y, a, c in ((330, 1290, 'Bilal Efe Uysal', 'Student'), (750, 1290, 'İsa Koçan', 'Student'), (540, 1420, 'Asst. Prof. Dr. Furkan Çakmak', 'Advisor')): yaz(d, (x, y), a, 48, BEYAZ, 'SemiBold', 'mm'); yaz(d, (x, y + 50), c, 38, GRI, 'Medium', 'mm')
     def f(i, t):
-        im = bos(); im.paste(pil(g.kare(g.no(t0 + t), hud=0)[Y:]), (0, Y)); d = ImageDraw.Draw(im); yaz(d, (60, 222), 'Augmented Reality-Supported', 91); yaz(d, (60, 320), 'Mobile Robot Game', 91, VURGU)
-        logo_koy(im, 60, 460, 108); d = ImageDraw.Draw(im); yaz(d, (196, 464), 'Yıldız Technical University', 48); yaz(d, (196, 520), 'Department of Computer Engineering', 40, GRI, 'Medium')
-        for x, a, b in ((60, 'Bilal Efe Uysal', 'Student'), (375, 'İsa Koçan', 'Student'), (600, 'Asst. Prof. Dr. Furkan Çakmak', 'Advisor')): yaz(d, (x, 618), a, 40); yaz(d, (x, 666), b, 34, GRI, 'Medium')
-        altyazi(im, C, t, 880); return im
+        o = g.kare(g.no(t0 + t)); k = float(yum((t - b) / 1.2))
+        if k > 0: u = cv2.GaussianBlur(cv2.resize(o, (DW // 4, DH // 4), interpolation=cv2.INTER_AREA), (0, 0), .3 + 9 * k); u = cv2.resize(u, (DW, DH), interpolation=cv2.INTER_CUBIC).astype(np.float32) * (1 - .68 * k); q = min(1., k * 4); o = (o * (1 - q) + u * q).clip(0, 255).astype(np.uint8)
+        im = pil(o); a = float(yum((t - b - .5) / .9))
+        if a > 0: x = K.copy(); x.putalpha(K.getchannel('A').point(lambda v: int(v * a))); im.paste(x, (0, 0), x)
+        altyazi(im, C, t); return im
     return f
 def dciz(ad):
     cv2.setNumThreads(3); sure, C = dzaman()[ad]; f = globals()['s_' + ad](sure, C); n = round((sure + (GEC if ad != DSIRA[-1] else 0)) * FPS)      # sonraki sahneye geçiş payı
