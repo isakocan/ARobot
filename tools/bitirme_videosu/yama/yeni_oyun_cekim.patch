@@ -1,0 +1,157 @@
+diff --git a/unity/Assets/HizliOyun/Kod/Ayarlar.cs b/unity/Assets/HizliOyun/Kod/Ayarlar.cs
+index 7bc815f..5da0221 100644
+--- a/unity/Assets/HizliOyun/Kod/Ayarlar.cs
++++ b/unity/Assets/HizliOyun/Kod/Ayarlar.cs
+@@ -206,6 +206,8 @@ namespace HizliOyun
+ 
+         /// <summary>Yalnız denemede: seçimi kaydetmeden değiştirir.</summary>
+         public static void DilDene(bool ingilizce) => Ingilizce = ingilizce;
++        /// <summary>Tanıtım çekimi: kayıtlı tercihleri değiştirmeden sabit ayarlar.</summary>
++        public static void CekimAyari() { Ingilizce = true; Direksiyonda = false; Zorluk = ZorlukModu.Orta; }
+ 
+         /// <summary>0 kapalı, 1 kısık, 2 normal. Oyunun bütün sesleri.</summary>
+         public static int SesDuzey { get; private set; } = 2;
+diff --git a/unity/Assets/HizliOyun/Kod/Uygulama.cs b/unity/Assets/HizliOyun/Kod/Uygulama.cs
+index 76638b9..4cfa842 100644
+--- a/unity/Assets/HizliOyun/Kod/Uygulama.cs
++++ b/unity/Assets/HizliOyun/Kod/Uygulama.cs
+@@ -423,7 +423,7 @@ namespace HizliOyun
+                     _efekt.Parca.KonfetiSac(new Vector3(_pist.Orta[0].x, 0.36f, _pist.Orta[0].y), 24);
+                     break;
+                 case Olay.SonTur:
+-                    k.Mesaj("SON TUR", 1.4f, Color.white, 1.1f); Dalga(1f); _fisek.At(3); DunyaDegis();
++                    k.Mesaj("SON TUR", 1.4f, Color.white, 1.1f); Dalga(1f); _fisek.At(3); if (_cekim == null) DunyaDegis();
+                     _efekt.Parca.KonfetiSac(new Vector3(_pist.Orta[0].x, 0.38f, _pist.Orta[0].y), 32);
+                     _efekt.Ses.Muzik(varliklar.muzikYaris, Ayarlar.MuzikSes, 1.08f);
+                     _efekt.Anons("son_tur", true);
+diff --git a/unity/Assets/HizliOyun/Kod/UygulamaCekim.cs b/unity/Assets/HizliOyun/Kod/UygulamaCekim.cs
+index 1ecf3a1..6192e98 100644
+--- a/unity/Assets/HizliOyun/Kod/UygulamaCekim.cs
++++ b/unity/Assets/HizliOyun/Kod/UygulamaCekim.cs
+@@ -21,17 +21,11 @@ namespace HizliOyun
+         /// <summary>Çekimde göstergeler İngilizcedir. Oyunda boştur.</summary>
+         public static Dictionary<string, string> CekimDili;
+         CekimSurus _cekim;
+-        const float UzakBas = 1.6f, UzakSon = 2.0f;      // rapordaki sınır: derinlik 2 m'den sonra güvenilir değil, ötesi çizilmez
++        Func<Vector2, int> _cekimZemin;      // kayıttan önceden çıkarılmış açık zemin (zemin.csv): 1 açık, -1 dolu, 0 bilinmiyor
+ 
+         void CekimBaslat(string yer)
+         {
+-            CekimDili = new Dictionary<string, string>
+-            {
+-                { "GAZ", "GO" }, { "NİTRO", "NITRO" }, { "KORNA", "HORN" }, { "BAŞLA!", "GO!" }, { "BİTTİ!", "FINISH!" }, { "KAZANDIN!", "YOU WIN!" }, { "SON TUR", "FINAL LAP" },
+-                { "SÜPER DRİFT!", "SUPER DRIFT!" }, { "SÜPER TURBO!", "SUPER TURBO!" }, { "KIVILCIM!", "SPARK!" }, { "+NİTRO ŞARJ!", "+NITRO" }, { "ROKET KALKIŞ!", "ROCKET START!" }, { "Fıstık", "Peanut" },
+-                { "FISTIK GEÇİLDİ", "PEANUT PASSED" }, { "TURBO GEÇİLDİ", "TURBO PASSED" },
+-                { "◄ İLERİ DÖN", "◄ LOOK AHEAD" }, { "İLERİ DÖN ►", "LOOK AHEAD ►" }, { "İLERİ DÖN ▼", "LOOK AHEAD ▼" },
+-            };
++            Ayarlar.CekimAyari();      // İngilizce yazılar, araba önde, orta zorluk
+             CultureInfo.CurrentCulture = CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;      // 0:17.0, virgül değil
+             Time.captureFramerate = 30;
+             Application.targetFrameRate = -1; QualitySettings.vSyncCount = 0;
+@@ -43,11 +37,17 @@ namespace HizliOyun
+             _cekim = new CekimSurus(yer);
+             if (_oda != null) { Destroy(_oda.gameObject); _oda = null; }
+             _sanal = null; _kaynak = _cekim; _goz.Sifirla(); _pozNo = -1;
++            string zm = Path.Combine(yer, "zemin.csv");
++            if (File.Exists(zm))
++            {
++                var l = File.ReadAllLines(zm); var b = Array.ConvertAll(l[0].Split(','), x => float.Parse(x, c)); int n = (int)b[3];      // x0, z0, hücre, sayı. Sonra satır satır 0 bilinmiyor, 1 açık, 2 dolu
++                _cekimZemin = q => { int x = Mathf.FloorToInt((q.x - b[0]) / b[2]), z = Mathf.FloorToInt((q.y - b[1]) / b[2]); if (x < 0 || z < 0 || x >= n || z >= n) return 0; char k = l[z + 1][x]; return k == '1' ? 1 : k == '2' ? -1 : 0; };
++            }
++            UnityEngine.Random.InitState(7); DenemeTohum = int.TryParse(Environment.GetEnvironmentVariable("AROBOT_SHOT_TOHUM"), out int th) ? th : 7;      // iki çizimde aynı diziliş
+             PistKur(new Pist(nokta.ToArray()), false);
+             _kisi = _kayit.Bul("Player"); _kisi.yaris = 1;
+             _deneme = () => _cekim.Simdi.girdi;
+-            YarisBaslat();
+-            PistNesneleri.UzakSon = UzakSon; PistAgi.SolmaAyarla(UzakBas, UzakSon); Shader.SetGlobalVector("_HizliUzak", new Vector4(UzakBas, UzakSon));
++            YarisBaslat(); _oyun.CekimBasla();
+             _oyun.Oldu += (o, d) => _cekim.Olay(o + "," + d.ToString("0.##", c));
+             new GameObject("Cekim").AddComponent<Cekimci>().Kur(_cekim, kamera, _hud.Kumanda.Tuval, yer);
+             Debug.Log($"[Cekim] basladi: {_cekim.Say} kare, pist {_pist.Boy:0.0} m, {_oyun.TurSayisi} tur");
+@@ -59,16 +59,18 @@ namespace HizliOyun
+             ref readonly var k = ref _cekim.Simdi;
+             _goz.Koy(k.yer, k.bak, k.yaw);
+             _bakis.Ayarla(k.ek);
+-            kamera.fieldOfView = Camera.HorizontalToVerticalFieldOfView(k.fov, 16f / 9f);
++            kamera.fieldOfView = Camera.HorizontalToVerticalFieldOfView(k.fov, (float)Cekimci.En / Cekimci.Boy);
+             kamera.transform.SetPositionAndRotation(new Vector3(k.yer.x, CanliOnKamera.KameraYukseklik, k.yer.y), Quaternion.Euler(k.egim, k.bak + k.ek, 0f));
+             if (k.kalk && _kalk > 90f) _kalk = 0f;
++            if (_govde != null) _cekim.Araba(_govde.transform.position);
++            if (k.dunya) DunyaDegis();      // son turun dünyası videoda planda istenen anda gelir
+         }
+     }
+ 
+     /// <summary>Plandaki konum ve girdiler. Robot yoktur, teker komutları yutulur.</summary>
+     public sealed class CekimSurus : ISurusKaynagi
+     {
+-        public struct Kare { public float t; public Vector2 yer; public float yaw, bak, ek, egim, fov; public Girdi girdi; public bool cek, kalk; }
++        public struct Kare { public float t; public Vector2 yer; public float yaw, bak, ek, egim, fov; public Girdi girdi; public bool cek, kalk, dunya; }
+         readonly Kare[] _k;
+         readonly List<string> _olay = new List<string>();
+         readonly string _yer;
+@@ -84,7 +86,7 @@ namespace HizliOyun
+             for (int i = 0; i < _k.Length; i++)
+             {
+                 var s = Array.ConvertAll(l[i + 1].Split(','), x => float.Parse(x, c));
+-                _k[i] = new Kare { t = s[0], yer = new Vector2(s[1], s[2]), yaw = s[3], bak = s[4], ek = s[5], egim = s[6], fov = s[7], girdi = new Girdi { Gaz = s[8] > 0.5f, Cubuk = s[9], Nitro = s[10] > 0.5f }, cek = s[11] > 0.5f, kalk = s[12] > 0.5f };
++                _k[i] = new Kare { t = s[0], yer = new Vector2(s[1], s[2]), yaw = s[3], bak = s[4], ek = s[5], egim = s[6], fov = s[7], girdi = new Girdi { Gaz = s[8] > 0.5f, Cubuk = s[9], Nitro = s[10] > 0.5f }, cek = s[11] > 0.5f, kalk = s[12] > 0.5f, dunya = s.Length > 13 && s[13] > 0.5f };
+             }
+             foreach (var x in File.ReadAllLines(Path.Combine(yer, "isaret.csv"))) { var s = Array.ConvertAll(x.Split(','), y => float.Parse(y, c)); Isaretler.Add(new IsaretYeri { id = (int)s[0], x = s[1], y = s[2], z = s[3], aci = s[4] }); }
+         }
+@@ -92,7 +94,10 @@ namespace HizliOyun
+         public void Ilerle() => No++;
+         public bool Bitti => No >= _k.Length;
+         public void Olay(string s) => _olay.Add(Simdi.t.ToString("0.000", CultureInfo.InvariantCulture) + "," + s);
+-        public void Yaz() => File.WriteAllLines(Path.Combine(_yer, "olay.csv"), _olay);
++        readonly List<string> _araba = new List<string>();
++        /// <summary>Oyuncunun arabasının yeri: dikey kadraj onu izler (plan_dikey.py).</summary>
++        public void Araba(Vector3 p) => _araba.Add(string.Format(CultureInfo.InvariantCulture, "{0:0.000},{1:0.0000},{2:0.0000},{3:0.0000}", Simdi.t, p.x, p.y, p.z));
++        public void Yaz() { File.WriteAllLines(Path.Combine(_yer, "olay.csv"), _olay); File.WriteAllLines(Path.Combine(_yer, "araba.csv"), _araba); }
+ 
+         public bool Hazir => true; public bool KonumVar => true; public float KonumYasi => 0f; public bool OnKapali => false;
+         public string Durum => ""; public string IsaretIpucu => "";
+@@ -112,7 +117,8 @@ namespace HizliOyun
+     [DefaultExecutionOrder(1000)]
+     public sealed class Cekimci : MonoBehaviour
+     {
+-        static readonly int En = Environment.GetEnvironmentVariable("AROBOT_SHOT_4K") == "1" ? 3840 : 1920, Boy = En * 9 / 16; const int Ui = 5;
++        static readonly string Kip = Environment.GetEnvironmentVariable("AROBOT_SHOT_BOYUT");      // "dikey": 1080x1920 (reels)
++        public static readonly int En = Kip == "dikey" ? 1080 : Environment.GetEnvironmentVariable("AROBOT_SHOT_4K") == "1" ? 3840 : 1920, Boy = Kip == "dikey" ? 1920 : En * 9 / 16; const int Ui = 5;
+         CekimSurus _c; Camera _kam, _uiKam; Canvas _tuval; string _yer;
+         RenderTexture _rt; Texture2D _oku;
+         readonly List<Task> _is = new List<Task>();
+diff --git a/unity/Assets/HizliOyun/Kod/UygulamaSerbest.cs b/unity/Assets/HizliOyun/Kod/UygulamaSerbest.cs
+index fcc79e1..5bdb90a 100644
+--- a/unity/Assets/HizliOyun/Kod/UygulamaSerbest.cs
++++ b/unity/Assets/HizliOyun/Kod/UygulamaSerbest.cs
+@@ -45,6 +45,7 @@ namespace HizliOyun
+         /// <summary>1 açık, -1 dolu, 0 bilinmiyor.</summary>
+         int SerbestZemin(Vector2 q)
+         {
++            if (_cekimZemin != null) return _cekimZemin(q);
+             if (_sanal != null) { var o = _sanal.Oda; return !o.HasValue || q.x > o.Value.xMin + 0.12f && q.x < o.Value.xMax - 0.12f && q.y > o.Value.yMin + 0.12f && q.y < o.Value.yMax - 0.12f ? 1 : -1; }
+             return derinlik.Harita.HucreDurumu(q.x, q.y);
+         }
+diff --git a/unity/Assets/HizliOyun/Kod/Yaris/YarisOyunu.cs b/unity/Assets/HizliOyun/Kod/Yaris/YarisOyunu.cs
+index 3cd5a86..6c66918 100644
+--- a/unity/Assets/HizliOyun/Kod/Yaris/YarisOyunu.cs
++++ b/unity/Assets/HizliOyun/Kod/Yaris/YarisOyunu.cs
+@@ -89,7 +89,7 @@ namespace HizliOyun
+         void IlkYer()
+         {
+             Oto.Basla(_kaynak.Konum, _kaynak.YawDerece); _verimS = Oto.S; Yan.Sifirla(Oto.Yan); Oyuncu.D = Yan.D; _yonu = Oto.Yonu;
+-            Durum = Yanasma.Yerinde(Pist, _kaynak.Konum, _kaynak.YawDerece) ? YarisDurumu.GeriSayim : YarisDurumu.Donus;
++            Durum = _cizgide || Yanasma.Yerinde(Pist, _kaynak.Konum, _kaynak.YawDerece) ? YarisDurumu.GeriSayim : YarisDurumu.Donus;
+             Yanas = Durum == YarisDurumu.Donus ? new Yanasma(Pist, _kaynak, Oto.Tablo) : null;
+             Yerles();
+         }
+@@ -343,6 +343,9 @@ namespace HizliOyun
+             Yan.Poz(Oto.Yan);
+         }
+ 
++        /// <summary>Tanıtım çekiminde kayıttaki robot zaten çizgidedir: geri sayım hemen başlar.</summary>
++        public void CekimBasla() { _cizgide = true; if (Yanas != null) CizgiyeGirdi(); }
++        bool _cizgide;
+         void CizgiyeGirdi()
+         {
+             Durum = YarisDurumu.GeriSayim; Yanas = null;

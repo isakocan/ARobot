@@ -18,7 +18,7 @@ kalk = Z['acilis'][1]['d_acilis2'][2][1][1]; m = oku(V + '/Muzik/menu.mp3'); m *
 yavas = np.interp(np.arange(N), np.arange(0, N, 480), np.convolve(np.pad(zarf[::480], 60, 'edge'), np.hanning(121) / np.hanning(121).sum(), 'valid')[:len(zarf[::480])]).astype(np.float32); muz *= ((.33 - .15 * yavas) * np.clip(np.minimum(tt / .8, (TOP - tt) / 3.5), 0, 1))[:, None].astype(np.float32)      # müzik cümle aralarında zıplamaz, sonda yavaşça söner
 ekle(fx, oku(bul('phaserUp3')), kalk - .05, .3)
 SES = {'Basla': [('threeTone2', .7, 1)], 'Altin': [('powerUp2', .3, 1)], 'Nitro': [('phaserUp5', .4, 1)], 'HizSeridi': [('phaserUp3', .4, 1.1)], 'Gecti': [('phaserUp5', .35, 1.25)], 'Carpisma': [('impact', .3, 1.3)], 'Engel': [('impact', .4, 1)]}
-SES['Tik'] = [('tone1', .3, 1)]
+SES.update(Tik=[('tone1', .3, 1)], Kalkis=[('phaserUp4', .45, .72)], Yildiz=[('powerUp11', .4, 1)], Inis=[('impact', .35, .85)])
 for l in open(ARA + '/dikey_son/olay.csv'):
     q = l.strip().split(','); x = float(q[0]); y = bas['derin'] + x - TEK0
     if q[1] in SES and x > 43.5 and y < TOP - 4:

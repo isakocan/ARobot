@@ -1,5 +1,5 @@
 """Dikey (reels) tanıtım videosu: 1080x1920, 30 fps, İngilizce seslendirme ve altyazı. Görüntüler yatay videoyla aynı kayıttan, kadraj dikeye göre yeniden çizilir.
-Önce plan_dikey.py, sonra AROBOT_SHOT_BOYUT=dikey oyunu_ciz.sh <ara>/dikey, seslendirme ve <ses>/kelime.json gerekir.
+Sıra: zemin_dikey.py, plan_dikey.py, AROBOT_SHOT_BOYUT=dikey oyunu_ciz.sh <ara>/dikey_son, çıkan araba.csv <ara> içine, yeniden plan_dikey.py, oyunu_ciz.sh ile dikey ve dikey_son, seslendirme ve <ses>/kelime.json gerekir.
   python tools/bitirme_videosu/film_dikey.py <ara> <ses klasörü> ciz [sahne ...]          sahneleri ara/v_<sahne>.mp4 olarak çizer
   python tools/bitirme_videosu/film_dikey.py <ara> <ses klasörü> onizle <sahne> <sn> ...  seçilen anları ara/dv_<sahne>.jpg olarak yazar"""
 import json
@@ -88,7 +88,7 @@ class Zemin:
             v = (y * 2 - 1) * tk; asa, il = np.sin(e) + v * np.cos(e), np.cos(e) - v * np.sin(e); b = YUK / np.maximum(asa, 1e-3) * np.hypot(u, il); X, Z = np.cos(a) * u + np.sin(a) * il, np.cos(a) * il - np.sin(a) * u; h = np.hypot(X, Z); X, Z = X / h, Z / h; ag = 1 / (1 + adim)
             ix, iz = ((r['x'] + X[:, None] * adim - s.X0) / s.H).astype(int), ((r['z'] + Z[:, None] * adim - s.Z0) / s.H).astype(int); ic = (ix >= 0) & (iz >= 0) & (ix < s.N) & (iz < s.N); W_ = np.broadcast_to(ag, ix.shape)
             for D_, m in ((bos_, adim < np.minimum(b, s.UZAK)[:, None]), (dolu, (adim >= b[:, None]) & (adim < b[:, None] + .35))): m = m & ic; np.add.at(D_, (iz[m], ix[m]), W_[m])
-        q = lambda a: cv2.GaussianBlur(a, (0, 0), 1.6); s.o = (q(dolu) + .02) / (q(bos_) + q(dolu) + .04)
+        q = lambda a: cv2.GaussianBlur(a, (0, 0), 1.6); s.var = q(bos_) + q(dolu); s.o = (q(dolu) + .02) / (s.var + .04)
     def sinir(s, r, w=DW, h=DH):
         "her sütunda zeminin bittiği satır (piksel) ve oradaki uzaklık"
         F = w / 2 / np.tan(np.radians(r['fov'] / 2)); e, a = np.radians(r['egim']), np.radians(r['bak'] + r['ek']); u = (np.linspace(0, w, 271) - w / 2) / F; il = np.cos(e) + .1 * np.sin(-e); X, Z = np.cos(a) * u + np.sin(a) * il, np.cos(a) * il - np.sin(a) * u; adim = np.arange(.4, s.UZAK, .02); k = adim / np.hypot(u, il)[:, None]
