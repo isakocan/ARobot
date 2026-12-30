@@ -58,7 +58,7 @@ namespace HizliOyun
             ref readonly var k = ref _cekim.Simdi;
             _goz.Koy(k.yer, k.bak, k.yaw);
             _bakis.Ayarla(k.ek);
-            kamera.fieldOfView = Camera.HorizontalToVerticalFieldOfView(k.fov, 16f / 9f);
+            kamera.fieldOfView = Camera.HorizontalToVerticalFieldOfView(k.fov, (float)Cekimci.En / Cekimci.Boy);
             kamera.transform.SetPositionAndRotation(new Vector3(k.yer.x, CanliOnKamera.KameraYukseklik, k.yer.y), Quaternion.Euler(k.egim, k.bak + k.ek, 0f));
             if (k.kalk && _kalk > 90f) _kalk = 0f;
         }
@@ -111,7 +111,8 @@ namespace HizliOyun
     [DefaultExecutionOrder(1000)]
     public sealed class Cekimci : MonoBehaviour
     {
-        static readonly int En = Environment.GetEnvironmentVariable("AROBOT_SHOT_4K") == "1" ? 3840 : 1920, Boy = En * 9 / 16; const int Ui = 5;
+        static readonly string Kip = Environment.GetEnvironmentVariable("AROBOT_SHOT_BOYUT");      // "dikey": 1080x1920 (reels)
+        public static readonly int En = Kip == "dikey" ? 1080 : Environment.GetEnvironmentVariable("AROBOT_SHOT_4K") == "1" ? 3840 : 1920, Boy = Kip == "dikey" ? 1920 : En * 9 / 16; const int Ui = 5;
         CekimSurus _c; Camera _kam, _uiKam; Canvas _tuval; string _yer;
         RenderTexture _rt; Texture2D _oku;
         readonly List<Task> _is = new List<Task>();
