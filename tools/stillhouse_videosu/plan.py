@@ -12,6 +12,6 @@ SAHNELER = {
  'portal': ([('portal', .2, 7.)], dict(portal1=.4)),
  'kacti': ([('kacti', 3., 13.2)], dict(kacti1=.6, kacti2=3.9, kacti3=7.9)),
  'yakala': ([('yakala', 9.6, 9.2), ('yakala', 21.6, 2.9)], dict(yakala1=.3, yakala2=5.)),
- 'kapanis': ([('yakala', 2.4, 9.6)], dict(kapanis1=.6)),
+ 'kapanis': ([('yakala', 3., 9.6)], dict(kapanis1=.6)),
 }
 SES_KAT = dict(baslik=.6, robot=.5)      # oyunun sesi bu sahnelerde daha kısık

@@ -1,3 +1,21 @@
+diff --git a/Assets/Editor/StillhouseSahneKurucu.cs b/Assets/Editor/StillhouseSahneKurucu.cs
+index 4d5d98f..3504d02 100644
+--- a/Assets/Editor/StillhouseSahneKurucu.cs
++++ b/Assets/Editor/StillhouseSahneKurucu.cs
+@@ -188,10 +188,10 @@ namespace ARaki.EditorTools
+             string eskiUrun = PlayerSettings.productName;
+             try
+             {
+-                PlayerSettings.productName = "Stillhouse";
++                PlayerSettings.productName = "StillhouseCekim";
+                 PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+-                PlayerSettings.defaultScreenWidth = 1600;
+-                PlayerSettings.defaultScreenHeight = 900;
++                PlayerSettings.defaultScreenWidth = 1920;
++                PlayerSettings.defaultScreenHeight = 1080;
+                 PlayerSettings.resizableWindow = true;
+                 PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+                 Derle(BuildTarget.StandaloneWindows64, cikti);
 diff --git a/Assets/_Project/Scripts/AR/DerinlikGorunurlukSistemi.cs b/Assets/_Project/Scripts/AR/DerinlikGorunurlukSistemi.cs
 index 48ee9f5..cd434ab 100644
 --- a/Assets/_Project/Scripts/AR/DerinlikGorunurlukSistemi.cs
@@ -871,10 +889,10 @@ index 7ece393..39da48a 100644
                      if (alt - ust > 40f && Tik(new Rect(ic.x + kr.x, ic.y + ust, kr.width, alt - ust))) _buyukKlip = i;
 diff --git a/Assets/_Project/Scripts/Stillhouse/Uygulama/StillhouseCekim.cs b/Assets/_Project/Scripts/Stillhouse/Uygulama/StillhouseCekim.cs
 new file mode 100644
-index 0000000..b2320b9
+index 0000000..7972c3d
 --- /dev/null
 +++ b/Assets/_Project/Scripts/Stillhouse/Uygulama/StillhouseCekim.cs
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,153 @@
 +using System;
 +using System.Collections;
 +using System.Collections.Generic;
@@ -921,6 +939,9 @@ index 0000000..b2320b9
 +            for (int i = 0; i < 3; i++) if (Slotlar[i].Dolu && !Slotlar[i].Yakalama && Slotlar[i].Alet == (int)a) { if (a == TurAleti.Tuz && --Slotlar[i].Kalan > 0) break; Slotlar[i] = default; break; }
 +        }
 +        public void YonetTepki(TurAleti a, bool gercek) { var y = Yerdekiler.Find(q => q.Tur == a && !q.Bitti); if (y != null) TepkiGoster(y, gercek, 0.95f); }
++        /// <summary>Sahne turun ortasından başlar: önceki fotoğraf, portal ve darbe sayılır.</summary>
++        public void YonetGecmis(int foto, int portal, int darbe) { _fotoSayisi = foto; _fotoGeliri = foto * 20; _portalSayisi = portal; if (darbe > 0) Robot.HasarAl(darbe); }
++
 +        public void YonetMumBitir() { foreach (var y in Yerdekiler) if (y.Tur == TurAleti.Mum) y.Omur = 0.02f; }
 +    }
 +
@@ -998,6 +1019,7 @@ index 0000000..b2320b9
 +                        case "alet": tur.YonetAlet((TurAleti)Enum.Parse(typeof(TurAleti), a), new Vector2(Say(k[2]), Say(k[3]))); break;
 +                        case "tepki": tur.YonetTepki((TurAleti)Enum.Parse(typeof(TurAleti), a), k.Length < 3 || k[2] == "1"); break;
 +                        case "bolge": tur.YonetBolge(new Vector2(Say(a), Say(k[2]))); break;
++                        case "gecmis": tur.YonetGecmis(int.Parse(a), int.Parse(k[2]), int.Parse(k[3])); break;
 +                        case "mumbitir": tur.YonetMumBitir(); break;
 +                        case "yuva": { int i = int.Parse(a); tur.Slotlar[i] = k[2] == "yok" ? default : Enum.TryParse(k[2], out TurAleti t2) ? Slot.Tur(t2) : Slot.Yak((YakalamaAleti)Enum.Parse(typeof(YakalamaAleti), k[2])); break; }
 +                        case "rapor": TuruBitir(); break;

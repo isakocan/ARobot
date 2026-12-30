@@ -17,7 +17,7 @@ SAHNE = {
  'teshis': (251.5, 259.5, dict(pil=.28, yuva='Prizma Tuz yok', secili=0), [(252.3, 'defter 1'), (253, 'isaret Madde'), (253.8, 'isaret Isi'), (254.5, 'isaret Isik'), (255.3, 'teshis Ifrit'), (258.3, 'defter 0')]),
  'portal': (280, 288.5, dict(pil=.21, yuva='Prizma Tuz yok', secili=0), [(280.6, 'kapi 1'), (281.9, 'portalyuva 0 Termos'), (283.0, 'portal'), (283.1, 'sec 0')]),
  'kacti': (344.5, 361, dict(pil=.78, yuva='Termos Tuz Prizma', secili=0), [(344.5, 'ilgi 0.4'), (344.5, 'kurtulma 0.5'), (346.3, 'ilgi 0.6'), (349.3, 'bas 1'), (351.4, 'bas 0'), (351.2, 'ilgi 1'), (358.0, 'kulekir 1'), (359, 'ilgi 0.22')]),
- 'yakala': (368.5, 393, dict(pil=.70, yuva='Termos Tuz Prizma', secili=0), [(368.5, 'teshis Ifrit'), (368.5, 'isaret Madde'), (368.5, 'isaret Isi'), (368.5, 'isaret Isik'), (370.6, 'foto'), (368.5, 'kirilmayok'), (368.5, 'kurtulma 2'), (368.5, 'ilgi 0.4'), (370, 'ilgi 0.6'), (379.7, 'bas 1'), (382.65, 'bas 0'), (386, 'rapor')]),
+ 'yakala': (368.5, 393, dict(pil=.70, yuva='Termos Tuz Prizma', secili=0), [(368.5, 'teshis Ifrit'), (368.5, 'isaret Madde'), (368.5, 'isaret Isi'), (368.5, 'isaret Isik'), (368.5, 'gecmis 1 1 1'), (368.5, 'kirilmayok'), (368.5, 'kurtulma 2'), (368.5, 'ilgi 0.4'), (370, 'ilgi 0.6'), (379.7, 'bas 1'), (382.65, 'bas 0'), (386, 'rapor')]),
 }
 def yol(P, T, o, kule, uzak=1.4):
     "yaratığın kare kare yeri ve hâli"
