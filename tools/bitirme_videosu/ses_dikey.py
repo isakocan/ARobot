@@ -4,6 +4,7 @@ import sys, subprocess, wave, os
 import numpy as np
 ARGS = list(sys.argv); sys.argv = sys.argv[:3]
 from film_dikey import dzaman, DSIRA, FPS, ARA, SESK, YARIS, GEC, TEK0
+from plan_dikey import DUNYA
 SR = 48000; V = YARIS + '/unity/Assets/HizliOyun/Varlik'
 def oku(y, hiz=1.): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', y, '-f', 'f32le', '-ac', '2', '-ar', str(int(SR / hiz)), '-'], capture_output=True).stdout, np.float32).reshape(-1, 2).copy()
 def bul(ad): return next(f'{k}/{x}' for k, _, f in os.walk(V + '/Ses') for x in f if x.rsplit('.', 1)[0] == ad and not x.endswith('.meta'))
@@ -23,6 +24,7 @@ for l in open(ARA + '/dikey_son/olay.csv'):
     q = l.strip().split(','); x = float(q[0]); y = bas['derin'] + x - TEK0
     if q[1] in SES and x > 43.5 and y < TOP - 4:
         for ad, g, h in SES[q[1]]: ekle(fx, oku(bul(ad), h * (1.06 ** float(q[2]) if q[1] == 'Altin' else 1)), y, g * .45)
+for x, g in ((bas['derin'] + DUNYA - TEK0, .5), (bas['dunya'] + Z['dunya'][1]['d_dunya3'][0] - .3, .45)): ekle(fx, oku(bul('phaseJump3'), .62), x, g)      # oyunun kendi dünya değişimi sesi
 kar = konus + muz + fx * (.8 - .4 * zarf)[:, None]
 with wave.open(ARA + '/ses_dikey.wav', 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(kar * .9, -1, 1) * 32767).astype('<i2').tobytes())
 r = lambda a, k: 20 * np.log10(np.sqrt((a[k] ** 2).mean()) + 1e-9); k = zarf > .95; print('süre %.2f, konuşurken anlatım %.1f dB, müzik %.1f dB, efekt %.1f dB' % (TOP, r(konus, k), r(muz, k), r(fx, k)), {s: round(x, 1) for s, x in bas.items()})

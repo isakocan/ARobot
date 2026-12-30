@@ -11,6 +11,40 @@ index 7bc815f..5da0221 100644
  
          /// <summary>0 kapalı, 1 kısık, 2 normal. Oyunun bütün sesleri.</summary>
          public static int SesDuzey { get; private set; } = 2;
+diff --git a/unity/Assets/HizliOyun/Kod/Gorsel/Govde.cs b/unity/Assets/HizliOyun/Kod/Gorsel/Govde.cs
+index 36e55c2..dc6b4c0 100644
+--- a/unity/Assets/HizliOyun/Kod/Gorsel/Govde.cs
++++ b/unity/Assets/HizliOyun/Kod/Gorsel/Govde.cs
+@@ -146,8 +146,11 @@ namespace HizliOyun
+         /// </summary>
+         /// <param name="yanHiz">pistte yana kayma hızı, m/sn</param>
+         /// <param name="uc">düz pistin ucundaki dönüşün ne kadarı bitti, dönmüyorsa eksi</param>
++        /// <summary>Tanıtım çekiminde arabanın pist boyunca yeri önceden süzülmüş yoldan gelir: robotun küçük yön oynamaları arabayı titretmez.</summary>
++        public static System.Func<float> CekimS; bool _cekimD; float _cd, _cdHiz;
+         public void Konumlandir(Goz goz, Pist pist, float s, float d, float yanHiz, float hiz, float uc, float dt)
+         {
++            if (CekimS != null) { if (!_cekimD) { _cekimD = true; _cd = d; } _cd = Mathf.SmoothDamp(_cd, d, ref _cdHiz, 0.24f, float.MaxValue, dt); d = _cd; yanHiz = _cdHiz; }      // şerit değiştirirken savrulup birden durmaz
+             float viraj = 0f, a = goz.Yaw * Mathf.Deg2Rad; var on = goz.Konum + new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * Ayarlar.ArabaIleri; float yaw = goz.Yaw;
+             _serbest = Mathf.MoveTowards(_serbest, pist == null || uc >= 0f ? 1f : 0f, dt * 3f);
+             if (pist != null)
+@@ -155,13 +158,14 @@ namespace HizliOyun
+                 // bakılan yerin pistteki izdüşümü: göz her karede aktığı için araba da akar
+                 int i0 = Mathf.RoundToInt(s / pist.Adim), iyi = i0; float e = float.MaxValue;
+                 for (int k = -8; k <= 8; k++) { float m = (pist.Orta[pist.Sar(i0 + k)] - on).sqrMagnitude; if (m < e) { e = m; iyi = i0 + k; } }
+-                int j = pist.Sar(iyi); float ps = iyi * pist.Adim + Mathf.Clamp(Vector2.Dot(on - pist.Orta[j], pist.Teget[j]), -pist.Adim, pist.Adim);
++                int j = pist.Sar(iyi); float ps = iyi * pist.Adim + Mathf.Clamp(Vector2.Dot(on - pist.Orta[j], pist.Teget[j]), -pist.Adim, pist.Adim); if (CekimS != null) { float x0 = CekimS() - 0.30f, x1 = x0 + 0.70f; for (int k = 0; k < 16; k++) { float x = (x0 + x1) * 0.5f; if ((pist.Yer(x, d) - goz.Konum).magnitude < 0.455f) x0 = x; else x1 = x; } ps = x1; }
+                 float w = Mathf.SmoothStep(0f, 1f, _serbest);
+-                on = Vector2.Lerp(pist.Yer(ps, d), on, w); yaw = Mathf.LerpAngle(pist.YawS(ps + Ayarlar.GovdeViraj), yaw, w);
++                on = Vector2.Lerp(pist.Yer(ps, d), on, w); float yy = pist.YawS(ps + Ayarlar.GovdeViraj); if (CekimS != null) { float o = 0f; for (int k = -4; k <= 4; k++) o += Mathf.DeltaAngle(yy, pist.YawS(ps + Ayarlar.GovdeViraj + k * 0.04f)) / 9f; yy += o; }
++                yaw = Mathf.LerpAngle(yy, yaw, w);
+                 viraj = (1f - w) * Mathf.Clamp(Mathf.DeltaAngle(pist.YawS(ps - 0.1f), pist.YawS(ps + 0.3f)) / 30f, -1f, 1f);
+             }
+             float kirma = uc >= 0f ? 0f : Mathf.Clamp(Mathf.Atan2(yanHiz, Mathf.Max(0.2f, hiz)) * Mathf.Rad2Deg, -Ayarlar.GovdeKirma, Ayarlar.GovdeKirma);
+-            _kirma = Mathf.SmoothDamp(_kirma, kirma, ref _kirmaHiz, 0.07f, float.MaxValue, dt);
++            _kirma = Mathf.SmoothDamp(_kirma, kirma, ref _kirmaHiz, CekimS != null ? 0.12f : 0.07f, float.MaxValue, dt);
+             if (uc >= 0f) viraj = 1f;      // düz pistin ucunda hep sağa dönülür
+             _viraj = Mathf.SmoothDamp(_viraj, viraj, ref _virajHiz, 0.12f, float.MaxValue, dt);
+             _uc = Mathf.SmoothDamp(_uc, uc >= 0f ? Ayarlar.GovdeUcYan * Mathf.Sin(Mathf.PI * Mathf.Clamp01(uc * 0.9f + 0.1f)) : 0f, ref _ucHiz, 0.14f, float.MaxValue, dt);
 diff --git a/unity/Assets/HizliOyun/Kod/Uygulama.cs b/unity/Assets/HizliOyun/Kod/Uygulama.cs
 index 76638b9..4cfa842 100644
 --- a/unity/Assets/HizliOyun/Kod/Uygulama.cs
@@ -25,7 +59,7 @@ index 76638b9..4cfa842 100644
                      _efekt.Ses.Muzik(varliklar.muzikYaris, Ayarlar.MuzikSes, 1.08f);
                      _efekt.Anons("son_tur", true);
 diff --git a/unity/Assets/HizliOyun/Kod/UygulamaCekim.cs b/unity/Assets/HizliOyun/Kod/UygulamaCekim.cs
-index 1ecf3a1..6192e98 100644
+index 1ecf3a1..46caa4e 100644
 --- a/unity/Assets/HizliOyun/Kod/UygulamaCekim.cs
 +++ b/unity/Assets/HizliOyun/Kod/UygulamaCekim.cs
 @@ -21,17 +21,11 @@ namespace HizliOyun
@@ -48,7 +82,7 @@ index 1ecf3a1..6192e98 100644
              CultureInfo.CurrentCulture = CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;      // 0:17.0, virgül değil
              Time.captureFramerate = 30;
              Application.targetFrameRate = -1; QualitySettings.vSyncCount = 0;
-@@ -43,11 +37,17 @@ namespace HizliOyun
+@@ -43,11 +37,18 @@ namespace HizliOyun
              _cekim = new CekimSurus(yer);
              if (_oda != null) { Destroy(_oda.gameObject); _oda = null; }
              _sanal = null; _kaynak = _cekim; _goz.Sifirla(); _pozNo = -1;
@@ -60,6 +94,7 @@ index 1ecf3a1..6192e98 100644
 +            }
 +            UnityEngine.Random.InitState(7); DenemeTohum = int.TryParse(Environment.GetEnvironmentVariable("AROBOT_SHOT_TOHUM"), out int th) ? th : 7;      // iki çizimde aynı diziliş
              PistKur(new Pist(nokta.ToArray()), false);
++            _cekim.ArabaYolu(_pist); Govde.CekimS = () => _cekim.ArabaS; YarisOyunu.CekimEngel = 1;
              _kisi = _kayit.Bul("Player"); _kisi.yaris = 1;
              _deneme = () => _cekim.Simdi.girdi;
 -            YarisBaslat();
@@ -68,7 +103,7 @@ index 1ecf3a1..6192e98 100644
              _oyun.Oldu += (o, d) => _cekim.Olay(o + "," + d.ToString("0.##", c));
              new GameObject("Cekim").AddComponent<Cekimci>().Kur(_cekim, kamera, _hud.Kumanda.Tuval, yer);
              Debug.Log($"[Cekim] basladi: {_cekim.Say} kare, pist {_pist.Boy:0.0} m, {_oyun.TurSayisi} tur");
-@@ -59,16 +59,18 @@ namespace HizliOyun
+@@ -59,16 +60,18 @@ namespace HizliOyun
              ref readonly var k = ref _cekim.Simdi;
              _goz.Koy(k.yer, k.bak, k.yaw);
              _bakis.Ayarla(k.ek);
@@ -89,7 +124,7 @@ index 1ecf3a1..6192e98 100644
          readonly Kare[] _k;
          readonly List<string> _olay = new List<string>();
          readonly string _yer;
-@@ -84,7 +86,7 @@ namespace HizliOyun
+@@ -84,15 +87,40 @@ namespace HizliOyun
              for (int i = 0; i < _k.Length; i++)
              {
                  var s = Array.ConvertAll(l[i + 1].Split(','), x => float.Parse(x, c));
@@ -98,7 +133,29 @@ index 1ecf3a1..6192e98 100644
              }
              foreach (var x in File.ReadAllLines(Path.Combine(yer, "isaret.csv"))) { var s = Array.ConvertAll(x.Split(','), y => float.Parse(y, c)); Isaretler.Add(new IsaretYeri { id = (int)s[0], x = s[1], y = s[2], z = s[3], aci = s[4] }); }
          }
-@@ -92,7 +94,10 @@ namespace HizliOyun
+ 
++        float[] _s;
++        public float ArabaS => _s[Mathf.Clamp(No, 0, _s.Length - 1)];
++        /// <summary>Robotun pistteki yeri her kare için bulunur, süzülür (0,4 sn) ve ArabaIleri kadar öne alınır.</summary>
++        public void ArabaYolu(Pist p)
++        {
++            int n = _k.Length, j = 0; var s = new float[n]; _s = new float[n]; float en = float.MaxValue;
++            for (int i = 0; i < p.N; i++) { float m = (p.Orta[i] - _k[0].yer).sqrMagnitude; if (m < en) { en = m; j = i; } }
++            for (int i = 0; i < n; i++)
++            {
++                en = float.MaxValue; float ys = 0f; int yj = j;
++                for (int k = j - 6; k <= j + 6; k++)
++                {
++                    Vector2 a = p.Orta[p.Sar(k)], b = p.Orta[p.Sar(k + 1)] - a; float u = Mathf.Clamp01(Vector2.Dot(_k[i].yer - a, b) / b.sqrMagnitude), m = (a + b * u - _k[i].yer).sqrMagnitude;
++                    if (m < en) { en = m; ys = (k + u) * p.Adim; yj = k; }
++                }
++                j = yj; s[i] = ys;
++            }
++            for (int i = 0; i < n; i++) { float o = s[i] + 0.20f; while (o < s[i] + 0.9f && (p.Yer(o, 0f) - _k[i].yer).magnitude < Ayarlar.ArabaIleri + 0.03f) o += 0.004f; _s[i] = o; }      // virajda da kameradan aynı uzaklıkta
++            Array.Copy(_s, s, n);
++            for (int i = 0; i < n; i++) { float t = 0f, g = 0f; for (int k = -36; k <= 36; k++) { float w = Mathf.Exp(-0.5f * k * k / 144f); t += w * s[Mathf.Clamp(i + k, 0, n - 1)]; g += w; } _s[i] = t / g; }
++        }
++
          public void Ilerle() => No++;
          public bool Bitti => No >= _k.Length;
          public void Olay(string s) => _olay.Add(Simdi.t.ToString("0.000", CultureInfo.InvariantCulture) + "," + s);
@@ -110,7 +167,7 @@ index 1ecf3a1..6192e98 100644
  
          public bool Hazir => true; public bool KonumVar => true; public float KonumYasi => 0f; public bool OnKapali => false;
          public string Durum => ""; public string IsaretIpucu => "";
-@@ -112,7 +117,8 @@ namespace HizliOyun
+@@ -112,7 +140,8 @@ namespace HizliOyun
      [DefaultExecutionOrder(1000)]
      public sealed class Cekimci : MonoBehaviour
      {
@@ -133,9 +190,18 @@ index fcc79e1..5bdb90a 100644
              return derinlik.Harita.HucreDurumu(q.x, q.y);
          }
 diff --git a/unity/Assets/HizliOyun/Kod/Yaris/YarisOyunu.cs b/unity/Assets/HizliOyun/Kod/Yaris/YarisOyunu.cs
-index 3cd5a86..6c66918 100644
+index 3cd5a86..70eddc2 100644
 --- a/unity/Assets/HizliOyun/Kod/Yaris/YarisOyunu.cs
 +++ b/unity/Assets/HizliOyun/Kod/Yaris/YarisOyunu.cs
+@@ -48,7 +48,7 @@ namespace HizliOyun
+             Oto.Basla(kaynak.Konum, kaynak.YawDerece);
+             TurSayisi = TurHesapla(pist);
+             Toplam = pist.Boy * TurSayisi;
+-            (Altinlar, Engeller, Seritler) = Diz(pist, tohum); SurprizDiz(tohum);
++            (Altinlar, Engeller, Seritler) = Diz(pist, tohum); if (CekimEngel >= 0 && CekimEngel < Engeller.Length) Engeller[CekimEngel].d = 0.17f; SurprizDiz(tohum);
+             _altinTur = Dolu(Altinlar.Length); _seritTur = Dolu(Seritler.Length);
+             Oyuncu.S = Oto.S + Ayarlar.ArabaIleri;
+             Coklu = agRakipler != null && agRakipler.Length > 0;
 @@ -89,7 +89,7 @@ namespace HizliOyun
          void IlkYer()
          {
@@ -145,13 +211,15 @@ index 3cd5a86..6c66918 100644
              Yanas = Durum == YarisDurumu.Donus ? new Yanasma(Pist, _kaynak, Oto.Tablo) : null;
              Yerles();
          }
-@@ -343,6 +343,9 @@ namespace HizliOyun
+@@ -343,6 +343,11 @@ namespace HizliOyun
              Yan.Poz(Oto.Yan);
          }
  
 +        /// <summary>Tanıtım çekiminde kayıttaki robot zaten çizgidedir: geri sayım hemen başlar.</summary>
 +        public void CekimBasla() { _cizgide = true; if (Yanas != null) CizgiyeGirdi(); }
 +        bool _cizgide;
++        /// <summary>Tanıtım çekiminde kayıttaki yolun üstüne düşen engel öbür şeride alınır.</summary>
++        public static int CekimEngel = -1;
          void CizgiyeGirdi()
          {
              Durum = YarisDurumu.GeriSayim; Yanas = null;
