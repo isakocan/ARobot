@@ -126,7 +126,9 @@ def s_odo(sure, C):
         altyazi(im, C, t, 970); return im
     return f
 ISARET_T = 97.4               # önde duran işaretin yaklaşıp yandan geçtiği an
-def s_isaret(sure, C):
+def s_isaret(sure, C): return isaret_sahne(sure, C)
+def isaret_sahne(sure, C, xyz=False):
+    "C verilmezse altyazıyı çağıran koyar. xyz: işaretlerin yeri de yazılır"
     t0 = ISARET_T; g = Gor(t0, sure + GEC); IH, IF, IE = 960, 78., -7.; pl = Plan((60, 1050, 960, 480)); bul = isaret_bul(g.A.R, pl.I); F = DW / 2 / np.tan(np.radians(IF / 2)); fark = lambda a, b: (a - b + 180) % 360 - 180
     for n in pl.I:                                     # robot dönerken kaçan kareler: işaret odada durur, yönü robotun dönüşü çıkarılarak doldurulur
         q = [k for k in range(len(bul)) if n in bul[k]]; yon = lambda k: np.array([g.poz(k)[2], 0.])
@@ -135,15 +137,19 @@ def s_isaret(sure, C):
                 A = bul[a][n] + yon(a); u = bul[b][n] + yon(b) - A; u[:, 0] = fark(u[:, 0], 0)
                 for k in range(a + 1, b): bul[k][n] = A + u * (k - a) / (b - a) - yon(k)
     def f(i, t):
-        tt = t0 + t; im = bos(); im.paste(pil(g.duz(tt, egim=IE, fov=IF, w=DW, h=IH)), (0, 0)); k = g.no(tt); don = g.A.goz(tt)[3] - g.poz(k)[2]; x, z, _ = pl.poz(tt); d = ImageDraw.Draw(im); son = []
+        tt = t0 + t; im = bos(); im.paste(pil(g.duz(tt, egim=IE, fov=IF, w=DW, h=IH)), (0, 0)); k = g.no(tt); don = g.A.goz(tt)[3] - g.poz(k)[2]; x, z, _ = pl.poz(tt); d = ImageDraw.Draw(im); son = []; boy = {}
         for n, v in bul[k].items():
             az, el = np.radians(fark(v[:, 0], don)), np.radians(v[:, 1])
             if np.abs(az).max() > np.radians(IF / 2 + 3): continue
-            p = np.stack([np.sin(az) * np.cos(el), np.sin(el), np.cos(az) * np.cos(el)], 1) @ don_(0, IE); q = np.stack([DW / 2 + F * p[:, 0] / p[:, 2], IH / 2 - F * p[:, 1] / p[:, 2]], 1); m = q.mean(0); q = m + (q - m) * 1.35; q = [tuple(a) for a in q]; d.line(q + q[:2], fill=VURGU, width=7, joint='curve'); son.append((m[0], min(a[1] for a in q), n))
-        for cx, y, n in son: m = f'Marker {n}'; w = d.textlength(m, font=font(46)) + 36; lx = min(DW - w - 20, max(20, cx - w / 2)); kutu(im, (lx, y - 84, lx + w, y - 16), a=.84, k=10); yaz(ImageDraw.Draw(im), (lx + w / 2, y - 51), m, 46, VURGU, 'SemiBold', 'mm')
+            p = np.stack([np.sin(az) * np.cos(el), np.sin(el), np.cos(az) * np.cos(el)], 1) @ don_(0, IE); q = np.stack([DW / 2 + F * p[:, 0] / p[:, 2], IH / 2 - F * p[:, 1] / p[:, 2]], 1); m = q.mean(0); q = m + (q - m) * 1.35; q = [tuple(a) for a in q]; d.line(q + q[:2], fill=VURGU, width=7, joint='curve'); son.append((m[0], min(a[1] for a in q), n)); boy[n] = max(a[1] for a in q) - min(a[1] for a in q)
+        for cx, y, n in son:
+            m = f'Marker {n}'; e = pl.I[n]
+            if xyz: m2 = f'x {eksi(e[0], 1)}  y {eksi(e[1], 1)}  z {eksi(e[2], 1)} m'; w = d.textlength(m2, font=font(46)) + 40; lx = min(DW - w - 20, max(20, cx - w / 2)); y += 150 + boy[n]; kutu(im, (lx, y - 134, lx + w, y - 16), a=.84, k=10); d = ImageDraw.Draw(im); yaz(d, (lx + 20, y - 104), m, 46, VURGU, 'SemiBold', 'lm'); yaz(d, (lx + 20, y - 48), m2, 46, BEYAZ, 'SemiBold', 'lm'); continue
+            w = d.textlength(m, font=font(46)) + 36; lx = min(DW - w - 20, max(20, cx - w / 2)); kutu(im, (lx, y - 84, lx + w, y - 16), a=.84, k=10); yaz(ImageDraw.Draw(im), (lx + w / 2, y - 51), m, 46, VURGU, 'SemiBold', 'mm')
         d = ImageDraw.Draw(im); pl.ciz(d, tt, bul[k]); yaz(d, (60, 1604), 'Robot position', 50, GRI, 'Medium', 'lm')
         for j, (h, v) in enumerate((('x', x), ('z', z))): yaz(d, (440 + j * 310, 1604), h, 60, GRI, 'Medium', 'lm'); yaz(d, (700 + j * 310, 1604), eksi(v) + ' m', 74, BEYAZ, 'SemiBold', 'rm')
-        altyazi(im, C, t, 970); return im
+        if C: altyazi(im, C, t, 970)
+        return im
     return f
 class Zemin:
     """derinlik modelinin bulduğu açık zemin, uygulamadaki gibi karelerden biriktirilip odaya sabit bir haritaya yazılır: kenarı kareden kareye oynamaz.
@@ -172,8 +178,10 @@ class Zemin:
         halka_ = (1 - ((m - yari).abs() / (.05 + .03 * m))).clamp(0, 1) * ((v - y[None]) / 10).clamp(0, 1); a = ((.26 * alan + .5 * alan * c + .7 * halka_) * guc).clamp(0, .9)[..., None]; t = torch.from_numpy(im).to(D).float(); return (t * (1 - a) + torch.tensor([120., 225., 90.], device=D) * a).clamp(0, 255).byte().cpu().numpy(), ((yari - m) / .12).clamp(0, 1).cpu().numpy()
 def s_derin(sure, C):
     "derinlik modelinin işi: açık zemini bulmak ve pisti oraya çizmek. Model kare bir görünümde çalışır, ortasından dikey pay alınır"
+    t0 = tek_bas('derin'); P1, P2 = C['d_derin1'][2], C['d_derin2'][2]; return derin_sahne(sure, C, t0, Dikey(t0, sure, 'dikey_son'), P1[2][1] - .1, P2[1][1] - .35, P2[2][1] + .15)
+def derin_sahne(sure, C, t0, g, b1, b2, b4):
     from derinlik import ters
-    t0 = tek_bas('derin'); g = Dikey(t0, sure, 'dikey_son'); st = {}; P1, P2 = C['d_derin1'][2], C['d_derin2'][2]; b1, b2, b4 = P1[2][1] - .1, P2[1][1] - .35, P2[2][1] + .15; X = (DH - DW) // 2; KF = float(np.degrees(2 * np.arctan(np.tan(np.radians(FOV / 2)) * DH / DW))); zem = Zemin(g, t0 + b2 - 2., sure - b2 + 2., KF)
+    st = {}; X = (DH - DW) // 2; KF = float(np.degrees(2 * np.arctan(np.tan(np.radians(FOV / 2)) * DH / DW))); zem = Zemin(g, t0 + b2 - 2., sure - b2 + 2., KF)
     def f(i, t):
         tt = t0 + t; n = g.no(tt); r = g.p[n].copy(); r['t'] = tt if tt < g.p['t'][0] else r['t']; a = g.A.cek(r['t'], r['x'], r['z'], r['bak'] + r['ek'], r['egim'], r['fov'], w=DW, h=DH, net=g.net); y1 = int(DH * (1 - yum((t - b1) / 1.1))); u = float(np.clip((t - b2) / 1.9, 0, 1)); u = u * u * (3 - 2 * u); yari = .3 + 6. * u ** 1.6; s4 = float(yum((t - b4) / .8)); o = a
         if s4 > 0: o = g.koy(a, (g.oku('ar', n), s4), (g.oku('hud', n), s4))
@@ -185,7 +193,9 @@ def s_derin(sure, C):
             if ic is not None: m *= (1 - ic) * (1 - float(yum((u - .45) / .5)))      # daire açıldıkça derinlik görüntüsü çekilir
             o = (o * (1 - m[..., None]) + c * m[..., None]).astype(np.uint8)
             if 0 < y1 < DH: o[max(0, y1 - 3):y1 + 3] = VURGU[::-1]
-        im = pil(o); altyazi(im, C, t); return im
+        im = pil(o)
+        if C: altyazi(im, C, t)
+        return im
     return f
 def s_yaris(sure, C):
     "ilk cümle sürerken gerçek robotun aynı andaki hâli küçük pencerede"

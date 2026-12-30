@@ -3,7 +3,9 @@
 import sys, subprocess, wave, os
 import numpy as np
 ARGS = list(sys.argv); sys.argv = [sys.argv[0], ARGS[1], ARGS[2]]
-from film import zaman, SIRA, FPS, ARA, SESK, YARIS
+TAM = bool(os.environ.get('TAM')); ON, CK = ('t_', 'tam') if TAM else ('f_', 'cekim')      # TAM=1: aynı ses, dikey sahneler (film_tam.py)
+if TAM: from film_tam import zaman, SIRA, FPS, ARA, SESK, YARIS
+else: from film import zaman, SIRA, FPS, ARA, SESK, YARIS
 SR = 48000; V = YARIS + '/unity/Assets/HizliOyun/Varlik'
 def oku(y, hiz=1.):
     a = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', y, '-f', 'f32le', '-ac', '2', '-ar', str(int(SR / hiz)), '-'], capture_output=True).stdout, np.float32).reshape(-1, 2); return a.copy()
@@ -26,7 +28,7 @@ muz = muz * np.cos(sec * np.pi / 2) + ar * np.sin(sec * np.pi / 2); muz *= (.62 
 # oyun sesleri yalnız yarış sahnesinde, oyunun kendi olay kaydından
 SES = {'Basla': [('threeTone2', .7, 1)], 'Altin': [('powerUp2', .3, 1)], 'Nitro': [('phaserUp5', .4, 1)], 'HizSeridi': [('phaserUp3', .4, 1.1)], 'Gecti': [('phaserUp5', .35, 1.25)], 'KuleSarj': [('phaserUp5', .35, .9)], 'Carpisma': [('impact', .3, 1.3)], 'Engel': [('impact', .4, 1)], 'Bitis': [('zafer_fanfar', .6, 1), ('seyirci_cosku', .4, 1)]}
 fx = np.zeros((N, 2), np.float32)
-for l in open(ARA + '/cekim/olay.csv'):
+for l in open(f'{ARA}/{CK}/olay.csv'):
     q = l.strip().split(','); x = float(q[0])
     if q[1] not in SES: continue
     for a0, sure, yer in ((45.6, 10.2, 0), (113., Z['yaris'][0] - 10.2, 10.2)):
@@ -35,11 +37,11 @@ for l in open(ARA + '/cekim/olay.csv'):
                 y = bul(ad)
                 if y: a = oku(y, h * (1.06 ** float(q[2]) if q[1] == 'Altin' else 1)); ekle(fx, a, b + yer + x - a0, g * .5)
 fx *= np.clip((e - tt) / .3, 0, 1)[:, None].astype(np.float32); kar = konus + muz + fx * (.8 - .45 * zarf)[:, None]
-with wave.open(ARA + '/ses.wav', 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(kar * .9, -1, 1) * 32767).astype('<i2').tobytes())
+with wave.open(ARA + f'/{ON}ses.wav', 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(kar * .9, -1, 1) * 32767).astype('<i2').tobytes())
 r = lambda a, m: 20 * np.log10(np.sqrt((a[m] ** 2).mean()) + 1e-9); m = zarf > .95; print('süre %.2f, konuşurken anlatım %.1f dB, müzik %.1f dB, efekt %.1f dB' % (TOP, r(konus, m), r(muz, m), r(fx, m)), {s: round(x, 1) for s, x in bas.items()})
 if len(ARGS) > 3:
-    open(ARA + '/f_liste.txt', 'w').write(''.join(f"file 'f_{s}.mp4'\n" for s in SIRA))
+    open(ARA + f'/{ON}liste.txt', 'w').write(''.join(f"file '{ON}{s}.mp4'\n" for s in SIRA))
     for ad in Z:                                      # yarım kalmış sahne varsa bitirme
-        u = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f'{ARA}/f_{ad}.mp4'], capture_output=True, text=True).stdout or 0)
+        u = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f'{ARA}/{ON}{ad}.mp4'], capture_output=True, text=True).stdout or 0)
         assert abs(u - Z[ad][0]) < .1, f'{ad}: sahne {u} sn, olması gereken {Z[ad][0]:.2f} sn'
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', ARA + '/f_liste.txt', '-i', ARA + '/ses.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-t', f'{TOP:.3f}', '-movflags', '+faststart', ARGS[3]], check=True); print(ARGS[3])
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', ARA + f'/{ON}liste.txt', '-i', ARA + f'/{ON}ses.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-t', f'{TOP:.3f}', '-movflags', '+faststart', ARGS[3]], check=True); print(ARGS[3])
