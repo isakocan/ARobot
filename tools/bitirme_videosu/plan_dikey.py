@@ -5,8 +5,8 @@ import numpy as np
 from cekimler import ek, yumusak, KALK
 FOV = 54.; EGIM = -6.                       # hafif yukarı bakış: robotun gövdesi altta görünmez, araba yazıların üstünde kalır
 BAKIS = [(52.9, 0), (55.6, 80), (56.6, 80), (59.3, 0)]      # yarışta sağa, pistin karşısına bakış. 95 dereceden sonra robotun anteni kadraja girer
-DUNYA = 63.35                               # rampadan inerken oda başka dünyaya döner (aynı çekim gece şehri ve uzayla iki kez çizilir)
-CEK = {'on': [], 'dikey': [(87.5, 92.), (76.2, 84.6)], 'dikey_son': [(42.9, 68.)], 'dikey_uzay': [(65.8, 80.6)]}      # dikey_son: geri sayımdan kapanışa tek çekim
+DUNYA = 63.35                               # rampadan inerken oda başka dünyaya döner (anlatılmaz, arkada olur)
+CEK = {'on': [], 'dikey': [(87.5, 92.), (76.2, 84.6)], 'dikey_son': [(42.9, 73.2)]}      # dikey_son: geri sayımdan kapanışa tek çekim
 def izle(ara, q, pay=6.):
     "araba.csv varsa (ilk çizimden kalır) bakış arabayı yumuşakça izler: araba ortadan pay dereceden fazla uzaklaşmaz, yana bakarken izleme bırakılır"
     y = ara + '/araba.csv'
@@ -25,5 +25,5 @@ if __name__ == '__main__':
         d = f'{ara}/{ad}'; os.makedirs(d, exist_ok=True); e = ek(t, BAKIS) + izle(ara, q); c = np.zeros(len(t))
         for a, b in A: c[(t >= a) & (t < b)] = 1
         for f in ('pist.csv', 'isaret.csv', 'zemin.csv'): shutil.copy(ara + ('/' if f == 'zemin.csv' else '/cekim/') + f, d)
-        w = np.zeros(len(t)); w[np.searchsorted(t, DUNYA)] = ad in ('dikey_son', 'dikey_uzay')
+        w = np.zeros(len(t)); w[np.searchsorted(t, DUNYA)] = ad == 'dikey_son'
         np.savetxt(d + '/plan.csv', np.column_stack([q[:, :5], e, egim(e) - 2.2 * yumusak(np.interp(t, [84.6, 85.8, 87.2, 88.4], [0, 1, 1, 0])), np.full(len(t), FOV), q[:, 5:8], c, k, w]), '%.4f', ',', header='t,x,z,yaw,bak,ek,egim,fov,gaz,cubuk,nitro,cek,kalk,dunya', comments=''); print(ad, 'kare', int(c.sum()))

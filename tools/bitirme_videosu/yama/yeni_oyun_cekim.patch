@@ -12,7 +12,7 @@ index 7bc815f..5da0221 100644
          /// <summary>0 kapalı, 1 kısık, 2 normal. Oyunun bütün sesleri.</summary>
          public static int SesDuzey { get; private set; } = 2;
 diff --git a/unity/Assets/HizliOyun/Kod/Gorsel/Govde.cs b/unity/Assets/HizliOyun/Kod/Gorsel/Govde.cs
-index 36e55c2..dc6b4c0 100644
+index 36e55c2..e970391 100644
 --- a/unity/Assets/HizliOyun/Kod/Gorsel/Govde.cs
 +++ b/unity/Assets/HizliOyun/Kod/Gorsel/Govde.cs
 @@ -146,8 +146,11 @@ namespace HizliOyun
@@ -20,14 +20,14 @@ index 36e55c2..dc6b4c0 100644
          /// <param name="yanHiz">pistte yana kayma hızı, m/sn</param>
          /// <param name="uc">düz pistin ucundaki dönüşün ne kadarı bitti, dönmüyorsa eksi</param>
 +        /// <summary>Tanıtım çekiminde arabanın pist boyunca yeri önceden süzülmüş yoldan gelir: robotun küçük yön oynamaları arabayı titretmez.</summary>
-+        public static System.Func<float> CekimS; bool _cekimD; float _cd, _cdHiz;
++        public static System.Func<float> CekimS; bool _cekimD; float _cd, _cdHiz, _cYon, _cYonHiz;
          public void Konumlandir(Goz goz, Pist pist, float s, float d, float yanHiz, float hiz, float uc, float dt)
          {
 +            if (CekimS != null) { if (!_cekimD) { _cekimD = true; _cd = d; } _cd = Mathf.SmoothDamp(_cd, d, ref _cdHiz, 0.24f, float.MaxValue, dt); d = _cd; yanHiz = _cdHiz; }      // şerit değiştirirken savrulup birden durmaz
              float viraj = 0f, a = goz.Yaw * Mathf.Deg2Rad; var on = goz.Konum + new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * Ayarlar.ArabaIleri; float yaw = goz.Yaw;
              _serbest = Mathf.MoveTowards(_serbest, pist == null || uc >= 0f ? 1f : 0f, dt * 3f);
              if (pist != null)
-@@ -155,13 +158,14 @@ namespace HizliOyun
+@@ -155,13 +158,15 @@ namespace HizliOyun
                  // bakılan yerin pistteki izdüşümü: göz her karede aktığı için araba da akar
                  int i0 = Mathf.RoundToInt(s / pist.Adim), iyi = i0; float e = float.MaxValue;
                  for (int k = -8; k <= 8; k++) { float m = (pist.Orta[pist.Sar(i0 + k)] - on).sqrMagnitude; if (m < e) { e = m; iyi = i0 + k; } }
@@ -35,12 +35,13 @@ index 36e55c2..dc6b4c0 100644
 +                int j = pist.Sar(iyi); float ps = iyi * pist.Adim + Mathf.Clamp(Vector2.Dot(on - pist.Orta[j], pist.Teget[j]), -pist.Adim, pist.Adim); if (CekimS != null) { float x0 = CekimS() - 0.30f, x1 = x0 + 0.70f; for (int k = 0; k < 16; k++) { float x = (x0 + x1) * 0.5f; if ((pist.Yer(x, d) - goz.Konum).magnitude < 0.455f) x0 = x; else x1 = x; } ps = x1; }
                  float w = Mathf.SmoothStep(0f, 1f, _serbest);
 -                on = Vector2.Lerp(pist.Yer(ps, d), on, w); yaw = Mathf.LerpAngle(pist.YawS(ps + Ayarlar.GovdeViraj), yaw, w);
-+                on = Vector2.Lerp(pist.Yer(ps, d), on, w); float yy = pist.YawS(ps + Ayarlar.GovdeViraj); if (CekimS != null) { float o = 0f; for (int k = -4; k <= 4; k++) o += Mathf.DeltaAngle(yy, pist.YawS(ps + Ayarlar.GovdeViraj + k * 0.04f)) / 9f; yy += o; }
++                on = Vector2.Lerp(pist.Yer(ps, d), on, w); float yy = pist.YawS(ps + Ayarlar.GovdeViraj); if (CekimS != null) { yy = pist.YawS(ps); float o = 0f; for (int k = -5; k <= 5; k++) o += Mathf.DeltaAngle(yy, pist.YawS(ps + k * 0.04f)) / 11f; var g = on - goz.Konum; float bk = Mathf.Atan2(g.x, g.y) * Mathf.Rad2Deg; _cYon = Mathf.SmoothDamp(_cYon, 15f * (float)System.Math.Tanh(0.65f * Mathf.DeltaAngle(bk, yy + o) / 15f), ref _cYonHiz, 0.12f, float.MaxValue, dt); yy = bk + _cYon; }      // burun gittiği yöne bakar, kamera arkasından geldiği için yan durmaz
 +                yaw = Mathf.LerpAngle(yy, yaw, w);
                  viraj = (1f - w) * Mathf.Clamp(Mathf.DeltaAngle(pist.YawS(ps - 0.1f), pist.YawS(ps + 0.3f)) / 30f, -1f, 1f);
              }
              float kirma = uc >= 0f ? 0f : Mathf.Clamp(Mathf.Atan2(yanHiz, Mathf.Max(0.2f, hiz)) * Mathf.Rad2Deg, -Ayarlar.GovdeKirma, Ayarlar.GovdeKirma);
 -            _kirma = Mathf.SmoothDamp(_kirma, kirma, ref _kirmaHiz, 0.07f, float.MaxValue, dt);
++            if (CekimS != null) kirma *= 0.3f;
 +            _kirma = Mathf.SmoothDamp(_kirma, kirma, ref _kirmaHiz, CekimS != null ? 0.12f : 0.07f, float.MaxValue, dt);
              if (uc >= 0f) viraj = 1f;      // düz pistin ucunda hep sağa dönülür
              _viraj = Mathf.SmoothDamp(_viraj, viraj, ref _virajHiz, 0.12f, float.MaxValue, dt);
@@ -59,7 +60,7 @@ index 76638b9..4cfa842 100644
                      _efekt.Ses.Muzik(varliklar.muzikYaris, Ayarlar.MuzikSes, 1.08f);
                      _efekt.Anons("son_tur", true);
 diff --git a/unity/Assets/HizliOyun/Kod/UygulamaCekim.cs b/unity/Assets/HizliOyun/Kod/UygulamaCekim.cs
-index 1ecf3a1..46caa4e 100644
+index 1ecf3a1..3ba367a 100644
 --- a/unity/Assets/HizliOyun/Kod/UygulamaCekim.cs
 +++ b/unity/Assets/HizliOyun/Kod/UygulamaCekim.cs
 @@ -21,17 +21,11 @@ namespace HizliOyun
@@ -111,7 +112,7 @@ index 1ecf3a1..46caa4e 100644
 +            kamera.fieldOfView = Camera.HorizontalToVerticalFieldOfView(k.fov, (float)Cekimci.En / Cekimci.Boy);
              kamera.transform.SetPositionAndRotation(new Vector3(k.yer.x, CanliOnKamera.KameraYukseklik, k.yer.y), Quaternion.Euler(k.egim, k.bak + k.ek, 0f));
              if (k.kalk && _kalk > 90f) _kalk = 0f;
-+            if (_govde != null) _cekim.Araba(_govde.transform.position);
++            if (_govde != null) _cekim.Araba(_govde.transform.position, _govde.transform.eulerAngles.y);
 +            if (k.dunya) DunyaDegis();      // son turun dünyası videoda planda istenen anda gelir
          }
      }
@@ -162,7 +163,7 @@ index 1ecf3a1..46caa4e 100644
 -        public void Yaz() => File.WriteAllLines(Path.Combine(_yer, "olay.csv"), _olay);
 +        readonly List<string> _araba = new List<string>();
 +        /// <summary>Oyuncunun arabasının yeri: dikey kadraj onu izler (plan_dikey.py).</summary>
-+        public void Araba(Vector3 p) => _araba.Add(string.Format(CultureInfo.InvariantCulture, "{0:0.000},{1:0.0000},{2:0.0000},{3:0.0000}", Simdi.t, p.x, p.y, p.z));
++        public void Araba(Vector3 p, float yaw) => _araba.Add(string.Format(CultureInfo.InvariantCulture, "{0:0.000},{1:0.0000},{2:0.0000},{3:0.0000},{4:0.00}", Simdi.t, p.x, p.y, p.z, yaw));
 +        public void Yaz() { File.WriteAllLines(Path.Combine(_yer, "olay.csv"), _olay); File.WriteAllLines(Path.Combine(_yer, "araba.csv"), _araba); }
  
          public bool Hazir => true; public bool KonumVar => true; public float KonumYasi => 0f; public bool OnKapali => false;

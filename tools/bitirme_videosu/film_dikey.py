@@ -1,5 +1,5 @@
 """Dikey (reels) tanıtım videosu: 1080x1920, 30 fps, İngilizce seslendirme ve altyazı. Görüntüler yatay videoyla aynı kayıttan, kadraj dikeye göre yeniden çizilir.
-Sıra: zemin_dikey.py, plan_dikey.py, AROBOT_SHOT_BOYUT=dikey oyunu_ciz.sh <ara>/on (karesiz deneme geçişi), çıkan araba.csv <ara> içine, yeniden plan_dikey.py, oyunu_ciz.sh ile dikey, dikey_son (AROBOT_DENEME_DUNYA=Sehir) ve dikey_uzay (AROBOT_DENEME_DUNYA=Uzay), seslendirme ve <ses>/kelime.json gerekir.
+Sıra: zemin_dikey.py, plan_dikey.py, AROBOT_SHOT_BOYUT=dikey oyunu_ciz.sh <ara>/on (karesiz deneme geçişi), çıkan araba.csv <ara> içine, yeniden plan_dikey.py, AROBOT_DENEME_DUNYA=Sehir oyunu_ciz.sh ile dikey ve dikey_son, seslendirme ve <ses>/kelime.json gerekir.
   python tools/bitirme_videosu/film_dikey.py <ara> <ses klasörü> ciz [sahne ...]          sahneleri ara/v_<sahne>.mp4 olarak çizer
   python tools/bitirme_videosu/film_dikey.py <ara> <ses klasörü> onizle <sahne> <sn> ...  seçilen anları ara/dv_<sahne>.jpg olarak yazar"""
 import json
@@ -7,9 +7,9 @@ from film import *
 import metin_dikey
 from plan_dikey import FOV, egim as egimi
 DW, DH = 1080, 1920; YAZI_Y = 440            # altyazı üst üçte birde: telefonda alttaki ve sağdaki düğmelerin altında kalmaz
-DSIRA = ['acilis', 'surus', 'isaret', 'derin', 'yaris', 'dunya', 'kapanis']
-SON = dict(acilis=1.7, surus=.7, isaret=.7, derin=.17, yaris=2.3, dunya=1.2, kapanis=5.); GEC = .4      # GEC: sahneler arası yumuşak geçiş (sn)
-TEK0 = 34.77                  # derinlik, yarış, dünyalar ve kapanış kayıtta bu andan başlayan tek çekimdir, aralarında kesme yoktur
+DSIRA = ['acilis', 'surus', 'isaret', 'derin', 'yaris', 'kapanis']
+SON = dict(acilis=1.7, surus=.7, isaret=.7, derin=.17, yaris=4.3, kapanis=5.); GEC = .4      # GEC: sahneler arası yumuşak geçiş (sn)
+TEK0 = 34.77                  # derinlik, yarış ve kapanış kayıtta bu andan başlayan tek çekimdir, aralarında kesme yoktur
 def tek_bas(ad): Z = dzaman(); return TEK0 + sum(Z[s][0] for s in DSIRA[DSIRA.index('derin'):DSIRA.index(ad)])
 KEL = json.load(open(SESK + '/kelime.json')) if os.path.exists(SESK + '/kelime.json') else {}
 def dzaman():
@@ -125,17 +125,9 @@ def s_yaris(sure, C):
         if k > 0: a = im.copy(); kayit_notu(a); im = Image.blend(im, a, k)
         altyazi(im, C, t); return im
     return f
-def s_dunya(sure, C):
-    "yarış sürerken oda önce gece şehrine döner (oyunun kendi halkası), sonra arabadan yayılan daireyle uzaya. İki çekim aynı yol ve aynı tohumla çizildi, yalnız dünya farklı"
-    t0 = tek_bas('dunya'); g, u = Dikey(t0, sure, 'dikey_son'), Dikey(t0, sure, 'dikey_uzay'); b = C['d_dunya3'][0] - .3; y, x = np.mgrid[0:DH, 0:DW].astype(np.float32); R = np.hypot(x - DW / 2, (y - 1450) * 1.7)
-    def f(i, t):
-        n = g.no(t0 + t); o = g.kare(n) if t < b + 1.1 else None; k = (t - b) / 1.1
-        if k > 0: a = u.kare(n); m = np.clip((2500 * float(yum(k)) - R) / 140 + .5, 0, 1)[..., None]; o = a if o is None else (o * (1 - m) + a * m).astype(np.uint8)
-        im = pil(o); altyazi(im, C, t); return im
-    return f
 def s_kapanis(sure, C):
     "yarış sürerken son cümle, sonra görüntü yumuşakça bulanır ve künye üstünde belirir"
-    t0 = tek_bas('kapanis'); g = Dikey(t0, sure, 'dikey_uzay'); b = C['d_kapanis'][1] + .1; K = Image.new('RGBA', (DW, DH), (0, 0, 0, 0)); logo = Image.new('RGB', (150, 150)); logo_koy(logo, 0, 0, 150); d = ImageDraw.Draw(K); yaz(d, (DW / 2, 700), 'Augmented Reality-Supported', 91, BEYAZ, 'SemiBold', 'mm'); yaz(d, (DW / 2, 802), 'Mobile Robot Game', 91, VURGU, 'SemiBold', 'mm')
+    t0 = tek_bas('kapanis'); g = Dikey(t0, sure, 'dikey_son'); b = C['d_kapanis'][1] + .1; K = Image.new('RGBA', (DW, DH), (0, 0, 0, 0)); logo = Image.new('RGB', (150, 150)); logo_koy(logo, 0, 0, 150); d = ImageDraw.Draw(K); yaz(d, (DW / 2, 700), 'Augmented Reality-Supported', 91, BEYAZ, 'SemiBold', 'mm'); yaz(d, (DW / 2, 802), 'Mobile Robot Game', 91, VURGU, 'SemiBold', 'mm')
     m = Image.new('L', (600, 600), 0); ImageDraw.Draw(m).ellipse((6, 6, 593, 593), fill=255); K.paste(logo, (DW // 2 - 75, 910), m.resize((150, 150), Image.LANCZOS)); d = ImageDraw.Draw(K); yaz(d, (DW / 2, 1112), 'Yıldız Technical University', 52, BEYAZ, 'SemiBold', 'mm'); yaz(d, (DW / 2, 1170), 'Department of Computer Engineering', 42, GRI, 'Medium', 'mm')
     for x, y, a, c in ((330, 1290, 'Bilal Efe Uysal', 'Student'), (750, 1290, 'İsa Koçan', 'Student'), (540, 1420, 'Asst. Prof. Dr. Furkan Çakmak', 'Advisor')): yaz(d, (x, y), a, 48, BEYAZ, 'SemiBold', 'mm'); yaz(d, (x, y + 50), c, 38, GRI, 'Medium', 'mm')
     def f(i, t):

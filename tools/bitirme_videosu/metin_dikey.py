@@ -9,8 +9,5 @@ METIN = [
     ('d_derin2', 'derin', 'That\'s how the app| finds the open floor,| and draws the track on it.', .45),
     ('d_yaris1', 'yaris', 'After that, you just race.| The track, the coins and the boosts| all stay in place| on the real floor.', 1.1),
     ('d_yaris2', 'yaris', 'And since the camera sees| in every direction,| you can look around| while you drive.', .9),
-    ('d_dunya1', 'dunya', 'And the same room| can turn into other worlds too.', .5),
-    ('d_dunya2', 'dunya', 'Like a city at night,', .75),
-    ('d_dunya3', 'dunya', 'or outer space.', 1.5),
     ('d_kapanis', 'kapanis', 'So with one camera| and a few printed markers,| an ordinary room| becomes a place to play.', .5),
 ]

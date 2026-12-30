@@ -24,7 +24,7 @@ for l in open(ARA + '/dikey_son/olay.csv'):
     q = l.strip().split(','); x = float(q[0]); y = bas['derin'] + x - TEK0
     if q[1] in SES and x > 43.5 and y < TOP - 4:
         for ad, g, h in SES[q[1]]: ekle(fx, oku(bul(ad), h * (1.06 ** float(q[2]) if q[1] == 'Altin' else 1)), y, g * .45)
-for x, g in ((bas['derin'] + DUNYA - TEK0, .5), (bas['dunya'] + Z['dunya'][1]['d_dunya3'][0] - .3, .45)): ekle(fx, oku(bul('phaseJump3'), .62), x, g)      # oyunun kendi dünya değişimi sesi
+ekle(fx, oku(bul('phaseJump3'), .62), bas['derin'] + DUNYA - TEK0, .4)      # oyunun kendi dünya değişimi sesi
 kar = konus + muz + fx * (.8 - .4 * zarf)[:, None]
 with wave.open(ARA + '/ses_dikey.wav', 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(kar * .9, -1, 1) * 32767).astype('<i2').tobytes())
 r = lambda a, k: 20 * np.log10(np.sqrt((a[k] ** 2).mean()) + 1e-9); k = zarf > .95; print('süre %.2f, konuşurken anlatım %.1f dB, müzik %.1f dB, efekt %.1f dB' % (TOP, r(konus, k), r(muz, k), r(fx, k)), {s: round(x, 1) for s, x in bas.items()})
