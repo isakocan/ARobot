@@ -15,7 +15,7 @@ def ekle(k, a, t, g=1.): i = int(t * SR); n = min(len(a), N - i); k[i:i + n] += 
 for s in DSIRA:
     for ad, (b, e, _) in Z[s][1].items(): a = oku(f'{SESK}/parca/{ad}.wav'); a *= .11 / np.sqrt((a[abs(a) > .01] ** 2).mean()); ekle(konus, a, bas[s] + b); zarf[int(max(0, bas[s] + b - .1) * SR):int((bas[s] + e + .15) * SR)] = 1
 zarf = np.interp(np.arange(N), np.arange(0, N, 480), np.convolve(zarf[::480], np.hanning(31) / np.hanning(31).sum(), 'same')).astype(np.float32)
-kalk = Z['acilis'][1]['d_acilis2'][2][1][1]; m = oku(V + '/Muzik/menu.mp3'); m *= .1 / np.sqrt((m ** 2).mean()); muz = np.zeros((N, 2), np.float32); ekle(muz, m, 0.)
+kalk = Z['acilis'][1]['r_acilis2'][2][2][1]; m = oku(V + '/Muzik/menu.mp3'); m *= .1 / np.sqrt((m ** 2).mean()); muz = np.zeros((N, 2), np.float32); ekle(muz, m, 0.)
 yavas = np.interp(np.arange(N), np.arange(0, N, 480), np.convolve(np.pad(zarf[::480], 60, 'edge'), np.hanning(121) / np.hanning(121).sum(), 'valid')[:len(zarf[::480])]).astype(np.float32); muz *= ((.33 - .15 * yavas) * np.clip(np.minimum(tt / .8, (TOP - tt) / 3.5), 0, 1))[:, None].astype(np.float32)      # müzik cümle aralarında zıplamaz, sonda yavaşça söner
 ekle(fx, oku(bul('phaserUp3')), kalk - .05, .3)
 SES = {'Basla': [('threeTone2', .7, 1)], 'Altin': [('powerUp2', .3, 1)], 'Nitro': [('phaserUp5', .4, 1)], 'HizSeridi': [('phaserUp3', .4, 1.1)], 'Gecti': [('phaserUp5', .35, 1.25)], 'Carpisma': [('impact', .3, 1.3)], 'Engel': [('impact', .4, 1)]}

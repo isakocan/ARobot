@@ -7,8 +7,8 @@ from film import *
 import metin_dikey
 from plan_dikey import FOV, egim as egimi
 DW, DH = 1080, 1920; YAZI_Y = 440            # altyazı üst üçte birde: telefonda alttaki ve sağdaki düğmelerin altında kalmaz
-DSIRA = ['acilis', 'surus', 'isaret', 'derin', 'yaris', 'kapanis']
-SON = dict(acilis=1.7, surus=.7, isaret=.7, derin=.17, yaris=4.3, kapanis=5.); GEC = .4      # GEC: sahneler arası yumuşak geçiş (sn)
+DSIRA = ['acilis', 'robot', 'kamera', 'surus', 'teker', 'isaret', 'odo', 'derin', 'yaris', 'kapanis']
+SON = dict(acilis=1.7, robot=.7, kamera=.7, surus=.7, teker=1.2, isaret=.4, odo=.7, derin=.17, yaris=4.3, kapanis=5.); GEC = .4      # GEC: sahneler arası yumuşak geçiş (sn)
 TEK0 = 34.77                  # derinlik, yarış ve kapanış kayıtta bu andan başlayan tek çekimdir, aralarında kesme yoktur
 def tek_bas(ad): Z = dzaman(); return TEK0 + sum(Z[s][0] for s in DSIRA[DSIRA.index('derin'):DSIRA.index(ad)])
 KEL = json.load(open(SESK + '/kelime.json')) if os.path.exists(SESK + '/kelime.json') else {}
@@ -47,14 +47,83 @@ def kusbak(g, tt, w, h, en, orta=.6):
     "robotun kendisi, yukarıdan"
     i = g.no(tt); v, u = torch.meshgrid(torch.arange(h, device=D) + .5, torch.arange(w, device=D) + .5, indexing='ij'); o = en / w; x, z = (u - w / 2) * o, -(v - h * orta) * o; c = ornek(g.A.kare(i), torch.stack([x, torch.full_like(x, -YUK), z], -1)); return np_(c + .3 * (c - bulanik(c, 1.6)))
 
+def komut():
+    "tekerleklere giden gerçek komutlar (0-1), kısa tuş basışları göz takip edebilsin diye yumuşatılır: t -> (sol, sağ)"
+    from kaynak import TUR, csv
+    R = list(csv.DictReader(open(TUR + '/durum.csv'))); t = np.array([float(r['t_ms']) for r in R]) / 1000 - KAYMA; g = np.arange(-200, 500, 1 / 30); w = np.exp(-.5 * (np.arange(-30, 31) / 12.) ** 2); K = [np.convolve(np.pad(np.interp(g, t, [float(r[k]) / 255 for r in R]), 30, 'edge'), w / w.sum(), 'valid') for k in ('sol', 'sag')]; return lambda x: [float(np.interp(x, g, k)) for k in K]
+def ok_yukari(d, x, y, boy, kal=26):
+    "tekerlek hızı oku: y tabanı, boy piksel (eksi geri)"
+    if abs(boy) < 6: d.ellipse((x - kal / 2, y - kal / 2, x + kal / 2, y + kal / 2), fill=VURGU); return
+    s = 1 if boy > 0 else -1; u = y - boy; d.line((x, y, x, u), fill=VURGU, width=kal); d.polygon([(x, u - s * 44), (x - 38, u + s * 4), (x + 38, u + s * 4)], fill=VURGU)
+def not_(im, m, y=246, x=DW / 2): w = ImageDraw.Draw(im).textlength(m, font=font(40, 'Medium')); kutu(im, (x - w / 2 - 22, y, x + w / 2 + 22, y + 62), a=.7, k=10); yaz(ImageDraw.Draw(im), (x, y + 30), m, 40, BEYAZ, 'Medium', 'mm')
+def karis(a, u, z=ZEMIN): return tuple(int(z[c] + (a[c] - z[c]) * u) for c in range(3))
 def s_acilis(sure, C):
-    kalk = 87.7; kt = C['d_acilis2'][2][1][1]; t0 = kalk - kt; g = Dikey(t0, sure)
-    def f(i, t): tt = t0 + t; im = pil(g.kare(g.no(tt), ar=float(yum((tt - kalk) / .2)) if tt > kalk else 0, hud=0)); altyazi(im, C, t); return im
-    return f
-def s_surus(sure, C):
-    t0 = 76.5; g = Dikey(t0, sure); r = Gor(t0, sure + GEC); Y = 790
+    "üstte gerçek robot, altta onun gördüğü koridor. Oyun başlayınca pist kurulur ve alt görüntü ekranı kaplar"
+    kalk = 87.7; kt = C['r_acilis2'][2][2][1]; t0 = kalk - kt; g = Dikey(t0, sure); r = Gor(t0, sure + GEC); Y = 850
     def f(i, t):
-        im = bos(); im.paste(pil(kusbak(r, t0 + t, DW, Y, 1.35, .6)), (0, 0)); im.paste(pil(g.kare(g.no(t0 + t), hud=0)[Y + 8:]), (0, Y + 8)); altyazi(im, C, t, Y + 4); return im
+        tt = t0 + t; im = bos(); y = int((Y + 8) * (1 - float(yum((t - kt - .25) / 1.)))) - 8
+        if y > 0: im.paste(pil(kusbak(r, tt, DW, Y, 1.2, .6)).crop((0, Y - y, DW, Y)), (0, 0)); not_(im, 'The robot, from its own camera', 130 - (Y - y))
+        im.paste(pil(g.kare(g.no(tt), ar=float(yum((tt - kalk) / .2)) if tt > kalk else 0, hud=0)[max(0, y + 8):]), (0, max(0, y + 8))); altyazi(im, C, t, max(YAZI_Y, y + 4)); return im
+    return f
+def s_robot(sure, C):
+    "robotun kendisi ve parçaları, her satır söylendiği anda belirir"
+    t0 = 116.; r = Gor(t0, sure + GEC); Y = 1100; A, B = C['r_robot1'][2], C['r_robot2'][2]
+    L = [(A[1][1], '4 wheels', 'one motor each'), (A[3][1], '360° camera', 'Ricoh Theta S'), (B[0][1], 'Arduino Uno', 'controls the motors'), (B[1][1], 'Jetson Nano', 'sends the live video')]
+    def f(i, t):
+        en = 1.02 - .1 * float(yum(t / sure)); im = bos(); im.paste(pil(kusbak(r, t0 + t, DW, Y, en, .56)), (0, 0)); d = ImageDraw.Draw(im); q = DW / en
+        for b, m, a in L:
+            j = [x[1] for x in L].index(m); u = float(yum((t - b) / .4)); y = 1262 + j * 112
+            if u > 0: yaz(d, (80, y), m, 68, karis(VURGU, u), 'SemiBold', 'lm'); yaz(d, (1000, y), a, 52, karis(BEYAZ, u), 'Medium', 'rm')
+            if u > 0 and j < 3: d.line((80, y + 56, 1000, y + 56), fill=karis((52, 54, 62), u), width=2)
+        altyazi(im, C, t, Y); return im
+    return f
+def s_kamera(sure, C):
+    "ham kare: iki balık gözü, dik çevrilmiş ve alt alta"
+    t0 = 119.; g = Gor(t0, sure + GEC); B = 900; m = Image.new('L', (B * 2, B * 2), 0); ImageDraw.Draw(m).ellipse((8, 8, B * 2 - 8, B * 2 - 8), fill=255); m = m.resize((B, B), Image.LANCZOS)
+    def f(i, t):
+        a = g.A.R[g.no(t0 + t)][1][:640]; im = bos()
+        for j, (x, y) in enumerate(((90, 90), (90, 1000))): p = cv2.rotate(a[:, j * 640:j * 640 + 640], (cv2.ROTATE_90_CLOCKWISE, cv2.ROTATE_90_COUNTERCLOCKWISE)[j]); im.paste(pil(cv2.resize(p, (B, B), interpolation=cv2.INTER_CUBIC)), (x, y), m)
+        altyazi(im, C, t, 995); return im
+    return f
+def tekerler(im, r, tt, v, Y, en, orta, boy):
+    im.paste(pil(kusbak(r, tt, DW, Y, en, orta)), (0, 0)); d = ImageDraw.Draw(im); q = DW / en
+    for x, k in zip((-.27, .27), v): ok_yukari(d, DW / 2 + x * q, Y * orta + .1 * q, k * boy)
+def s_surus(sure, C):
+    "üstte gerçek robot ve tekerleklerine giden komut, altta aynı anda oyun"
+    t0 = 76.5; g = Dikey(t0, sure); r = Gor(t0, sure + GEC); Y = 850; K = komut()
+    def f(i, t):
+        im = bos(); u = float(yum((t - C['r_surus1'][2][3][1]) / .4)); tekerler(im, r, t0 + t, [k * u for k in K(t0 + t)], Y, 1.2, .6, 330) if u > 0 else im.paste(pil(kusbak(r, t0 + t, DW, Y, 1.2, .6)), (0, 0)); im.paste(pil(g.kare(g.no(t0 + t), hud=0)[Y + 8:]), (0, Y + 8)); altyazi(im, C, t, Y + 4); return im
+    return f
+def s_teker(sure, C):
+    "üç andan: iki taraf eşit güçte düz gidiş, tek taraf hızlıyken dönüş, komut kesilince duruş. Oklar ve çubuklar söylendiği anda belirir"
+    tk, tu = C['r_teker1'][1] - .1, C['r_teker3'][0] - .3; AN = ((-169.55, 0.), (463., tk), (166., tu)); US = (tk, tu - tk, sure - tu); G_ = [Gor(a - .1, u + GEC + .4) for (a, _), u in zip(AN, US)]; bas_ = C['r_teker1'][2][1][1] - .1; Y = 1150; K = komut(); P, _ = konum_yukle(); H = []
+    for (a, _), u in zip(AN, US): T = np.arange(a - 1, a + u + 2, 1 / 15); x, z = (np.interp(T, P[:, 0], P[:, j]) for j in (1, 2)); w = np.exp(-.5 * (np.arange(-8, 9) / 3.) ** 2); H.append((T, np.convolve(np.pad(np.hypot(np.gradient(x), np.gradient(z)) * 15, 8, 'edge'), w / w.sum(), 'valid')))
+    def tek(j, t):
+        tt = AN[j][0] + t - AN[j][1]; im = bos(); u = float(yum((t - bas_) / .35)) * (1 - float(yum((t - tk + .25) / .3))) + float(yum((t - C['r_teker2'][0]) / .3)); v = [k * u for k in K(tt)]; tekerler(im, G_[j], tt, v, Y, 1.2, .56, 420); d = ImageDraw.Draw(im)
+        for i, m in enumerate(('Left wheels', 'Right wheels')):
+            y = 1300 + i * 104; yaz(d, (80, y), m, 56, BEYAZ, 'Medium', 'lm'); d.rounded_rectangle((430, y - 20, 1000, y + 20), 20, fill=KOYU); e = 570 * max(0, min(1, v[i]))
+            if e > 8: d.rounded_rectangle((430, y - 20, 430 + max(40, e), y + 20), 20, fill=VURGU)
+        yaz(d, (80, 1525), 'Speed', 56, BEYAZ, 'Medium', 'lm'); yaz(d, (430, 1525), f'{float(np.interp(tt, *H[j])):.1f} m/s', 84, BEYAZ, 'SemiBold', 'lm'); return im
+    def f(i, t):
+        j = 0 if t < tu else 1; u = float(np.clip((t - (tk, tu)[j]) / .3, 0, 1)); im = tek(j, t) if u == 0 else tek(j + 1, t) if u == 1 else Image.blend(tek(j, t), tek(j + 1, t), u); altyazi(im, C, t, Y); return im
+    return f
+def s_odo(sure, C):
+    "zeminin robotun altından kayışı ve bundan süren konum. Alt yarı işaret sahnesinin devamıdır"
+    t0 = ISARET_T + dzaman()['isaret'][0]; g = Gor(t0 - .4, sure + GEC + .4); Y, en, orta = 960, 1.5, .55; pl = Plan((60, 1050, 960, 480)); bul = isaret_bul(g.A.R, pl.I); st = {}
+    def iz(k):
+        if st.get('k') == k: return st['c']
+        a, b = [cv2.cvtColor(np_(ornek(g.A.kare(j), st.setdefault('P', yer())) ), cv2.COLOR_BGR2GRAY) for j in (max(0, k - 3), k)]; m = np.full(a.shape, 255, np.uint8); o = DW / en; cx, cy = DW / 2, Y * orta; m[int(cy - .4 * o):, int(cx - .42 * o):int(cx + .42 * o)] = 0; m[:20] = 0; m[-90:, 200:-200] = 0; a, b = [cv2.createCLAHE(6., (6, 6)).apply(cv2.GaussianBlur(q, (0, 0), 1.5)) for q in (a, b)]
+        q = cv2.goodFeaturesToTrack(a, 90, .003, 62, mask=m); c = []
+        if q is not None: p, u, _ = cv2.calcOpticalFlowPyrLK(a, b, q, None, winSize=(41, 41), maxLevel=4); e, w, _ = cv2.calcOpticalFlowPyrLK(b, a, p, None, winSize=(41, 41), maxLevel=4); c = [(x[0], y[0]) for x, y, s1, s2, z in zip(q, p, u, w, e) if s1[0] and s2[0] and np.hypot(*(x - z)[0]) < 2.5]
+        if len(c) > 4: H_, ic = cv2.estimateAffinePartial2D(np.array([x for x, _ in c]), np.array([y for _, y in c]), ransacReprojThreshold=5.); c = [x for x, o_ in zip(c, ic[:, 0]) if o_]
+        st.update(k=k, c=c); return c
+    def yer(): v, u = torch.meshgrid(torch.arange(Y, device=D) + .5, torch.arange(DW, device=D) + .5, indexing='ij'); o = en / DW; x, z = (u - DW / 2) * o, -(v - Y * orta) * o; return torch.stack([x, torch.full_like(x, -YUK), z], -1)
+    def f(i, t):
+        tt = t0 + t; k = g.no(tt); im = bos(); im.paste(pil(kusbak(g, tt, DW, Y, en, orta)), (0, 0)); d = ImageDraw.Draw(im)
+        for a, b in iz(k): d.line((*a, *b), fill=VURGU, width=7); d.ellipse((b[0] - 10, b[1] - 10, b[0] + 10, b[1] + 10), fill=VURGU)
+        x, z, _ = pl.poz(tt); pl.ciz(d, tt, bul[k]); yaz(d, (60, 1604), 'Robot position', 50, GRI, 'Medium', 'lm')
+        for j, (h, v) in enumerate((('x', x), ('z', z))): yaz(d, (440 + j * 310, 1604), h, 60, GRI, 'Medium', 'lm'); yaz(d, (700 + j * 310, 1604), eksi(v) + ' m', 74, BEYAZ, 'SemiBold', 'rm')
+        altyazi(im, C, t, 970); return im
     return f
 ISARET_T = 97.4               # önde duran işaretin yaklaşıp yandan geçtiği an
 def s_isaret(sure, C):
@@ -119,10 +188,13 @@ def s_derin(sure, C):
         im = pil(o); altyazi(im, C, t); return im
     return f
 def s_yaris(sure, C):
-    t0 = tek_bas('yaris'); g = Dikey(t0, sure, 'dikey_son')
+    "ilk cümle sürerken gerçek robotun aynı andaki hâli küçük pencerede"
+    t0 = tek_bas('yaris'); g = Dikey(t0, sure, 'dikey_son'); b, e = .9, C['d_yaris1'][1] + .2; r = Gor(t0, e + 1.); PW, PH = 330, 400; m = Image.new('L', (PW * 2, PH * 2), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, PW * 2 - 1, PH * 2 - 1), 36, fill=255); m = m.resize((PW, PH), Image.LANCZOS)
     def f(i, t):
         im = pil(g.kare(g.no(t0 + t))); k = float(np.clip(min(t - 1.2, 6.2 - t) / .3, 0, 1))
         if k > 0: a = im.copy(); kayit_notu(a); im = Image.blend(im, a, k)
+        u = float(np.clip(min(t - b, e - t) / .35, 0, 1))
+        if u > 0: a = im.copy(); ImageDraw.Draw(a).rounded_rectangle((DW - PW - 46, 554, DW - 34, 560 + PH + 6), 22, fill=BEYAZ); a.paste(pil(kusbak(r, t0 + t, PW, PH, 1.1, .56)), (DW - PW - 40, 560), m); not_(a, 'The real robot', 560 + PH - 74, DW - 40 - PW / 2); im = Image.blend(im, a, u)
         altyazi(im, C, t); return im
     return f
 def s_kapanis(sure, C):
