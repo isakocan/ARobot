@@ -1,0 +1,27 @@
+"""Stillhouse videosunun İngilizce anlatımı. Her parça: (ad, sahne, metin, sesten önce boşluk sn). '|' altyazı satırını böler."""
+SES, HIZ = 'af_heart', 1.0
+METIN = [
+    ('oda1', 'oda', 'This is an ordinary room, seen by a small robot.', .6),
+    ('oda2', 'oda', 'And this is the same room, in our game, Stillhouse.', .7),
+    ('is1', 'is', 'Something is hiding in here.| Your job is to find out what it is, and catch it.', .5),
+    ('is2', 'is', 'You stay outside. The robot goes in for you.', .4),
+    ('robot1', 'robot', 'The robot is real. You drive it from your phone,| and its 360-degree camera shows you the room.', .4),
+    ('robot2', 'robot', 'The game turns the room dark, gives you a flashlight,| and hides the creature in it.', .4),
+    ('kule1', 'kule', 'Printed markers on the walls become signal towers, and one becomes the door.| They tell the game exactly where the robot is.', .4),
+    ('kanit1', 'kanit', 'First, you look for evidence.| Leave your tools on the floor, back away, and watch.', .5),
+    ('kanit2', 'kanit', 'The prism burns orange.', .4),
+    ('kanit3', 'kanit', 'And something has walked through the salt.', .4),
+    ('kovala1', 'kovala', 'Stay too long, and it comes for you.', .3),
+    ('kovala2', 'kovala', 'It leans back before it strikes.| Move in time, and it misses.', .3),
+    ('kovala3', 'kovala', 'The towers are also the only safe place to hide.', .3),
+    ('foto1', 'foto', 'A good photo earns extra pay.', .3),
+    ('foto2', 'foto', 'But when a candle goes out, this one gets angry.', .3),
+    ('teshis1', 'teshis', 'Matter, heat, and light.| Only one creature fits. It is an Ifrit.', .4),
+    ('portal1', 'portal', 'Back at the door, a portal sends you the right tool.| For an Ifrit, that is a thermos.', .4),
+    ('kacti1', 'kacti', 'Now hold on to it.', .3),
+    ('kacti2', 'kacti', 'It breaks free.', .3),
+    ('kacti3', 'kacti', 'Then it raises a wall of fire, and hits back.', .3),
+    ('yakala1', 'yakala', 'So you try again. Hold it, and wait for the right moment.', .3),
+    ('yakala2', 'yakala', 'Got it.', .3),
+    ('kapanis1', 'kapanis', 'There are ten creatures to find,| and the haunted house is always your own.', .5),
+]

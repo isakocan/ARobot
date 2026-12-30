@@ -35,7 +35,7 @@ def yonler(d): return (fark(d) / 60) ** 2      # robotun gövdesi olabildiğince
 def esle(P, H, K=500, yasak=None, hedef=None, uz=.10, yonp=.15):
     "her an için ham kare (Viterbi): yakınlık + art arda akış. P 15 kare/sn"
     from scipy.spatial import cKDTree
-    m = (H[:, 5] < 60) & (H[:, 1] > 1000) & ((H[:, 0] == 0) | (H[:, 1] < 12000))      # başta konum daha oturmamış, 26 Aralık kaydının sonunda insanlar var, kullanılmaz
+    m = (H[:, 5] < 60) & (H[:, 1] > 1000) & ((H[:, 0] == 0) | ((H[:, 1] < 12000) & (H[:, 1] > 3000)))      # başta konum daha oturmamış, 26 Aralık kaydının sonunda insanlar var, kullanılmaz
     if yasak is not None: m &= ~yasak
     ix = np.flatnonzero(m); dort = lambda xz, y: np.c_[xz, yonp * np.cos(np.radians(y)), yonp * np.sin(np.radians(y))]; T = cKDTree(dort(H[ix, 2:4], H[ix, 4])); _, a = T.query(dort(P[:, :2], P[:, 2]), K); a = ix[a]; d = np.hypot(*(H[a, 2:4] - P[:, None, :2]).transpose(2, 0, 1)); dy = np.abs((H[a, 4] - P[:, 2, None] + 180) % 360 - 180); C = (d / uz) ** 2 + (yonler(H[a, 4] - P[:, 2, None]) if hedef is None else hedef(H, a, P));
     kk = np.argsort(C, 1)[:, :70]; a = np.take_along_axis(a, kk, 1); C = np.take_along_axis(C, kk, 1); M = C[0]; iz = np.zeros(a.shape, int)
