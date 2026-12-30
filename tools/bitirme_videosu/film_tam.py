@@ -1,9 +1,10 @@
 """Yatay videonun birebir dikeyi: 1080x1920, aynı anlatım, aynı sahneler, aynı sıra ve süreler (film.py), yalnız yerleşim dikey.
-Sıra: plan_dikey.py, AROBOT_SHOT_BOYUT=dikey oyunu_ciz.sh ile <ara>/tam ve <ara>/tam_kayma, bu dosya, sonra TAM=1 ses_kur.py <ara> <ses> <çıktı.mp4>
+Sıra: plan_dikey.py, AROBOT_SHOT_BOYUT=dikey oyunu_ciz.sh ile <ara>/tam, tam_tur (ikinci tur, gece şehri), tam_kayma ve tam_son, bu dosya, sonra TAM=1 ses_kur.py <ara> <ses> <çıktı.mp4>
   python tools/bitirme_videosu/film_tam.py <ara> <ses klasörü> ciz [sahne ...]          sahneleri ara/t_<sahne>.mp4 olarak çizer
   python tools/bitirme_videosu/film_tam.py <ara> <ses klasörü> onizle <sahne> <sn> ...  seçilen anları ara/tv_<sahne>.jpg olarak yazar"""
 import film, metin
 from film_dikey import *
+from plan_dikey import kay_dikey
 metin.METIN = [('t_yaris3', 'yaris', 'Look to the side, and the world is still there.', b) if a == 'yaris3' else (a, s, m, b) for a, s, m, b in metin.METIN]; film.YAN['t_yaris3'] = 11.6      # arkaya bakış yok: dikeyde robotun anteni kadraja girer
 SIRA = film.SIRA; zaman = film.zaman; YY = 330        # altyazının ortası
 def alt(im, C, t, y=YY, b=66, en=940):
@@ -16,29 +17,47 @@ def alt(im, C, t, y=YY, b=66, en=940):
                 return
 def et(im, m, y=130, b=50): w = ImageDraw.Draw(im).textlength(m, font=font(b)); kutu(im, (60, y, 60 + w + 44, y + 76), a=.78, k=10); yaz(ImageDraw.Draw(im), (82, y + 37), m, b, BEYAZ, 'SemiBold', 'lm')
 def serit_kart(g, t, h=430): p = np_(g.pano(t[0], 2400, h, 36, -28.5, ek=t[1] * 5)); return pil(p[:, 660:1740])
-def tamg(t0, sure): return Dikey(t0, sure, 'tam')
+def tamg(t0, sure, yer='tam'): return Dikey(t0, sure, yer)
 
 def s_acilis(sure, C):
     t0, kalk = 83.5, 87.7; g = tamg(t0, sure)
     return lambda i, t: pil(g.kare(g.no(t0 + t), ar=float(yum((t0 + t - kalk) / .25)) if t0 + t > kalk else 0, hud=0))
+def oyun_serit(g, t, h, ar): return pil(g.kare(g.no(70. + t), ar=ar, hud=0)[720:720 + h])      # başlıkta ham, kapanışta aynı anın oyunlu hâli
 def s_baslik(sure, C):
-    g = Gor(70., sure)
+    g = tamg(70., sure, 'tam_son')
     def f(i, t):
         im = bos(); logo_koy(im, 80, 330, 150); d = ImageDraw.Draw(im); yaz(d, (262, 378), 'Yıldız Technical University', 58, BEYAZ, 'SemiBold', 'lm'); yaz(d, (262, 442), 'Department of Computer Engineering', 46, GRI, 'Medium', 'lm')
-        yaz(d, (76, 640), 'Augmented Reality-Supported', 93, BEYAZ, 'SemiBold', 'lm'); yaz(d, (76, 750), 'Mobile Robot Game', 93, VURGU, 'SemiBold', 'lm'); im.paste(serit_kart(g, (70. + t, t), 560), (0, 960)); return im
+        yaz(d, (76, 640), 'Augmented Reality-Supported', 93, BEYAZ, 'SemiBold', 'lm'); yaz(d, (76, 750), 'Mobile Robot Game', 93, VURGU, 'SemiBold', 'lm'); im.paste(oyun_serit(g, t, 560, 0), (0, 900)); return im
     return f
 def s_kapanis(sure, C):
-    g = Gor(140., sure)
+    g = tamg(70., sure, 'tam_son')
     def f(i, t):
-        im = bos(); d = ImageDraw.Draw(im); yaz(d, (76, 560), 'One camera, a few printed markers,', 73, BEYAZ, 'SemiBold', 'lm'); yaz(d, (76, 655), 'and a room becomes a place to play.', 73, VURGU, 'SemiBold', 'lm'); im.paste(serit_kart(g, (140. + t, t), 480), (0, 790))
+        im = bos(); d = ImageDraw.Draw(im); yaz(d, (76, 560), 'One camera, a few printed markers,', 73, BEYAZ, 'SemiBold', 'lm'); yaz(d, (76, 655), 'and a room becomes a place to play.', 73, VURGU, 'SemiBold', 'lm'); im.paste(oyun_serit(g, t, 560, 1), (0, 760))
         for x, y, a, b in ((76, 1370, 'Bilal Efe Uysal', 'Student'), (76, 1500, 'İsa Koçan', 'Student'), (76, 1630, 'Asst. Prof. Dr. Furkan Çakmak', 'Advisor')): yaz(d, (x, y), a, 58, BEYAZ, 'SemiBold', 'lm'); yaz(d, (x, y + 54), b, 44, GRI, 'Medium', 'lm')
         logo_koy(im, 840, 1350, 160); return im
     return f
+class PistUstten:
+    """robotun gerçek üstten görüntüsü, altında oyunun pisti. Pist, oyunun robotu sandığı yere göre çizilir: hata büyüdükçe robotun altından kayar"""
+    EN, ORTA, YARIM = 1.7, .55, .29
+    def __init__(s, g, t0, sure, w, h):
+        s.g, s.w, s.h = g, w, h; s.P = np.loadtxt(f'{ARA}/tam/pist.csv', delimiter=','); n = np.roll(s.P, -1, 0) - np.roll(s.P, 1, 0); n /= np.linalg.norm(n, axis=1)[:, None]; s.N = np.stack([n[:, 1], -n[:, 0]], 1); s.u = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(s.P, axis=0), axis=1))])
+        K = np.stack([kusbak(g, t0 + a, w, h, s.EN, s.ORTA) for a in np.linspace(0, sure, 15)]).astype(np.float32); o = np.median(K, 0); sap = np.median(np.abs(K - o).mean(3), 0); koyu = o.max(2) < 105; renk = o.max(2) - o.min(2) > 70
+        m = ((koyu | renk) & (sap < 22)).astype(np.uint8); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8)); _, L, S, _ = cv2.connectedComponentsWithStats(m); m = np.isin(L, [k for k in range(1, len(S)) if S[k, 4] > 900]).astype(np.float32); s.m = cv2.GaussianBlur(m, (0, 0), 1.5)[..., None]
+    def ciz(s, tt, r):
+        a = kusbak(s.g, tt, s.w, s.h, s.EN, s.ORTA); y = np.radians(r['yaw']); c, q = np.cos(y), np.sin(y); AA = 2
+        def px(P): X, Z = P[:, 0] - r['x'], P[:, 1] - r['z']; return np.stack([(s.w / 2 + (c * X - q * Z) * s.w / s.EN), (s.h * s.ORTA - (q * X + c * Z) * s.w / s.EN)], 1)
+        b = a.copy(); yol = lambda e: px(s.P + s.N * e); ek_ = lambda p: np.round(p * 16).astype(np.int32); serit_ = lambda e0, e1, renk, sec=None: [cv2.fillConvexPoly(b, ek_(np.stack([A[k], A[k + 1], B[k + 1], B[k]])), renk if sec is None else renk[int(s.u[k] / .1) % 2], cv2.LINE_AA, 4) for A, B in [(yol(e0), yol(e1))] for k in range(len(A) - 1) if np.linalg.norm(s.P[k] - (r['x'], r['z'])) < 1.6 and np.linalg.norm(s.P[k + 1] - s.P[k]) < .2]
+        Y = s.YARIM; serit_(-Y, Y, (214, 74, 22)); KB = ((40, 60, 225), (245, 245, 245))
+        for e in (-1, 1): serit_(e * (Y - .035), e * (Y - .012), (250, 250, 250)); serit_(e * Y, e * (Y + .05), KB, 1)
+        [cv2.line(b, *map(tuple, ek_(px(np.stack([np.array([np.interp(v, s.u, s.P[:, 0]), np.interp(v, s.u, s.P[:, 1])]) for v in (u0, u0 + .13)])))), (250, 250, 250), 9, cv2.LINE_AA, 4) for u0 in np.arange(0, s.u[-1] - .2, .34) if np.hypot(np.interp(u0, s.u, s.P[:, 0]) - r['x'], np.interp(u0, s.u, s.P[:, 1]) - r['z']) < 1.6]
+        o = a * .12 + b * .88; b = np.where(np.abs(b.astype(int) - a).sum(2, keepdims=True) > 0, o, a); return (b * (1 - s.m) + a * s.m).clip(0, 255).astype(np.uint8)
 def s_sorun(sure, C):
-    t0 = 128.; b2 = C['sorun2'][0] - .2; g = Gor(t0, b2 + .1); q = tamg(92.8, sure - b2); Y = 940; ty = lambda i: cv2.imread(f'{ARA}/tam_kayma/ar/{i:05d}.png', -1)
+    t0 = 128.; b2 = C['sorun2'][0] - .2; g = Gor(t0, b2 + .1); t1 = 94.; q = tamg(t1, sure - b2, 'tam_kayma'); dg = np.genfromtxt(f'{ARA}/tam_dogru/plan.csv', delimiter=',', names=True); Y = 940; ust = PistUstten(Gor(t1, sure - b2), t1, sure - b2 - .1, DW, DH - Y - 8)
     def f(i, t):
-        if t < b2: im = bos(); im.paste(pil(g.duz(t0 + t, fov=62, egim=1., w=DW, h=Y)), (0, 0)); im.paste(pil(kusbak(g, t0 + t, DW, DH - Y - 8, 1.25, .5)), (0, Y + 8)); et(im, 'What the robot sees'); et(im, 'The robot, from above', Y + 40); return im
-        k = q.no(92.8 + t - b2); im = pil(q.koy(q.arka(k), (ty(k), 1.))); e = float(kayma(q.p['t'][k])[0]) * 100; et(im, f'Simulated position error: {e:.0f} cm'); return im
+        im = bos()
+        if t < b2: im.paste(pil(g.duz(t0 + t, fov=62, egim=1., w=DW, h=Y)), (0, 0)); im.paste(pil(kusbak(g, t0 + t, DW, DH - Y - 8, 1.25, .5)), (0, Y + 8)); et(im, 'What the robot sees'); et(im, 'The robot, from above', Y + 40); return im
+        tt = t1 + t - b2; k = q.no(tt); gercek = q.p.copy(); [gercek.__setitem__(a, dg[a]) for a in ('x', 'z', 'yaw', 'bak')]; p_ = q.p; q.p = gercek; a = q.arka(k); q.p = p_
+        im.paste(pil(q.koy(a, (q.oku('ar', k), 1.))[470:470 + Y]), (0, 0)); im.paste(pil(ust.ciz(tt, q.p[k])), (0, Y + 8)); e = float(kay_dikey(tt)[0]) * 100; et(im, f'Simulated position error: {e:.0f} cm'); et(im, 'The robot and the track, from above', Y + 40); return im
     return f
 def s_cozum(sure, C):
     "robot ve işaretler üstte, telefon altta. Her parça söylendiği anda belirir"
@@ -104,14 +123,14 @@ def s_derin(sure, C):
     def f(i, t): im = h(i, t); et(im, 'Game on the open floor' if t > b4 + .5 else 'Open floor' if t > b2 + .7 else 'Estimated depth' if t > 1.5 else 'Camera'); return im
     return f
 def s_yaris(sure, C):
-    k1 = 10.2; a, b = 45.6, 113.; q, r = tamg(a, k1), tamg(b, sure - k1)
+    k1 = 10.2; a, b = 45.6, 77.; q, r = tamg(a, k1), tamg(b, sure - k1, 'tam_tur')
     def f(i, t):
         im = pil(q.kare(q.no(a + t)) if t < k1 else r.kare(r.no(b + t - k1)))
         if t < 4.5: et(im, 'Recorded drive, replayed in the app', 130, 40)
         return im
     return f
 def s_sonuc(sure, C):
-    t0 = 62.2; g = tamg(t0, sure); Y = 1080; S = (('sonuc2', '4.6 cm', 'position error (median)'), ('sonuc3', '0.8°', 'direction error (median)'), ('sonuc4', '1 camera', 'no extra position sensor'))
+    t0 = 91.2; g = tamg(t0, sure, 'tam_tur'); Y = 1080; S = (('sonuc2', '4.6 cm', 'position error (median)'), ('sonuc3', '0.8°', 'direction error (median)'), ('sonuc4', '1 camera', 'no extra position sensor'))
     def f(i, t):
         im = bos(); im.paste(pil(g.kare(g.no(t0 + t), hud=0)[640:640 + Y]), (0, 0)); d = ImageDraw.Draw(im)
         for j, (c, a, b) in enumerate(S):
