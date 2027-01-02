@@ -43,7 +43,7 @@ namespace HizliOyun
         {
             if (_son == null || _son.Yas >= 0f) return;
             var g = _govde.transform.position; _son.Basla(Duzlem(g)); _tabela.SonDunya(_son.Renk1, _son.Renk2, _son.Gecti); _rampa?.Renk(_son.Renk1);
-            if (_son.Tur == DunyaTuru.Sehir) { if (_kokpit == null) _govde.AynaAc(); foreach (var a in _araba) a.AynaAc(); }
+            if (_son.Tur == DunyaTuru.Sehir) { if (_kokpit == null) _govde.AynaAc(); if (_araba != null) foreach (var a in _araba) a.AynaAc(); }      // safaride rakip araba yok
             _efekt.Ses.Cal("phaseJump3", 0.60f, 0.62f); _efekt.Ses.Cal("powerUp12", 0.50f, 0.80f); Titresim.Cal(Titresim.Bitis);
             _efekt.Parca.Sac(Parcaciklar.Daire, 30, g + Vector3.up * 0.05f, Vector3.up * 0.25f, 1.7f, _son.Renk2, 0.018f, 0.8f, 0.4f); _efekt.Parca.Sac(Parcaciklar.YildizBicim, 16, g + Vector3.up * 0.06f, Vector3.up * 0.35f, 1.7f, _son.Renk1, 0.022f, 0.9f, 0.4f);
         }

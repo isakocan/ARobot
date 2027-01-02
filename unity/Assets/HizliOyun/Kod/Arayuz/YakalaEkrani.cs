@@ -35,7 +35,7 @@ namespace HizliOyun
                 e._sure = Parca.Yazi(h.transform, v.kucukYazi, 30, "", TextAnchor.MiddleCenter, Parca.Orta, Vector2.zero, new Vector2(680, 64), 0);
                 return e;
             }
-            e._seri = Parca.Yazi(k.Oyun, v.buyukYazi, 58, "", TextAnchor.MiddleLeft, new Vector2(0, 1), new Vector2(40, -18), new Vector2(300, 76), 5);
+            e._seri = Parca.Yazi(k.Oyun, v.buyukYazi, 58, "", TextAnchor.MiddleLeft, new Vector2(0, 1), new Vector2(40, -18), new Vector2(300, 76), 5); var seriK = e._seri.gameObject.AddComponent<Outline>(); seriK.effectColor = new Color(0.04f, 0.06f, 0.12f, 0.88f); seriK.effectDistance = new Vector2(2f, -2f);
             Parca.Resim(k.Oyun, Parca.Hap, Ayarlar.HapRengi, ust, new Vector2(0, -16), new Vector2(150, 64));
             Parca.Resim(k.Oyun, Parca.Hap, Ayarlar.HapRengi, Vector2.one, new Vector2(-30, -20), new Vector2(270, 64));
             e._sure = Parca.Yazi(k.Oyun, v.buyukYazi, 58, "", TextAnchor.MiddleCenter, ust, new Vector2(0, -12), new Vector2(220, 72), 5);
