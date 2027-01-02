@@ -1,0 +1,235 @@
+diff --git a/Assets/_Project/Scripts/Stillhouse/Uygulama/StillhouseArayuz.cs b/Assets/_Project/Scripts/Stillhouse/Uygulama/StillhouseArayuz.cs
+index 7ece393..cbc53be 100644
+--- a/Assets/_Project/Scripts/Stillhouse/Uygulama/StillhouseArayuz.cs
++++ b/Assets/_Project/Scripts/Stillhouse/Uygulama/StillhouseArayuz.cs
+@@ -3404,7 +3404,7 @@ namespace ARaki.Stillhouse
+                     string ad = TurOyunu.EnerjiAdi(ej);
+                     bool isVar = defter.IsaretGetir(ej) == DefterIsareti.Var;
+                     if (uyar && isVar)
+-                        parcalar.Add($"<color=#247040><b>{ad}✓</b></color>");
++                        parcalar.Add($"<color=#247040><b>{Dil.Cevir(ad)}✓</b></color>");
+                     else
+                         parcalar.Add(ad);
+                 }
+diff --git a/Assets/_Project/Scripts/Stillhouse/Uygulama/StillhouseTurVideosu.cs b/Assets/_Project/Scripts/Stillhouse/Uygulama/StillhouseTurVideosu.cs
+new file mode 100644
+index 0000000..781d253
+--- /dev/null
++++ b/Assets/_Project/Scripts/Stillhouse/Uygulama/StillhouseTurVideosu.cs
+@@ -0,0 +1,190 @@
++using System;
++using System.Collections;
++using System.Collections.Concurrent;
++using System.Diagnostics;
++using System.Globalization;
++using System.IO;
++using System.Text;
++using System.Threading;
++using ARaki.AR;
++using UnityEngine;
++using UnityEngine.Rendering;
++using Debug = UnityEngine.Debug;
++
++namespace ARaki.Stillhouse
++{
++    /// <summary>
++    /// Turun ekran videosu (yalnız PC, AROBOT_TUR_VIDEO=1): oyuncunun gördüğü ekranı 30 kare/sn, oyunun sesini ve her karede robotla yaratığın
++    /// yerini tur klasörüne yazar (ekran.mkv, ses.f32, sahne.csv, ses.txt). Tur başlayınca açılır, rapordan ofise dönünce kapanır.
++    /// Yazma ve sıkıştırma ayrı iş parçacığındadır, yetişemezse kare yinelenir, oyun beklemez.
++    /// </summary>
++    public sealed class TurVideosu : MonoBehaviour
++    {
++        public static readonly bool Acik = !Application.isMobilePlatform && Ayar.Ortam("TUR_VIDEO") == "1";
++        const int Fps = 30;
++        readonly Stopwatch _saat = new Stopwatch();
++        readonly ConcurrentBag<byte[]> _bos = new ConcurrentBag<byte[]>();
++        BlockingCollection<(byte[] ham, int no)> _kuyruk;
++        BlockingCollection<byte[]> _sesKuyruk;
++        Thread _yaz, _yazSes;
++        Process _pr;
++        RenderTexture _tam, _kucuk;
++        StreamWriter _sahne;
++        string _yer;
++        int _w, _h, _sonNo = -1, _bekleyen, _atlanan;
++        long _ornek;
++        double _sesBas = -1;
++        int _sesKanal;
++        volatile bool _calisiyor;
++        public bool Calisiyor => _calisiyor;
++        public double Ms => _saat.Elapsed.TotalMilliseconds;
++        public long Ornek => Interlocked.Read(ref _ornek);
++        public int No => (int)(_saat.Elapsed.TotalSeconds * Fps);
++
++        public void Basla(string yer)
++        {
++            Bitir();
++            try
++            {
++                _yer = yer; _w = Screen.width & ~1; _h = Screen.height & ~1; _sonNo = -1; _bekleyen = _atlanan = 0; _ornek = 0; _sesBas = -1;
++                _pr = new Process
++                {
++                    StartInfo = new ProcessStartInfo("ffmpeg", $"-y -loglevel error -f rawvideo -pix_fmt rgba -s {_w}x{_h} -r {Fps} -i - -an -c:v h264_nvenc -preset p4 -rc vbr -cq 17 -b:v 0 -maxrate 60M -bufsize 60M -g 30 -pix_fmt yuv420p \"{Path.Combine(yer, "ekran.mkv")}\"")
++                    { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true }
++                };
++                _pr.Start();
++                _kuyruk = new BlockingCollection<(byte[], int)>(10); _sesKuyruk = new BlockingCollection<byte[]>(2000);
++                _sahne = new StreamWriter(Path.Combine(yer, "sahne.csv"), false, new UTF8Encoding(false));
++                _sahne.WriteLine("kare,ms,tur_ms,ses_ornek,ekran,katman,rx,rz,ryaw,yaratik,yx,yz,mesafe,slot,sur_x,sur_y,far,pil,hasar");
++                _yaz = new Thread(Yaz) { IsBackground = true, Name = "Tur videosu" }; _yazSes = new Thread(YazSes) { IsBackground = true, Name = "Tur sesi" };
++                _saat.Restart(); _calisiyor = true; _yaz.Start(); _yazSes.Start();
++                Debug.Log($"[Tur videosu] başladı {_w}x{_h} {yer}");
++            }
++            catch (Exception e) { _calisiyor = false; Debug.LogWarning("[Tur videosu] açılamadı: " + e.Message); }
++        }
++
++        /// <summary>Kare sonunda çağrılır. Yeni video karesinin zamanı geldiyse ekranı okur, sahne satırını yazar.</summary>
++        public bool Kare(Func<string> satir)
++        {
++            if (!_calisiyor) return false;
++            int no = No;
++            if (no <= _sonNo) return false;
++            _sonNo = no;
++            _sahne.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0},{1:0.0},", no, Ms) + satir());
++            if (_bekleyen > 3) { _atlanan++; return true; }
++            if (_tam == null || _tam.width != Screen.width || _tam.height != Screen.height)
++            {
++                if (_tam != null) _tam.Release();
++                _tam = new RenderTexture(Screen.width, Screen.height, 0, RenderTextureFormat.ARGB32);
++            }
++            if (_kucuk == null || _kucuk.width != _w || _kucuk.height != _h) { if (_kucuk != null) _kucuk.Release(); _kucuk = new RenderTexture(_w, _h, 0, RenderTextureFormat.ARGB32); }
++            ScreenCapture.CaptureScreenshotIntoRenderTexture(_tam);
++            Graphics.Blit(_tam, _kucuk);
++            _bekleyen++;
++            var k = _kuyruk;
++            AsyncGPUReadback.Request(_kucuk, 0, TextureFormat.RGBA32, r =>
++            {
++                _bekleyen--;
++                if (r.hasError || !_calisiyor || k != _kuyruk) return;
++                var v = r.GetData<byte>();
++                if (!_bos.TryTake(out var b) || b.Length != v.Length) b = new byte[v.Length];
++                v.CopyTo(b);
++                if (!k.TryAdd((b, no))) { _atlanan++; _bos.Add(b); }
++            });
++            return true;
++        }
++
++        void Yaz()
++        {
++            int yazilan = 0;
++            var boru = _pr.StandardInput.BaseStream;
++            try
++            {
++                foreach (var (b, no) in _kuyruk.GetConsumingEnumerable())
++                {
++                    for (; yazilan <= no; yazilan++) boru.Write(b, 0, b.Length);      // kaçan karelerin yeri son kareyle dolar, süre kaymaz
++                    _bos.Add(b);
++                }
++            }
++            catch (Exception e) { Debug.LogWarning("[Tur videosu] yazılamadı: " + e.Message); }
++            try { boru.Close(); } catch (Exception) { }
++        }
++
++        void YazSes()
++        {
++            try { using var d = new FileStream(Path.Combine(_yer, "ses.f32"), FileMode.Create); foreach (var b in _sesKuyruk.GetConsumingEnumerable()) d.Write(b, 0, b.Length); }
++            catch (Exception e) { Debug.LogWarning("[Tur videosu] ses yazılamadı: " + e.Message); }
++        }
++
++        void OnAudioFilterRead(float[] v, int kanal)
++        {
++            if (!_calisiyor) return;
++            if (_sesBas < 0) { _sesBas = Ms; _sesKanal = kanal; }
++            var b = new byte[v.Length * 4]; Buffer.BlockCopy(v, 0, b, 0, b.Length);
++            try { if (_sesKuyruk.TryAdd(b)) Interlocked.Add(ref _ornek, v.Length / kanal); } catch (InvalidOperationException) { }
++        }
++
++        public void Bitir()
++        {
++            if (!_calisiyor) return;
++            _calisiyor = false;
++            _kuyruk.CompleteAdding(); _sesKuyruk.CompleteAdding();
++            _yaz.Join(8000); _yazSes.Join(3000);
++            try { _pr.WaitForExit(8000); } catch (Exception) { }
++            _sahne.Dispose();
++            File.WriteAllText(Path.Combine(_yer, "ses.txt"), string.Format(CultureInfo.InvariantCulture, "ornekleme={0}\nkanal={1}\nbaslangic_ms={2:0.0}\nornek={3}\natlanan_kare={4}\nsure_ms={5:0}\n", AudioSettings.outputSampleRate, _sesKanal, _sesBas, _ornek, _atlanan, Ms));
++            Debug.Log($"[Tur videosu] bitti, {_sonNo + 1} kare, atlanan {_atlanan}");
++        }
++        void OnDestroy() { Bitir(); if (_tam != null) _tam.Release(); if (_kucuk != null) _kucuk.Release(); }
++    }
++
++    public sealed partial class StillhouseUygulama
++    {
++        TurVideosu _turVideo;
++        int _videoAlet;
++
++        void TurVideosuBaslat()
++        {
++            if (!TurVideosu.Acik || _kayit == null) return;
++            if (_turVideo == null)
++            {
++                var d = FindFirstObjectByType<AudioListener>();
++                if (d == null) return;
++                _turVideo = d.gameObject.AddComponent<TurVideosu>();
++            }
++            _videoAlet = 0;
++            _turVideo.Basla(_kayit.Klasor);
++            StartCoroutine(TurVideosuDongusu());
++            if (Ilerleme.DenemeKaydi && float.TryParse(Ayar.Ortam("TUR_VIDEO_SURE"), NumberStyles.Float, CultureInfo.InvariantCulture, out float sn)) StartCoroutine(VideoDenemesi(sn));
++        }
++
++        /// <summary>Robotsuz deneme: süre dolunca tur biter, rapor görünür, ofise dönülür, oyun kapanır.</summary>
++        IEnumerator VideoDenemesi(float sn)
++        {
++            yield return new WaitForSecondsRealtime(sn); TuruBitir(); yield return new WaitForSecondsRealtime(6f); OfiseGec(); yield return new WaitForSecondsRealtime(3f); Application.Quit();
++        }
++
++        IEnumerator TurVideosuDongusu()
++        {
++            var son = new WaitForEndOfFrame(); var inv = CultureInfo.InvariantCulture;
++            while (_turVideo != null && _turVideo.Calisiyor && (_ekran == Ekran.Tur || _ekran == Ekran.Rapor))
++            {
++                yield return son;
++                _turVideo.Kare(() =>
++                {
++                    var k = tur.Kaynak; var a = tur.Aktor; var r = tur.Robot;
++                    return string.Format(inv, "{0:0.0},{1},{2},{3},{4:0.0000},{5:0.0000},{6:0.00},{7},{8:0.0000},{9:0.0000},{10:0.000},{11},{12:0.00},{13:0.00},{14},{15:0.000},{16}",
++                        _kayit != null ? _kayit.Ms : -1, _turVideo.Ornek, _ekran, _katman, k != null ? k.Konum.x : 0f, k != null ? k.Konum.y : 0f, k != null ? k.Yaw : 0f,
++                        a != null ? a.Durum.ToString() : "", a != null ? a.Konum2.x : 0f, a != null ? a.Konum2.y : 0f, a != null ? a.Mesafe : 0f, _seciliSlot,
++                        0f, 0f, r != null && r.FarAcik ? 1 : 0, r != null ? r.Batarya : 0f, r != null ? r.Hasar : 0);
++                });
++                if (tur.Yerdekiler.Count != _videoAlet && _kayit != null)
++                {
++                    if (tur.Yerdekiler.Count > _videoAlet) { var y = tur.Yerdekiler[tur.Yerdekiler.Count - 1]; if (y != null) DenemeLogOlay("alet", string.Format(inv, "\"tur\":\"{0}\",\"x\":{1:0.000},\"z\":{2:0.000}", y.Tur, y.Konum.x, y.Konum.z)); }
++                    _videoAlet = tur.Yerdekiler.Count;
++                }
++            }
++            _turVideo?.Bitir();
++        }
++    }
++}
+diff --git a/Assets/_Project/Scripts/Stillhouse/Uygulama/StillhouseUygulama.cs b/Assets/_Project/Scripts/Stillhouse/Uygulama/StillhouseUygulama.cs
+index 57a37e1..55bb7a0 100644
+--- a/Assets/_Project/Scripts/Stillhouse/Uygulama/StillhouseUygulama.cs
++++ b/Assets/_Project/Scripts/Stillhouse/Uygulama/StillhouseUygulama.cs
+@@ -820,6 +820,7 @@ namespace ARaki.Stillhouse
+             _hazirlik = false;
+             tur.Buzzer("EF_ACILIS");
+             DenemeLogBaslat();
++            TurVideosuBaslat();
+         }
+ 
+         void DenemeLogBaslat()
+@@ -833,11 +834,11 @@ namespace ARaki.Stillhouse
+                 if (string.IsNullOrEmpty(yer) && !robot && !Application.isMobilePlatform)
+                     yer = Path.Combine(Application.persistentDataPath, "turlar", "son_simulasyon");
+                 float aralik = float.TryParse(Ayar.Ortam("EKRAN_ARALIK"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float ar) ? ar : 0.25f;
+-                _kayit = new TurKaydi(robot && Ilerleme.GoruntuKaydi, string.IsNullOrEmpty(yer) ? null : yer, aralik, 1280);
++                _kayit = new TurKaydi(robot && (Ilerleme.GoruntuKaydi || TurVideosu.Acik), string.IsNullOrEmpty(yer) ? null : yer, aralik, 1280);
+                 if (video != null && robot) video.PaketGeldi = _kayit.Paket;
+                 if (_kayit.Goruntulu)
+                 {
+-                    StartCoroutine(EkranKaydi(_kayit));
++                    if (!TurVideosu.Acik) StartCoroutine(EkranKaydi(_kayit));
+                     Toast("Turun videosu bu bilgisayara kaydediliyor.");
+                 }
+                 Application.logMessageReceivedThreaded += KayitHata;
