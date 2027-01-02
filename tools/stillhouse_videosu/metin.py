@@ -9,7 +9,7 @@ METIN = [
     ('robot2', 'robot', 'The game turns the room dark, gives you a flashlight,| and hides the creature in it.', .4),
     ('kule1', 'kule', 'Printed markers on the walls become signal towers, and one becomes the door.| They tell the game exactly where the robot is.', .4),
     ('kanit1', 'kanit', 'First, you look for evidence.| Leave your tools on the floor, back away, and watch.', .5),
-    ('kanit2', 'kanit', 'The prism burns orange.', .4),
+    ('kanit2', 'kanit', 'The prism lights up.', .4),
     ('kanit3', 'kanit', 'And something has walked through the salt.', .4),
     ('kovala1', 'kovala', 'Stay too long, and it comes for you.', .3),
     ('kovala2', 'kovala', 'It leans back before it strikes.| Move in time, and it misses.', .3),

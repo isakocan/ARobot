@@ -54,7 +54,7 @@ def oyun_sahnesi(s):
     K, _ = SAHNELER[s]; B = np.cumsum([0] + [k[2] for k in K]); A = [Klip(*k[:2]) for k in K]
     def f(t):
         j = min(int(np.searchsorted(B, t + 1e-6, 'right')) - 1, len(K) - 1); g = A[j].al(t - B[j])
-        if j and t - B[j] < .25: g = (g * yum((t - B[j]) / .25)).astype(np.uint8)      # yeni an karanlıktan açılır
+        if j and t - B[j] < .5: q = yum((t - B[j]) / .5); g = cv2.addWeighted(A[j - 1].al(t - B[j - 1]), 1 - q, g, q, 0)      # eski an yenisine karışır
         if len(K[j]) > 3:                                       # yavaş yakınlaşma: uzaktaki küçük tepki görülsün
             z, cx, cy = K[j][3]; z = 1 + (z - 1) * yum((t - B[j]) / 1.4); w, h = W / z, H / z; x, y = np.clip(cx * W - w / 2, 0, W - w), np.clip(cy * H - h / 2, 0, H - h); g = cv2.warpAffine(g, np.float32([[z, 0, -x * z], [0, z, -y * z]]), (W, H), flags=cv2.INTER_CUBIC)
         return pil(g)
@@ -106,17 +106,19 @@ def s_kapanis(s):
         if a <= 0: return im
         g = cv2.GaussianBlur(cv2.resize(np.array(im), (480, 270), interpolation=cv2.INTER_AREA), (0, 0), .1 + 6 * a); im = pil((cv2.resize(g, (W, H), interpolation=cv2.INTER_CUBIC) * (1 - .8 * a)).astype(np.uint8)); d = ImageDraw.Draw(im); c = lambda r: tuple(int(x * a) for x in r)
         baslik_yaz(d, (W / 2, 380), 'STILLHOUSE', 170, c(BEYAZ), 'mm')
-        for x, m, r in ((620, 'Bilal Efe Uysal', 'Student'), (960, 'İsa Koçan', 'Student'), (1330, 'Asst. Prof. Dr. Furkan Çakmak', 'Advisor')): yaz(d, (x, 610), m, 46, c(BEYAZ), 'SemiBold', 'mm'); yaz(d, (x, 662), r, 36, c(GRI), 'Medium', 'mm')
+        N = [('Bilal Efe Uysal', 'Student'), ('İsa Koçan', 'Student'), ('Asst. Prof. Dr. Furkan Çakmak', 'Advisor')]; G = [d.textlength(m, font=font(46, 'SemiBold')) for m, _ in N]; x0 = (W - sum(G) - 220) / 2      # adların arası eşit 110
+        for j, (m, r) in enumerate(N): x = x0 + sum(G[:j]) + 110 * j + G[j] / 2; yaz(d, (x, 610), m, 46, c(BEYAZ), 'SemiBold', 'mm'); yaz(d, (x, 662), r, 36, c(GRI), 'Medium', 'mm')
         yaz(d, (W / 2, 800), 'Yıldız Technical University, Department of Computer Engineering', 42, c(GRI), 'Medium', 'mm'); return im
     return f
+ALT = dict(portal=1074)                  # menünün alt düğmesi altyazının altında kalmasın
 def kur(s): return globals().get('s_' + s, oyun_sahnesi)(s)
 def ciz(s):
     u, C = zaman(s); f = kur(s); n = round(u * FPS); p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', f'{KOK_}/f_{s}.mp4'], stdin=subprocess.PIPE)
-    for i in range(n): im = f(i / FPS); altyazi(im, C, i / FPS); p.stdin.write(im.tobytes())
+    for i in range(n): im = f(i / FPS); altyazi(im, C, i / FPS, alt=ALT.get(s, 1046)); p.stdin.write(im.tobytes())
     p.stdin.close(); p.wait(); print(s, n, flush=True)
 def onizle(s, T):
     u, C = zaman(s); f = kur(s); I = []
-    for t in T: im = f(t); altyazi(im, C, t); I.append(np.array(im.resize((960, 540), Image.LANCZOS)))
+    for t in T: im = f(t); altyazi(im, C, t, alt=ALT.get(s, 1046)); I.append(np.array(im.resize((960, 540), Image.LANCZOS)))
     while len(I) % 2: I.append(I[0] * 0)
     Image.fromarray(np.vstack([np.hstack(I[j:j + 2]) for j in range(0, len(I), 2)])).save(f'{KOK_}/on_{s}.jpg', quality=88)
 def oku(y, *a): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', *a, '-i', y, '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True).stdout, np.float32).reshape(-1, 2).copy()

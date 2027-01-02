@@ -5,7 +5,7 @@ SAHNELER = {
  'is': ([('gel', .3, 9.)], dict(is1=.7, is2=5.8)),
  'robot': ([('kesif', 1.2, 12.2)], dict(robot1=.5, robot2=7.3)),
  'kule': ([('kule', .2, 9.)], dict(kule1=.7)),
- 'kanit': ([('kanit', 1.6, 6.2), ('kanit', 12.2, 7.6, (1.7, .5, .5))], dict(kanit1=.6, kanit2=7.4, kanit3=10.6)),
+ 'kanit': ([('kanit', 1.6, 6.2), ('kanit', 12.2, 7.6, (1.85, .495, .5))], dict(kanit1=.6, kanit2=7.4, kanit3=10.6)),
  'kovala': ([('kovala', 1.4, 9.6), ('kovala', 15.4, 10.8)], dict(kovala1=.7, kovala2=6.2, kovala3=17.2)),
  'foto': ([('foto', 2.6, 8.4)], dict(foto1=.6, foto2=3.6)),
  'teshis': ([('teshis', .5, 7.)], dict(teshis1=.6)),
