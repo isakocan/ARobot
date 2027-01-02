@@ -6,7 +6,7 @@
 #   ON=542-1664 AROBOT_DENEME_ON=1: önce o kareler hızlı oynar, oda ve işaretler gerçekteki keşif turu gibi öğrenilmiş başlar
 KOK="$(cd "$(dirname "$0")/../.." && pwd)"; MOD="$1"; OYUN="${OYUN:-$KOK/build/HizliOyun/HizliOyun.exe}"
 CIKTI="$(cygpath -m "$KOK")/build/deneme_cikti/gizli_${CIKTI_AD:-$MOD}"; mkdir -p "$CIKTI"
-EK="-batchmode -screen-width 1600 -screen-height 720 -logFile $CIKTI/oyun.log"
+EK="-batchmode -screen-fullscreen 0 -screen-width 1600 -screen-height 720 -logFile $CIKTI/oyun.log"
 if [ "$MOD" = kayit ]; then
   python "$KOK/tools/sahte_robot.py" "$2" --bas "${4:-0}" --ip "${IP:-127.0.0.1}" ${ON:+--on "$ON"} > "$CIKTI/robot.txt" 2>&1 & ROBOT=$!
   sleep 3

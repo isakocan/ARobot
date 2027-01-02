@@ -294,8 +294,8 @@ namespace HizliOyun
             Parca.Dugme(k, _v.buyukYazi, kapatYazi, Ayarlar.AnaDugme, Orta, new Vector2(605, 290), new Vector2(240, 78), kapat);
             if (anaMenu != null) Dugme(k, "ANA MENÜ", Ayarlar.KoyuDugme, new Vector2(0, -250), new Vector2(420, 96), anaMenu);
             if (durum == null) return;
-            var d = Kutu(k, Ayarlar.Panel, OrtaAlt, new Vector2(0, 34), new Vector2(1450, 118));
-            var t = Yaz(d.transform, false, 28, "", TextAnchor.MiddleLeft, Orta, Vector2.zero, new Vector2(1370, 100));
+            var d = Kutu(k, Ayarlar.Panel, OrtaAlt, new Vector2(0, 22), new Vector2(1450, 100));
+            var t = Yaz(d.transform, false, 28, "", TextAnchor.MiddleLeft, Orta, Vector2.zero, new Vector2(1370, 90));
             _her = _ => Parca.Yaz(t, durum());
         }
 
