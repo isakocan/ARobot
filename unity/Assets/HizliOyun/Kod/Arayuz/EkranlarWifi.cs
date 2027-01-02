@@ -28,12 +28,12 @@ namespace HizliOyun
         {
             var k = Yeni("WifiEkrani", 0.72f);
             _sifre = ""; _secAg = ""; _sifreAcik = true;
-            Yaz(k, true, 54, "ROBOTUN WI-FI'I", TextAnchor.MiddleLeft, Orta, new Vector2(-370, 290), new Vector2(660, 74), 4);
-            var taraD = Parca.Dugme(k, _v.buyukYazi, "AĞLARI TARA", Ayarlar.KoyuDugme, Orta, new Vector2(300, 290), new Vector2(300, 80), tara).GetComponentInChildren<Text>();
+            Yaz(k, true, 54, "ROBOTUN WI-FI'I", TextAnchor.MiddleLeft, Orta, new Vector2(-395, 290), new Vector2(660, 74), 4);
+            var taraD = Parca.Dugme(k, _v.buyukYazi, "AĞLARI TARA", Ayarlar.KoyuDugme, Orta, new Vector2(290, 290), new Vector2(350, 80), tara).GetComponentInChildren<Text>();
             Parca.Dugme(k, _v.buyukYazi, "GERİ", Ayarlar.AnaDugme, Orta, new Vector2(605, 290), new Vector2(240, 80), geri);
-            var ust = Yaz(k, false, 30, "", TextAnchor.MiddleLeft, Orta, new Vector2(-50, 212), new Vector2(1300, 44));
+            var ust = Yaz(k, false, 30, "", TextAnchor.MiddleLeft, Orta, new Vector2(-75, 214), new Vector2(1300, 44));
 
-            var sag = Kutu(k, Ayarlar.Panel, Orta, new Vector2(400, -30), new Vector2(660, 440), 30f);
+            var sag = Kutu(k, Ayarlar.Panel, Orta, new Vector2(395, -48), new Vector2(660, 440), 30f);
             var agAd = Yaz(sag.transform, true, 40, "", TextAnchor.MiddleLeft, Orta, new Vector2(0, 168), new Vector2(580, 60), 3);
             var aciklama = Yaz(sag.transform, false, 26, "", TextAnchor.UpperLeft, Orta, new Vector2(0, 76), new Vector2(580, 110));
             aciklama.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -72,7 +72,7 @@ namespace HizliOyun
                     for (int i = 0; i < Mathf.Min(l.Length, 6); i++)
                     {
                         var a = l[i]; bool bagliAg = st.mod != "kurulum" && st.ag == a.ssid;
-                        var s = Kutu(satirlar, a.ssid == _secAg ? Ayarlar.KoyuDugme : Satir, Orta, new Vector2(-330, 150 - i * 74), new Vector2(740, 64), 24f);
+                        var s = Kutu(satirlar, a.ssid == _secAg ? Ayarlar.KoyuDugme : Satir, Orta, new Vector2(-340, 140 - i * 74), new Vector2(770, 64), 24f);
                         Yaz(s.transform, false, 30, a.ssid, TextAnchor.MiddleLeft, Orta, new Vector2(-90, 0), new Vector2(520, 50));
                         Yaz(s.transform, false, 24, bagliAg ? "Bağlı" : a.kayitli ? "Kayıtlı" : $"%{a.sinyal}", TextAnchor.MiddleRight, Orta, new Vector2(270, 0), new Vector2(160, 50)).color = bagliAg ? Ayarlar.Renk(0x5BE38F) : Soluk;
                         string ad = a.ssid;

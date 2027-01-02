@@ -71,6 +71,7 @@ namespace HizliOyun
 
             _sira = Parca.Yazi(_oyun, b, 92, "1", TextAnchor.MiddleLeft, SolUst, new Vector2(36, -14), new Vector2(70, 100), 5);
             _siraSon = Parca.Yazi(_oyun, b, 34, "/" + (cok + 1), TextAnchor.MiddleLeft, SolUst, new Vector2(104, -38), new Vector2(80, 50));
+            Parca.Resim(_oyun, Parca.Hap, Ayarlar.HapRengi, SolUst, new Vector2(28, -113), new Vector2(190, 44));
             _tur = Parca.Yazi(_oyun, k, 32, "", TextAnchor.MiddleLeft, SolUst, new Vector2(40, -114), new Vector2(240, 42), 2);
             Parca.Resim(_oyun, Parca.Hap, Ayarlar.HapRengi, OrtaUst, new Vector2(0, -15), new Vector2(196, 58)).name = "SureHap";  Parca.Resim(_oyun, Parca.Hap, Ayarlar.HapRengi, SagUst, new Vector2(-30, -15), new Vector2(156, 58)).name = "AltinHap";
             _sure = Parca.Yazi(_oyun, b, 46, "0:00,0", TextAnchor.MiddleCenter, OrtaUst, new Vector2(0, -14), new Vector2(240, 60));

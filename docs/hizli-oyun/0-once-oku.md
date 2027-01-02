@@ -193,7 +193,7 @@ Sanal robotta ve o günkü kaydın yeniden oynatılmasında denendi, gerçek rob
 | "normalde %80, nitro %100" | Motor normalde ~%70 güçteydi | 26 Ara gece yeniden ayarlandı: 0,31, her takviye +0,065, en çok 0,44 |
 | "pist çizilirken arucoların üstüne geleni beğenmedim" | | Keşifte de seyirci köşkü, bulununca seyirciler sevinir |
 | "uygun yerlerde titreşim" | Eski titreşim dokunma türündeydi, telefon ayarı onu kısıyordu | `Titresim.cs`: her olayın kendi ritmi, oyun türünde. Ayarlar, KONTROL: Titreşim |
-| "kayıt diye ayar koy" | | Ayarlar, SES VE GÖRÜNTÜ: Kayıt (görüntü ve komutlar). Varsayılan açık, telefonda dakikada ~30 MB. Telefonda da video, komut, olay ve saniyede bir ekran resmi (`TurYazici.cs`) |
+| "kayıt diye ayar koy" | | Ayarlar, ROBOT: Oyunu kaydet. Varsayılan açık, telefonda dakikada ~30 MB. Telefonda da video, komut, olay ve saniyede bir ekran resmi (`TurYazici.cs`) |
 
 Kendiliğinden düzeltilen: rakip araba virajda bizim arabanın içine giriyordu, çizimi yana açılıyordu (26 Ara gece kullanıcı isteğiyle kaldırıldı).
 
@@ -223,7 +223,7 @@ Kullanıcı: "oynanış çok zordu, pist çizerken dönmek çok zor, nitro oklar
 | Safaride yana bakıp gaza basınca robot durmadan dönüyordu | Robot dönerken bakış odada yerinde kalırdı. 26 Ara akşamı kaldırıldı, safaride robot artık durur |
 | Nitro okları geriyi gösteriyordu, viraj okları arkadan bakınca ters görünüyordu | Nitro oku ileri bakar ve ileri akar (`Pist.shader`), viraj okunun arkası çizilmez |
 | Oyundan çıkış yoktu | Bütün oyun ekranlarında sol üstte **AYARLAR** (kullanıcı: "ayarlar tuşu koy direkt, istersem iptal edip menüye dönerim"). Oyun ve süre durur, robot kıpırdamaz. İçinde jiroskop, ses, müzik, kamera, DEVAM ET ve ANA MENÜ. Android geri tuşu, Esc ve kolda B de açıp kapatır. Robot bağlantısı koptuğunda da çalışır, telefona arama gelirse kendisi açılır |
-| Robotu uygulamadan kapatma yoktu | Ayarlar, ROBOT VE PİST: "Robotu kapat", iki basış. `POST /api/guc {"islem":"kapat"}` |
+| Robotu uygulamadan kapatma yoktu | Ayarlar, ROBOT: "Robotu kapat", iki basış. `POST /api/guc {"islem":"kapat"}` |
 | Robot takılınca rakipler 5-19 sn öne geçiyordu | Geride kalan oyuncuyu beklerler (`Ayarlar.DengeBekle`), Zor'da az |
 | 25 Ara 22.26 kaydı: Safari pistin ortasında bitince sonraki yarışta robotun başlangıç çizgisine dönmesi 50 sn sürdü | Çizgiye dönüş artık normal hızda (0,22 → 0,37 m/s), son 70 cm'de yavaşlar. Yukarıda "Başlangıç çizgisine 4 m" yazar |
 | Aynı kayıtta bağlantı 45 sn koptu (sürüş kanalı ve görüntü birlikte, sinyal -53 dBm iyiyken, robotun kamerası çalışmayı sürdürdü). **Nedeni bilinmiyor** | 2 sn kopuklukta robot ağda yeniden aranır, 12 sn'de arama baştan başlar (`UygulamaBaglanti.cs`). Robotun kendi ağı aradaki modemi tamamen çıkarır |
@@ -231,7 +231,7 @@ Kullanıcı: "oynanış çok zordu, pist çizerken dönmek çok zor, nitro oklar
 
 ### Robota bağlanmanın üç yolu (kullanıcı, 26 Ara)
 
-Ayarlar, ROBOT VE PİST, "Robota bağlan". Kod `UygulamaBaglanti.cs`, telefon tarafı `RobotAgi.java` (`DerinlikLiteRT.androidlib`).
+Ayarlar, ROBOT, "Robota bağlan". Kod `UygulamaBaglanti.cs`, telefon tarafı `RobotAgi.java` (`DerinlikLiteRT.androidlib`).
 
 | Yol | Nasıl |
 |---|---|
@@ -270,7 +270,8 @@ Görüntü takılmasının nedeni kesin değil. Telefonun Wi-Fi uykusu ihtimalin
 5. **360° birleşme yeri:** aynı kusur oyunda vardı (yandaki işaret iki tane görünüyordu). `Kod/Gorsel/MercekDikis.cs` her karede iki mercek arasındaki kaymayı ölçer (PC'de ~4 ms, çözücü iş parçacığında), `CiftMercek.shader` kapatır. `arka.py` ile farkı ortanca 0,1°.
 6. **Düz pist (kullanıcı, 25 Ara):** "düz gittim, döndüm, onu algılayıp pisti tek çizgi yapıp dümdüz geri dönme". Keşifte gidilen yoldan geri dönülürse halka yerine tek çizgi pist kurulur, uçta robot olduğu yerde döner. Kural ve sayılar `2-pist-surus-hayalet.md`, kod `Kod/Pist/DuzPist.cs`, hızlı sınama `tools/hizli_oyun/denge/denge.sh duz`. Uçlardaki yuvarlak dönüş alanı, dönüşün hep sağa olması ve o an gidilmeyen yönün altınlarının gizlenmesi benim seçimim, kullanıcı oynayınca değişebilir.
 7. **Hava halkası:** 21 Ara'da kullanıcı isteğiyle oyundan kalkmıştı, geriye kalan "Hava halkası!" repliği de silindi.
-8. **Türkçe / İngilizce (kullanıcı, 25 Ara):** ana ekranda TR / EN düğmesi yazıları ve spikeri birlikte değiştirir, seçim hatırlanır, açılışta Türkçedir. Çeviri `Kod/Arayuz/Dil.cs` içinde tek sözlüktür: **yeni bir Türkçe yazı ekleyince karşılığını oraya da ekle.** Eksik kalanı `gizli_dene.sh yaris hizli0english` günlüğe "cevrilmeyen" diye yazar.
+8. **Türkçe / İngilizce (kullanıcı, 25 Ara):** Ayarlar, GENEL içindeki Dil satırı (2 Oca'da ana ekrandan taşındı) yazıları ve spikeri birlikte değiştirir, seçim hatırlanır, açılışta Türkçedir. Çeviri `Kod/Arayuz/Dil.cs` içinde tek sözlüktür: **yeni bir Türkçe yazı ekleyince karşılığını oraya da ekle.** Eksik kalanı `gizli_dene.sh yaris hizli0english` günlüğe "cevrilmeyen" diye yazar.
+   - **Menü düzeni (kullanıcı, 2 Oca):** ana ekranda BİRLİKTE OYNA, AYARLAR, GARAJ. Ayarlar dört sekme: GENEL, SÜRÜŞ, ROBOT, SIFIRLA (skorlar, oyuncular, pist, ayarlar ya da her şey, hepsi iki basışla). Çentikli telefon genişliği denemede `hizli0centik` ile görülür.
 9. **Dublaj sesi seçildi (kullanıcı, 25 Ara):** ElevenLabs v4, "Adrian Vale" sesi, iki dilde 21'er replik. Kullanıcı sitede üretti, repliklere bölünüp `Varlik/Ses/dublaj/` içine kondu (İngilizcesi `en_` ile başlar). Ücretsiz planla üretildiyse ticari kullanılamaz ve kaynakta ElevenLabs yazılmalı.
 
 ### Dublaj sesi seçimi

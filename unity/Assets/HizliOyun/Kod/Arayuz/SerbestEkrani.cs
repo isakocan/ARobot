@@ -17,18 +17,19 @@ namespace HizliOyun
         public static SerbestEkrani Kur(Varliklar v, Action bitir, Action temaDegis = null, int tema = 0)
         {
             var k = Kumanda.Kur(v, true); var e = k.gameObject.AddComponent<SerbestEkrani>(); e.Kumanda = k; e._v = v;
+            Parca.Resim(k.Oyun, Parca.Hap, Ayarlar.HapRengi, Vector2.one, new Vector2(-30, -20), new Vector2(270, 64));
             Hud.Altin(k.Oyun, Vector2.one, new Vector2(-244, -32), 40);
             e._para = Parca.Yazi(k.Oyun, v.buyukYazi, 50, "0", TextAnchor.MiddleLeft, Vector2.one, new Vector2(-30, -18), new Vector2(170, 68), 5);
             var ust = new Vector2(0.5f, 1f);
-            var h = Parca.Resim(k.Oyun, Parca.Hap, Ayarlar.HapRengi, ust, new Vector2(0, -26), new Vector2(Park.SuruTam * 42 + 222, 56)).transform;
+            var h = Parca.Resim(k.Oyun, Parca.Hap, Ayarlar.HapRengi, ust, new Vector2(95, -32), new Vector2(Park.SuruTam * 38 + 208, 56)).transform;
             Parca.Yazi(h, v.buyukYazi, 23, "ARKADAŞLAR", TextAnchor.MiddleLeft, new Vector2(0f, 0.5f), new Vector2(26, 0), new Vector2(170, 44), 0);
             e._dost = new Image[Park.SuruTam];
-            for (int i = 0; i < Park.SuruTam; i++) e._dost[i] = Parca.Resim(h, Parca.Daire, new Color(1f, 1f, 1f, 0.20f), Parca.Orta, new Vector2((i - (Park.SuruTam - 1) * 0.5f) * 42 + 90, 0), new Vector2(32, 32));
+            for (int i = 0; i < Park.SuruTam; i++) e._dost[i] = Parca.Resim(h, Parca.Daire, new Color(1f, 1f, 1f, 0.20f), Parca.Orta, new Vector2((i - (Park.SuruTam - 1) * 0.5f) * 38 + 88, 0), new Vector2(30, 30));
             e._ip = Parca.Yazi(k.Oyun, v.kucukYazi, 28, "Yaratığa yaklaş, sana katılsın", TextAnchor.MiddleCenter, ust, new Vector2(0, -92), new Vector2(760, 44), 3);
-            e._bitir = Parca.Dugme(k.Oyun, v.buyukYazi, "BİTİR", Ayarlar.KoyuDugme, new Vector2(0f, 1f), new Vector2(234, -30), new Vector2(134, 60), bitir);
+            e._bitir = Parca.Dugme(k.Oyun, v.buyukYazi, "BİTİR", Ayarlar.KoyuDugme, new Vector2(0f, 1f), new Vector2(254, -30), new Vector2(128, 60), bitir);
             if (temaDegis != null)
             {
-                e._temaBtn = Parca.Dugme(k.Oyun, v.buyukYazi, TemaAd[Mathf.Clamp(tema, 0, 4)], Ayarlar.KartMavi, new Vector2(0f, 1f), new Vector2(380, -30), new Vector2(146, 60), temaDegis);
+                e._temaBtn = Parca.Dugme(k.Oyun, v.buyukYazi, TemaAd[Mathf.Clamp(tema, 0, 4)], Ayarlar.KartMavi, new Vector2(0f, 1f), new Vector2(396, -30), new Vector2(140, 60), temaDegis);
                 e._temaYazi = e._temaBtn.GetComponentInChildren<Text>();
             }
             return e;
