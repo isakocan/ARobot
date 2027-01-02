@@ -24,23 +24,40 @@ namespace HizliOyun
         readonly ArucoKonumlayici _aruco;
         readonly Goz _goz;
         readonly Transform _yakalama;
+        readonly Renderer _kure;
+        readonly Material _eskiKure;
+        readonly MercekDikis _dikis;
         readonly (float t, Vector2 yer, float yaw)[] _son = new (float, Vector2, float)[4];
         readonly List<IsaretYeri> _isaret = new List<IsaretYeri>();
         int _n;
         Vector2 _kareYer, _hiz; float _kareYaw, _donus, _burunAra, _burunKapali, _sonBakisYaw;
-        bool _tekerGeldi;
+        bool _tekerGeldi; float _sonPoz = -99f, _sonKare = -99f;
 
         /// <summary>Uygulama her karede doğrudan girdiden yazar.</summary>
         public bool GazBasili;
+        /// <summary>Safari her karede yazar: robot dururken derinlik modeli bakılmayan yönleri de sırayla görür, yaratık arkadaki duvarın içine konmaz.</summary>
+        public bool CevreTara;
+        public int CevreKare { get; private set; }
+        /// <summary>Ekrandaki 360 karenin çekildiği yer ve yön, ekrana kaçıncı kare kondu. Odanın ışığı ve dikiz aynası kullanır.</summary>
+        public Vector2 KareYer => _kareYer; public float KareYaw => _kareYaw; public int KareSay { get; private set; }
+        /// <summary>360 görüntüyü ekrana çeken kamera: telefon yatınca yalnız son çizimde birlikte yatar.</summary>
+        public Transform Yakalama => _yakalama;
+        Camera _tara; int _taraYon; float _taraAra;
         /// <summary>Son istenen teker (denemede duruş koşulları bununla sınanır).</summary>
         public Vector2 SonTeker { get; private set; }
 
-        public RobotSurus(RealRobotLink link, RobotVideo video, Renderer kure, Camera kamera, Renderer arkaPlan, KameraUyumu uyum, MidasDerinlik midas, DerinlikGorunurlukSistemi derinlik, Goz goz)
+        public RobotSurus(Varliklar varliklar, RealRobotLink link, RobotVideo video, Renderer kure, Camera kamera, Renderer arkaPlan, KameraUyumu uyum, MidasDerinlik midas, DerinlikGorunurlukSistemi derinlik, Goz goz)
         {
             _link = link; _video = video; _derinlik = derinlik; _midas = midas; _goz = goz;
             _aruco = new ArucoKonumlayici("hizli_oda.json", kaliciKayit: false);
             _aruco.EgimKalibreEdildi += Egim;
-            _video.ArkaKareIsleyici = _aruco.ArkaKareIsle;
+            // İki merceğin birleşme yeri: kürenin malzemesi düzelten gölgelendiriciye geçer, takılış açılarını RobotCameraMount yazmaya devam eder
+            _kure = kure; _eskiKure = kure.sharedMaterial;
+            kure.sharedMaterial = new Material(varliklar.ciftMercek) { name = "CiftMercek" };
+            if (_eskiKure.HasProperty("_MainTex")) kure.sharedMaterial.SetTexture("_MainTex", _eskiKure.GetTexture("_MainTex"));
+            foreach (var m in UnityEngine.Object.FindObjectsByType<RobotCameraMount>(FindObjectsInactive.Include, FindObjectsSortMode.None)) m.Apply();
+            _dikis = new MercekDikis(kure.sharedMaterial.GetMatrix("_Lens2Rotation"));
+            _video.ArkaKareIsleyici = KareIsle;
             _video.KareSunuldu += KareGeldi;
             _canli = new GameObject("CanliOnKamera").AddComponent<CanliOnKamera>();
             _canli.Kur(video, kure, kamera, arkaPlan, uyum, midas);
@@ -57,6 +74,9 @@ namespace HizliOyun
         {
             Durdur();
             _video.ArkaKareIsleyici = null; _video.KareSunuldu -= KareGeldi;
+            _dikis.Sil();
+            if (_tara != null) UnityEngine.Object.Destroy(_tara.targetTexture);
+            if (_kure != null) { var m = _kure.sharedMaterial; _kure.sharedMaterial = _eskiKure; UnityEngine.Object.Destroy(m); }
             if (_midas != null) _midas.DerinlikHazir -= Derinlik;
             var kure = _canli.GetComponentInChildren<MeshFilter>(true);
             if (kure != null) kure.transform.SetParent(_link.transform, false);      // küre sahnenin nesnesi, canlı kamerayla silinmesin
@@ -122,9 +142,17 @@ namespace HizliOyun
 
         public void KesifBasla() { KokIste(-1); _aruco.TurHaritasiniSifirla(); _derinlik.HaritayiSifirla(); _n = 0; }
 
+        /// <summary>Çözücü iş parçacığı: aynı kareden hem konum hem merceklerin birleşme kayması ölçülür.</summary>
+        object KareIsle(byte[] y, int en, int boy, int stride) => new KareSonuc { konum = _aruco.ArkaKareIsle(y, en, boy, stride), dikis = _dikis.Olc(y, en, boy, stride) };
+        sealed class KareSonuc { public object konum; public float[] dikis; }
+
         /// <summary>Yeni video karesi ekrana konacak: o karenin çekildiği yer saklanır.</summary>
-        void KareGeldi(object sonuc)
+        void KareGeldi(object gelen)
         {
+            var kare = (KareSonuc)gelen; var sonuc = kare.konum;
+            _dikis.Uygula(kare.dikis);
+            _sonKare = Time.unscaledTime; KareSay++;
+            if (sonuc == null) return;
             float t = Time.unscaledTime;
             if (_aruco.SonucUygula(sonuc))
             {
@@ -135,7 +163,7 @@ namespace HizliOyun
                 var e = _son[_n - 1]; float d = Mathf.Max(0.05f, t - e.t);
                 _hiz = _n > 1 ? Vector2.ClampMagnitude((yer - e.yer) / d, 0.6f) : Vector2.zero;
                 _donus = _n > 1 ? Mathf.Clamp((yaw - e.yaw) / d, -120f, 120f) : 0f;
-                _kareYer = yer; _kareYaw = yaw;
+                _kareYer = yer; _kareYaw = yaw; _sonPoz = t;
                 PozNo++;
             }
             else if (_n > 0)      // konumu okunamayan kare: ölçülen son hızla en çok 0,10 sn ilerletilir
@@ -165,6 +193,8 @@ namespace HizliOyun
             _aruco.RobotDuruyor = m == null || (m.sol == 0 && m.sag == 0);
             if (_link.IsConnected) _aruco.Guncelle(_link.Status, dt);
 
+            if (CevreTara) Tara(dt); CevreTara = false;
+
             // bakış burundan ayrıldıysa burnun önü ayrıca yoklanır
             if ((_burunAra -= dt) > 0f) return;
             _burunAra = 0.1f;
@@ -178,10 +208,36 @@ namespace HizliOyun
             _burunKapali = kapali >= 2 ? _burunKapali + 0.1f : 0f;
         }
 
+        /// <summary>Bakılan yönün dışındaki yönlerden biri küçük bir kamerayla çizilip derinlik modeline verilir (ilk tur hızlı, sonra seyrek).</summary>
+        void Tara(float dt)
+        {
+            if ((_taraAra -= dt) > 0f || _midas == null || _midas.Mesgul || !KonumVar || !_canli.KareVar) return;
+            var ana = _yakalama.GetComponent<Camera>(); if (ana == null || ana.targetTexture == null) return;
+            if (_tara == null)
+            {
+                var go = new GameObject("CevreTara"); go.transform.SetParent(_canli.transform, false);
+                _tara = go.AddComponent<Camera>(); _tara.CopyFrom(ana); _tara.enabled = false;
+                _tara.targetTexture = new RenderTexture(ana.targetTexture.width / 2, ana.targetTexture.height / 2, 16, RenderTextureFormat.ARGB32) { name = "CevreTara" };
+                _tara.aspect = ana.aspect; _tara.fieldOfView = ana.fieldOfView;
+            }
+            float bakis = Mathf.DeltaAngle(_kareYaw, _sonBakisYaw), yon = 0f;
+            for (int i = 0; i < 6; i++) { yon = 60f * _taraYon; _taraYon = (_taraYon + 1) % 6; if (Mathf.Abs(Mathf.DeltaAngle(yon, bakis)) > 35f) break; }
+            float egim = BakisKontrol.EgimIcin(yon, _tara.fieldOfView);
+            _tara.transform.localPosition = _yakalama.localPosition; _tara.transform.localRotation = Quaternion.Euler(egim, yon, 0f);
+            _tara.Render();
+            if (!_midas.Isle(_tara.targetTexture, new Pose(new Vector3(_goz.Konum.x, ARaki.Stillhouse.CanliOnKamera.KameraYukseklik, _goz.Konum.y), Quaternion.Euler(egim, _kareYaw + yon, 0f)))) return;
+            CevreKare++;
+            bool telefon = Application.isMobilePlatform;      // telefonda toplam model işi yarıştakini (saniyede ~5) geçmez, yalnız ilk 3-4 saniye hızlıdır
+            _taraAra = CevreKare < 18 ? (telefon ? 0.16f : 0.08f) : (telefon ? 0.5f : 0.4f);
+        }
+
         public void Teker(float solMs, float sagMs)
         {
             _tekerGeldi = true;
             if (Kilitli || !GazBasili || !Hazir || !KonumVar) { solMs = sagMs = 0f; }
+            KorSurus.Uygula(Time.unscaledTime - _sonKare, ref solMs, ref sagMs);
+            KorSurus.Uygula(_video.BirikmeMs * 0.001f, ref solMs, ref sagMs);      // görüntü geç geliyor: robot döndüğünü geç görüp fazla dönüyordu (26 Ara, 0,5 sn gecikmede 14 cm taştı), görüntü yetişene kadar yavaşlar
+            KorSurus.Uygula(Time.unscaledTime - _sonPoz - 0.2f, ref solMs, ref sagMs);      // görüntü var, işaret okunamıyor: yavaşlayıp netleşmesini bekler
             Yolla(solMs, sagMs);
         }
 
@@ -189,6 +245,7 @@ namespace HizliOyun
         {
             _tekerGeldi = true;
             if (Kilitli || !GazBasili || !Hazir) { solMs = sagMs = 0f; }
+            KorSurus.Uygula(Time.unscaledTime - _sonKare, ref solMs, ref sagMs);
             Yolla(solMs, sagMs);
         }
 

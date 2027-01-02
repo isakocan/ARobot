@@ -20,6 +20,7 @@ Akış:
     oturum düşerse yeniden girer (ag_girisi.py).
   - Bağlıyken daha güçlü bir 2,4 GHz erişim noktası varsa (sinyal zayıfsa ya da yanlışlıkla 5 GHz'e düştüyse)
     robot dururken kendisi geçer; geçemezse önceki noktaya güvenle döner.
+  - Wi-Fi bağlı görünüp veri akmıyorsa ~6 sn içinde son çalışan noktaya kendisi döner (AkisBekcisi).
   - Güç: uygulamadan kapat / yeniden başlat (gücü kesmeden önce SD kart güvenle kapanır).
 
 Bant (karar, kullanıcı, 14 Ara 2026): robot hiçbir ağda 5 GHz kullanmaz, uzaklaşınca çekmiyor. Bütün profiller 2,4 GHz'e
@@ -73,6 +74,12 @@ DOLASMA_BASARISIZ_BEKLEME = 90  # sn: reddeden / "dolu" nokta ilk kez bu kadar a
 DOLASMA_BASARISIZ_UST = 300     # sn: art arda başarısızlıkta üst sınır
 DOLASMA_BAGLANMA_SURESI = 12    # sn: yeni noktaya geçiş denemesi üst sınırı
 DOLASMA_GERIDON_SURESI = 10     # sn: başarısız geçişte önceki noktaya dönüş üst sınırı
+# Bağlı görünüp veri akmayan nokta (26 Ara 2026: Wi-Fi kendiliğinden başka noktaya geçti, nokta kabul etti ama veri akmadı,
+# robot kapatılıp açılana kadar 6 dk ağda görünmedi)
+AKIS_ARALIGI = 1.5              # sn: ağ geçidi bu aralıkla yoklanır
+AKIS_KAYIP_SAYISI = 3           # art arda bu kadar cevapsız yoklamada (~6 sn) bağlantı ölü sayılır
+AKIS_BEKLEME = 15               # sn: kurtarma denemeleri arası, her başarısızda iki katına çıkar
+AKIS_BEKLEME_UST = 120
 KANAL_24_MHZ = (
     "2412", "2417", "2422", "2427", "2432", "2437", "2442",
     "2447", "2452", "2457", "2462", "2467", "2472",
@@ -997,6 +1004,103 @@ class DolasmaYoneticisi:
 DOLASMA = DolasmaYoneticisi()
 
 
+def ag_gecidi():
+    """wlan0 üzerindeki ağ geçidinin adresi, yoksa None."""
+    try:
+        p = subprocess.run(["ip", "-4", "route", "show", "default", "dev", ARAYUZ], stdout=subprocess.PIPE,
+                           stderr=subprocess.DEVNULL, timeout=3)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    alan = p.stdout.decode("utf-8", "replace").split()
+    return alan[alan.index("via") + 1] if "via" in alan[:-1] else None
+
+
+def gecit_cevap_veriyor_mu(adres):
+    try:
+        return subprocess.run(["ping", "-n", "-c", "1", "-W", "1", "-I", ARAYUZ, adres], stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL, timeout=3).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+class AkisBekcisi:
+    """Wi-Fi bağlı görünüp veri akmıyorsa son çalışan erişim noktasına döner.
+
+    Ağ geçidi bu profilde en az bir kez cevap vermediyse karışmaz (yoklamaya hiç cevap vermeyen ağlar var).
+    """
+
+    def __init__(self):
+        self.profil = None
+        self.cevap_verdi = False
+        self.iyi_bssid = self.iyi_freq = None
+        self.kayip = 0
+        self.bekle = AKIS_BEKLEME
+        self.sonraki = -1e9
+        self.kurtarma_sayisi = 0
+
+    def tek_adim(self, simdi=None):
+        simdi = time.monotonic() if simdi is None else simdi
+        if D.mod != "istemci" or D.onay is not None or D.kilit.locked():
+            self.kayip = 0
+            return "pasif"
+        profil = onbellekli(4, aktif_baglanti)
+        if not profil or profil == AP_PROFIL:
+            self.kayip = 0
+            return "bagli_degil"
+        if profil != self.profil:
+            self.profil, self.cevap_verdi, self.kayip = profil, False, 0
+            self.iyi_bssid = self.iyi_freq = None
+            self.bekle, self.sonraki = AKIS_BEKLEME, -1e9
+        gecit = ag_gecidi()
+        if gecit and gecit_cevap_veriyor_mu(gecit):
+            self.cevap_verdi, self.kayip, self.bekle = True, 0, AKIS_BEKLEME
+            bag = link_bilgisi()
+            if bag:
+                self.iyi_bssid, self.iyi_freq = bag["bssid"], bag.get("freq")
+            return "akiyor"
+        if not self.cevap_verdi:
+            return "bilinmiyor"
+        self.kayip += 1
+        if self.kayip < AKIS_KAYIP_SAYISI or simdi < self.sonraki:
+            return "cevap_yok"
+        return "kurtarildi" if self._kurtar(profil, simdi) else "kurtarilamadi"
+
+    def _kurtar(self, profil, simdi):
+        if not D.kilit.acquire(False):
+            return False
+        try:
+            bag = link_bilgisi() or {}
+            olu = bag.get("bssid")
+            log("bağlı ama veri akmıyor: %s, dönülecek nokta %s" % (olu, self.iyi_bssid or "serbest"))
+            if olu and olu != self.iyi_bssid:
+                DOLASMA._basarisiz_isaretle(olu, simdi)
+            tamam = DOLASMA._geri_don(profil, self.iyi_bssid, self.iyi_freq)
+            _onbellek.clear()
+            D.son_bagli = time.monotonic()
+            self.kurtarma_sayisi += 1
+            self.kayip = 0
+            self.sonraki = simdi + self.bekle
+            self.bekle = min(AKIS_BEKLEME_UST, self.bekle * 2)
+            if tamam and olu == self.iyi_bssid:
+                self.iyi_bssid = self.iyi_freq = None      # aynı nokta ölmüş: bir daha da olmazsa serbest bağlanılır
+            log("yeniden bağlanıldı" if tamam else "yeniden bağlanılamadı, tekrar denenecek")
+            return tamam
+        finally:
+            D.kilit.release()
+
+
+AKIS = AkisBekcisi()
+
+
+def akis_dongusu():
+    while True:
+        time.sleep(AKIS_ARALIGI)
+        try:
+            AKIS.tek_adim()
+        except Exception as e:
+            log("akış bekçisi hatası:", repr(e))
+
+
 def dolasma_dongusu():
     while True:
         time.sleep(DOLASMA_ADIM_ARALIGI)
@@ -1209,6 +1313,7 @@ def main():
     threading.Thread(target=ana_dongu, daemon=True).start()
     threading.Thread(target=internet_dongusu, daemon=True).start()
     threading.Thread(target=dolasma_dongusu, daemon=True).start()
+    threading.Thread(target=akis_dongusu, daemon=True).start()
     log("Robot paneli hazır, port", PORT)
     Sunucu(("0.0.0.0", PORT), Istek).serve_forever()
 

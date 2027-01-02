@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -5,19 +6,18 @@ using UnityEngine.UI;
 namespace HizliOyun
 {
     /// <summary>
-    /// 360° Kristal Safari ekranı:
-    /// - Sol altta GAZ, sağ altta KEMENT + SONAR
-    /// - Ortada zarif Kristal Nişangâh
-    /// - Üstte 360° Safari Pusula Şeridi (-180°..+180° çevredeki tüm yaratıkları canlı gösterir)
+    /// Safari ekranı: solda NİTRO, sağda TOP AT, üstte süre ve para, altında yaratıkların yüzlerinin yönlerine göre kaydığı pusula, ortada nişan noktası, hedefteki yaratığın adı.
     /// </summary>
     public sealed class YakalaEkrani : MonoBehaviour
     {
         public Kumanda Kumanda { get; private set; }
         Text _seri, _sure, _para, _ip, _kilitEtiket;
-        RectTransform _pusula, _nisangah, _kementBarRt;
-        Image _nisangahDis, _kementBar;
-        GameObject _kementBarHap;
-        readonly List<Image> _nokta = new List<Image>();
+        RectTransform _nisangah;
+        Image _nokta;
+        const float PusulaYari = 300f;
+        CanvasGroup _pusula; Portre _portre;
+        sealed class Yuz { public RectTransform Kok; public CanvasGroup Grup; public float Yas, X; public bool Var; }
+        readonly Dictionary<Av, Yuz> _yuz = new Dictionary<Av, Yuz>(); readonly List<Av> _biten = new List<Av>();
         readonly List<(Text t, float yas, Vector2 yer)> _ucan = new List<(Text, float, Vector2)>();
         float _paraGor, _zipla;
         bool _yakaladi;
@@ -25,7 +25,7 @@ namespace HizliOyun
 
         public static YakalaEkrani Kur(Varliklar v, bool isinma)
         {
-            var k = Kumanda.Kur(v, false, false, true, !isinma);
+            var k = Kumanda.Kur(v, !isinma, !isinma);
             var e = k.gameObject.AddComponent<YakalaEkrani>();
             e.Kumanda = k; e._v = v;
             Vector2 ust = new Vector2(0.5f, 1f);
@@ -37,39 +37,24 @@ namespace HizliOyun
             }
             e._seri = Parca.Yazi(k.Oyun, v.buyukYazi, 58, "", TextAnchor.MiddleLeft, new Vector2(0, 1), new Vector2(40, -18), new Vector2(300, 76), 5);
             e._sure = Parca.Yazi(k.Oyun, v.buyukYazi, 58, "", TextAnchor.MiddleCenter, ust, new Vector2(0, -12), new Vector2(220, 72), 5);
-            Hud.Altin(k.Oyun, Vector2.one, new Vector2(-210, -32), 40);
+            Hud.Altin(k.Oyun, Vector2.one, new Vector2(-244, -32), 40);
             e._para = Parca.Yazi(k.Oyun, v.buyukYazi, 50, "0", TextAnchor.MiddleLeft, Vector2.one, new Vector2(-30, -18), new Vector2(170, 68), 5);
 
-            // 360° Safari Pusula Şeridi
-            var pImg = Parca.Resim(k.Oyun, Parca.Hap, new Color(0, 0, 0, 0.56f), ust, new Vector2(0, -88), new Vector2(520, 32));
-            e._pusula = pImg.rectTransform;
-            Parca.Resim(e._pusula, null, new Color(1, 1, 1, 0.35f), Parca.Orta, Vector2.zero, new Vector2(2, 24));
-            for (int i = 0; i < 8; i++)
-            {
-                var n = Parca.Resim(e._pusula, Parca.Daire, Color.white, Parca.Orta, Vector2.zero, new Vector2(14, 14));
-                n.gameObject.SetActive(false);
-                e._nokta.Add(n);
-            }
+            // Top buraya gider
+            e._nokta = Parca.Resim(k.Oyun, Parca.Halka, new Color(1f, 1f, 1f, 0.9f), Parca.Orta, Vector2.zero, new Vector2(44, 44));
+            Parca.Resim(e._nokta.transform, Parca.Daire, Color.white, Parca.Orta, Vector2.zero, new Vector2(10, 10));
+            e.PusulaKur(k.Oyun);
 
-            // Dinamik otomatik kilit nişangâhı
+            // Seçili yaratığın adı, yaratığı izler
             e._nisangah = Parca.Bos(k.Oyun, "Nisangah", Parca.Orta, Vector2.zero, new Vector2(108, 108));
-            e._nisangahDis = Parca.Resim(e._nisangah, Parca.Halka, new Color(1, 1, 1, 0.30f), Parca.Orta, Vector2.zero, new Vector2(96, 96));
-            Parca.Resim(e._nisangah, Parca.Daire, new Color(1, 1, 1, 0.72f), Parca.Orta, Vector2.zero, new Vector2(8, 8));
             e._kilitEtiket = Parca.Yazi(e._nisangah, v.buyukYazi, 22, "", TextAnchor.MiddleCenter, Parca.Orta, new Vector2(0, -68), new Vector2(300, 32), 3);
             var keK = e._kilitEtiket.gameObject.AddComponent<Outline>();
             keK.effectColor = new Color(0.04f, 0.06f, 0.12f, 0.88f);
             keK.effectDistance = new Vector2(2f, -2f);
             e._kilitEtiket.enabled = false;
 
-            var barHap = Parca.Resim(k.Oyun, Parca.Hap, new Color(0, 0, 0, 0.62f), Parca.Orta, new Vector2(0, -96), new Vector2(180, 16));
-            e._kementBarRt = barHap.rectTransform;
-            e._kementBarHap = barHap.gameObject;
-            e._kementBar = Parca.Resim(barHap.transform, Parca.Hap, Ayarlar.Nitro, new Vector2(0, 0.5f), new Vector2(0, 0), new Vector2(174, 10));
-            e._kementBar.rectTransform.pivot = new Vector2(0f, 0.5f);
-            e._kementBar.rectTransform.anchoredPosition = new Vector2(3, 0);
-            e._kementBarHap.SetActive(false);
-
-            e._ip = Parca.Yazi(k.Oyun, v.kucukYazi, 24, "ETRAFI TARA, HEDEFTE KEMENTİ TUT", TextAnchor.MiddleCenter, ust, new Vector2(0, -196), new Vector2(640, 38), 3);
+            e._ip = Parca.Yazi(k.Oyun, v.kucukYazi, 24, "HALKA KÜÇÜLÜNCE TOPU AT", TextAnchor.MiddleCenter, ust, new Vector2(0, -160), new Vector2(640, 38), 3);
+            e._ip.enabled = false;
             return e;
         }
 
@@ -94,27 +79,83 @@ namespace HizliOyun
             _ucan.Add((t, 0f, pos));
         }
 
+        /// <summary>
+        /// Yaratıklar hangi yanda: ince bir şerit bütün çevreyi gösterir, ortası bakılan yer. Yaratığın yüzü döndükçe kayar, ortadaki pencereye girince ekrandadır.
+        /// Eskiden kenarlarda ok vardı, hep duruyor ve basılacak düğme sanılıyordu (kullanıcı, 26 Ara gece).
+        /// </summary>
+        void PusulaKur(Transform ust)
+        {
+            var kok = Parca.Resim(ust, Parca.Hap, new Color(0.03f, 0.05f, 0.11f, 0.50f), new Vector2(0.5f, 1f), new Vector2(0, -96), new Vector2(PusulaYari * 2f + 60f, 46));
+            _pusula = kok.gameObject.AddComponent<CanvasGroup>(); _pusula.alpha = 0f;
+            Parca.Resim(kok.transform, Parca.Hap, new Color(1f, 1f, 1f, 0.17f), Parca.Orta, Vector2.zero, new Vector2(PusulaYari * Ayarlar.KameraGorus / 180f, 46));      // ekranda görünen bölüm
+            foreach (int d in new[] { -135, -90, 90, 135 })
+                Parca.Resim(kok.transform, null, new Color(1f, 1f, 1f, 0.28f), Parca.Orta, new Vector2(d / 180f * PusulaYari, 0), new Vector2(3, Mathf.Abs(d) == 90 ? 18 : 10));
+            int n = AvTuru.Hepsi.Length;
+            _portre = Portre.Kur(_v, n + 1, 128);
+            for (int i = 0; i <= n; i++) _portre.Yaratik(i, (i < n ? AvTuru.Hepsi[i] : AvTuru.Ejder).Model);
+            _portre.BirKezCiz();
+        }
+
+        void OnDestroy() { if (_portre != null) Destroy(_portre.gameObject); }
+
+        Yuz YuzKur(Av a)
+        {
+            bool ejder = a.Tur.Kisilik == AvKisilik.Ejder; float boy = ejder ? 70f : 58f;
+            var y = new Yuz { Kok = Parca.Bos(_pusula.transform, a.Tur.Model, Parca.Orta, Vector2.zero, Vector2.one * boy) };
+            y.Grup = y.Kok.gameObject.AddComponent<CanvasGroup>();
+            Parca.Resim(y.Kok, Parca.Daire, ejder ? Ayarlar.Altin : Color.white, Parca.Orta, Vector2.zero, Vector2.one * boy);
+            Parca.Resim(y.Kok, Parca.Daire, Ayarlar.Renk(ejder ? 0x5A3A00 : 0x24407E), Parca.Orta, Vector2.zero, Vector2.one * (boy - 7f));
+            _portre.Resim(y.Kok, ejder ? AvTuru.Hepsi.Length : Array.IndexOf(AvTuru.Hepsi, a.Tur), Parca.Orta, new Vector2(0f, 1f), boy - 12f);
+            return y;
+        }
+
+        /// <param name="aci">yaratığın bakışın ortasına göre açısı, derece</param>
+        public void Pusula(List<AvGorsel> avlar, Func<AvGorsel, float> aci, bool oyunda, float dt)
+        {
+            _pusula.alpha = Mathf.MoveTowards(_pusula.alpha, oyunda ? 1f : 0f, dt * 4f);
+            foreach (var y in _yuz.Values) y.Var = false;
+            foreach (var g in avlar)
+            {
+                if (g.Av.Durum > AvDurumu.Var) continue;
+                if (!_yuz.TryGetValue(g.Av, out var y)) _yuz[g.Av] = y = YuzKur(g.Av);
+                y.Var = true; y.X = aci(g) / 180f * PusulaYari;
+            }
+            _biten.Clear();
+            foreach (var kv in _yuz)
+            {
+                var y = kv.Value;
+                y.Yas = y.Var ? y.Yas + dt : Mathf.Min(y.Yas, 0.18f) - dt;
+                if (y.Yas <= 0f) { Destroy(y.Kok.gameObject); _biten.Add(kv.Key); continue; }
+                float u = Mathf.Clamp01(y.Yas / 0.35f), m = Mathf.Abs(y.X) / PusulaYari * 180f;
+                y.Kok.anchoredPosition = new Vector2(y.X, 0f);
+                y.Kok.localScale = Vector3.one * (y.Var ? Mathf.Max(0.01f, 1f + 2.7f * Mathf.Pow(u - 1f, 3f) + 1.7f * (u - 1f) * (u - 1f)) : y.Yas / 0.18f);      // yaylanarak çıkar
+                y.Grup.alpha = Mathf.InverseLerp(180f, 172f, m);      // tam arkada bir uçtan öbürüne geçerken söner
+            }
+            foreach (var a in _biten) _yuz.Remove(a);
+        }
+
         /// <summary>Isınma ve dönüş ayarı: yalnız GAZ ve üstteki tek satır.</summary>
         public void Goster(Girdi g, string duraklama, string yazi, float dt) { Kumanda.Guncelle(g, 0f, duraklama, true, dt); Parca.Yaz(_sure, yazi); }
 
-        public void Guncelle(YakalaOyunu y, Girdi g, List<AvGorsel> av, Camera kam, float bakisEkYaw, float bakisEkPitch, AvGorsel kilitli, float dt)
+        public void Guncelle(YakalaOyunu y, Girdi g, Camera kam, AvGorsel kilitli, float dt)
         {
             if (y.Isinma) { Goster(g, y.Duraklama, $"Isınma turu, GAZ'ı basılı tut. %{Mathf.RoundToInt(y.TurOrani * 100f)}", dt); return; }
-            Kumanda.Guncelle(g, y.Depo, y.Duraklama, y.Basladi, dt);
-            Kumanda.BakisGoster(bakisEkYaw, bakisEkPitch);
-            Kumanda.SafariGoster(y.KementHedef != null, dt);
+            Kumanda.Guncelle(g, y.Depo, y.Duraklama, y.Basladi || y.Yanas != null, dt);
+            bool oyunda = y.Basladi && !y.Bitti && y.Duraklama == null;
+            if (_nokta.gameObject.activeSelf != (oyunda && kilitli == null)) _nokta.gameObject.SetActive(oyunda && kilitli == null);      // hedefteyken yaratığın halkası yeter
+            Kumanda.SafariGoster(dt);
 
             Parca.Yaz(_sure, Mathf.CeilToInt(y.Kalan).ToString());
+            if (y.Yanas != null) Hud.GirisYazi(_ip, y.Yanas); else Parca.Yaz(_ip, "HALKA KÜÇÜLÜNCE TOPU AT");
             _sure.color = y.Cilgin ? Ayarlar.Altin : Color.white;
             Parca.Yaz(_seri, y.Seri > 0 ? "x" + y.SeriKat.ToString("0.##", Hud.Tr) : "");
             if (Mathf.RoundToInt(_paraGor) != y.Para) _zipla = 1f;
             _paraGor = Mathf.MoveTowards(_paraGor, y.Para, dt * 400f);
             _zipla = Mathf.MoveTowards(_zipla, 0f, dt * 5f);
             Parca.Yaz(_para, Mathf.RoundToInt(_paraGor).ToString()); _para.transform.localScale = Vector3.one * (1f + 0.15f * _zipla);
-            _yakaladi |= y.Yakalananlar.Count > 0; _ip.enabled = !_yakaladi && y.Basladi && !Kumanda.MesajVar;
+            _yakaladi |= y.Yakalananlar.Count > 0; _ip.enabled = y.Yanas != null || !_yakaladi && y.Basladi && y.Duraklama == null && !Kumanda.MesajVar;
 
-            // Manyetik otomatik kilit nişangâhı: yaratığın ekran konumuna kayıp etrafında döner
-            bool kementte = y.KementHedef != null;
+            // Seçili yaratığın adı
             bool hedefVar = kilitli != null && kilitli.Av.Durum == AvDurumu.Var;
             Vector2 hedefYer = Vector2.zero;
             if (hedefVar)
@@ -124,46 +165,14 @@ namespace HizliOyun
                     hedefYer = lp;
                 else hedefVar = false;
             }
-            _nisangah.anchoredPosition = Vector2.Lerp(_nisangah.anchoredPosition, hedefYer, 1f - Mathf.Exp(-dt * 16f));
-            _nisangahDis.color = kementte ? Ayarlar.Altin : hedefVar ? Ayarlar.Nitro : new Color(1, 1, 1, 0.26f);
-            _nisangahDis.transform.Rotate(0f, 0f, (kementte ? -210f : hedefVar ? -95f : 0f) * dt);
-            float nScale = kementte ? 0.96f + 0.10f * Mathf.Sin(Time.time * 24f) : hedefVar ? 1.18f : 0.88f;
-            _nisangah.localScale = Vector3.one * Mathf.Lerp(_nisangah.localScale.x, nScale, dt * 14f);
+            _nisangah.anchoredPosition = _kilitEtiket.enabled && hedefVar ? Vector2.Lerp(_nisangah.anchoredPosition, hedefYer, 1f - Mathf.Exp(-dt * 16f)) : hedefYer;
             _kilitEtiket.enabled = hedefVar;
             if (hedefVar)
             {
-                string metin = kilitli.Av.Tur.TutmaSure > 1.6f ? kilitli.Av.Tur.Ad.ToUpper(Hud.Tr) + " · UZUN TUT" : kilitli.Av.Tur.Ad.ToUpper(Hud.Tr);
+                string metin = kilitli.Av.Can > 1 ? kilitli.Av.Tur.Ad.ToUpper(Hud.Tr) + " · 2 TOP" : kilitli.Av.Tur.Ad.ToUpper(Hud.Tr);
                 Parca.Yaz(_kilitEtiket, metin);
-                _kilitEtiket.color = kilitli.Av.Tur.Kisilik == AvKisilik.Ejder ? Ayarlar.Altin : kilitli.Av.Tur.TutmaSure > 1.6f ? Ayarlar.Nitro : Color.white;
+                _kilitEtiket.color = kilitli.Av.Tur.Kisilik == AvKisilik.Ejder ? Ayarlar.Altin : kilitli.Av.Can > 1 ? Ayarlar.Nitro : Color.white;
             }
-
-            if (_kementBarHap.activeSelf != kementte) _kementBarHap.SetActive(kementte);
-            if (kementte)
-            {
-                _kementBarRt.anchoredPosition = _nisangah.anchoredPosition + new Vector2(0f, -96f);
-                float d01 = Mathf.Clamp01(y.KementHedef.Yakalama01);
-                _kementBar.rectTransform.sizeDelta = new Vector2(174f * d01, 10f);
-                _kementBar.color = d01 > 0.65f ? Ayarlar.Altin : Ayarlar.Nitro;
-            }
-
-            // 360° Safari Pusula Şeridi
-            float kamYaw = kam.transform.eulerAngles.y;
-            int idx = 0;
-            for (int i = 0; i < av.Count && idx < _nokta.Count; i++)
-            {
-                var a = av[i];
-                if (a.Av.Durum > AvDurumu.Var) continue;
-                Vector3 f = a.Merkez - kam.transform.position;
-                float ang = Mathf.DeltaAngle(kamYaw, Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg);
-                var n = _nokta[idx++];
-                n.gameObject.SetActive(true);
-                float x = Mathf.Clamp(ang / 180f, -1f, 1f) * 244f;
-                n.rectTransform.anchoredPosition = new Vector2(x, 0f);
-                bool ejder = a.Av.Tur.Kisilik == AvKisilik.Ejder;
-                n.rectTransform.sizeDelta = Vector2.one * (ejder ? 20f : a.Av.Kalkanli ? 16f : 12f);
-                n.color = ejder ? Ayarlar.Altin : a.Av.Kalkanli ? Ayarlar.Nitro : Ayarlar.RakipRengi;
-            }
-            for (; idx < _nokta.Count; idx++) _nokta[idx].gameObject.SetActive(false);
 
             // Uçan yazılar
             for (int i = _ucan.Count - 1; i >= 0; i--)

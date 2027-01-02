@@ -31,7 +31,7 @@ namespace HizliOyun.EditorTools
             "dijital/pepSound1.mp3", "dijital/pepSound2.mp3", "dijital/pepSound3.mp3", "dijital/pepSound4.mp3", "dijital/pepSound5.mp3",
             "dijital/phaseJump2.mp3", "dijital/laser3.mp3", "dijital/laser6.mp3", "dijital/highUp.mp3", "dijital/powerUp10.mp3",
             "fanfar/jingles_HIT05.ogg", "fanfar/jingles_PIZZA07.ogg", "fanfar/jingles_STEEL10.ogg", "fanfar/jingles_SAX07.ogg",
-            "arayuz/switch14.wav",
+            "arayuz/switch14.wav", "dijital/phaserUp4.mp3", "dijital/phaseJump3.mp3", "dijital/powerUp12.mp3", "dijital/spaceTrash1.mp3",
         };
 
         [MenuItem("HizliOyun/Sahne kur")]
@@ -128,6 +128,7 @@ namespace HizliOyun.EditorTools
             }).ToArray();
             v.araclar = Araclar.Select(a => Yukle<GameObject>($"{Varlik}Araclar/{a}.glb")).ToArray();
             v.aracDokusu = Yukle<Texture2D>(Varlik + "Araclar/Textures/colormap.png");
+            v.aracBoyalari = Directory.GetFiles(Varlik + "Araclar/Textures", "colormap-*.png").Select(y => y.Replace('\\', '/')).OrderBy(y => y, System.StringComparer.Ordinal).Select(Yukle<Texture2D>).ToArray();
             var temelSes = Sesler.Select(s => Yukle<AudioClip>(Varlik + "Ses/" + s));
             string dublajKlasor = Varlik + "Ses/dublaj";
             var dublajSes = Directory.Exists(dublajKlasor)
@@ -145,6 +146,13 @@ namespace HizliOyun.EditorTools
             v.cizgi = Golge("HizliOyun/Cizgi");
             v.hayalet = Golge("HizliOyun/Hayalet");
             v.arka = Golge("HizliOyun/Arka");
+            v.ciftMercek = Golge("HizliOyun/CiftMercek");
+            v.cimen = Golge("HizliOyun/Cimen"); v.cimenYaprak = Golge("HizliOyun/CimenYaprak");
+            v.dunyaIsik = Golge("HizliOyun/DunyaIsik"); v.dunyaBoya = Golge("HizliOyun/DunyaBoya"); v.dunyaBina = Golge("HizliOyun/DunyaBina"); v.dunyaHale = Golge("HizliOyun/DunyaHale"); v.dunyaZemin = Golge("HizliOyun/DunyaZemin");
+            v.dunyaGecit = Golge("HizliOyun/DunyaGecit"); v.dunyaAlev = Golge("HizliOyun/DunyaAlev"); v.dunyaAyna = Golge("HizliOyun/DunyaAyna"); v.dunyaGezegen = Golge("HizliOyun/DunyaGezegen");
+            v.govdeler = new[] { "spor", "buggy", "formula", "klasik" }.Select(a => Yukle<GameObject>($"{Kok}Model/{a}.fbx")).ToArray(); v.kokpit = Yukle<GameObject>(Kok + "Model/kokpit.fbx");
+            v.park = Directory.GetFiles(Varlik + "Park", "*.fbx").Select(y => y.Replace('\\', '/')).OrderBy(y => y, System.StringComparer.Ordinal).Select(Yukle<GameObject>).ToArray();
+            v.parkDokusu = Yukle<Texture2D>(Varlik + "Park/park.png");
             v.temasGolgesi = Golge("ARaki/TemasGolgesi");
         }
 
@@ -156,6 +164,7 @@ namespace HizliOyun.EditorTools
             PlayerSettings.defaultScreenWidth = 1600;
             PlayerSettings.defaultScreenHeight = 720;
             PlayerSettings.resizableWindow = true;
+            PlayerSettings.enableFrameTimingStats = true;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
             Derle(BuildTarget.StandaloneWindows64, NamedBuildTarget.Standalone, "HizliOyun/HizliOyun.exe");
         }
@@ -164,6 +173,7 @@ namespace HizliOyun.EditorTools
         public static void Android()
         {
             Kur();
+            PlayerSettings.enableFrameTimingStats = true;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.forceInternetPermission = true;

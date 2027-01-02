@@ -35,12 +35,13 @@ Yazı tipi: büyük yazı ve sayı `Kanit BlackItalic`, küçük yazı `Kanit Ex
 | `HizliOyun/Pist` | Köşe rengi + köşe saydamlığı, saydam kuyruk, derinliğe yazmaz. Oyuncuya doğru akan hafif ışık dalgası (aşağıda "Hız hissi") |
 | `HizliOyun/Toon` | Doku × renk, üç kademeli gölge, doygunluk ×1,3, kenar ışığı, parlama, saydamlıkla çözülme. İkinci geçiş: 3 mm şişirilmiş, ters yüzlü koyu kontur `#1A1D2B` |
 | `HizliOyun/Hayalet` | Kenarı parlak saydam, önce derinlik geçişi (iç yüzler üst üste binmesin) |
+| `HizliOyun/Cimen`, `HizliOyun/CimenYaprak` | Serbest sürüşün çimeni: zemin tek düzlem ve 10 cm'lik harita dokusu, yapraklar kameranın önünde tek sabit ağ, yeri dünyadaki hücreden bulunur (kamera gezince kaymaz) |
 | `HizliOyun/Parcacik` | Köşe rengi × doku, toplama ya da normal karışım |
 | `HizliOyun/Cizgi` | Tam ekran hız çizgileri, yalnız nitroda, ortası boş. Saniyede 14 yerine 8 kez değişir, saydamlık en çok 0,45, 0,3 sn'de gelir gider. Nitro dışında kapalı |
 
 Kenney ve yaratık modelleri içe aktarılınca malzemeleri `HizliOyun/Toon` ile değiştirilir, dokuları korunur.
 
-**Gerçek eşyanın arkasında kalma:** her 5 cm'lik pist kesiti için saniyede 10 kez `DerinlikGorunurlukSistemi.CanliDerinlikAcikMi(orta, 0,14)` sorulur. Yalnız robota 4 m'den yakın ve kadrajdaki kesitler. Sonuç 0,25 sn'de yumuşatılıp o kesitin saydamlığı olur. Altın, engel, rakip ve hayalet, üstünde durduğu kesitin saydamlığını alır. Robota 60 cm'den yakın kesit hep görünür. 2,6 m'den sonra pist solmaya başlar, 4,0 m'de biter. Oyuncunun arabası hiç gizlenmez.
+**Gerçek eşyanın arkasında kalma (26 Ara, `Gorunurluk.cs`, kurallar `docs/2-ar-sabitlik.md` 2.5b):** pist baştan görünür, uzaklık gizlemez. Her 5 cm'lik kesit saniyede 10 kez sorulur, yalnız oda haritasında arada kesin duvar varsa kanıt birikir, anlık derinlik gizleyemez. ~1 sn üst üste kanıtla gizlenir, 0,4 sn'de geri gelir. 25 cm'den kısa delik ve ada bırakılmaz. Pistin üstü duvar sayılmaz, çünkü robot oradan geçti. Altın, engel, rakip ve hayalet üstünde durduğu kesitle, kemer, seyirci, rüzgâr gülü ve balon en yakın kesitle birlikte görünür. Robota 60 cm'den yakın kesit hep görünür. Oyuncunun arabası hiç gizlenmez.
 
 **Temas gölgesi:** her yerde duran nesnenin altında yumuşak koyu leke (`ARaki/TemasGolgesi`). Gerçek gölge yok.
 
@@ -49,6 +50,8 @@ Kenney ve yaratık modelleri içe aktarılınca malzemeleri `HizliOyun/Toon` ile
 Tek giriş noktası: `Efekt.Ver(olay, yer)`. Başka hiçbir yer ses, parçacık, titreşim başlatmaz. Saniyede en çok 3 parlama. **Zaman yavaşlatma yok**, çünkü gerçek robot yavaşlamaz.
 
 Kamera ve arayüz sarsıntısı **yok**. Vuruş hissi küçük arabanın tek zıplaması (`Govde.Sars`), ses ve telefon titreşimiyle verilir.
+
+Telefon titreşimi 26 Ara'dan beri süre değil ritimdir, güncel ritimler ve önem sırası `Kod/Gorsel/Titresim.cs` içinde. Tablodaki süreler ilk taslaktır.
 
 | Olay | Görüntü | Ses | Telefon titreşimi | Robotun kendisi |
 |---|---|---|---|---|
@@ -62,7 +65,9 @@ Kamera ve arayüz sarsıntısı **yok**. Vuruş hissi küçük arabanın tek zı
 | Son tur | ekran kenarı bir kez parlar, "SON TUR" | `fanfar/jingles_HIT05`, müzik %8 hızlanır | 60 ms | |
 | Bitiş | 40 konfeti, "KAZANDIN" | `fanfar/jingles_PIZZA07`, birinciyse `jingles_STEEL10` | 200 ms | takılı korna, farlar 3 kez |
 | Yaratık çıktı | duman halkası, 6 toz | `dijital/pepSound1-5` rastgele | yok | |
-| Yakalandı | yaratık topa emilir, top 2 kez sallanır, 12 yıldız, "+40" | `dijital/powerUp7` | 60 ms | her 5 yakalamada `EF_YAKALANDI` |
+| Top atıldı | arabanın üstündeki top yay çizerek gider, beyaz (mükemmelde altın) iz | `dublaj/top_at` | 12 ms | yok |
+| Top yaratığa değdi | şaklama, yıldız, top geri seker, yerde zıplar (`dublaj/top_sek`) | `dublaj/top_vur` | 60 ms | yok |
+| Yakalandı | yaratık büyüyüp dönerek yıldızlara karışır, "+40" | `dijital/powerUp7` | 60 ms | her 5 yakalamada `EF_YAKALANDI` |
 | Mükemmel | yeşil halka, 20 yıldız, "MÜKEMMEL" | `dijital/powerUp11` | 90 ms | |
 | Kaçtı | toz, yaratık `No` hareketi | `dijital/phaserDown2` | 20 ms | |
 | Düğme | %94'e iner, geri yaylanır | `arayuz/click1` | 10 ms | |
@@ -73,7 +78,7 @@ Motor sesi `engine`: perde 0,7 (dur) → 1,5 (tam hız) → 2,0 (nitro), ses 0,3
 
 ## Arabanın canlılığı
 
-Yatma: çubuk × 14° (yumuşatma 0,10 sn). Ön tekerler çubuk × 30°. Tekerler hıza göre döner. Hızlanınca burun 4° kalkar, durunca 4° iner. Boşta titreme yok. Takladan sonra iki kez yaylanır. Sürücü yaratık kasada oturur (boy 7 cm): normalde `Idle`, birinciyken `Dance`, çarpınca `HitRecieve`, bitişte `Yes` ya da `No` (o hareket yoksa `Idle`). Kasa modelde arkadadır, oyuncu sürücüyü arkadan görür, geçtiği rakiplerin sürücüsünü önden.
+Yer: araba pistin üstünde, robotun 44 cm önünde, tuttuğu şeritte durur. Etrafa bakınca yerinden kıpırdamaz. Burnu yolun 18 cm ilerisine bakar, şerit değiştirirken en çok 24° kaydığı yana döner. Yatma 9° (çubuk ve viraj), ön tekerler 30° (çubuk ve viraj). Hızlanınca burun 4° kalkar, durunca 4° iner. Boşta titreme yok. Takladan sonra iki kez yaylanır. Şeridin sonunda çubuk hâlâ o yanaysa dış tekerden kıvılcım ve kısa titreşim. Sürücü yaratık kasada oturur (boy 7 cm): normalde `Idle`, birinciyken `Dance`, çarpınca `HitRecieve`, bitişte `Yes` ya da `No`.
 
 Bakış: 2. belgenin 8. bölümü. Çubuk kamerayı döndürmez, gövdeyi yatırır.
 
@@ -100,7 +105,7 @@ Görüş açısı: ana kamera yatay 88°, nitroda 0,5 sn'de 92°. Arka plan düz
 - **Sağ üst:** altın ve küçük pist haritası (160 px, oyuncu kırmızı, rakip yeşil, hayalet mavi nokta).
 - **Sol alt:** yön çubuğu (330×120 hap). Dokunulan yerden başlar, 90 px tam sapma.
 - **Sağ alt:** GAZ (178 px), solunda NİTRO (124 px, çevresinde dolan halka). GAZ'dan kayıp NİTRO'ya geçen parmak ikisini birden basılı tutar.
-- **Yakala:** GAZ **sol** altta, sağ el yaratıklara dokunur. Sol üstte seri, orta üstte süre, sağ üstte para.
+- **Yakala:** sağ altta TOP AT (178 px), sol altta NİTRO (168 px, dolan halka), üstünde KORNA. GAZ ve çubuk yalnız işaret kaybolunca onların yerine çıkar. Görünen yaratığa dokunmak ona atar. Ortada nişan noktası, sürenin altında pusula (660 px, ±180°, ortadaki açık bölüm ekranda görünen yer). Sol üstte seri, orta üstte süre, sağ üstte para. Klavye: Shift nitro, Boşluk top. Kol: L2 nitro, A ya da R2 top.
 - Çentik payı `Screen.safeArea`. Gamepad: sol çubuk yön, R2 gaz, A nitro ya da atış (en yakın yaratığa), B geri.
 - Yazılar yalnız değişince yenilenir. Her düğmenin basılma tepkisi vardır. Koyu hap `#000` %56, köşe yarıçapı 20, gölge 5 px. Gradyan ve cam efekti yok.
 

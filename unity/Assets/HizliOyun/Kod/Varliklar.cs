@@ -25,10 +25,16 @@ namespace HizliOyun
         public YaratikVarligi[] yaratiklar = Array.Empty<YaratikVarligi>();
         public GameObject[] araclar = Array.Empty<GameObject>();   // kırmızı, yeşil, mor, sarı, motosiklet
         public Texture2D aracDokusu;
+        public Texture2D[] aracBoyalari = Array.Empty<Texture2D>();   // colormap-<ad>, tools/hizli_oyun/araba_renkleri.py
         public AudioClip[] sesler = Array.Empty<AudioClip>();
         public AudioClip muzikYaris, muzikYakala, muzikMenu;
         public Font buyukYazi, kucukYazi;
-        public Shader toon, pist, parcacik, cizgi, temasGolgesi, hayalet, arka;
+        public Shader toon, pist, parcacik, cizgi, temasGolgesi, hayalet, arka, ciftMercek, cimen, cimenYaprak;
+        public Shader dunyaIsik, dunyaBoya, dunyaBina, dunyaHale, dunyaZemin, dunyaGecit, dunyaAlev, dunyaAyna, dunyaGezegen;
+        public GameObject[] govdeler = Array.Empty<GameObject>();   // üstü açık arabalar: spor, buggy, formula, klasik (tools/hizli_oyun/araba)
+        public GameObject kokpit;
+        public GameObject[] park = Array.Empty<GameObject>();   // serbest sürüşün bitkileri ve oyuncakları, tools/hizli_oyun/park/modelle.py
+        public Texture2D parkDokusu;
 
         public YaratikVarligi Yaratik(string ad) => Array.Find(yaratiklar, y => y.ad == ad);
         public AudioClip Ses(string ad) => Array.Find(sesler, s => s != null && s.name == ad);

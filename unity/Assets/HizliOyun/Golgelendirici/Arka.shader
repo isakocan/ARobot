@@ -1,6 +1,6 @@
 // Robotun kamera görüntüsü: 3 aşamalı gerçek zamanlı iyileştirme.
 // 1) YCbCr bilateral chroma ve düz bölgede hafif H.264 8x8 blok temizleme
-// 2) Halosuz AMD CAS uyarlamalı keskinleştirme
+// 2) Halosuz AMD CAS uyarlamalı keskinleştirme (Canlı) ya da bitirme videosundaki iki kademeli netleştirme (Doğal Net)
 // 3) Loş ortamda canlı gölge açma ve doğal kontrast
 Shader "HizliOyun/Arka"
 {
@@ -21,7 +21,7 @@ Shader "HizliOyun/Arka"
                 float4 _MainTex_ST;
             CBUFFER_END
             float4 _HizliArka;      // x doygunluk, y parlaklık, z vinyet, w CAS keskinlik
-            float4 _HizliArka2;     // x deblock/chroma temizlik, y kontrast, z gölge açma, w rezerv
+            float4 _HizliArka2;     // x deblock/chroma temizlik, y kontrast, z gölge açma, w iki kademeli netlik (arka.py: 0,55)
             float4 _HizliTon;
             float4 _ARakiKamUyum;   // KameraUyumu: x ortalama pozlama
             struct Giris { float4 yer : POSITION; float2 uv : TEXCOORD0; };
@@ -74,6 +74,26 @@ Shader "HizliOyun/Arka"
                     float amp = sqrt(saturate(min(mn, 1.0 - mx) / max(mx, 1e-4))) * gate;
                     float w = -amp * lerp(0.0, 0.20, casGuc);
                     float ySon = saturate((yTemiz + (yn + ys + ye + yw) * w) / max(1.0 + 4.0 * w, 0.1));
+
+                    // 2b) tools/bitirme_videosu/arka.py netleştirmesi: 1920 genişlikte sigma 1,6 ve 4 px, iki halkadan (8 + 8 örnek) yaklaşık.
+                    // Yalnız parlaklıkta, videodaki parazit titremesin diye küçük farklar (sıkıştırma gürültüsü) dışarıda bırakılır.
+                    float net = _HizliArka2.w;
+                    if (net > 0.001)
+                    {
+                        float2 e = float2(1.0, _ScreenParams.x / max(_ScreenParams.y, 1.0)) / 1920.0;
+                        float i1 = 0.0, o2 = 0.0;
+                        [unroll] for (int n = 0; n < 8; n++)
+                        {
+                            float2 y1, y2;
+                            sincos(n * 0.7853982, y1.y, y1.x); sincos(n * 0.7853982 + 0.3926991, y2.y, y2.x);
+                            i1 += Luma(sqrt(max(0, SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, i.uv + y1 * e * 2.613, 0).rgb)));
+                            o2 += Luma(sqrt(max(0, SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, i.uv + y2 * e * 8.440, 0).rgb)));
+                        }
+                        i1 *= 0.125; o2 *= 0.125;
+                        float b1 = 0.25 * y0 + 0.75 * i1, b2 = 0.10 * y0 + 0.50 * i1 + 0.40 * o2, g = net * 0.5;
+                        float fark = (1.0 + g) * ((1.0 + g) * y0 - g * b1) - g * b2 - y0;
+                        ySon += fark * smoothstep(0.004, 0.020, abs(fark));
+                    }
 
                     p0 = max(0, ySon + ch);
                 }

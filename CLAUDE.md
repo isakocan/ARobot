@@ -18,12 +18,13 @@
 - **Bırakıldı:** XFeat, DINOv2 yer tanıma, SLAM/poz grafı, kayıtlı 2B harita, bulanıklık kapısı, Jetson'da ArUco. Depth Anything V2 Small S21+ GPU'sunda açılmıyor (CPU 158–222 ms).
 - **Varsayım:** Robot oyunda ArUco işaretlerini büyük oranda görür (işaretsiz uzun bölüm istisna).
 - **Oyun (Adım 3):** Sıfırdan tasarlanacak (eski `docs/oyun-kurgusu.md` geçersiz).
-- **Hızlı oyun (ayrı uygulama, 17 Ara 2026):** Jüriye oynatılacak 2-3 dakikalık yarış (isimli hayalet, kodu bitti, robotla denenecek) ve yaratık yakalama (pistsiz ayrı konsept, baştan tasarlanacak). Stillhouse'tan bağımsız. İş emri `docs/hizli-oyun/0-once-oku.md`, kod `unity/Assets/HizliOyun/`.
+- **Hızlı oyun (ayrı uygulama, 17 Ara 2026):** Jüriye oynatılacak 2-3 dakikalık yarış (isimli hayalet, dönüşen dünyalar: çayır → şehir/uzay/deniz/lav, rampa ve yıldız, küçük gezegen bitişi, kompakt direksiyon başı ve eğerek sürme ayarları, yerel ağda 4 kişilik çok oyunculu Yarış/Safari/Serbest — ilk robota bağlanan gerçek robotla, diğerleri ev sahibinin 360° oda görüntüsü üstünde sanal arabayla, ortak yaratık/oyuncak/top/tema; 28 Ara gece gerçek çok cihazlı test düzeltmeleri tamamlanıp PC ve S21+'a kuruldu) ve yaratık yakalama (Safari, robot pistte kendisi gider, oyuncu voleybol topu atar, yakaladıkça nitro dolar), serbest sürüş (pistsiz, oda parka döner, tema seçimi var). Stillhouse'tan bağımsız. İş emri `docs/hizli-oyun/0-once-oku.md`, kod `unity/Assets/HizliOyun/`.
 
 ## Kurallar
 - Robotu hareket ettiren her başlatma için o anki açık onay gerekir.
 - Çalışılan ayrı dalda (`feat/...`) anlamlı değişikliklerden sonra kullanıcı sormadan otomatik `git commit` ve `git push` yap (`main`'e doğrudan push etme).
 - **Derin Araştırma & Asset İstemleri (Gemini Deep Research / Görsel Üretim):** Yalnızca gerçekten büyük, kritik veya bilinmeyen konularda (basit/ufak işlerde değil — ufak soruları biriktirip toplu tek istemde) kopyala-yapıştır **Gemini Deep Research** istemi hazırla. **ÖNEMLİ:** Hem Deep Research hem görsel/asset üretimi için kullanıcıya ekstra `.md` dosyası ekletme (dosya eklemek bozuyor); her istemi **tek parça, kendi kendine yeterli (full self-contained)** olarak gerekli bağlamla birlikte doğrudan yaz.
+- **AR çizimi silinmez, titremez:** yeni AR nesnesi yazmadan ya da görünürlük koduna dokunmadan önce `docs/2-ar-sabitlik.md` 2.5b okunur, sonra en az üç gerçek turda `tools/hizli_oyun/pist_olc.py` çalıştırılır (aynı hata iki oyunda da tekrarladı, 26 Ara 2026).
 - UI/UX profesyonel, akıcı ve özgün olmalı; jenerik görünüm istenmiyor.
 - Kullanıcıya sormadan tasarım kuralı/karar koyma, öneriyi karar gibi yazma.
 - Güncel durum, ölçümler ve yapılacaklar: `docs/guncel-durum.md` ve parça belgeleri.

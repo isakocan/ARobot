@@ -43,7 +43,8 @@ Ağır Mac hattı (XFeat + DINOv2 + 4 yüz DAv2 + 2B harita + bulanıklık kapı
 - **Kamera:** yükseklik 18,15 cm, eğim yan 2,05°, ileri 0,30° (`tools/konum_olcum/zemin_kalibre.py`).
 - **Tur başı eğimi (16 Ara):** eğim artık son turlarda öğrenilen değerden başlar ve yavaş değişir. Eski motor tur başında 3°'ye kadar yanlıştı, kule bu yüzden havada görünüyordu. Altı turda ilk 5 sn hatası ~3° → ~0,9°.
 - **Sarsıntı süzgeci (16 Ara):** ileri geri giderken gövde sallanması ayrı küçük bir süzgeçle izlenir. İşaretin görüntüdeki oynaması giderken 0,291 → 0,083°, dururken 0,246 → 0,103°. Son konum farkı ≤0,8 cm.
-- **Ölçüm:** `tools/konum_olcum/`. **Derleme:** `native/araki_konum/derle_windows.bat`. Android arm64 derlemesi yapılmadı.
+- **Ölçüm:** `tools/konum_olcum/`. **Derleme:** `native/araki_konum/derle_windows.bat`. Android: `derle_android.bat`.
+- **Emin değilken öğrenme (26 Ara, yalnız Mini Pist):** kapı şart olmayan oyunda robot yerinden emin değilken de yeni işaret öğrenilir (`serbest()`), belirsizlik işarete taşınır. Stillhouse yolu değişmedi. Sınama `tools/hizli_oyun/isaret_dene.py`.
 
 ## Alt adımların son durumu
 

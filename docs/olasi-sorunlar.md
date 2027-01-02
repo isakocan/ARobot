@@ -43,7 +43,7 @@ Sonuç: hızlı hızlı ileri-geri yapmak robotu titretir ama motoru ya da sür�
   - Ağ açık ve giriş sayfalı. Robot "internet yok" görüyor; şimdilik sorun değil.
   - Bazı okul ağları cihazların birbirini görmesini engeller. Şu an çalışıyor, ama ağ ayarı değişirse aniden çalışmayabilir.
 - 🟡 **Robot 20 sn ağ bulamazsa kendi kurulum ağını açar.** Telefon `Robot-XXXX` ağına bağlanınca uygulama otomatik olarak Wi-Fi kurulum ekranını açar, birden fazla ağ kaydedilip seçilen ağa onaylı geçilir.
-- ❌ **Android, internetsiz ağdan kaçabilir:** robotun kendi ağına bağlanınca Samsung "internet yok" deyip mobil veriye geçebilir (Uyarlanabilir Wi-Fi / Mobil veriye geç). O zaman paketler robota gitmez. Çözüm: telefonda bu ayarı kapatmak ya da uygulamanın robota Wi-Fi üzerinden gitmesini zorlamak (Android'de yapılabilir, henüz yok).
+- ❌ **Android, internetsiz ağdan kaçabilir:** robotun kendi ağına bağlanınca Samsung "internet yok" deyip mobil veriye geçebilir (Uyarlanabilir Wi-Fi / Mobil veriye geç). O zaman paketler robota gitmez. Çözüm: telefonda bu ayarı kapatmak ya da uygulamanın robota Wi-Fi üzerinden gitmesini zorlamak (Mini Pist'te var, 26 Ara, `RobotAgi.java`, gerçek robotla denenecek. Stillhouse'ta henüz yok).
 - 🟡 **IP değişir:** her ağda robotun adresi farklı olur. Uygulama kendisi buluyor (önce son adres, sonra jetson.local, sonra yayın, sonra tarama).
 
 ### Güç

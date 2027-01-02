@@ -15,21 +15,26 @@ namespace HizliOyun
         readonly DonusTablosu _tablo;
         int _pozNo = -1;
         float _sure, _enYakin, _durma, _onKapali;
-        bool _basladi, _yerlesti, _secildi;
+        bool _basladi, _yerlesti, _secildi, _uzaklas;
+        int _araBas;
 
         public KesifDurumu Durum { get; private set; }
         public Vector2 KapiYer { get; private set; }
         public float KapiYaw { get; private set; }
         public readonly List<Vector2> Yol = new List<Vector2>();
         public float Boy { get; private set; }
-        public bool KapiyaDon => Durum == KesifDurumu.Surus && Boy >= Ayarlar.PistEnKisa;
+        public bool KapiyaDon => Durum == KesifDurumu.Surus && (Boy >= Ayarlar.PistEnKisa || GeriDonuyor);
+        /// <summary>Oyuncu gittiği yoldan geri geliyor: tek çizgi düz pist olacak.</summary>
+        public bool GeriDonuyor { get; private set; }
         public string Duraklama { get; private set; }
         public string Hata { get; private set; } = "";
+        /// <summary>Kapıya dönüldü ama pist olmadı: çizilen yol silinmez, oyuncu sürmeye devam eder.</summary>
+        public int Uyari { get; private set; }
         public Pist Pist { get; private set; }
         public int GeriSayi => Mathf.CeilToInt(_sure);
         public float DurumYasi { get; private set; }
 
-        public Kesif(ISurusKaynagi k, DonusTablosu tablo) { _k = k; _tablo = tablo; _k.KesifBasla(); Bastan(); }
+        public Kesif(ISurusKaynagi k, DonusTablosu tablo) { _k = k; _tablo = tablo; _surus = new YonSurus(k, tablo); _k.KesifBasla(); Bastan(); }
         /// <summary>Kapının yeri belli mi (konum geldi mi).</summary>
         public bool KapiVar => _yerlesti;
         /// <summary>Kapı robotun önünde onunla gezer, oyuncu başlangıç yerini seçiyor.</summary>
@@ -46,7 +51,7 @@ namespace HizliOyun
         public void Bastan()
         {
             Yerles();
-            Yol.Clear(); Boy = 0f; _basladi = false; _secildi = false; _enYakin = float.MaxValue; _durma = 0f; Pist = null;
+            Yol.Clear(); Boy = 0f; GeriDonuyor = false; _basladi = false; _secildi = false; _enYakin = float.MaxValue; _durma = 0f; Pist = null; _uzaklas = false; _araBas = 0; Hata = ""; Uyari = 0; IsaretYakin = false; _surus.Sifirla();
             _sure = Ayarlar.GeriSayim;
             Gec(KesifDurumu.Kapi);
         }
@@ -59,14 +64,21 @@ namespace HizliOyun
             KapiYer = _k.Konum + new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * Ayarlar.KapiUzak;
         }
 
-        float _kayip;
+        readonly YonSurus _surus;
+        readonly IsaretBekcisi _bekci = new IsaretBekcisi();
+        /// <summary>İşaret uzun süredir görünmüyor: tur durdu.</summary>
+        public bool Kor => _k.Hazir && _bekci.Durdu;
+        /// <summary>Oyuncunun çubukla çevirdiği yön (derece). Ekran buna bakar, robot buna döner.</summary>
+        public float Yon => _surus.Yon;
+        public bool YonVar => _surus.YonVar;
+
         public void Guncelle(float dt, Girdi g)
         {
-            _k.Guncelle(dt);
+            _k.Guncelle(dt); _bekci.Guncelle(_k, dt);
             DurumYasi += dt;
             _onKapali = _k.OnKapali ? _onKapali + dt : 0f;
-            Duraklama = !_k.Hazir ? "Robot bağlantısı zayıf" : !_k.KonumVar ? _k.IsaretIpucu : _onKapali > Ayarlar.OnKapaliSure ? "Önün kapalı, yana dön" : null;
-            bool kopuk = !_k.Hazir || !_k.KonumVar;
+            Duraklama = !_k.Hazir ? "Robot bağlantısı zayıf" : _bekci.Yazi(_k) ?? (_onKapali > Ayarlar.OnKapaliSure ? "Önün kapalı, yana dön" : null);
+            bool kopuk = !_k.Hazir || !_k.KonumVar || _bekci.Durdu;
             if (!kopuk)
             {
                 if (!_yerlesti) { Yerles(); DurumYasi = 0f; }
@@ -74,23 +86,28 @@ namespace HizliOyun
                 else if (Durum == KesifDurumu.Kapi) Gec(KesifDurumu.GeriSayim);
                 else if (Durum == KesifDurumu.GeriSayim && (_sure -= dt) <= 0f) Gec(KesifDurumu.Surus);
             }
-            if (_k.KonumVar && _k.PozNo != _pozNo) { _pozNo = _k.PozNo; if (Durum == KesifDurumu.Surus) Isle(); }
+            _surus.Izle(dt);
+            if (_k.KonumVar && _k.PozNo != _pozNo) { _pozNo = _k.PozNo; if (Durum == KesifDurumu.Surus && !_bekci.Durdu) Isle(); }      // kör giderken geçilen yer yola yazılmaz
             if (Durum == KesifDurumu.Surus) _durma = g.Gaz ? 0f : _durma + dt;
-            if (KapiyaDon && _durma > 1f && Vector2.Distance(_k.Konum, Yol[0]) < Ayarlar.PistKapanma) Kapat();
+            if (KapiyaDon && !_uzaklas && _durma > 1f && Vector2.Distance(_k.Konum, Yol[0]) < Ayarlar.PistKapanma) Kapat();
 
-            _kayip = _k.KonumVar ? 0f : _kayip + dt;
-            if (_k.Hazir && _kayip > ElleSurus.Bekle && g.Gaz) { ElleSurus.Sur(_k, g.Cubuk); return; }      // işareti bulana kadar elle çevir
+            if (_k.Hazir && _bekci.Kor && g.Gaz) { _surus.Sifirla(); ElleSurus.Sur(_k, g.Cubuk, _tablo); return; }      // işareti bulana kadar elle çevir
             bool surer = Durum == KesifDurumu.Surus || (Durum == KesifDurumu.Kapi && !_secildi);
-            if (kopuk || !g.Gaz || !surer) { _k.Durdur(); return; }
-            float c = Mathf.Clamp(g.Cubuk, -1f, 1f), v = Mathf.Abs(c) > 0.8f ? Ayarlar.KesifDarHiz : Ayarlar.KesifHiz;
-            if (_k.OnKapali) v = 0f;
-            float d = Mathf.Abs(c) < 0.05f ? 0f : _tablo.Fark(c * Ayarlar.KesifDonus), sol = v + d * 0.5f, sag = v - d * 0.5f, f = Mathf.Max(0f, Mathf.Max(sol, sag) - Ayarlar.TekerEnCok);
-            _k.Teker(sol - f, sag - f);
+            if (kopuk || !g.Gaz || !surer) { if (kopuk || !surer) _surus.Sifirla(); else _surus.Birak(); _k.Durdur(); return; }
+            float? cekim = null;      // kapıya yaklaşınca elini çeken oyuncuyu kapıya götürür
+            if (KapiyaDon && !_uzaklas)
+            {
+                var f = Yol[0] - _k.Konum;
+                if (f.magnitude < Ayarlar.KapiCekim && f.magnitude > 0.25f) cekim = Mathf.Atan2(f.x, f.y) * Mathf.Rad2Deg;
+            }
+            _surus.Sur(g.Cubuk, dt, Ayarlar.KesifHiz, Ayarlar.KesifDarHiz, cekim);
         }
 
         void Isle()
         {
             var p = _k.Konum;
+            IsaretYakin = false;
+            foreach (var i in _k.Isaretler) IsaretYakin |= Vector2.Distance(p, new Vector2(i.x, i.z)) < Ayarlar.IsaretPay - 0.05f;
             if (!_basladi)
             {
                 // Yol kapının altından başlar: çizgi kapının olduğu yer olur
@@ -102,19 +119,27 @@ namespace HizliOyun
             float m = Vector2.Distance(p, Yol[Yol.Count - 1]);
             if (m < Ayarlar.PistAdim) return;
             Yol.Add(p); Boy += m;
-            if (Boy < Ayarlar.PistEnKisa) return;
+            GeriDonuyor = DuzPist.GeriDonuyor(Yol);
+            if (Boy < Ayarlar.PistEnKisa && !GeriDonuyor) return;
             float u = Vector2.Distance(p, Yol[0]);
+            if (_uzaklas) { if (u > Ayarlar.PistKapanma + 0.1f) _uzaklas = false; else return; }
             if (u < Ayarlar.PistKapanma) _enYakin = Mathf.Min(_enYakin, u);
             if (_enYakin < Ayarlar.PistKapanma && u > _enYakin + 0.08f) Kapat();       // en yakın yeri geçti
             else if (Boy > Ayarlar.PistEnUzun + 3f) Reddet("Yol çok uzadı, kapıya dön");
         }
 
+        /// <summary>Robot bir işarete çok yakın geçiyor. Pist oraya yapılmaz, işaretin çevresinden açılır.</summary>
+        public bool IsaretYakin { get; private set; }
+
         void Kapat()
         {
-            var p = PistCikarici.Cikar(Yol, out string hata);
-            if (p == null) { Reddet(hata); return; }
+            var p = PistCikarici.Cikar(Yol, out string hata, _araBas, IsaretYerleri());
+            if (p == null && hata == PistCikarici.IsaretHatasi) { Reddet(hata); return; }
+            if (p == null) { Hata = hata; Uyari++; _uzaklas = true; _enYakin = float.MaxValue; _araBas = Yol.Count; return; }
             Pist = p; Gec(KesifDurumu.Hazir);
         }
+
+        List<Vector2> IsaretYerleri() { var l = new List<Vector2>(); foreach (var i in _k.Isaretler) l.Add(new Vector2(i.x, i.z)); return l; }
 
         void Reddet(string hata) { Hata = hata; Gec(KesifDurumu.Red); }
     }
@@ -125,13 +150,13 @@ namespace HizliOyun
         readonly List<Vector2> _yol; int _i;
         public KesifOyuncusu(List<Vector2> yol) { _yol = yol; }
 
-        public Girdi Karar(ISurusKaynagi k)
+        public Girdi Karar(ISurusKaynagi k, Kesif kesif = null)
         {
             int n = _yol.Count, en = _i; float e = float.MaxValue;
             for (int j = 0; j < 60; j++) { float m = (_yol[(_i + j) % n] - k.Konum).sqrMagnitude; if (m < e) { e = m; en = _i + j; } }
             _i = en;
             var f = _yol[(en + 18) % n] - k.Konum;        // ~35 cm ileri
-            float a = Mathf.DeltaAngle(k.YawDerece, Mathf.Atan2(f.x, f.y) * Mathf.Rad2Deg);
+            float a = Mathf.DeltaAngle(kesif != null && kesif.YonVar ? kesif.Yon : k.YawDerece, Mathf.Atan2(f.x, f.y) * Mathf.Rad2Deg);
             return new Girdi { Gaz = true, Cubuk = Mathf.Clamp(a / 35f, -1f, 1f) };
         }
 

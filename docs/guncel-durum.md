@@ -1,6 +1,6 @@
 # Güncel durum (dizin)
 
-Son güncelleme: 17 Aralık 2026.
+Son güncelleme: 28 Aralık 2026 (Mini Pist çok oyunculu ve sürüş düzeltmeleri: `docs/hizli-oyun/0-once-oku.md`, dal `claude/frosty-hofstadter-16dcd7`).
 
 Yeni bir oturum önce bunu okur. Neredeyiz, ne yaptık, ne araştırdık burada. Ayrıntı parça belgelerinde.
 
@@ -94,6 +94,14 @@ Enkoder, IMU, LiDAR ve mesafe sensörü yok, büyük ihtimalle olmayacak (hoca I
 
 Ara Rapor 1 teslim edildi. Ara Rapor 2 bitti (3 Ara), teslim 4 Ara Cuma. Hocanın notları, fizibilite bilgileri ve kaynaklar: [`rapor-notlari.md`](rapor-notlari.md).
 
+## Bitirme videosu ve posteri
+
+Video İngilizce, seslendirmeli ve altyazılı, 2 dk 30 sn (sınır 2–3 dk). Kararlar (25 Ara): bütün görüntüler tek kayıttan (19 Ara Mini Pist turu), Stillhouse yok, kamera görüntüsü filtresiz ve ham kareden, tek bakışta anlaşılır sade ekranlar. Yarış sahnesi aynı sürüş kaydından oyunun son sürümüyle yeniden çizildi, ekranda böyle yazıyor. Sayılar final rapordan alınır, gizleme sonucu 1,3 m sınırıyla birlikte söylenir. Derinlik "açık zemini bulup oyunu oraya, en çok 2 m öteye çizmek için" diye anlatılır, engele çarpmama denmez. Görsel odometri "işaret bir iki saniye görünmese de konum kaybolmasın diye" anlatılır.
+
+`tools/bitirme_videosu/`: metin `metin.py`, seslendirme `seslendir.py`, oyunu çizme `oyunu_ciz.sh`, sahneler `film.py`, ses ve birleştirme `ses_kur.py`, zemin haritası `zemin.py`. Poster `poster_gorsel.py`, sonra `poster.py` (A1 dikey PPTX, QR için `--link`), PDF için `pdf_yap.ps1`. Oda göründüğü için video, poster ve kareler depoya konmaz.
+
+Açık: danışman onayı, videonun yükleneceği adres (posterdeki QR), posterin baskı boyutu, istenirse robotun dıştan çekimi.
+
 ## Dallar
 
 | Dal | İçerik |
@@ -121,3 +129,17 @@ Ara Rapor 1 teslim edildi. Ara Rapor 2 bitti (3 Ara), teslim 4 Ara Cuma. Hocanı
 ## Hızlı oyun (ayrı uygulama)
 
 18 Ara 2026: yarış baştan sona oynanıyor (keşif turu, pist, altın, nitro, iki rakip, önceki oyuncuların hayaleti, skor, garaj, ekip menüsü, gösteri ekranı). Titreme çözüldü. 15 Ara'nın gerçek robot kaydında pist halıya oturdu. Canlı robotta henüz denenmedi. Gerçek robota bağlanınca oturum PC'ye kendiliğinden kaydedilir. Yüksek eforda yeniden tasarlanacaklar: yakalama oyunu (pistsiz, ayrı konsept), işaretlerin üstünü kapatan canlı nesneler, keşif turunun görünüşü, daha etkileşimli bir dünya. İş emri [`hizli-oyun/0-once-oku.md`](hizli-oyun/0-once-oku.md), dal `claude/game-racing-pokemon-mode-037cd8`.
+
+25 Ara 2026 (PC sürümü): kamera görüntüsü bitirme videosu kadar net, yanlara bakınca çift görünme kalktı, yaratık yakalamada kement yerine voleybol topu atılıyor. Oyunda Türkçe / İngilizce dil seçeneği ve ElevenLabs ile üretilmiş iki dilli spiker var. Telefonda gerçek robotla ilk deneme kötü geçti (sert dönüş, bozuk pist, bakışın kayması, görüntü efekti), nedenleri kayıttan bulunup düzeltildi. 26 Ara: pist çizerken sürüş kolaylaştırıldı, araba ve sürücü hep görünür, oyundan çıkış ve robotu kapatma düğmesi eklendi. Robotla yeniden denenecek (`hizli-oyun/0-once-oku.md`).
+
+26 Ara 2026: oynanış kolaylaştırıldı, oyunun içine AYARLAR kondu (oyun durur, ses, jiroskop, ana menü). Robota üç yoldan bağlanılabiliyor: robotun kendi ağı, telefonun internet paylaşımı, ev Wi-Fi'ı. Sanal robotta denendi. **Gerçek robotla denenecek:** iki yeni bağlantı yolu, 25 Ara'da 45 sn süren kopmanın tekrarlayıp tekrarlamadığı. Ayrıntı `docs/hizli-oyun/0-once-oku.md`, "26 Ara".
+
+26 Ara 2026 akşam: kullanıcı gerçek robotla PC ve telefonda denedi. Kendi kaydından ölçülerek düzeltildi: pist artık silinmiyor ve titremiyor, okunan işaret kullanılıyor, uzun süre işaret yoksa oyun duruyor, araba her yönde yerde, telefonda ritimli titreşim, ayarlarda Kayıt ve Titreşim. **Gerçek robotla denenecekler listesi:** `docs/hizli-oyun/5-robotla-denenecekler.md` başında.
+
+26 Ara 2026 gece: arkadaşlar telefonda oynadı, kayıttan ölçülüp düzeltildi. Araba artık ekrana değil piste bağlı (çubukta hemen yana kayar, virajda doğru yana bakar), rakiplerin içinden geçilir, tribün piste girmez, safari pistte GAZ'la oynanır, güç normal %70, hızlandırıcı ve nitro +%15 (birlikte %100), düz pistin uçları yenilendi. Gerçek robotla oynandı, beğenildi. Ardından safaride robot kendisi gitmeye başladı (solda NİTRO, sağda TOP AT, nitro yakaladıkça dolar), yaratıkların yönünü üstteki pusula gösterir, pist çizerken yerde yol çizilir. Bu son hâli gerçek robotla denenecek.
+
+27 Ara 2026: arkadaşlar yeniden oynadı, sağ sol mekaniği beğenildi. Üçüncü oyun eklendi: **SERBEST** (pistsiz sürüş, oda çimene döner, lobut, top ve kale, rampa, balon, peşe takılan yaratıklar). Yarışa ışık dalgası, havai fişek ve dans eden sonuç listesi, her yarışta yeni diziliş geldi. İşaretsiz dönüş gücü %47'ye çıktı. Üç gerçek kayıtta ölçüldü, gerçek robotla ve telefonda denenecek (`hizli-oyun/0-once-oku.md`, "27 Ara").
+
+27 Ara 2026 akşam (seviye atlama): çayır ve yeni zemin kuralı, her işarete oturan viraj tabelaları, dört üstü açık araba gövdesi, rampa/takla/yıldız (beş güç ve kutular kalktı), hep yakın rakipler ve üç şerit, son turda dönüşen dünyalar (gece şehri, uzay, deniz, lav) ve küçük gezegen bitişi, AYARLAR'da direksiyon başı (dikiz aynası kullanıcı isteğiyle kaldırıldı) ve telefonu çevirerek sürme (ekran yönü kilitli). Üç gerçek kayıtta `pist_olc.py` 0 yanıp sönme, S21+ telefonda gerçek kayıt hız ölçümü çayır ve gece şehri ortanca 16,7 ms, en kötü %10 25,0 ms (GPU ortanca 11,4–12,7 ms). Ayrıntı [`hizli-oyun/7-seviye-atlama-plani.md`](hizli-oyun/7-seviye-atlama-plani.md), dal `claude/frosty-hofstadter-16dcd7`. Gerçek robotla denenecek.
+
+27 Ara 2026 gece (yerel ağ çok oyunculu): aynı Wi-Fi'da en çok 4 telefon/PC birlikte **Yarış**, **Safari** ve **Serbest** oynayabilir (`CokluOyun.cs`, `UygulamaCoklu.cs`, UDP 8095 keşif/konum, TCP 8096 oda/mod/başlat/bitiş/skor). Ev sahibi odadan mod değiştirebilir (robota ilk bağlanan gerçek robotla sürer), diğerleri ana ekranda `KATIL · <ad>` düğmesiyle ev sahibinin pistinde veya parkında sanal arabayla katılır (Serbest'te oyun sürerken de katılınabilir, Safari'de canlı skor tablosu eşitlenir). Üç mod da iki PC örneğiyle doğrulandı, Windows ve Android derlemeleri güncellendi.

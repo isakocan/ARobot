@@ -17,7 +17,7 @@ namespace HizliOyun
             DunyaTemizle(); Ac(Ekran.Wifi);
             _wifiMesaj = ""; _panelAra = 0f;
             _ekranlar.Wifi(() => _panel.Status, () => _wifiMesaj != "" ? _wifiMesaj : _panel.Error, () => _panel.Scanning,
-                () => { if (RobotBagli) StartCoroutine(_panel.Scan(link.Host)); }, AgaBaglan, () => Gec(EkipGoster));
+                () => { if (RobotBagli) StartCoroutine(_panel.Scan(link.Host)); }, AgaBaglan, () => Gec(BaglanGoster));
         }
 
         void WifiGuncelle(float dt)
@@ -31,8 +31,12 @@ namespace HizliOyun
         {
             if (!RobotBagli) { _wifiMesaj = "Robot bağlı değil."; return; }
             _wifiMesaj = $"Robot '{ssid}' ağına geçiyor";
+            _paylasimda = false;
             StartCoroutine(_panel.Post(link.Host, "/api/baglan", RobotPanelClient.Json("ssid", ssid, "sifre", sifre), (ok, hata) =>
-                _wifiMesaj = ok ? $"Robot '{ssid}' ağına geçiyor. Bu cihazı da '{ssid}' ağına bağla, oyun robotu kendisi bulur." : hata));
+            {
+                if (ok) _birakAra = 1.5f;      // telefon robotun ağındaysa kendi Wi-Fi'ına döner
+                _wifiMesaj = ok ? $"Robot '{ssid}' ağına geçiyor. Bu cihazı da '{ssid}' ağına bağla, oyun robotu kendisi bulur." : hata;
+            }));
         }
     }
 }

@@ -13,7 +13,7 @@ namespace HizliOyun
 
         readonly (float t, Vector2 yer, float yaw)[] _g = new (float, Vector2, float)[4];
         int _n;
-        float _t, _donus, _robotHiz, _bakisHiz;
+        float _yonGec, _t, _donus, _robotHiz, _bakisHiz;
         Vector2 _hiz, _yerHiz;
 
         /// <summary>Kameranın şu anki yeri (x, z).</summary>
@@ -22,6 +22,9 @@ namespace HizliOyun
         public float Yaw { get; private set; }
         /// <summary>Robotun yumuşatılmış burun yönü, derece. Gövde ekranda buna göre döner.</summary>
         public float RobotYaw { get; private set; }
+
+        /// <summary>Video çekiminde göz plandaki yere doğrudan konur.</summary>
+        public void Koy(Vector2 yer, float yaw, float robotYaw) { Konum = yer; Yaw = yaw; RobotYaw = robotYaw; }
 
         public void Sifirla() { _n = 0; _hiz = _yerHiz = Vector2.zero; _donus = _robotHiz = _bakisHiz = 0f; }
 
@@ -43,8 +46,9 @@ namespace HizliOyun
         /// <param name="pist">null ise (keşif turu) bakış robotun yumuşatılmış yönüdür</param>
         /// <param name="s">robotun pistteki yeri</param>
         /// <param name="yan">robotun pistteki yan yeri</param>
+        /// <param name="yon">keşifte oyuncunun çubukla çevirdiği yön: ekran robotu beklemeden o yöne bakar</param>
         /// <param name="ekYaw">yakalama oyununda yaratığa dönüş, derece</param>
-        public void Guncelle(float dt, Pist pist, float s, float yan, float ekYaw = 0f)
+        public void Guncelle(float dt, Pist pist, float s, float yan, float ekYaw = 0f, float? yon = null)
         {
             _t += dt;
             if (_n == 0 || dt <= 0f) return;
@@ -58,7 +62,9 @@ namespace HizliOyun
                 var ile = pist.Yer(s + Ileri, yan * YanPay) - Konum;
                 hedef += Mathf.Clamp(Mathf.DeltaAngle(RobotYaw, Mathf.Atan2(ile.x, ile.y) * Mathf.Rad2Deg) + ekYaw, -EnCok, EnCok);
             }
-            Yaw = Mathf.SmoothDamp(Yaw, Yaw + Mathf.DeltaAngle(Yaw, hedef), ref _bakisHiz, BakisSure, 9999f, dt);
+            if (pist == null && yon.HasValue) hedef = yon.Value;
+            _yonGec = Mathf.MoveTowards(_yonGec, pist == null && yon.HasValue ? 1f : 0f, dt * 2f);      // GAZ bırakılınca bakış robota yumuşak döner
+            Yaw = Mathf.SmoothDamp(Yaw, Yaw + Mathf.DeltaAngle(Yaw, hedef), ref _bakisHiz, Mathf.Lerp(BakisSure, 0.09f, _yonGec), 9999f, dt);
         }
     }
 }

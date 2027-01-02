@@ -9,7 +9,7 @@ namespace HizliOyun
     public sealed class Takili
     {
         public int araba;
-        public string surucu = "Cactus", iz = "duman", sapka = "", korna = "";
+        public string surucu = "Cactus", iz = "duman", sapka = "", korna = "", neon = "", top = "voleybol";
         public Takili Kopya() => (Takili)MemberwiseClone();
     }
 

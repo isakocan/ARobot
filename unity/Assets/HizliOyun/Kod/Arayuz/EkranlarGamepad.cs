@@ -12,7 +12,7 @@ namespace HizliOyun
     /// </summary>
     public sealed partial class Ekranlar
     {
-        static readonly string[] OnDugme = { "BAŞLAT", "BAŞLA", "DEVAM", "YARIŞ" };
+        static readonly string[] OnDugme = { "BAŞLAT", "BAŞLA", "DEVAM", "YARIŞ", "TEKRAR" };
         readonly List<BasmaTepkisi> _gpListe = new List<BasmaTepkisi>();
         BasmaTepkisi _gpSecili;
         Outline _gpCizgi;
@@ -20,8 +20,19 @@ namespace HizliOyun
         float _gpTekrar;
         Vector2 _gpFare;
 
+        static bool OnDugmeMi(string ad) { foreach (var o in OnDugme) if (ad == Parca.Cevir(o)) return true; return false; }
         static string DugmeAdi(BasmaTepkisi b) { var t = b.GetComponentInChildren<Text>(); return t != null ? t.text : ""; }
         static Vector2 Merkez(BasmaTepkisi b) => ((RectTransform)b.transform).position;
+
+        static bool GeriMi(BasmaTepkisi x) { string s = DugmeAdi(x); return s == Parca.Cevir("GERİ") || s == Parca.Cevir("KAPAT") || s == Parca.Cevir("DEVAM ET"); }
+
+        /// <summary>Android geri tuşu ve Esc: ekranda GERİ, KAPAT ya da DEVAM ET varsa ona basar.</summary>
+        void GeriTusu()
+        {
+            var k = Keyboard.current;
+            if (_acik == null || _tus != null || k == null || !k.escapeKey.wasPressedThisFrame) return;
+            foreach (var t in _acik.GetComponentsInChildren<BasmaTepkisi>()) if (t.isActiveAndEnabled && GeriMi(t)) { t.Bas(); return; }
+        }
 
         void GamepadGuncelle()
         {
@@ -50,12 +61,12 @@ namespace HizliOyun
                 if (a && sade != null) sade.Basildi?.Invoke();
                 return;
             }
-            if (b) { var g = _gpListe.Find(x => { string s = DugmeAdi(x); return s == "GERİ" || s == "KAPAT"; }); if (g != null) g.Bas(); return; }
+            if (b) { _gpListe.Find(GeriMi)?.Bas(); return; }
 
             if (!_gpAktif || _gpSecili == null || !_gpListe.Contains(_gpSecili))
             {
                 // ilk dokunuş seçimi gösterir. Ana düğme seçildiyse A onu hemen basar
-                var on = _gpListe.Find(x => Array.IndexOf(OnDugme, DugmeAdi(x)) >= 0);
+                var on = _gpListe.Find(x => OnDugmeMi(DugmeAdi(x)));
                 Sec(on ?? EnUstSol());
                 _gpAktif = true;
                 if (a && on != null) on.Bas();

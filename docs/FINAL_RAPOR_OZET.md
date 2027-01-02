@@ -48,7 +48,7 @@ Ana dal (`main`) 10 Aralık 2026 tarihinde kaldı. Güncel tüm kod, ses, görse
   - **360° tam hacimli 3B ArUco yapıları:** çift ID'lerde flamalı ve seyircili 3B stadyum köşkü, tek ID'lerde turda bir kez +%20 Nitro ve +1 altın veren elektrik arklı Şarj Kulesi, keşifte 6 yüzlü holografik radar totemi, Safari'de çift yüzlü girdap kristal portalı.
   - **Canlı AR görsel katman:** holografik akan pist okları, kenar neon rayları, müzik ritmiyle (`_HizliRitim`) akan neon enerji kemerleri, 3 F1 ışıklı ve flamalı başlangıç kemeri, çift 3B egzoz jet alevi, rüzgâr tüneli konisi, tezahürat podları, rüzgâr gülleri, festival balonları, iç portallı hava enerji halkaları ve yan raylı hız şeritleri.
   - **Pistsiz 360° Kristal Safari:** geniş manyetik otomatik kilitlenme, üçlü sarmallı Bezier kristal kement, sıkışan yakalama enerji küresi, kalkan kıran Sonar, 6 pilonlu holografik arena halkası, dönen zemin radar taraması, şok dalgaları ve Altın Ejder tacı/ışık sütunu.
-  - **Ses:** çevrimdışı **Piper (`tr_TR-dfki-medium`)** + temiz/enerjik yarış pit telsizi / stadyum anonsu işleme (`tools/hizli_oyun/dublaj_uret.py`, 22 Türkçe anons + 5 arcade efekt = 27 `.ogg`, 360,1 KB), 3B mekânsal ses ve otomatik müzik kısma. Spiker varsayılan açık (`hizli_spiker_v3`).
+  - **Ses:** **ElevenLabs v4** ile önceden üretilmiş spiker (21 Türkçe + 21 İngilizce anons, 25 Ara 2026, eski Piper sesinin yerine) + `tools/hizli_oyun/dublaj_uret.py` ile üretilen efektler, 3B mekânsal ses ve otomatik müzik kısma. Spiker varsayılan açık (`hizli_spiker_v3`).
 - **Doğrulanan kontroller (21 Ara 2026):**
   - `tools/hizli_oyun/kontrol.sh`: 0 hata.
   - `tools/hizli_oyun/denge/denge.sh durus`: 8/8 güvenlik duruş koşulu `TAMAM` (gaz bırakma, bağlantı kopma, işaret kaybı, ön kapanma).

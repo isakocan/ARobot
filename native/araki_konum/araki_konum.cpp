@@ -234,6 +234,7 @@ struct Tespit {
 struct Gorus {
     double p[3];                       // robot pozu
     double ortak = 0;                  // o andaki poz belirsizligi (rad^2, isaretin tamamini birlikte kaydirir)
+    double yon2 = 0, yer2 = 0;         // o andaki yon ve yer varyansi: kor yolda yalniz ilk gozlemden sonraki artisi onemlidir
     Tespit t;
     int n = 1;                         // ayni yerden kac kez
 };
@@ -242,6 +243,7 @@ struct IsaretDurum {
     bool var = false;
     int gozlem = 0;
     int catisma = 0;                   // harita ile uyusmayan ust uste gozlem
+    double taban = 0.0;                // haritaya girerken robotun kendi yer varyansi (kor yolda eklenen isaret robota gore yine nettir)
     // Ayni yerden kac kare ust uste goruldu: mercek ve baski hatasi her karede aynidir, tekrar yeni kanit degildir
     double bakis_x = 0, bakis_z = 0, bakis_yaw = 0;
     int bakis_n = 0;
@@ -649,8 +651,14 @@ struct KonumMotoru {
         d.gozlem = 5;
         d.catisma = 0;
         d.bakis_n = 0;
+        d.taban = serbest() ? std::max(Pm(0, 0), Pm(1, 1)) : 0.0;
         d.aday.clear();
     }
+
+    /// Hizli oyun (Kapi sart degil): robot yerinden emin degilken de yeni isaret ogrenilir, robot ona tutunur. Yoksa isaretler
+    /// apacik gorunurken "goremiyorum" deyip kaliyordu (26 Ara telefon kaydi, 70 sn). Belirsizlik isarete capraz terimlerle tasinir,
+    /// eski bir isaret yeniden gorulunce ikisi birlikte duzelir.
+    static bool serbest() { return g_kok_istek != -2; }
 
     /// Bir baslangictan isaretin yerini gozlemlere oturtur. Doner: agirlikli ortalama normalize hata.
     double aday_coz(const std::vector<Gorus>& g, double* m, cv::Matx44d& C) const {
@@ -716,9 +724,14 @@ struct KonumMotoru {
             if (t.err < g.back().t.err) g.back().t = t;
         } else {
             if (g.size() >= 60) g.erase(g.begin());
+            const double yon2 = P(2, 2), yer2 = std::max(P(0, 0), P(1, 1));
+            if (serbest())      // aradaki yolda cok kayildiysa eski bakis artik ise yaramaz
+                while (!g.empty() && (yon2 - g.front().yon2 > std::pow(6.0 * DEG2RAD, 2) || yer2 - g.front().yer2 > 0.15 * 0.15)) g.erase(g.begin());
             Gorus q;
+            q.yon2 = yon2; q.yer2 = yer2;
             for (int k = 0; k < 3; ++k) q.p[k] = X[k];
-            q.ortak = P(2, 2) + std::max(P(0, 0), P(1, 1)) / std::max(0.25, t.mesafe * t.mesafe);
+            const double y0 = serbest() && !g.empty() ? g.front().yon2 : serbest() ? yon2 : 0.0, k0 = serbest() && !g.empty() ? g.front().yer2 : serbest() ? yer2 : 0.0;
+            q.ortak = std::max(0.0, yon2 - y0) + std::max(0.0, yer2 - k0) / std::max(0.25, t.mesafe * t.mesafe);
             q.t = t;
             g.push_back(q);
         }
@@ -768,7 +781,7 @@ struct KonumMotoru {
     /// Disari verilecek kadar net mi? (kule buna gore belirir)
     bool isaret_net(int id) const {
         const int b = mi(id);
-        return isaret[id].var && (id == 0 || (yer_sigma(id) < 0.25));
+        return isaret[id].var && (id == 0 || (std::sqrt(std::max(0.0, std::pow(yer_sigma(id), 2) - isaret[id].taban)) < 0.25));
     }
 
     /// Ayni yerden kacinci bakis: olcumun gurultusu bununla carpilir, toplam kanit logaritmik artar.
@@ -926,13 +939,15 @@ struct KonumMotoru {
                 min_d = yakin_uyumsuz->mesafe;
             }
         }
+        // Kor yoldan sonra konum yerine otururken eski adaylarin bakis yerleri gecersiz kalir
+        if (serbest() && bilinen > 0 && gap_frames > 20) for (auto& i : isaret) if (!i.var) i.aday.clear();
         gap_frames = bilinen > 0 ? 0 : gap_frames + 1;
         for (const auto* t : islenen) if (isaret_net(t->id)) sarsinti_duzelt(*t);
 
         // Yeni isaret: poz taze bir isaretle biliniyorken gozlemleri biriktirilir
         bool poz_net = std::sqrt(std::max(P(0, 0), P(1, 1))) < 0.15 && std::sqrt(P(2, 2)) < 6.0 * DEG2RAD;
         // Robot hizli donerken goruntu ezilir, bu kareler yer ogrenmeye katilmaz
-        if (poz_net && std::abs(son_dyaw) < 2.0)
+        if ((poz_net || serbest()) && std::abs(son_dyaw) < 2.0)
             for (const auto* y : yeni) aday_isle(*y);
 
         // Gosterilen poz suzgece yumusakca yaklasir. Buyuk fark (yeniden kilit) daha hizli kapanir
@@ -1428,7 +1443,6 @@ ARAKI_API void araki_tekrar(const ArakiHam* h, int stationary, ArakiPozSonuc* ou
         Tespit t;
         t.id = yer_no(h->id[i]);
         if (t.id < 0) continue;
-        t.id = takas(t.id);       // ham kayit disari verilirken geri cevrilmisti
         t.tx = h->tx[i]; t.ty = h->ty[i]; t.tz = h->tz[i]; t.aci = h->aci[i]; t.aci2 = h->aci2[i];
         t.kenar_px = h->px[i]; t.err = h->err[i]; t.belirsiz = h->belirsiz[i] != 0; t.mesafe = std::hypot(t.tx, t.tz);
         for (int j = 0; j < 12; ++j) t.yon[j / 3][j % 3] = h->yon[i][j];

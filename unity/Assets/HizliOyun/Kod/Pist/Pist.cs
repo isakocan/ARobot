@@ -11,9 +11,14 @@ namespace HizliOyun
         public readonly int N;
         public readonly float Adim, Boy;
         public readonly string Id;
+        /// <summary>Tek kollu pistse kolu, halka pistte null.</summary>
+        public readonly DuzPist Duz;
 
-        public Pist(Vector2[] p)
+        public Pist(Vector2[] p) : this(p, null) { }
+
+        public Pist(Vector2[] p, DuzPist duz)
         {
+            Duz = duz;
             N = p.Length;
             Orta = p;
             Teget = new Vector2[N]; Normal = new Vector2[N]; Yon = new int[N];
@@ -27,6 +32,7 @@ namespace HizliOyun
             }
             Adim = Boy / N;
             Yaricap = YaricapBul(p, 4);
+            if (duz != null) for (int i = 0; i < N; i++) { bool uc = Vector2.Distance(p[i], duz.A) < Ayarlar.ArabaIleri + 0.02f || Vector2.Distance(p[i], duz.B) < Ayarlar.ArabaIleri + 0.02f; Yaricap[i] = uc ? Ayarlar.DuzUcYaricap : Mathf.Max(Yaricap[i], Ayarlar.DuzUcYaricap); if (uc) Yon[i] = 1; }
             Id = Ozet(p);
         }
 
@@ -71,6 +77,24 @@ namespace HizliOyun
             int iyi = 0; float e = float.MaxValue;
             for (int i = 0; i < N; i++) { float m = (Orta[i] - p).sqrMagnitude; if (m < e) { e = m; iyi = i; } }
             return iyi;
+        }
+
+        /// <summary>Noktanın yolun kenar taşına uzaklığı, metre. Eksi: yolun üstünde.</summary>
+        public float YolaUzak(Vector2 q)
+        {
+            const float yarim = Ayarlar.PistYarim + Ayarlar.TasEn;
+            if (Duz == null)
+            {
+                float e = float.MaxValue;
+                for (int i = 0; i < N; i++)
+                {
+                    var f = Orta[Sar(i + 1)] - Orta[i];
+                    e = Mathf.Min(e, (Orta[i] + f * Mathf.Clamp01(Vector2.Dot(q - Orta[i], f) / Mathf.Max(1e-8f, f.sqrMagnitude)) - q).sqrMagnitude);
+                }
+                return Mathf.Sqrt(e) - yarim;
+            }
+            float u = Vector2.Distance(q, Duz.Yer(Duz.EnYakin(q, 0f, 999f))) - yarim, uc = Mathf.Min(Vector2.Distance(q, Duz.A), Vector2.Distance(q, Duz.B)) - Ayarlar.DuzAlan - Ayarlar.TasEn;
+            return Mathf.Min(u, uc);
         }
 
         public static float[] YaricapBul(Vector2[] p, int k)
