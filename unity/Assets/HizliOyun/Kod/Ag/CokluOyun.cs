@@ -385,7 +385,6 @@ namespace HizliOyun
                 isaretler = new List<IsaretYeri>(OdaIsaretler)
             } : null;
             _odaFotolari.Clear();
-            OdaIsaretler.Clear();
             _siradakiId = 1;
             Oyuncular.Clear();
             Oyuncular.Add(new OdaOyuncu { id = 0, ad = _odaAd, takili = takili.Kopya(), gercekRobot = gercekRobot });

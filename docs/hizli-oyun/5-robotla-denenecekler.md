@@ -4,6 +4,8 @@
 
 Robot açılınca Claude bunları kısaca hatırlatır. Denenen satır silinir.
 
+> 2 Oca 2027: PC ve telefon sürümü aynı koddan derlendi. Birlikte oynarken bütün cihazlarda bu sürüm olmalı. Yarış, safari, serbest, iki kişilik yarış ve serbest robotsuz denendi, hata yok. Serbest odasında misafire işaretlerin gitmemesi düzeltildi.
+
 0. **SERBEST** modu: gaz bırakınca hemen durmalı, eşyaya yaklaşınca yavaşlamalı, çimen mobilyanın üstüne taşmamalı, telefonda akıcı kalmalı. İşareti kaybedince elle dönüş artık daha güçlü.
 1. **Düz hatta gidip gelmeli pist:** 26 Ara denendi, beğenilmedi, uçları ve dönüşü yenilendi. Yeniden dene.
 2. Bir işaretin önünü kapat ya da işaretsiz yere sür: oyun durmalı, işaret gelince kaldığı yerden sürmeli.
