@@ -36,6 +36,8 @@ namespace HizliOyun
                 return e;
             }
             e._seri = Parca.Yazi(k.Oyun, v.buyukYazi, 58, "", TextAnchor.MiddleLeft, new Vector2(0, 1), new Vector2(40, -18), new Vector2(300, 76), 5);
+            Parca.Resim(k.Oyun, Parca.Hap, Ayarlar.HapRengi, ust, new Vector2(0, -16), new Vector2(150, 64));
+            Parca.Resim(k.Oyun, Parca.Hap, Ayarlar.HapRengi, Vector2.one, new Vector2(-30, -20), new Vector2(270, 64));
             e._sure = Parca.Yazi(k.Oyun, v.buyukYazi, 58, "", TextAnchor.MiddleCenter, ust, new Vector2(0, -12), new Vector2(220, 72), 5);
             Hud.Altin(k.Oyun, Vector2.one, new Vector2(-244, -32), 40);
             e._para = Parca.Yazi(k.Oyun, v.buyukYazi, 50, "0", TextAnchor.MiddleLeft, Vector2.one, new Vector2(-30, -18), new Vector2(170, 68), 5);

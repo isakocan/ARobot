@@ -215,8 +215,8 @@ namespace HizliOyun
             var skor = _pist != null ? _kayit.Skorlar(_pist.Id, YarisOyunu.TurHesapla(_pist), 3) : new List<(string, float)>();
             _ekranlar.Ana(_pist != null, skor, () => _coklu != null && _coklu.BaskaCihazdaRobot && _robot != null && !link.IsConnected ? "Robot başka cihazda" : _cokluNot != "" ? _cokluNot : _robot != null ? _robot.Durum : null, () => { _cokluKatilModu = false; AdSec(false); }, () => { if (_pist != null) { _cokluKatilModu = false; AdSec(true); } else Gec(() => KesifBaslat(true, true)); },      // safari de pistte: pist yoksa önce o çizilir
                  () => Gec(() => KesifBaslat(true)), _kisi != null ? () => Gec(() => GarajGoster(AnaGoster)) : null,
-                () => true, () => { _ekipNot = ""; if (_robot != null && !link.IsConnected) _ayarSekme = 2; Gec(EkipGoster); },      // robot yoksa bağlanma sekmesi açılır. AYARLAR hep görünür
-                en => { Ayarlar.DilSec(en); AnaGoster(); }, () => { _cokluKatilModu = false; AdSec(false, true); }, () => _coklu?.BulunanOda, CokluMenuAc);
+                () => true, () => { _ekipNot = ""; _ayarSekme = _robot != null && !link.IsConnected ? 2 : 0; Gec(EkipGoster); },      // robot yoksa bağlanma sekmesi açılır. AYARLAR hep görünür
+                () => { _cokluKatilModu = false; AdSec(false, true); }, () => _coklu?.BulunanOda, CokluMenuAc);
         }
 
         bool _yeniOyuncu;      // gösteri ekranından dönünce başkası gelmiş olabilir: ad boş gelir

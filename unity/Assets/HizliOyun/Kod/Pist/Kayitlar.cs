@@ -70,6 +70,13 @@ namespace HizliOyun
             Yaz(PistDosyasi, new PistKaydi { pistId = p.Id, tarih = Simdi, noktalar = new List<Vector2>(p.Orta), kol = p.Duz != null ? new List<Vector2>(p.Duz.Kol) : new List<Vector2>(), isaretler = isaretler ?? new List<IsaretYeri>(), kok = kok });
         public void PistSil() { string y = Path.Combine(_kok, PistDosyasi); if (File.Exists(y)) File.Delete(y); }
 
+        /// <summary>Gerçek ve sanal pist, pistlerin oda fotoğraflarıyla birlikte.</summary>
+        public void PistleriSil()
+        {
+            foreach (string ad in new[] { "pist.json", "pist_sanal.json" }) { string y = Path.Combine(_kok, ad); if (File.Exists(y)) File.Delete(y); }
+            string foto = Path.Combine(_kok, "oda_foto"); if (Directory.Exists(foto)) Directory.Delete(foto, true);
+        }
+
         // ---- oda fotoğrafları ----
         public void OdaFotoKaydet(string pistId, List<(Vector2 yer, float yaw, byte[] jpg)> fotolar)
         {
@@ -137,6 +144,8 @@ namespace HizliOyun
         }
 
         public void KisileriYaz() => Yaz("oyuncular.json", _kisiler);
+        /// <summary>Bütün oyuncuları paraları ve eşyalarıyla siler.</summary>
+        public void OyunculariSil() { _kisiler.liste.Clear(); KisileriYaz(); }
 
         // ---- koşular ----
         string KosuYeri(string pist) => Path.Combine("kosular", pist);

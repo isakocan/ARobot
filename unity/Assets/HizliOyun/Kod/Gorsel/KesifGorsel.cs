@@ -57,7 +57,7 @@ namespace HizliOyun
             g._secDugme = Parca.Dugme(g.Kumanda.Oyun, v.buyukYazi, "BURADAN BAŞLA", Ayarlar.AnaDugme, ust, new Vector2(0, -130), new Vector2(380, 84), k.BuradanBasla);
             g._secDugme.gameObject.SetActive(false);
             var solUst = new Vector2(0f, 1f);
-            Parca.Dugme(g.Kumanda.Oyun, v.buyukYazi, "BAŞTAN", Ayarlar.KoyuDugme, solUst, new Vector2(256, -30), new Vector2(180, 60), () => g.BastanBas?.Invoke());
+            Parca.Dugme(g.Kumanda.Oyun, v.buyukYazi, "BAŞTAN", Ayarlar.KoyuDugme, solUst, new Vector2(254, -30), new Vector2(170, 60), () => g.BastanBas?.Invoke());
             return g;
         }
 

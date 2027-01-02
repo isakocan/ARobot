@@ -239,9 +239,9 @@ namespace HizliOyun
         public void AyarKur(float y, Action ac)
         {
             _cikBas = ac;
-            _cik = Parca.Bos(Kok, "Ayar", new Vector2(0f, 1f), new Vector2(40f, y), new Vector2(200f, 60f));
-            _cik.SetParent(Tuval.transform, true); _cik.SetAsLastSibling();
-            var r = Parca.Resim(_cik, Parca.Hap, Ayarlar.HapRengi, Orta, Vector2.zero, new Vector2(200f, 60f));
+            _cik = Parca.Bos(Tuval.transform, "Ayar", new Vector2(0f, 1f), new Vector2(40f, y), new Vector2(200f, 60f));
+            _cik.anchorMin = _cik.anchorMax = new Vector2(Kok.anchorMin.x, Kok.anchorMax.y);      // çentikli telefonda da yanındaki düğmelerle aynı hizada
+            var r = Parca.Resim(_cik, Parca.Hap, Ayarlar.KoyuDugme, Orta, Vector2.zero, new Vector2(200f, 60f));
             r.raycastTarget = true; r.gameObject.AddComponent<BasmaTepkisi>().Basildi = () => _cikBas?.Invoke();
             Parca.Yazi(r.transform, _v.buyukYazi, 25, "AYARLAR", TextAnchor.MiddleCenter, Orta, Vector2.zero, new Vector2(196f, 56f), 0);
         }

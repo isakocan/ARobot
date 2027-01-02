@@ -145,6 +145,13 @@ namespace HizliOyun
             ArkaAyarla(false);
         }
 
+        public static readonly string[] TercihAdlari = { "hizli_kamera2", "hizli_jiroskop", "hizli_gorus", "hizli_jiro_hiz", "hizli_dokun_hiz", "hizli_jiro_ters", "hizli_spiker_v3", "hizli_ses", "hizli_muzik", "hizli_titresim", "hizli_kayit", "hizli_zorluk", "hizli_gece" };
+        /// <summary>Bütün ayarlar ilk hâline döner. Dil ve robot bağlantısı kalır.</summary>
+        public static void Sifirla() { foreach (string t in TercihAdlari) PlayerPrefs.DeleteKey(t); PlayerPrefs.Save(); Renkler(false); TercihleriYukle(); }
+
+        /// <summary>Denemede: güvenli alan iki yandan bu oranda daralır, çentikli telefon gibi.</summary>
+        public static float DenemeCentik;
+
         public static void ZorlukSec(ZorlukModu z)
         {
             Zorluk = z;

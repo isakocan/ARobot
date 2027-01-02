@@ -10,7 +10,7 @@ namespace HizliOyun
         public void Baglan(Func<string> yol, Func<string> durum, Action robot, Action telefon, Action wifi, Action geri)
         {
             var k = Yeni("BaglanEkrani", 0.72f);
-            Yaz(k, true, 54, "ROBOTA BAĞLAN", TextAnchor.MiddleLeft, Orta, new Vector2(-370, 290), new Vector2(660, 74), 4);
+            Yaz(k, true, 54, "ROBOTA BAĞLAN", TextAnchor.MiddleLeft, Orta, new Vector2(-392, 290), new Vector2(660, 74), 4);
             Parca.Dugme(k, _v.buyukYazi, "GERİ", Ayarlar.AnaDugme, Orta, new Vector2(605, 290), new Vector2(240, 80), geri);
             (string yol, string ad, string aciklama, Action f)[] l =
             {
@@ -55,9 +55,9 @@ namespace HizliOyun
             var k = Yeni("AgFormu", 0.72f);
             string[] deger = { ad ?? "", sifre }; string[] bos = { "Paylaşımın adı", sifreAdi };
             int sec = ad == null || ad != "" ? 1 : 0; bool goster = false;
-            Yaz(k, true, 54, baslik, TextAnchor.MiddleLeft, Orta, new Vector2(-270, 290), new Vector2(860, 74), 4);
+            Yaz(k, true, 54, baslik, TextAnchor.MiddleLeft, Orta, new Vector2(-295, 290), new Vector2(860, 74), 4);
             Parca.Dugme(k, _v.buyukYazi, "GERİ", Ayarlar.AnaDugme, Orta, new Vector2(605, 290), new Vector2(240, 80), geri);
-            Yaz(k, false, 28, aciklama, TextAnchor.MiddleLeft, Orta, new Vector2(0, 208), new Vector2(1400, 50));
+            Yaz(k, false, 28, aciklama, TextAnchor.MiddleLeft, Orta, new Vector2(-25, 208), new Vector2(1400, 50));
 
             var kutu = new Image[2]; var yazi = new Text[2];
             void Klavye()

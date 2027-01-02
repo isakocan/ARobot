@@ -74,7 +74,7 @@ namespace HizliOyun
             string kayit = Path.Combine(klasor, "kayit");
             if (tek.Contains("gece")) { Ayarlar.TemaSec(true); } else Ayarlar.TemaSec(false);
             if (tek.Contains("hizli")) Time.timeScale = 3f;
-            Ayarlar.DilDene(tek.Contains("english"));
+            Ayarlar.DilDene(tek.Contains("english")); if (tek.Contains("centik")) Ayarlar.DenemeCentik = 0.0625f;
             if (Ayarlar.Ingilizce) Dil.Eksik = new HashSet<string>();
             _bot = new DenemeOyuncusu(tek.Contains("gaz") ? DenemeOyuncusu.Tip.Gaz : tek.Contains("orta") ? DenemeOyuncusu.Tip.Orta : DenemeOyuncusu.Tip.Iyi);
             _deneme = BotKarar;
@@ -651,7 +651,9 @@ namespace HizliOyun
         {
             BasmaTepkisi Bul(string ad) => Array.Find(FindObjectsByType<BasmaTepkisi>(FindObjectsSortMode.None), x => x.isActiveAndEnabled && Array.Exists(x.GetComponentsInChildren<UnityEngine.UI.Text>(), t => t.text == Parca.Cevir(ad)));
             WaitForSecondsRealtime B(float s) => new WaitForSecondsRealtime(s);
-            HazirPist(Sekil); AnaGoster(); yield return B(0.6f);
+            HazirPist(Sekil); AnaGoster(); yield return B(0.6f); Cek("a00_ana"); yield return B(0.2f);
+            _ekranlar.Ana(true, new List<(string, float)> { ("Muhammed A", 77f), ("Ayşe", 81.4f), ("Zeynep", 92.3f) }, () => "Robot hazır, 6 işaret biliniyor", null, null, null, () => { }, null, () => { }, null, () => new OdaBilgisi { ad = "Muhammed A", sayi = 1 }, () => { }); yield return B(0.5f); Cek("a01_dolu"); yield return B(0.2f);
+            _ekranlar.Ana(false, new List<(string, float)>(), () => "Robot aranıyor", null, null, null, null, null, () => { }, null, () => null, () => { }); yield return B(0.5f); Cek("a02_bos"); yield return B(0.2f);
             AdSec(false); yield return Ekranda(Ekran.Ad); yield return B(0.6f); Cek("a0_ilk"); yield return B(0.2f);
             _ekranlar.AdKoy("Ayşe"); yield return B(0.3f); Bul("GARAJ").Bas(); yield return Ekranda(Ekran.Garaj); yield return B(0.6f); Cek("a1_garaj"); yield return B(0.2f);
             EsyaBas(Esya.Hepsi.Find(e => e.Anahtar == "surucu:Panda"), () => { }); yield return B(0.2f);
@@ -741,7 +743,7 @@ namespace HizliOyun
                 float s0 = Saat(); Vector2 y0 = _kaynak.Konum; int ses = Ayarlar.SesDuzey; Cek("c_" + ad + "_ayar");
                 yield return new WaitForSecondsRealtime(1f);
                 bool durdu = Mathf.Abs(Saat() - s0) < 0.001f; float kaydi = Vector2.Distance(y0, _kaynak.Konum);
-                Bul("SES VE GÖRÜNTÜ").Bas(); yield return null; Bul("Kapalı")?.Bas(); yield return new WaitForSecondsRealtime(0.2f); Cek("c_" + ad + "_ses");
+                Bul("SÜRÜŞ").Bas(); yield return new WaitForSecondsRealtime(0.2f); Cek("c_" + ad + "_surus"); yield return new WaitForSecondsRealtime(0.2f); Bul("GENEL").Bas(); yield return null; Bul("Kapalı")?.Bas(); yield return new WaitForSecondsRealtime(0.2f); Cek("c_" + ad + "_ses");
                 int yeni = Ayarlar.SesDuzey; Ayarlar.SesSec(ses); _ayarSekme = 0; EkipCiz(); yield return null;
                 Bul("DEVAM ET").Bas(); yield return new WaitForSecondsRealtime(1f);
                 Debug.Log($"[HizliOyun] ayar {ad}: ekran {_ekran}, sure durdu {durdu}, robot {kaydi * 100f:0} cm kaydi, ses {ses}>{yeni}, devam edince sure {(Mathf.Abs(Saat() - s0) > 0.001f ? "yurudu" : "DURUYOR")}, ayar acik {_oyunAyar}");
@@ -819,10 +821,32 @@ namespace HizliOyun
             Cik();
         }
 
-        /// <summary>Ayarların iki sekmesi ve uydurma ağ listesiyle Wi-Fi ekranı: robot gerekmez, yazılar taşıyor mu diye bakılır.</summary>
+        /// <summary>Ayarların dört sekmesi, sıfırlama, oda ve uydurma ağ listesiyle Wi-Fi ekranı: robot gerekmez, yazılar taşıyor mu diye bakılır.</summary>
         IEnumerator AyarDene()
         {
-            for (_ayarSekme = 0; _ayarSekme < 3; _ayarSekme++) { EkipGoster(); yield return new WaitForSecondsRealtime(0.6f); Cek("m" + _ayarSekme); yield return new WaitForSecondsRealtime(0.3f); }
+            HazirPist(Sekil); _kisi = _kayit.Bul("Deneme"); _kayit.KisileriYaz(); _kayit.YakalaEkle("Deneme", 50, 2);
+            for (_ayarSekme = 0; _ayarSekme < 4; _ayarSekme++) { EkipGoster(); yield return new WaitForSecondsRealtime(0.6f); Cek("m" + _ayarSekme); yield return new WaitForSecondsRealtime(0.3f); }
+            // sıfırlama: ilk basış yalnız sorar, ikinci basış siler. Bu bilgisayarın gerçek ayarları sonda geri konur
+            BasmaTepkisi Bul(string ad) => Array.Find(FindObjectsByType<BasmaTepkisi>(FindObjectsSortMode.None), x => x.isActiveAndEnabled && Array.Exists(x.GetComponentsInChildren<UnityEngine.UI.Text>(), t => t.text == Parca.Cevir(ad)));
+            var eski = new Dictionary<string, int>(); foreach (string t in Ayarlar.TercihAdlari) if (PlayerPrefs.HasKey(t)) eski[t] = PlayerPrefs.GetInt(t);
+            _ayarSekme = 3; EkipGoster(); yield return null;
+            foreach (var (ad, soru) in new[] { ("Skorları sil", SilSoru), ("Oyuncuları sil", SilSoru), ("Her şeyi sıfırla", SifirSoru) })
+            {
+                string Say() => $"oyuncu {(_kayit.Varsa("Deneme") != null ? 1 : 0)}, skor {_kayit.YakalaSkorlari(5).Count}, pist {(_pist != null ? 1 : 0)}";
+                string once = Say(); if (ad[0] == 'H') Ayarlar.ZorlukSec(Ayarlar.ZorlukModu.Zor);
+                Bul(ad).Bas(); yield return new WaitForSecondsRealtime(0.3f); string sordu = Say(); Cek("r_" + ad.Substring(0, 3)); yield return new WaitForSecondsRealtime(0.2f);
+                Bul(soru).Bas(); yield return new WaitForSecondsRealtime(0.3f);
+                Debug.Log($"[HizliOyun] sifirla {ad}: once ({once}), sorunca ({sordu}), sonra ({Say()}), zorluk {Ayarlar.Zorluk}");
+            }
+            Cek("r_bitti"); yield return new WaitForSecondsRealtime(0.2f);
+            foreach (string t in Ayarlar.TercihAdlari) if (eski.TryGetValue(t, out int v)) PlayerPrefs.SetInt(t, v); else PlayerPrefs.DeleteKey(t);
+            PlayerPrefs.Save(); Ayarlar.DilDene(_tek.Contains("english"));
+            AnaGoster(); yield return new WaitForSecondsRealtime(0.6f); Cek("r_ana"); yield return new WaitForSecondsRealtime(0.2f);
+            var oyuncular = new List<OdaOyuncu> { new OdaOyuncu { id = 0, ad = "Zeynep", gercekRobot = true } };
+            _ekranlar.Oda(true, OdaModu.Yaris, 0, true, oyuncular, "1 / 4", _ => { }, _ => { }, null, null); yield return new WaitForSecondsRealtime(0.5f); Cek("o0"); yield return new WaitForSecondsRealtime(0.2f);
+            oyuncular.Add(new OdaOyuncu { id = 1, ad = "Muhammed A" });
+            _ekranlar.Oda(true, OdaModu.Serbest, 1, true, oyuncular, "2 / 4", _ => { }, _ => { }, null, null); yield return new WaitForSecondsRealtime(0.5f); Cek("o1"); yield return new WaitForSecondsRealtime(0.2f);
+            _ekranlar.Oda(false, OdaModu.Safari, 1, true, oyuncular, "2 / 4", null, null, null, null); yield return new WaitForSecondsRealtime(0.5f); Cek("o2"); yield return new WaitForSecondsRealtime(0.2f);
             _ayarSekme = 0;
             ARaki.Net.PanelStatus.Network Ag(string ad, int sinyal, bool kayitli) => new ARaki.Net.PanelStatus.Network { ssid = ad, sinyal = sinyal, kayitli = kayitli, guvenlik = "WPA2" };
             var st = new ARaki.Net.PanelStatus { mod = "istemci", ag = "Ev", frekans = 5180, aglar = new[] { Ag("Ev", 90, true), Ag("Telefon", 70, false) }, son_hata = "“Telefon” ağına bağlanılamadı. Şifreyi kontrol edip tekrar dene." };

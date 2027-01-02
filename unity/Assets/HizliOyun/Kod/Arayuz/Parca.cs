@@ -25,7 +25,7 @@ namespace HizliOyun
             if (EventSystem.current == null) new GameObject("OlaySistemi", typeof(EventSystem), typeof(InputSystemUIInputModule));
             // çentik payı
             var k = Bos(g.transform, "Guvenli", Vector2.zero, Vector2.zero, Vector2.zero);
-            var a = Screen.safeArea;
+            var a = Screen.safeArea; if (Ayarlar.DenemeCentik > 0f) { a.xMin += Screen.width * Ayarlar.DenemeCentik; a.xMax -= Screen.width * Ayarlar.DenemeCentik; }
             k.anchorMin = new Vector2(a.xMin / Screen.width, a.yMin / Screen.height);
             k.anchorMax = new Vector2(a.xMax / Screen.width, a.yMax / Screen.height);
             k.sizeDelta = Vector2.zero;
